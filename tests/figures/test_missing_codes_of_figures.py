@@ -1,4 +1,4 @@
-"""``missing={"AVAL": [-9]}`` of a figure: as in a table, before every ``where=``.
+"""``na_values={"AVAL": [-9]}`` of a figure: as in a table, before every ``where=``.
 
 The expected numbers come from pandas, from data whose codes are empty cells already.
 What no test here sees: the data frame of ``.add_points()``, which has no such word.
@@ -68,7 +68,7 @@ def test_every_figure_reads_the_codes_as_empty_cells(
         for frame, more in (
             (data.assign(**{column: values.mask(here)}), {}),
             (data.assign(**{column: values.mask(here, code)}),
-             {"missing": {column: [code]}}),
+             {"na_values": {column: [code]}}),
         ):  # fmt: skip
             plot = draw(frame, *what, **said, **more)
             notes = [n for n in plot.notes if "as missing" not in n]
@@ -89,7 +89,7 @@ def test_every_figure_with_where_has_the_word() -> None:
 
 @pytest.mark.parametrize("kind", [pd.DataFrame, pl.from_pandas], ids=["pd", "pl"])
 def test_the_code_is_no_value_and_a_note_counts_it(kind: Any) -> None:
-    plot = boxes(kind(LAB), missing=CODE)
+    plot = boxes(kind(LAB), na_values=CODE)
     found = pd.DataFrame(plot.numbers.to_dict("list") if kind is pd.DataFrame
                          else plot.numbers.to_dict(as_series=False))  # fmt: skip
     wanted = CLEAN[CLEAN["visit"] == "W2"].groupby("arm")["AVAL"]
@@ -100,26 +100,28 @@ def test_the_code_is_no_value_and_a_note_counts_it(kind: Any) -> None:
 
 def test_the_codes_go_before_the_conditions() -> None:
     """-9 is below 15, and is no value below 15."""
-    plot = boxes(LAB, missing=CODE, where={"AVAL": "<15", "visit": "W2"})
+    plot = boxes(LAB, na_values=CODE, where={"AVAL": "<15", "visit": "W2"})
     assert [*plot.numbers["n"]] == [3]
     plot = boxes(LAB, where={"AVAL": "<15", "visit": "W2"})
     assert [*plot.numbers["n"]] == [3, 1]
 
 
 def test_a_study_with_records() -> None:
-    plot = STUDY.plot.means(LAB, "AVAL", x="visit", missing=CODE)
+    plot = STUDY.plot.means(LAB, "AVAL", x="visit", na_values=CODE)
     wanted = CLEAN.groupby(["arm", "visit"])["AVAL"].mean()
     assert [*plot.numbers["value"].round(9)] == [*wanted.unstack(0).unstack().round(9)]
     assert "AVAL: 3 values count as missing (-9)." in plot.notes
 
 
 def test_all_subjects_in_another_table() -> None:
-    plot = boxes(LAB, missing=CODE, out_of=PEOPLE)
+    plot = boxes(LAB, na_values=CODE, subject_data=PEOPLE)
     assert [*plot.numbers["mean"]] == [12, 32]
 
 
 def test_every_page_has_its_own_note() -> None:
-    plot = ts.plot.boxplot(LAB, "AVAL", id="id", by="arm", pages="visit", missing=CODE)
+    plot = ts.plot.boxplot(
+        LAB, "AVAL", id="id", by="arm", pages="visit", na_values=CODE
+    )
     assert [*plot.numbers["mean"]] == [12, 32, 21, 42]
     assert "AVAL: 1 value counts as missing (-9)." in plot._pages()[0].notes
     assert "AVAL: 2 values count as missing (-9)." in plot._pages()[1].notes
@@ -131,8 +133,8 @@ def test_the_table_of_a_part_is_cleaned_too() -> None:
     seen = pd.DataFrame({"id": [1, 2, 3], "days": [5, -9, 9]})
     marks = {"Seen": {"data": seen, "day": "days"}}
     code = {"days": [-9]}
-    plain = ts.plot.swimmer(time, "days", id="id", marks=marks, missing=code)
-    study = ts.subject_data(time, id="id", missing=code)
+    plain = ts.plot.swimmer(time, "days", id="id", marks=marks, na_values=code)
+    study = ts.subject_data(time, id="id", na_values=code)
     for plot in (plain, study.plot.swimmer("days", marks=marks)):
         assert "days: 1 value counts as missing (-9)." in plot.notes
         assert "Seen: 1 row with a missing day not shown." in plot.notes
@@ -140,20 +142,20 @@ def test_the_table_of_a_part_is_cleaned_too() -> None:
 
 def test_the_figure_of_missing_values_takes_the_codes_of_all_columns() -> None:
     """Without columns= it shows each column with an empty cell."""
-    plot = ts.plot.missing(W4, id="id", missing=CODE)
+    plot = ts.plot.missing(W4, id="id", na_values=CODE)
     assert "AVAL: 2 values count as missing (-9)." in plot.notes
     people = PEOPLE.assign(age=[60, 61, -9, 62, 63, 64])
-    study = ts.subject_data(people, id="id", by="arm", missing={"age": [-9]})
+    study = ts.subject_data(people, id="id", by="arm", na_values={"age": [-9]})
     assert "age: 1 value counts as missing (-9)." in study.plot.missing().notes
 
 
 def test_a_variable_without_a_use_has_no_note() -> None:
-    plot = boxes(LAB, missing={**CODE, "CHG": [-9]})
+    plot = boxes(LAB, na_values={**CODE, "CHG": [-9]})
     assert not any("CHG" in note for note in plot.notes)
 
 
 def test_other_decimals_of_a_p_value_keep_the_codes() -> None:
-    plot = boxes(LAB, missing=CODE).add_comparison("p-value")
+    plot = boxes(LAB, na_values=CODE).add_comparison("p-value")
     again = plot.precision(p=".5f")
     assert [*again.numbers["mean"]] == [12, 32]
 
@@ -165,16 +167,18 @@ def test_wrong_words_stop() -> None:
         ({"AVLA": [-9]}, "AVAL"),
         ({"AVAL": ["<0"]}, "is a condition"),
     ):
-        with pytest.raises(InputError, match=f"missing=.*{text}"):
-            boxes(LAB, missing=said)
+        with pytest.raises(InputError, match=f"na_values=.*{text}"):
+            boxes(LAB, na_values=said)
     with pytest.raises(InputError, match="variable of the subject data"):
-        STUDY.plot.boxplot(LAB, "AVAL", missing={"arm": ["A"]})
+        STUDY.plot.boxplot(LAB, "AVAL", na_values={"arm": ["A"]})
     with pytest.warns(match="AVAL never holds 999"):
-        boxes(LAB, missing={"AVAL": [-9, 999]})
+        boxes(LAB, na_values={"AVAL": [-9, 999]})
 
 
 def test_a_finished_table_has_its_own_word() -> None:
-    table = ts.table(LAB, id=ts.ROW, columns="arm", missing=CODE).add_summary("AVAL")
-    table = table.add_comparison("difference (ci)", to="A")
-    with pytest.raises(InputError, match="missing= is for a table of numbers"):
-        ts.plot.forest(table, missing=CODE)
+    table = ts.table(
+        LAB, one_row_per_subject=True, columns="arm", na_values=CODE
+    ).add_summary("AVAL")
+    table = table.add_comparison("difference (ci)", reference="A")
+    with pytest.raises(InputError, match="na_values= is for a table of numbers"):
+        ts.plot.forest(table, na_values=CODE)

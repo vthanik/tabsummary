@@ -67,12 +67,12 @@ for your study.
 terms = (
     events
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort="frequency")
 )
 terms
 ```
 
-`rows` is the text of the first row, which counts every subject with an event. `sort=ts.FREQUENCY` puts the most
+`rows` is the text of the first row, which counts every subject with an event. `sort="frequency"` puts the most
 frequent class and term first. `at_least="10%"` keeps the terms that 10% or more of the subjects have in at least one
 treatment. The counts of a class still include the terms that are not shown.
 
@@ -87,7 +87,7 @@ treatment. The counts of a class still include the terms that are not shown.
         levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
         labels={"AESEV": "Severity"},
     )
-    .add_count("AESEV", inside="AEDECOD", at_least="15%", sort=ts.FREQUENCY)
+    .add_count("AESEV", inside="AEDECOD", at_least="15%", sort="frequency")
 )
 ```
 

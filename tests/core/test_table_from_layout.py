@@ -61,7 +61,7 @@ def test_the_statistics_of_a_visit_are_never_on_two_pages(tmp_path: Path) -> Non
         [(i, f"Week {w}", w + i) for w in range(1, 30) for i in range(4)],
         columns=["id", "week", "x"],
     )
-    table = ts.table(visits, id="id", sections="week").add_summary("x")
+    table = ts.table(visits, id="id", row_groups="week").add_summary("x")
     pages = texts(table, tmp_path / "t.pdf")
     assert len(pages) > 2
     for text in pages:

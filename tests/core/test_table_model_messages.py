@@ -51,7 +51,7 @@ def test_a_reference_without_subjects() -> None:
         "Write one of these: 'Placebo', 'Drug'."
     )
     gone = PEOPLE[~((PEOPLE["sex"] == "F") & (PEOPLE["arm"] == "Placebo"))]
-    made = ts.table(gone, id="id", sections="sex").add_model(
+    made = ts.table(gone, id="id", row_groups="sex").add_model(
         "logistic", event={"died": 1}, predictors="arm", reference={"arm": "Placebo"}
     )
     said = said_by(lambda: made)

@@ -15,7 +15,7 @@ from .._data import Floats
 from .._errors import InputError
 from .._groups import Group, many
 from .._order import directions
-from .._package_words import SortRule
+from .._package_words import SortNames, SortRules
 from .._print import rounded
 from .._words import ci
 from ._colors import INK, styles
@@ -64,18 +64,21 @@ def dots(
     *,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
-    sections: str | None = None,
+    row_groups: str | None = None,
     at_least: int | str | None = None,
-    sort: SortRule | Mapping[str, SortRule] | None = None,
+    top: int | None = None,
+    sort: SortRules | Mapping[str, SortRules] | None = None,
+    sort_by: SortNames | Mapping[str, SortNames] | None = None,
     ascending: bool
     | Sequence[bool]
     | Mapping[str, bool | Sequence[bool]]
     | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -83,8 +86,8 @@ def dots(
 ) -> Figure:
     """Draw the percent of subjects with each event as dots, one row for each event.
 
-    ``.add_comparison("difference (ci)", to="Placebo")`` adds a second plot at the
-    right. It shows how much each group differs from that one, with the confidence
+    ``.add_comparison("difference (ci)", reference="Placebo")`` adds a second plot at
+    the right. It shows how much each group differs from that one, with the confidence
     interval and the printed numbers. The events with the largest effect then stand
     first, unless ``sort`` or ``levels`` say another order.
 
@@ -96,29 +99,36 @@ def dots(
     Args:
         data: Data frame with one row for each event. Subjects without an event are not
             in it, so the figure also needs all subjects, from ``ts.subject_data`` or
-            with ``id`` and ``out_of``.
+            with ``id`` and ``subject_data``.
         column: Variable with the events, for example ``"AEDECOD"``. A subject with the
             same event several times is counted once.
         by: Variable with the groups, for example ``"TRT01A"``.
         id: Variable that identifies the subject, for example ``"USUBJID"``.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
-        sections: Variable with the class of the event, for example ``"AEBODSYS"``. Each
-            class is a bold label with its events below it, and ``sort`` applies within
-            each class.
+        row_groups: Variable with the class of the event, for example ``"AEBODSYS"``.
+            Each class is a bold label with its events below it, and ``sort`` applies
+            within each class.
         at_least: Shows only events that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the events: ``ts.FREQUENCY``, ``ts.EVENTS``, ``ts.ALPHABET``, the
-            name of a group or a list of these. Default: the order of ``levels``, or
-            most subjects first, or with a comparison the largest effect first.
-            ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS`` counts all events.
+        top: Shows only the most frequent events over all groups, ``top=8`` for eight
+            of them. Those as frequent as the last one are shown too. With
+            ``row_groups=``: the most frequent ones within each class.
+        sort: Order of the events:
+            ``"frequency"``, most subjects first, ``"events"``, most events first, or
+            ``"alphabetical"``. Default: the order of ``levels``, or most subjects
+            first, or with a comparison the largest effect first.
+        sort_by: In place of ``sort``: the name of a group, whose largest number stands
+            first, a variable with numbers, or a list of these.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and events, for example
             ``{"TRT01A": ["Placebo", "High Dose"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
@@ -138,34 +148,37 @@ def dots(
         >>> import pandas as pd, tabsummary as ts
         >>> people = pd.DataFrame({"id": range(8), "arm": ["A", "B"] * 4})
         >>> events = pd.DataFrame({"id": [1, 3, 5, 0], "term": ["Rash"] * 4})
-        >>> plot = ts.plot.dots(events, "term", id="id", by="arm", out_of=people)
-        >>> plot = plot.add_comparison("difference (ci)", to="A")
+        >>> plot = ts.plot.dots(events, "term", id="id", by="arm", subject_data=people)
+        >>> plot = plot.add_comparison("difference (ci)", reference="A")
         >>> plot.numbers["percent"].tolist()
         [25.0, 75.0]
     """
-    if sort == "effect" or (isinstance(sort, list | tuple) and "effect" in sort):
+    if sort == "effect":
         raise InputError(
-            'dots(): sort="effect" is not needed. After .add_comparison() the largest '
-            "effect stands first. Leave out sort=."
+            'dots(): "effect" is no order that you write. After .add_comparison() '
+            "the largest effect stands first. Leave sort= out."
         )
     if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
         raise InputError(f"per_page=: write a number of rows, 15, not {per_page!r}.")
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
 
     @functools.cache
     def read(by_effect: bool, level: float) -> tuple[Terms, list[str]]:
         terms, draft = read_terms(
-            "dots", data, column, words, heading=sections, at_least=at_least,
-            sort=sort, at_risk=at_risk, ascending=None if by_effect else ascending,
+            "dots", data, column, words, heading=row_groups, at_least=at_least, top=top,
+            sort=sort, sort_by=sort_by, at_risk=at_risk,
+            ascending=None if by_effect else ascending,
             confidence=level, line="row",
         )  # fmt: skip
         return terms, draft.notes
 
     def draw(how: Comparison | None) -> Figure:
-        by_effect = how is not None and sort is None and column not in (levels or {})
+        own = (sort, sort_by) != (None, None) or column in (levels or {})
+        by_effect = how is not None and not own
         level = (how.level if how else None) or 0.95
         terms, notes = read(by_effect, level)
         chart = _Dots(terms, [*notes], how)
@@ -210,7 +223,7 @@ class _Dots:
         for row in self.rows:
             for g in self.others if not row.term.is_heading else ():
                 a, b = row.term.counts[g.key], row.term.counts[self.ref.key]
-                if a.out_of and b.out_of:
+                if a.denominator and b.denominator:
                     found = effect(measure, a, b, terms.asked.confidence, method)
                     row.effects[g.key] = drawn_effect(measure, a, b, found)
                     self.methods |= (
@@ -307,12 +320,12 @@ class _Dots:
                       middle=self.null)
             )  # fmt: skip
         needs = {} if compared else {
-            "intervals": "an interval belongs to a comparison. Write "
-            '.add_comparison("difference (ci)", to="Placebo") before.'
+            "error_bars": "an interval belongs to a comparison. Write "
+            '.add_comparison("difference (ci)", reference="Placebo") before.'
         }  # fmt: skip
         parts = parts_of("dots")
         if not compared:
-            del parts["intervals"], parts["reflines"]
+            del parts["error_bars"], parts["reflines"]
         line = Ref("x", (self.null,), panel=EFFECT, key="reflines-0",
                    own={"color": INK, "linestyle": "solid"})  # fmt: skip
         return Spec(
@@ -331,7 +344,7 @@ class _Dots:
     def _percent_axis(self) -> Axis:
         counts = [
             c for r in self.rows for c in r.term.counts.values()
-            if c.out_of and not r.term.is_heading
+            if c.denominator and not r.term.is_heading
         ]  # fmt: skip
         high = max((c.percent for c in counts), default=0.0) or 10.0
         # A number beside the first or the last dot needs room.
@@ -355,26 +368,26 @@ class _Dots:
         for k, (key, name) in enumerate(self.names.items()):
             rows = [
                 (i, r.term, r.term.counts[key]) for i, r in enumerate(self.rows)
-                if not r.term.is_heading and r.term.counts[key].out_of
+                if not r.term.is_heading and r.term.counts[key].denominator
             ]  # fmt: skip
             if not rows:
                 continue
             x = np.array([c.percent for _, _, c in rows])
             y = np.array([i + (k - (count - 1) / 2) * step for i, _, _ in rows])
             said = [rounded(v, 1) for v in x]
-            tips = [f"{t.name}, {name}: {c.n} of {c.out_of} ({v}%)"
+            tips = [f"{t.name}, {name}: {c.n} of {c.denominator} ({v}%)"
                     for (_, t, c), v in zip(rows, said, strict=True)]  # fmt: skip
             out.append(Mark("points", "points", x, y, group=name, own=self._own(name),
                             texts=tips))  # fmt: skip
             left = np.array([self._is_lower(t, key) for _, t, _ in rows], bool)
-            raw = [(c.n, c.out_of) for _, _, c in rows]
+            raw = [(c.n, c.denominator) for _, _, c in rows]
             texts += _beside(name, x, y, said, left, raw)
         # The first group lies on top, so that two equal percents are both seen.
         return (*reversed(out), *texts) or (_nothing(self._percent_axis()),)
 
     def _is_lower(self, term: Term, key: str) -> bool:
         """Of two dots in one line, the lower has its number at the left."""
-        both = [(c.percent, k) for k, c in term.counts.items() if c.out_of]
+        both = [(c.percent, k) for k, c in term.counts.items() if c.denominator]
         return len(self.names) == 2 == len(both) and min(both)[1] == key
 
     def _counts(self) -> list[TextColumn]:
@@ -384,7 +397,7 @@ class _Dots:
             c = term.counts[key]
             if term.is_heading:
                 return ""
-            return f"{c.n} ({rounded(c.percent, 1)})" if c.out_of else "NE"
+            return f"{c.n} ({rounded(c.percent, 1)})" if c.denominator else "NE"
 
         at = range(len(self.rows))
         return [
@@ -436,7 +449,7 @@ class _Dots:
                 sign, x = ("open >", x) if x[0] else ("open <", -np.inf * (x + 1))
             elif low[0] == low[0] and high[0] == high[0]:
                 own = {"color": color, "linewidth": 1.1}
-                lines.append(Mark("intervals", "segments", low, y, high, y, name, own,
+                lines.append(Mark("error_bars", "segments", low, y, high, y, name, own,
                                   tip=tip))  # fmt: skip
             own = {"color": color, "marker": sign, "markersize": 5.0}
             signs.append(Mark("points", "points", x, y, group=name, own=own, tip=tip))
@@ -458,7 +471,7 @@ class _Dots:
         places = 2 if self.ratio else 1
         if three[1] != three[1] and three[2] != three[2]:
             return rounded(three[0], places)
-        return _estimate(three, places)
+        return _estimate(three, lambda v: rounded(v, places))
 
     def _estimates(self) -> TextColumn:
         each = [*self._each()]
@@ -506,8 +519,8 @@ class _Dots:
             for key, name in self.names.items() if not r.term.is_heading else ():
                 c = r.term.counts[key]
                 row = {
-                    "section": r.term.heading, "name": r.term.name, "group": name,
-                    "n": c.n, "N": c.out_of, "percent": c.percent,
+                    "row_group": r.term.heading, "name": r.term.name, "group": name,
+                    "n": c.n, "N": c.denominator, "percent": c.percent,
                 }  # fmt: skip
                 if self.ref is not None:
                     three = r.effects.get(key, (float("nan"),) * 3)
@@ -524,7 +537,7 @@ class _Dots:
                  for _, r, g, v in self._each()}  # fmt: skip
         versus = self.names[self.ref.key] if self.ref else None
         for row in self._numbers():
-            where = {k: row[k] for k in ("section", "name", "group")}
+            where = {k: row[k] for k in ("row_group", "name", "group")}
             found: list[tuple[str, Any, str, str | None]]
             found = [(k, row[k], str(row[k]), None) for k in ("n", "N")]
             found.append((PERCENT, row["percent"], rounded(row["percent"], 1), None))

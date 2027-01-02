@@ -822,7 +822,7 @@ def _fisher(t: Trial) -> Answer:
         raise InputError(
             "add_comparison(): the exact test in strata compares two treatments and "
             f"two values, and here are {len(t.groups)} treatments and {levels} values. "
-            'Write tests="chi-square", or to= for a p-value of each treatment.'
+            'Write tests="chi-square", or reference= for a p-value of each treatment.'
         )
     found = np.array(t.inside(levels))
     out = common_odds_ratio(found[:, :, 1], found.sum(axis=2), method="exact")
@@ -881,7 +881,7 @@ def _wald(t: Trial) -> Answer:
     if t.pair is None:
         raise InputError(
             'add_comparison(): tests="wald" is the test of a hazard ratio, so it needs '
-            "to=, the treatment to compare with."
+            "reference=, the treatment to compare with."
         )
     name = "Cox model, stratified" if t.strata else "Cox model"
     return _hazard_ratio(t.pair).with_(method=f"Wald test, {name}")
@@ -1053,7 +1053,7 @@ def _test(
     trial = Trial(ask, source, groups, values, plan, pair)
     if kind == "table":
         if source.kind == "share":
-            values = [[n, out_of - n] for n, out_of in values]
+            values = [[n, denominator - n] for n, denominator in values]
         table = np.asarray(values, float)
         table = table[:, table.sum(axis=0) > 0]
         if table.shape[1] < 2 or (table.sum(axis=1) == 0).any():
@@ -1145,9 +1145,9 @@ def _correct(ask: Any, done: Sequence[Tested], correct: str | None, plan: Plan) 
     if correct == "dunnett":
         _correct_means(ask, done, plan)
         return
-    from .stat.multiple import adjust_p
+    from .stat.multiple import p_adjust
 
-    fixed = adjust_p([one.answer.p_value for one in done], correct)
+    fixed = p_adjust([one.answer.p_value for one in done], correct)
     for one, p in zip(done, fixed, strict=True):
         one.corrected = p
 
@@ -1158,7 +1158,7 @@ OF_MEANS = re.compile(
 """The names of tests that Dunnett corrects."""
 
 
-HOLM = 'Write correct_for="holm".'
+HOLM = 'Write p_adjust="holm".'
 
 
 def _correct_means(ask: Any, done: Sequence[Tested], plan: Plan) -> None:
@@ -1167,7 +1167,7 @@ def _correct_means(ask: Any, done: Sequence[Tested], plan: Plan) -> None:
         test = one.answer.method or ""
         if one.source.kind != "numbers" or not OF_MEANS.search(test):
             raise InputError(
-                'add_comparison(): correct_for="dunnett" is for means: t tests, or a '
+                'add_comparison(): p_adjust="dunnett" is for means: t tests, or a '
                 "linear model with covariates= or strata=. It does not fit "
                 f"{name_in_note(test)}. {HOLM}"
             )
@@ -1175,7 +1175,7 @@ def _correct_means(ask: Any, done: Sequence[Tested], plan: Plan) -> None:
     for a, b in combinations(groups.values(), 2):
         if _overlap(a, b):
             raise InputError(
-                f'add_comparison(): correct_for="dunnett" needs separate treatments, '
+                f'add_comparison(): p_adjust="dunnett" needs separate treatments, '
                 f"and {a.key!r} and {b.key!r} share subjects. {HOLM}"
             )
     pairs = [Pair(ask, one.source, one.group, one.ref, plan) for one in done
@@ -1209,7 +1209,7 @@ def _p_of_model(pairs: Sequence[Pair]) -> dict[str, float]:
         return {}
     if len({tuple(g.key for g in pair.inside()) for pair in pairs}) > 1:
         raise InputError(
-            'add_comparison(): correct_for="dunnett" needs one model with all '
+            'add_comparison(): p_adjust="dunnett" needs one model with all '
             "treatments, and here some of them share subjects, so each pair has its "
             f"own. {HOLM}"
         )

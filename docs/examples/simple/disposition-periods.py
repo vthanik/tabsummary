@@ -12,13 +12,13 @@ periods = ["Titration", "Maintenance", "Follow-up"]
 status = (
     safety.table(
         adds,
-        sections="PERIOD",
+        row_groups="PERIOD",
         levels={"PERIOD": periods, "STATUS": ["Completed", "Withdrawn", "Ongoing"]},
         labels={"PERIOD": "Period", "STATUS": "Status"},
+        layout={"PERIOD": "tabular"},
     )
     .add_count(rows="Entered")
-    .add_count("STATUS")
-    .section_labels(own_column=True)  # the periods in a column of their own
+    .add_count("STATUS")  # the periods in a column of their own
     .page_breaks(keep_together="PERIOD")
     .title("Table 14.1.2.2", "Subject status in each period", "Safety population")
 )
@@ -27,13 +27,13 @@ status = (
 reasons = (
     safety.table(
         adds,
-        sections="PERIOD",
+        row_groups="PERIOD",
         where={"STATUS": "Withdrawn"},
         levels={"PERIOD": periods},
         labels={"PERIOD": "Period", "REASON": "Primary reason", "SUBREAS": "Detail"},
+        layout={"PERIOD": "tabular"},
     )
-    .add_count("SUBREAS", inside="REASON", sort=ts.FREQUENCY)
-    .section_labels(own_column=True)
+    .add_count("SUBREAS", inside="REASON", sort="frequency")
     .page_breaks(keep_together="PERIOD")
     .title(
         "Table 14.1.2.3", "Reasons for withdrawal in each period", "Safety population"
@@ -44,13 +44,13 @@ reasons = (
 outcome = (
     safety.table(
         adds,
-        sections="PERIOD",
+        row_groups="PERIOD",
         where={"STATUS": "Withdrawn", "REASON": "Adverse event"},
         levels={"PERIOD": periods, "OUTCOME": ["Non-fatal", "Fatal"]},
         labels={"PERIOD": "Period", "OUTCOME": "Outcome"},
+        layout={"PERIOD": "tabular"},
     )
     .add_count("OUTCOME")
-    .section_labels(own_column=True)
     .page_breaks(keep_together="PERIOD")
     .title(
         "Table 14.1.2.4",

@@ -32,6 +32,7 @@ from table_data import (
     only_page,
     place,
     row,
+    share_of,
     stops,
 )  # fmt: skip
 
@@ -71,7 +72,8 @@ def test_words() -> None:
     names = [*inspect.signature(ts.Table.add_rate).parameters]
     assert names == ["self", "variables", "inside", "rows", "label",
                      "count", "time", "time_unit", "until", "per", "stats", "where",
-                     "at_least", "sort", "data", "per_subject", "sections"]  # fmt: skip
+                     "at_least", "sort", "sort_by", "data", "per_subject",
+                      "row_groups"]  # fmt: skip
 
 
 @pytest.mark.parametrize(
@@ -388,14 +390,14 @@ def test_the_numbers_say_what_a_rate_is_made_of() -> None:
     data = made.numbers
     one = data[(data["level"] == "Itching") & (data["group"] == "Placebo")]
     rate = one[one["statistic"] == "rate"].iloc[0]
-    assert (rate["count"], rate["out_of"]) == (2, 580)
+    assert (rate["count"], rate["denominator"]) == (2, 580)
     assert one[one["statistic"] == "years"]["value"].iloc[0] == pytest.approx(
         580 / 365.25
     )
 
 
 def test_subjects_beside_the_rate_are_a_percentage_of_n() -> None:
-    made = table(columns=["arm", ts.STATS])
+    made = table(columns="arm", stats_in_columns=True)
     page = only_page(
         made.add_rate("term", **{**FIRST, "stats": ["n (%)", "events", "{rate:.2f}"]})
     )
@@ -432,7 +434,7 @@ def test_one_row_with_a_rule() -> None:
 
 
 def test_sections_pages_and_a_total() -> None:
-    made = table(sections="sex", total="Total").add_rate("class", **FIRST)
+    made = table(row_groups="sex", total="Total").add_rate("class", **FIRST)
     page = only_page(made)
     # Women, Allergy: 10 + 20 = 30; 25 + 150 + 250 = 425; together 3 in 455
     allergy = [c for label, c in page.rows if label.strip() == "Allergy"]
@@ -520,9 +522,9 @@ def test_many_combinations_count_nobody_twice() -> None:
         {},
         {"columns": ["arm", "sev"]},
         {"columns": ["arm", "sex"]},
-        {"sections": ["class", "sev"]},
+        {"row_groups": ["class", "sev"]},
         {"pages": "arm", "columns": "sex"},
-        {"pages": "sex", "sections": "class"},
+        {"pages": "sex", "row_groups": "class"},
         {"subgroups": "sex"},
         {"total": True, "columns": ["arm", "sev"]},
     ]
@@ -531,10 +533,10 @@ def test_many_combinations_count_nobody_twice() -> None:
     for place_, (names, outer), of, pick in product(
         places,
         [((), None), (("term",), "class"), (("sev",), None), (("sex",), None)],
-        [ts.N, ts.WITH_RECORD, ts.ROW, "sex", "sev"],
+        ["column_n", "with_record", "row_total", "sex", "sev"],
         [["MILD", "MODERATE", "SEVERE"], "each"],
     ):
-        words = {"percent_of": of, "per_subject": {"sev": pick}, **place_}
+        words = {**share_of(of), "per_subject": {"sev": pick}, **place_}
         for until in ("day", None):
             step = {**FIRST, "rows": "Any", "until": until, "stats": stats}
             step["inside"] = outer
@@ -545,14 +547,15 @@ def test_many_combinations_count_nobody_twice() -> None:
             made += 1
             data = data.set_index("statistic")
             percent = data.loc[["percent"]].dropna(subset="value")
-            assert (percent["count"] <= percent["out_of"]).all(), (words, names)
+            assert (percent["count"] <= percent["denominator"]).all(), (words, names)
             for own in ("n", "years", "rate", "at risk"):
                 assert (data.loc[own, "value"].dropna() >= 0).all()
             n, risk = data.loc["n", "value"], data.loc["at risk", "value"]
             assert (n.to_numpy() <= risk.to_numpy()).all(), (words, names)
             whole = 2250 / 365.25  # nobody has more time than all together
             assert data.loc["years", "value"].max() <= whole + 1e-9
-    assert made > 440, made
+    # A variable in row_groups= and in inside= stops, which makes 20 fewer.
+    assert made == 420, made
 
 
 def test_explain_says_who_and_how_much_time() -> None:
@@ -607,9 +610,9 @@ def test_the_limit_and_the_order_are_those_of_a_count(words: dict[str, Any]) -> 
         {"at_least": "40%"},
         {"at_least": 3},
         {"at_least": lambda one: one.percent["Drug"] > one.percent["Placebo"]},
-        {"sort": ts.FREQUENCY},
-        {"sort": "Placebo"},
-        {"at_least": "55%", "sort": ts.FREQUENCY},
+        {"sort": "frequency"},
+        {"sort_by": "Placebo"},
+        {"at_least": "55%", "sort": "frequency"},
     ):
         for outer in (None, "class"):
             shown = {"stats": "events"} if words["count"] == "events" else {}
@@ -631,6 +634,6 @@ def test_a_limit_changes_no_rate_and_a_note_says_it() -> None:
 
 def test_a_wrong_limit_stops() -> None:
     stops(lambda: table().add_rate(rows="Any", at_least="5%", **FIRST), "add_rate")
-    stops(lambda: table().add_rate(rows="Any", sort=ts.FREQUENCY, **FIRST), "add_rate")
+    stops(lambda: table().add_rate(rows="Any", sort="frequency", **FIRST), "add_rate")
     stops(lambda: table().add_rate("term", at_least="many", **FIRST), "at_least=")
-    stops(lambda: order(table().add_rate("term", sort="Drugg", **FIRST)), "Drug")
+    stops(lambda: order(table().add_rate("term", sort_by="Drugg", **FIRST)), "Drug")

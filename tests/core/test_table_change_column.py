@@ -57,7 +57,7 @@ def test_a_small_number_beside_a_large_one_keeps_its_decimals() -> None:
     """250000 less 0.27 is 250000 again, if only six digits count."""
     for data, words in (
         (visits(100).query("visit == 1"), {}),
-        (visits(100), {"sections": "visit"}),
+        (visits(100), {"row_groups": "visit"}),
     ):
         alone = cells(data, "ratio", **words)
         assert cells(data, "count", "ratio", **words) == alone
@@ -88,7 +88,7 @@ def test_many_variables_with_several_records_are_looked_at_together(
     with mock.patch.object(
         _print, "_share_of_starts", wraps=_print._share_of_starts
     ) as asked:
-        _ = ts.table(data, id="id", sections="visit").add_summary(*names).pages
+        _ = ts.table(data, id="id", row_groups="visit").add_summary(*names).pages
     assert 0 < asked.call_count <= 30
 
 
@@ -107,7 +107,7 @@ def test_the_place_of_a_subject_does_not_decide() -> None:
     study = ts.subject_data(
         pd.DataFrame({"id": range(6000), "arm": "A"}), id="id", by="arm"
     )
-    table = study.table(data, sections="visit").add_summary(
+    table = study.table(data, row_groups="visit").add_summary(
         "value", "chg", stats=["mean", "sd"]
     )
     own = data.query("visit == 2")["chg"]

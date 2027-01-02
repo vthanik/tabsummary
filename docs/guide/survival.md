@@ -34,37 +34,37 @@ the event occurred. Then write `event={"CNSR": 0}`.
 
 ## Show another unit
 
-`show_in` changes the unit that prints. The data stay in days. A month has 30.4375 days, and a note says so:
+`display_unit` changes the unit that prints. The data stay in days. A month has 30.4375 days, and a note says so:
 
 ```python
 table = patients.add_survival(
-    time="days", time_unit="days", show_in="months", event={"died": 1}
+    time="days", time_unit="days", display_unit="months", event={"died": 1}
 )
 table
 ```
 
 ## Show the percentage without the event
 
-`at` adds the percentage without the event at the times that you name, here at 6, 12 and 24 months. The times are in the
+`times` adds the percentage without the event at the times that you name, here at 6, 12 and 24 months. The times are in the
 unit that prints:
 
 ```python
 table = patients.add_survival(
-    time="days", time_unit="days", show_in="months", event={"died": 1}, at=[6, 12, 24]
+    time="days", time_unit="days", display_unit="months", event={"died": 1}, times=[6, 12, 24]
 )
 table
 ```
 
-`at` also takes one time, `at=12`, or a text such as `at="every 6"` or `at="0 to 24 by 6"`.
+`times` also takes one time, `times=12`, or a text such as `times="every 6"` or `times="0 to 24 by 6"`.
 
 After the last observed time of a group, the percentage is not known. The table then shows `NE`.
 
 ## Compare the groups
 
-Name the group to compare with in `to`:
+Name the group to compare with in `reference`:
 
 ```python
-table.add_comparison("hazard ratio (ci)", "p-value", to="Men")
+table.add_comparison("hazard ratio (ci)", "p-value", reference="Men")
 ```
 
 A hazard ratio of 0.59 means that the rate of death in women was 0.59 times the rate in men. The p-value is from the
@@ -96,7 +96,7 @@ trial = ts.subject_data(
 overall = trial.table(
     adtte, where={"PARAMCD": "OS"}, labels={"AVAL": "Overall survival"}
 ).add_survival(time="AVAL", time_unit="months", event={"CNSR": 0})
-overall.add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy", strata=["STAGE"])
+overall.add_comparison("hazard ratio (ci)", "p-value", reference="Chemotherapy", strata=["STAGE"])
 ```
 
 `covariates=["AGE"]` puts variables into the Cox model instead.
@@ -110,15 +110,15 @@ If each subject has several endpoints and none is chosen, the table stops:
 trial.table(adtte).add_survival(time="AVAL", time_unit="months", event={"CNSR": 0})
 ```
 
-`sections` names the variable with the endpoints. Each endpoint has its own hazard ratio and p-value:
+`row_groups` names the variable with the endpoints. Each endpoint has its own hazard ratio and p-value:
 
 ```python
 (
-    trial.table(adtte, sections="PARAM", labels={"PARAM": "Endpoint", "AVAL": "Time"})
+    trial.table(adtte, row_groups="PARAM", labels={"PARAM": "Endpoint", "AVAL": "Time"})
     .add_survival(
         time="AVAL", time_unit="months", event={"CNSR": 0}, stats=["events (%)", "median (ci)"]
     )
-    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy", strata=["STAGE"])
+    .add_comparison("hazard ratio (ci)", "p-value", reference="Chemotherapy", strata=["STAGE"])
 )
 ```
 
@@ -141,14 +141,14 @@ trial.table(adtte, where={"PARAMCD": "OS"}, labels={"AVAL": "Overall survival"})
 | `"events/n"` | Subjects with the event, and all subjects |
 | `"median (ci)"`, `"q1, q3"` | The median and quartiles of the time to the event |
 | `"min, max"` | The shortest and the longest time. `+` marks a censored one |
-| `"event-free (ci)"`, `"event-free (se)"` | Percentage without the event at each time in `at` |
-| `"cumulative events"` | Subjects with the event up to each time in `at` |
-| `"at risk"` | Subjects still under observation at each time in `at` |
+| `"event-free (ci)"`, `"event-free (se)"` | Percentage without the event at each time in `times` |
+| `"cumulative events"` | Subjects with the event up to each time in `times` |
+| `"at risk"` | Subjects still under observation at each time in `times` |
 | `"follow-up (ci)"` | Median follow-up time, by the reverse Kaplan-Meier method |
 | `"mean time to 12 (ci)"` | Restricted mean event-free time up to month 12. Write your own time in place of 12 |
 
 Without `stats`, the table shows the events, the censored subjects, the median and the quartiles, and
-`"event-free (ci)"` if there are times in `at`. Write `"median (90% ci)"` for another level.
+`"event-free (ci)"` if there are times in `times`. Write `"median (90% ci)"` for another level.
 
 ## Show the results at fixed times
 
@@ -164,23 +164,23 @@ progression.add_survival(
     time="AVAL",
     time_unit="months",
     event={"CNSR": 0},
-    at=[6, 9, 12],
+    times=[6, 9, 12],
     stats=["events (%)", "censored (%)", "median", "ci", "event-free", "ci"],
-).add_comparison("difference at 12 (ci)", to="Chemotherapy")
+).add_comparison("difference at 12 (ci)", reference="Chemotherapy")
 ```
 
 After 12 months, 26.8 percentage points more subjects were without progression in the new drug group.
 
-With the word `ts.STATS` in `columns`, the times are the rows and the statistics stand side by side:
+With `stats_in_columns=True`, the times are the rows and the statistics stand side by side:
 
 ```python
 trial.table(
-    adtte, where={"PARAMCD": "PFS"}, columns=["TRT01P", ts.STATS]
+    adtte, where={"PARAMCD": "PFS"}, columns="TRT01P", stats_in_columns=True
 ).add_survival(
     time="AVAL",
     time_unit="months",
     event={"CNSR": 0},
-    at=[6, 9, 12],
+    times=[6, 9, 12],
     stats=["at risk", "event-free (ci)"],
 )
 ```
@@ -200,7 +200,7 @@ subgroups = (
         labels={"AVAL": "Overall survival"},
     )
     .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, stats="events/n")
-    .add_comparison("hazard ratio (ci)", "interaction p-value", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", "interaction p-value", reference="Chemotherapy")
 )
 subgroups
 ```
@@ -215,12 +215,23 @@ differs between the subgroups.
 ```python
 curves = (
     trial.plot.survival(adtte, time="AVAL", event={"CNSR": 0}, where={"PARAMCD": "OS"})
-    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", "p-value", reference="Chemotherapy")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )
 curves
 ```
+
+To show how many have had the event, write `curve="events"`. The curve then rises from 0 %:
+
+```python
+trial.plot.survival(
+    adtte, time="AVAL", event={"CNSR": 0}, where={"PARAMCD": "OS"}, curve="events"
+).y_axis(label="Died (%)")
+```
+
+If another event can come first, such as a death before the relapse, this curve would be too high. Use
+[`trial.plot.cumulative_incidence()`](../reference/plot/cumulative_incidence.md) there.
 
 The hazard ratio in the figure has no strata. If the analysis plan asks for strata, take the hazard ratio from the table.
 [More about figures](figures.md).

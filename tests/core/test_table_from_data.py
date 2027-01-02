@@ -22,7 +22,7 @@ import tabsummary as ts
 
 
 def table(data: Any = PEOPLE, columns: Any = "arm", **words: Any) -> Any:
-    return ts.table(data, id=ts.ROW, columns=columns, **words)
+    return ts.table(data, one_row_per_subject=True, columns=columns, **words)
 
 
 def one(data: Any, stats: Any, name: str = "x", **words: Any) -> list[str]:
@@ -182,7 +182,7 @@ def test_a_visit_follows_its_number_in_adam_and_in_sdtm(other: str) -> None:
     data = VISITS.rename(columns={"visit": "VISIT", "visitN": other}).assign(x=1.5)
     want = ["Baseline", "Week 2", "Week 10", "End"]
     assert counted(data, "VISIT") == want
-    below = table(data, None, sections="VISIT").add_summary("x", stats="mean")
+    below = table(data, None, row_groups="VISIT").add_summary("x", stats="mean")
     assert [n for n in names(only_page(below)) if n != "x"] == want
     beside = only_page(table(data, "VISIT").add_summary("x", stats="mean"))
     assert [heading(c)[0] for c in beside.columns] == want
@@ -229,13 +229,13 @@ def test_the_order_of_other_kinds(values: list[Any], want: list[str]) -> None:
 
 
 def test_a_class_can_stand_for_no_value() -> None:
-    """One record has no grade. Three have "high", which the classes leave out."""
+    """One subject has no grade. Three have "high", which the classes leave out."""
     levels = {"grade": {"low": "low", "?": None}}
     made = table(columns=None, levels=levels).add_count("grade", label=False)
     page = only_page(made)
     assert names(page) == ["low", "?"]
     assert row(page, "low") + row(page, "?") == ["4 (50.0)", "1 (12.5)"]
-    assert any("3 records" in n and "high" in n for n in page.notes)
+    assert any("3 subjects" in n and "high" in n for n in page.notes)
 
 
 def test_a_value_that_looks_like_a_rule_is_text_in_a_text_column() -> None:
@@ -281,7 +281,7 @@ def test_a_treatment_without_subjects_stays() -> None:
 def test_who_has_another_treatment_is_named_in_a_note() -> None:
     page = only_page(table(levels={"arm": ["A"]}).add_count("sex"))
     assert n_of(page) == {"A": 4}
-    assert any("4 records" in note and "arm" in note for note in page.notes)
+    assert any("4 subjects" in note and "arm" in note for note in page.notes)
 
 
 def test_a_treatment_as_number_and_as_text_is_the_same() -> None:
@@ -383,7 +383,7 @@ LABS = pd.DataFrame(
 def test_two_units_in_one_mean_warn(value: str, unit: str) -> None:
     data = LABS.rename(columns={"value": value})
     data = data.assign(**{unit: ["g", "g", "g", "g", "kg", None]})
-    tests = ts.table(data, id="id", sections="test")
+    tests = ts.table(data, id="id", row_groups="test")
     with pytest.warns(ts.SummaryWarning, match="2 units in one cell") as said:
         only_page(tests.add_summary(value))
     assert len(said) == 1
@@ -395,14 +395,14 @@ def test_two_units_in_one_mean_warn(value: str, unit: str) -> None:
 def test_one_unit_for_each_mean_is_quiet() -> None:
     """The tests have their own units, or where= chose one. A count needs none."""
     data = LABS.assign(value_unit=["g", "g", "g", "l", "l", "l"])
-    tests = ts.table(data, id="id", sections="test")
+    tests = ts.table(data, id="id", row_groups="test")
     only_page(tests.add_summary("value"))
     data = LABS.assign(value_unit=["g", "g", "g", "l", "g", "l"])
-    tests = ts.table(data, id="id", sections="test")
+    tests = ts.table(data, id="id", row_groups="test")
     only_page(tests.add_summary("value", where={"value_unit": "l"}))
     only_page(tests.add_summary("value", stats="n"))
     numbers = LABS.assign(valueu=[1, 2, 3, 4, 5, 6])
-    only_page(ts.table(numbers, id="id", sections="test").add_summary("value"))
+    only_page(ts.table(numbers, id="id", row_groups="test").add_summary("value"))
 
 
 def test_numbers_that_are_written_as_text_stop() -> None:
@@ -427,7 +427,9 @@ def test_the_middle_of_two_times_of_day_and_of_two_periods() -> None:
     day = pd.to_datetime(["2024-01-01 10:00", "2024-01-01 16:00"])
     data = pd.DataFrame({"at": day, "long": pd.to_timedelta([1, 4], unit="D")})
     for made in (data, pl.from_pandas(data)):
-        table = ts.table(made, id=ts.ROW).add_summary("at", "long", stats="median")
+        table = ts.table(made, one_row_per_subject=True).add_summary(
+            "at", "long", stats="median"
+        )
         page = only_page(table)
         assert row(page, "at") == ["2024-01-01 13:00:00"]
         assert row(page, "long") == ["2.5"]
@@ -441,7 +443,7 @@ def test_the_time_between_two_dates_is_a_time_to_an_event() -> None:
     data["days"] = [90, 89, 87, 60, 30]  # counted by hand
     between, days = (
         only_page(
-            ts.table(data, id=ts.ROW, labels={name: "Time"})
+            ts.table(data, one_row_per_subject=True, labels={name: "Time"})
             .add_survival(time=name, time_unit="days", event={"died": 1})
         ).rows
         for name in ("between", "days")
@@ -452,7 +454,7 @@ def test_the_time_between_two_dates_is_a_time_to_an_event() -> None:
 def test_an_empty_flag_counts_as_no() -> None:
     """SDTM and ADaM write Y or nothing: 1 of 2 died, and not 1 of 1."""
     data = pd.DataFrame({"g": [*"aabb"], "died": ["Y", None, "", None]})
-    table = ts.table(data, id=ts.ROW, columns="g")
+    table = ts.table(data, one_row_per_subject=True, columns="g")
     page = only_page(table.add_count(rows={"Died": {"died": "Y"}}))
     assert row(page, "Died") == ["1 (50.0)", "0"]
 
@@ -461,12 +463,12 @@ def test_a_list_can_hold_limits_of_dates_and_times() -> None:
     """Two of five days are before February or from 1 May on, as with numbers."""
     days = ["2024-01-05", "2024-02-01", "2024-03-09", "2024-05-01", None]
     for column in (pd.to_datetime(pd.Series(days)), pd.Series(days)):
-        table = ts.table(pd.DataFrame({"day": column}), id=ts.ROW)
+        table = ts.table(pd.DataFrame({"day": column}), one_row_per_subject=True)
         for first in ("<2024-02-01", "2024-02-01"):
             either = {"day": [first, ">=2024-05-01"]}
             page = only_page(table.add_count(rows="x", where=either))
             assert row(page, "x") == ["2 (40.0)"]
     clock = pd.DataFrame({"at": ["07:10", "08:30", "12:00"]})
     hours = {"at": ["<08:00", ">=12:00"]}
-    table = ts.table(clock, id=ts.ROW).add_count(rows="x", where=hours)
+    table = ts.table(clock, one_row_per_subject=True).add_count(rows="x", where=hours)
     assert row(only_page(table), "x") == ["2 (66.7)"]

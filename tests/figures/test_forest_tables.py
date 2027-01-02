@@ -33,7 +33,7 @@ def seen(plot):
     for m in plot._layout_of().plots[0].marks:
         if m.part == "points":
             out.setdefault(m.group, [0, 0, 0])[0] = float(m.x[0])
-        if m.part == "intervals":
+        if m.part == "error_bars":
             out.setdefault(m.group, [0, 0, 0])[1:] = float(m.x[0]), float(m.x2[0])
     return out
 
@@ -45,7 +45,9 @@ def test_hazard_ratios_in_subgroups_are_those_of_their_subjects():
     table = STUDY.table(subgroups="c").add_survival(
         time="time", time_unit="months", event={"e": 1}
     )
-    plot = ts.plot.forest(table.add_comparison("hazard ratio (ci)", to="Placebo"))
+    plot = ts.plot.forest(
+        table.add_comparison("hazard ratio (ci)", reference="Placebo")
+    )
     note = "The size of the symbols increases with the number of subjects."
     assert note in plot.notes
     marks = seen(plot)
@@ -62,7 +64,7 @@ def test_risk_ratios_of_events_are_those_of_the_subjects_with_them():
     subject = R.integers(0, N, 300)
     events = pd.DataFrame({"id": subject, "term": R.choice(["Rash", "Ache"], 300)})
     table = STUDY.table(events).add_count("term")
-    plot = ts.plot.forest(table.add_comparison("risk ratio (ci)", to="Placebo"))
+    plot = ts.plot.forest(table.add_comparison("risk ratio (ci)", reference="Placebo"))
     size = DATA["arm"].value_counts()
     arms = events.merge(DATA[["id", "arm"]], on="id")
     for term, own in arms.groupby("term"):
@@ -84,8 +86,8 @@ def test_own_texts_of_a_table_keep_their_points():
     table = ts.table(DATA, id="id").add_model(
         "logistic", event={"e": 1}, predictors=["x"]
     )
-    plot = ts.plot.forest(table.texts({"x": "Weight (v1.2)"}))
-    for one in (plot, plot.texts(decimal_mark=",")):
+    plot = ts.plot.forest(table.replace_text({"x": "Weight (v1.2)"}))
+    for one in (plot, plot.formats(decimal_mark=",")):
         assert "Weight (v1.2)" in texts(one._layout_of())
 
 
@@ -97,9 +99,9 @@ def test_many_rows_can_be_read_in_a_report_that_is_smaller(zoom):
     """The page of a report is lower than the figure: letters do not get smaller."""
     rows = pd.DataFrame({"name": [f"Subgroup number {i}" for i in range(26)]})
     rows["hr"] = R.uniform(0.4, 1.6, 26)
-    rows["low"], rows["high"] = rows["hr"] * 0.6, rows["hr"] * 1.7
+    rows["conf_low"], rows["conf_high"] = rows["hr"] * 0.6, rows["hr"] * 1.7
     plot = ts.plot.forest(
-        rows, label="name", estimate="hr", low="low", high="high",
+        rows, label="name", estimate="hr", conf_low="conf_low", conf_high="conf_high",
         measure="Hazard ratio", favors=("Drug better", "Placebo better"),
     )  # fmt: skip
     drawing = Drawing(plot)
@@ -128,5 +130,5 @@ def test_rows_of_two_panels_are_kept_with_their_heading():
         "conf_high": [0.7, 0.8, 0.9],
     })  # fmt: skip
     two = pd.concat([data.assign(end="A"), data.assign(end="B")])
-    plot = ts.plot.forest(two, sections="part", panels="end")
+    plot = ts.plot.forest(two, row_groups="part", panels="end")
     assert len(plot.numbers) == 6 and len(plot._layout_of().plots) == 2

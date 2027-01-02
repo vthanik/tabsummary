@@ -2,7 +2,7 @@
 
 For each monthly injection, the subjects who got it and the highest grade after it. 100% is the subjects with
 an injection in this month. "Overall" has all months together, because `levels` can put a value into several
-sections. The data are simulated.
+row groups. The data are simulated.
 """
 
 import pandas as pd
@@ -20,9 +20,9 @@ months = range(1, 7)
 (
     safety.table(
         visits,
-        sections="MONTH",
+        row_groups="MONTH",
         total=True,
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
         per_subject={"GRADE": "highest"},
         levels={
             "MONTH": {
@@ -32,6 +32,7 @@ months = range(1, 7)
         },
         labels={"MONTH": "Visit"},
         count_stats="n/N (%)",
+        layout={"MONTH": "tabular"},
     )
     .add_count(rows="Subjects with an injection", stats="n")
     .add_count(
@@ -42,8 +43,7 @@ months = range(1, 7)
             "Grade 3": {"GRADE": 3},
         }
     )
-    .section_labels(own_column=True)
-    .column_labels(row_labels="Highest grade")
+    .row_labels(header="Highest grade")
     .title(
         "Table 14.3.1.36",
         "Injection site events by visit and highest grade",

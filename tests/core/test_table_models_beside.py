@@ -19,7 +19,7 @@ SAID: dict[str, Any] = {
 
 def birth(data: Any = BIRTH, **said: Any) -> Any:
     words = {**LOW, "per": {"age": 5}, "estimates": BOTH, **said}
-    return ts.table(data, id=ts.ROW).add_model("logistic", **words)
+    return ts.table(data, one_row_per_subject=True).add_model("logistic", **words)
 
 
 def linear(**said: Any) -> Any:
@@ -91,8 +91,8 @@ def test_models_with_other_subjects_say_so() -> None:
         check(made, "model_tables", name, column, level, group="Adjusted")
     notes = only_page(made).notes
     assert (
-        "The models do not have the same records: Crude 170 to 189, Adjusted 170, of "
-        "189 records. Missing values: age (19)." in notes
+        "The models do not have the same subjects: Crude 170 to 189, Adjusted 170, of "
+        "189 subjects. Missing values: age (19)." in notes
     )
     assert not [n for n in notes if n.startswith("Model")]
 
@@ -158,7 +158,7 @@ def test_several_outcomes_and_a_label() -> None:
 
 
 def test_sections_have_their_own_models() -> None:
-    made = ts.table(BIRTH, id=ts.ROW, sections="ht").add_model(
+    made = ts.table(BIRTH, one_row_per_subject=True, row_groups="ht").add_model(
         "logistic", event={"low": 1}, predictors=["age", "smoke"],
         reference={"smoke": "no"}, estimates=BOTH, stats="estimate",
     )  # fmt: skip

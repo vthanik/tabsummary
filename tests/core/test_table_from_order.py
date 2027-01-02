@@ -9,7 +9,7 @@ from typing import Any
 
 import pandas as pd
 import pytest
-from table_data import labels, only_page, row
+from table_data import labels, only_page, ordered, row
 
 import tabsummary as ts
 
@@ -30,7 +30,7 @@ TEN = pd.DataFrame({"id": range(10), "arm": ["A"] * 5 + ["B"] * 5})
     ("sort", "order"),
     [
         # all: Itch 5, Ache 4, Rash 4, Dizzy 3, Spot 1
-        (ts.FREQUENCY, "Itch Ache Rash Dizzy Spot"),
+        ("frequency", "Itch Ache Rash Dizzy Spot"),
         # A: Rash 3, Dizzy 2, Itch 2, Ache 1, Spot 1
         ("A", "Rash Dizzy Itch Ache Spot"),
         # B: Ache 3, Itch 3, Dizzy 1, Rash 1, Spot 0
@@ -40,7 +40,7 @@ TEN = pd.DataFrame({"id": range(10), "arm": ["A"] * 5 + ["B"] * 5})
 )
 def test_rows_with_the_same_number_follow_the_alphabet(sort: Any, order: str) -> None:
     """Counted by hand, the numbers stand beside each case."""
-    said = {} if sort is None else {"sort": sort}
+    said = {} if sort is None else ordered(sort)
     table = ts.subject_data(TEN, id="id", by="arm").table(EVENTS)
     assert labels(only_page(table.add_count("term", **said))) == order.split()
 

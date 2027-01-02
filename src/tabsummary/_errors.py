@@ -34,6 +34,26 @@ def need_dictionary(value: object, word: str, example: str) -> None:
         raise InputError(f"{word}: write a dictionary, {word}{example}, not {value!r}.")
 
 
+def with_labels(
+    labels: Mapping[str, str] | None,
+    example: str = '{"age": "Age (years)"}',
+    usual: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    """``labels=`` over the ``usual`` ones of the study. Two that swap names stop."""
+    need_dictionary(labels, "labels=", example)
+    every = {**(usual or {}), **(labels or {})}
+    texts = {str(k).strip().casefold(): (k, str(v).strip()) for k, v in every.items()}
+    for name, text in every.items():
+        said = str(text).strip().casefold()
+        other, goes = texts.get(said, (name, ""))
+        if other != name and goes.casefold() != said:
+            raise InputError(
+                f"labels=: {name!r} would print as {text!r}, and {text!r} is the name "
+                f"of another variable, which prints as {goes!r}. Write another text."
+            )
+    return every
+
+
 _heard: ContextVar[set[str] | None] = ContextVar("heard", default=None)
 
 
@@ -80,7 +100,8 @@ OTHER_NAMES = {
     "interquartile range": "iqr", "minimum": "min", "maximum": "max",
     "clm": "mean ci", "lclm": "mean ci low", "uclm": "mean ci high",
     "skew": "skewness", "kurt": "kurtosis", "coefficient of variation": "cv",
-    "pctn": "percent", "perc": "percent", "percentage": "percent",
+    "bh": "fdr", "benjamini-hochberg": "fdr", "pctn": "percent", "perc": "percent",
+    "percentage": "percent",
 }  # fmt: skip
 """What people write who know pandas, SAS or R, and our word. Only for the errors."""
 
@@ -92,7 +113,7 @@ def bare(word: str) -> str:
 
 def nearest(word: object, known: Iterable[object], what: str = "Known are") -> str:
     """``Did you mean 'x'?``, or the list of what is known."""
-    names = [str(k) for k in known]
+    names = [*dict.fromkeys(str(k) for k in known)]
     text = str(word).lower()
     near = [n for n in names if bare(n) == bare(text)]
     near += [n for n in names if n == OTHER_NAMES.get(text)]

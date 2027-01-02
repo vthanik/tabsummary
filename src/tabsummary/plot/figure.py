@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any, Literal, Self, TypeVar, cast
 from .._ask import listed
 from .._data import text_of
 from .._errors import InputError, nearest, warn
+from .._words import is_statistic
 from . import _dates, _labels, _shades
 from ._codes import cleaned
 from ._comparison import (
@@ -36,15 +37,15 @@ from ._comparison import (
     again,
     can_add,
     compared,
+    with_formats,
     with_level,
-    with_p_format,
     word_level,
 )
+from ._decimals import checked_format, formats, of_theme
 from ._foreign import not_asked, unknown
 from ._layout import Layout, Page, TooSmall, another_unit, arrange
 from ._levels import in_known_order
 from ._measure import installed
-from ._p_value import checked_p_format, p_format, p_of_theme
 from ._pages import OF_ROWS, in_parts, paged
 from ._parts import (
     ADDED,
@@ -126,7 +127,8 @@ def _each_panel(name: str, words: Mapping[str, Any]) -> list[Mapping[str, Any]]:
 
 def known_words(function: F) -> F:
     """An unknown word is an error that names ours, not one of Python."""
-    known = [*inspect.signature(function).parameters]
+    all_ = inspect.signature(function).parameters
+    known = [*all_]
     name = function.__qualname__.removesuffix(".__init__").split(".")[-1]
 
     @functools.wraps(function)
@@ -136,9 +138,46 @@ def known_words(function: F) -> F:
                 if name in ("Figure", "combine"):
                     raise not_asked(name, word, known, ())
                 raise not_known(f"{name}()", word, [k for k in known if k != "self"])
+        check_places(name, args, all_)
         return function(*args, **words)
 
     return cast(F, call)
+
+
+def _times_of(said: Any) -> list[float]:
+    """The times of ``.error_bars(times=)``, also from numpy, pandas or a range."""
+    try:
+        times = [] if isinstance(said, str) else [*said]
+    except TypeError:
+        times = []
+    wrong = any(isinstance(t, bool) or not isinstance(t, Real) for t in times)
+    if not times or wrong or not all(0 <= t < math.inf for t in times):
+        raise InputError(
+            f"error_bars(): times= is a list, times=[6, 12, 24], not {said!r}."
+        )
+    return [float(t) for t in times]
+
+
+def check_places(
+    name: str, args: Sequence[Any], known: Mapping[str, inspect.Parameter]
+) -> None:
+    """Too many values without a word stop, and the message names the words."""
+    kinds = [one.kind for one in known.values()]
+    places = kinds.count(inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    if len(args) > places and inspect.Parameter.VAR_POSITIONAL not in kinds:
+        value = args[places]
+        if name == "combine":
+            raise InputError(
+                "combine(): put the figures into one list: combine([a, b]). To place "
+                "one below the other, write combine([[a], [b]])."
+            )
+        short = isinstance(value, str | int | float | list | tuple | Mapping)
+        what = repr(value) if short else f"this {type(value).__name__}"
+        raise InputError(
+            f"{name}(): write the name of the parameter in front of "
+            f"{what}. The parameters are "
+            f"{', '.join(f'{k}=' for k in [*known][places:])}."
+        )
 
 
 def _bound(
@@ -209,7 +248,7 @@ def _side_by_side(plot: Figure, words: Mapping[str, Any]) -> Figure:
     can, panels = plot._comparable, words.get("panels")
     if can is None or can.no or panels is None:
         return plot
-    by = words.get("by") or getattr(words.get("out_of"), "_options", {}).get("by")
+    by = words.get("by") or getattr(words.get("subject_data"), "_options", {}).get("by")
     if panels not in ([by] if isinstance(by, str) else by or ()):
         return plot
     return plot._with(_comparable=replace(can, no=NOT_BESIDE))
@@ -247,22 +286,24 @@ def of_study(function: F) -> F:
                 raise InputError(
                     f"{function.__name__}(): {word}= is True or False, not {value!r}."
                 )
+        check_places(function.__name__, args, known)
         said = _bound(function, args, words)
         no_table(function.__name__, said.get("data"))
         finished = callable(getattr(said.get("data"), "__tabreport__", None))
-        if said and not finished:  # a table has read its missing= itself
+        if said and not finished:  # a table has read its na_values= itself
             args, words = (), (said := cleaned(function.__name__, said))
-        if called := getattr(words.get("out_of"), "_called", None):
-            words = {**words, "out_of": called(said)}
+        if called := getattr(words.get("subject_data"), "_called", None):
+            words = {**words, "subject_data": called(said)}
         given = (*args, *words.values())
         themes = (getattr(one, "_study_theme", None) for one in given)
         ours = next(filter(None, themes), None)
-        with warnings.catch_warnings(), p_format(p_of_theme(ours)):
+        with warnings.catch_warnings(), formats(of_theme(ours)):
             for text in check_where(said):
                 warnings.filterwarnings("ignore", text)
             plot = _call(function, args, words)
         plot = _with_own(_side_by_side(plot, words), said)
-        if plot._comparable is None and plot._prints_p() and not finished:
+        prints = plot._prints_p() or plot._spec.name == "forest"
+        if plot._comparable is None and prints and not finished:
             # A finished table has its own decimals, and a comparison its own data.
             kept = tuple(map(_kept, args)), {k: _kept(v) for k, v in words.items()}
             made = _Made(function.__module__, function.__name__, *kept)
@@ -325,7 +366,7 @@ class Figure(Saved):
     _themed: bool = False
     """The theme is its own, not that of the study or of `combine`."""
     _study: tuple[Say, ...] = ()
-    """The ``.texts()`` of the table that a forest plot is made from."""
+    """The ``.replace_text()`` of the table that a forest plot is made from."""
     _size: tuple[float | None, float | None] = (None, None)
     _across: int | None = None
     _change: tuple[Callable[..., Any], ...] = ()
@@ -340,7 +381,7 @@ class Figure(Saved):
     _compared: Comparison | None = None
     _make: Callable[[], Figure] | None = None
     """The call that made the figure, if its texts are calculated here."""
-    _p: str | None = None
+    _formats: Mapping[str, str] | None = None
     """How its p-values are printed, if ``.precision()`` says so."""
 
     @known_words
@@ -519,8 +560,8 @@ class Figure(Saved):
             "hatch": "areas to fill", "edgecolor": "areas to fill",
             "marker": "symbols", "markersize": "symbols",
         }.get(word, "lines")  # fmt: skip
-        if word[:4] == "line" and "intervals" in there:
-            says = f"Their intervals: .intervals(group=..., {word}=...)."
+        if word[:4] == "line" and "error_bars" in there:
+            says = f"Their intervals: .error_bars(group=..., {word}=...)."
         else:
             says = f"{said}= would change nothing."
         where = "groups()" if said in EACH else "group()"
@@ -595,7 +636,7 @@ class Figure(Saved):
     def _checked_times(self) -> None:
         if self._spec.intervals_at is None:
             raise InputError(
-                "intervals(): at= is for the curves of survival and "
+                "error_bars(): times= is for the curves of survival and "
                 "cumulative_incidence. Here each estimate has its interval already."
             )
 
@@ -1053,7 +1094,7 @@ class Figure(Saved):
         return self._say("legend", locals())
 
     @part
-    def color_bar(
+    def colorbar(
         self, loc: Literal["bottom", "top", "left", "right"] | None = None, *,
         label: str | None = None, limits: tuple[Any, Any] | None = None,
         ticks: Any = None, colors: Sequence[str] | None = None,
@@ -1086,11 +1127,11 @@ class Figure(Saved):
         """
         if loc not in (None, "bottom", "top", "left", "right"):
             raise InputError(
-                f"color_bar(): {loc!r} is no place. "
+                f"colorbar(): {loc!r} is no place. "
                 + nearest(loc, ["bottom", "top", "left", "right"], "Places are")
             )
         _shades.check(limits, colors)
-        out = self._say("color_bar", locals())
+        out = self._say("colorbar", locals())
         _shades.shade_of(out._spec, out._looks())  # a wrong tick is an error here
         return out
 
@@ -1222,7 +1263,7 @@ class Figure(Saved):
     ) -> Self:  # fmt: skip
         """Set how the cells look.
 
-        Where the color of a cell shows a number, ``color_bar(colors=...)`` chooses it.
+        Where the color of a cell shows a number, ``colorbar(colors=...)`` chooses it.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
@@ -1239,7 +1280,7 @@ class Figure(Saved):
         if color is not None and spec is not None and spec.shades is not None:
             raise InputError(
                 "cells(): here the color shows the value. Write "
-                f'.color_bar(colors=["white", {color!r}]).'
+                f'.colorbar(colors=["white", {color!r}]).'
             )
         kinds = [e.group for e in spec.entries if e.part == "cells"] if spec else []
         if color is not None and group is None and len(kinds) > 1:
@@ -1281,7 +1322,7 @@ class Figure(Saved):
         """Show the confidence intervals as areas behind the lines.
 
         In `means`, `concentration` and `hazard` they stand in place of the error bars.
-        For both write ``.bands().intervals()``. A visit that no line joins to another
+        For both write ``.bands().error_bars()``. A visit that no line joins to another
         one keeps its error bar. In a radar plot, they are the areas within the lines.
 
         Args:
@@ -1418,17 +1459,18 @@ class Figure(Saved):
         return self._say("outliers", locals())
 
     @part
-    def intervals(
-        self, *, at: Sequence[float] | None = None, color: str | None = None,
+    def error_bars(
+        self, *, times: Sequence[float] | None = None, color: str | None = None,
         linewidth: float | None = None, linestyle: Linestyle | None = None,
         alpha: float | None = None, group: str | None = None,
         panel: str | Sequence[str] | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
-        """Show the confidence intervals as lines.
+        """Show the confidence intervals, or what the figure asks for, as lines.
 
         Args:
-            at: For curves, the times at which they stand, for example ``[6, 12, 24]``.
+            times: For curves, the times at which they stand, for example
+                ``[6, 12, 24]``.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             linewidth: Width of the line in points.
             linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
@@ -1438,18 +1480,10 @@ class Figure(Saved):
             panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
-        if at is not None and not (
-            isinstance(at, Sequence)
-            and len(at)
-            and all(isinstance(t, int | float) and t >= 0 for t in at)
-            and not any(isinstance(t, bool) for t in at)
-        ):
-            raise InputError(
-                f"intervals(): at= is a list of times, at=[6, 12, 24], not {at!r}."
-            )
-        if at is not None:
+        if times is not None:
+            times = _times_of(times)
             self._checked_times()
-        return self._say("intervals", locals())
+        return self._say("error_bars", locals())
 
     @part
     def censored(
@@ -1981,7 +2015,7 @@ class Figure(Saved):
 
         Args:
             *statistics: For example ``"median"``, ``"hazard ratio"``, ``"p-value"``, or
-                ``"at 12"`` for a time of ``at=``. The level of an interval can stand
+                ``"at 12"`` for a time of ``times=``. The level of an interval can stand
                 in the word, ``"median (90% ci)"``, and is then that of the whole
                 figure. To write your own label, use a dictionary:
                 ``{"events": "Deaths / N"}``.
@@ -2044,7 +2078,7 @@ class Figure(Saved):
 
     @known_words
     def add_comparison(
-        self, *statistics: str, to: str | None = None, tests: str | None = None,
+        self, *statistics: str, reference: str | None = None, tests: str | None = None,
         strata: str | Sequence[str] | None = None,
         favors: Sequence[str] | None = None,
     ) -> Self:  # fmt: skip
@@ -2063,10 +2097,10 @@ class Figure(Saved):
                 ``"p-value"``. Dots:
                 ``"difference (ci)"``, ``"risk ratio (ci)"`` or ``"odds ratio (ci)"``,
                 also with a level and a method: ``"difference (90% newcombe ci)"``.
-            to: The group that the others are compared with, for example ``"Placebo"``.
-                ``"all pairs"`` compares every two groups, for ``.add_bracket()``.
-                Without it, the ``"p-value"`` of ``survival`` tests all groups at
-                once.
+            reference: The group that the others are compared with, for example
+                ``"Placebo"``. ``"all pairs"`` compares every two groups, for
+                ``.add_bracket()``. Without it, the ``"p-value"`` of ``survival`` tests
+                all groups at once.
             tests: The test for the p-value. Box plots: ``"wilcoxon"``, the default, or
                 ``"t test"``. Means: the one that fits ``stats``. Bars:
                 ``"chi-square"``, the default, or ``"fisher"``. Survival:
@@ -2079,7 +2113,7 @@ class Figure(Saved):
                 ``("More with placebo", "More with the drug")``.
         """
         said = _spread(statistics)
-        return cast(Self, compared(self, said, to, tests, favors, strata))
+        return cast(Self, compared(self, said, reference, tests, favors, strata))
 
     # ---- new things
 
@@ -2586,14 +2620,40 @@ class Figure(Saved):
         return cast(Self, out)
 
     @known_words
-    def precision(self, p: str | None = None) -> Self:
-        """Set the number of decimals of the p-values, as in a table.
+    def precision(self, *, p: str | None = None, estimate: str | None = None) -> Self:
+        """Set the number of decimals, as in a table.
 
         Args:
-            p: The format, ``".4f"`` for four decimals. Smaller values print as
-                ``<0.0001``. A figure without this step prints three.
+            p: The format of the p-values, ``".4f"`` for four decimals. Smaller values
+                print as ``<0.0001``. A figure without this step prints three.
+            estimate: The format of the estimates and their limits in a forest plot of
+                a data frame, ``".1f"`` for one decimal. Without this step it prints
+                two.
         """
-        p = checked_p_format(p)
+        given = {"p": p, "estimate": estimate}
+        said = {k: checked_format(k, v) for k, v in given.items() if v is not None}
+        if not said:
+            raise InputError(
+                'precision(): write which numbers, .precision(p=".4f") for p-values.'
+            )
+        if p is not None:
+            self._check_prints_p(p)
+        if estimate is not None and self._spec.name != "forest":
+            raise InputError(
+                "precision(): estimate= is for the numbers that a forest plot prints "
+                "beside its rows. This figure has none."
+            )
+        if estimate is not None and self._make is None:
+            measure = str(self._spec.statistics[0]["statistic"])
+            # "difference at 6" has no name of its own in .precision().
+            word = measure.replace(" ", "_") if is_statistic(measure) else "estimate"
+            raise InputError(
+                "precision(): this forest plot prints the texts of its table. Write "
+                f'.precision({word}="{estimate}") after the table, before forest().'
+            )
+        return cast(Self, with_formats(self, said))
+
+    def _check_prints_p(self, p: str) -> None:
         if not self._can_print_p() and self._prints_p():
             raise InputError(
                 "precision(): this figure calculates no p-value. If it comes from a "
@@ -2610,7 +2670,6 @@ class Figure(Saved):
                     "printed as it is in the data."
                 )
             )  # fmt: skip
-        return cast(Self, with_p_format(self, p))
 
     def _prints_p(self) -> bool:
         every = (self._spec, *self._spec.others, *self._beside)
@@ -2618,25 +2677,35 @@ class Figure(Saved):
 
     def _can_print_p(self) -> bool:
         if (can := self._comparable) is None:
-            return self._make is not None
+            return self._make is not None and self._prints_p()
         return self._prints_p() or bool(can_add(can, P))
 
     @part
-    def texts(
-        self, texts: Mapping[str, str] | None = None, *, decimal_mark: str | None = None
-    ) -> Self:
-        """Write other words: ``.texts({"Number at risk": "Patients at risk"})``.
+    def replace_text(self, changes: Mapping[str, str]) -> Self:
+        """Print another text in place of one in the figure.
 
         Args:
-            texts: The text as it stands in the figure, and the new one. An empty text
-                removes it. A text that is not there is an error when the figure is
-                drawn.
+            changes: The text as it stands in the figure, then the new one:
+                ``{"Number at risk": "Patients at risk"}``. An empty text removes it. A
+                text that is not there is an error when the figure is drawn.
+        """
+        if not isinstance(changes, Mapping) or not changes:
+            raise InputError(
+                "replace_text() takes a dictionary, the old text first: "
+                '.replace_text({"Number at risk": "Patients at risk"}).'
+            )
+        return self._say("replace_text", {"changes": dict(changes)})
+
+    @part
+    def formats(self, *, decimal_mark: Literal[".", ","] | None = None) -> Self:
+        """Print numbers with a decimal comma.
+
+        Args:
             decimal_mark: ``","`` prints 1,5 instead of 1.5.
         """
-        if decimal_mark not in (None, ".", ","):
-            raise InputError("texts(): decimal_mark= is '.' or ','.")
-        words = {"texts": dict(texts or {}), "decimal_mark": decimal_mark}
-        return self._say("texts", words)
+        if decimal_mark not in (".", ","):
+            raise InputError("formats(): write decimal_mark=',' or decimal_mark='.'.")
+        return self._say("formats", {"decimal_mark": decimal_mark})
 
     @known_words
     def layout(
@@ -2772,7 +2841,7 @@ class Figure(Saved):
 
     def _all_compared(self, looks: Looks) -> None:
         """``.add_stats("hazard ratio")`` needs a comparison, before it or after it."""
-        if self._p and not self._prints_p():
+        if "p" in (self._formats or {}) and not self._prints_p():
             raise InputError(
                 'precision(): there is no p-value yet. Add .add_comparison("p-value").'
             )
@@ -2791,7 +2860,7 @@ class Figure(Saved):
 
         One of several subjects may lack a text that another one has.
         """
-        says = [s.words.get("texts", ()) for s in self._says if s.part == "texts"]
+        says = [s.words["changes"] for s in self._says if s.part == "replace_text"]
         lost = [old for one in says for old in one if old not in page.seen]
         if not lost:
             return
@@ -2804,7 +2873,7 @@ class Figure(Saved):
                 begins = [t for t in seen if old and t.startswith(f"{old} (")]
                 words = [t for t in seen if re.search("[^\\W\\d_]{2}", t)]
                 raise InputError(
-                    f"texts(): the figure has no text {old!r}. "
+                    f"replace_text(): the figure has no text {old!r}. "
                     + (f"Write the whole text, {begins[0]!r}." if begins else
                        nearest(old, sorted(words, key=len), "Its texts are"))
                 )  # fmt: skip

@@ -38,7 +38,7 @@ def draw(name: str, *what: Any, **more: Any) -> Any:
 
 TIME = {"time": "days", "event": {"end": 1}}
 FIGURES = {
-    "bars": draw("bars", "term", data=EVENTS, by=None, id=None, out_of=TRIAL),
+    "bars": draw("bars", "term", data=EVENTS, by=None, id=None, subject_data=TRIAL),
     "bland_altman": draw("bland_altman", "x", "y"),
     "boxplot": draw("boxplot", "y"),
     "concentration": draw("concentration", "y", x="week", data=VISITS),
@@ -49,19 +49,20 @@ FIGURES = {
     "ecdf": draw("ecdf", "x"),
     "hazard": draw("hazard", **TIME),
     "histogram": draw("histogram", "x", by=None),
-    "hys_law": draw("hys_law", "value", data=LIVER, test="test", liver="ALT",
-                    bilirubin="BILI", upper=20),
+    "hys_law": draw("hys_law", "value", data=LIVER, parameter="test", liver="ALT",
+                    bilirubin="BILI", uln=20),
     "lines": draw("lines", "y", x="week", data=VISITS),
     "means": draw("means", "y", x="week", data=VISITS),
     "qq": draw("qq", "x"),
     "roc": draw("roc", "x", event={"ill": "yes"}),
     "scatter": draw("scatter", "x", "y"),
-    "shift": draw("shift", "y", baseline="x", high=35),
+    "shift": draw("shift", "y", baseline="x", uln=35),
     "spider": draw("spider", "y", x="week", data=VISITS),
     "survival": draw("survival", **TIME),
     "swimmer": draw("swimmer", "days", data=PEOPLE.head(12), by=None),
-    "volcano": draw("volcano", "term", data=EVENTS, by=None, id=None, out_of=TRIAL,
-                    to="Arm A"),
+    "volcano": draw("volcano", "term", data=EVENTS, by=None, id=None,
+    subject_data=TRIAL,
+                    reference="Arm A"),
     "waterfall": draw("waterfall", "change"),
 }  # fmt: skip
 NEW = pd.DataFrame({"at": [12.0, 14, 16, 18, 20], "y": [10.0, 12, 14, 16, 18],
@@ -127,7 +128,7 @@ def test_rows_without_the_column_stand_in_every_panel(name: str) -> None:
 
 def test_a_forest_plot() -> None:
     plot = ts.plot.forest(
-        ROWS, label="who", estimate="hr", low="lo", high="hi", panels="sex"
+        ROWS, label="who", estimate="hr", conf_low="lo", conf_high="hi", panels="sex"
     )
     rows = NEW.assign(at=[0.7, 0.8, 0.9, 1.0, 1.1], y=[0, 1, 0, 1, 1])
     assert [len(v) for v in added(plot.add_points(rows, x="at", y="y")).values()] == [
@@ -169,7 +170,7 @@ def test_panels_by_group_and_by_a_column() -> None:
 
 
 def test_a_bar_chart_with_a_plot_for_each_group() -> None:
-    plot = ts.plot.bars(EVENTS, "term", out_of=TRIAL, panels="arm", total="All")
+    plot = ts.plot.bars(EVENTS, "term", subject_data=TRIAL, panels="arm", total="All")
     rows = at_axis(plot, NEW.assign(arm=["Arm A", "Arm B"] * 2 + ["Arm B"]))
     found = added(plot.add_points(rows, x="at", y="y"))
     assert found["Arm A"] == [10, 14] and found["All"] == [*NEW["y"]]
@@ -185,7 +186,7 @@ def test_numbers_below_the_axis_know_the_name_of_their_panel() -> None:
 
 def test_the_points_stay_in_their_panel_when_the_figure_is_drawn_anew() -> None:
     plot = FIGURES["survival"]().add_points(NEW, x="at", y="y")
-    anew = plot.add_comparison("p-value", to="Arm A")
+    anew = plot.add_comparison("p-value", reference="Arm A")
     assert added(anew) == added(plot) == {"F": [10, 12], "M": [14, 16, 18]}
 
 

@@ -20,32 +20,32 @@
 `data`
 :   The estimates, in one of two forms:
 
-    - A data frame with one row for each estimate. Name its variables in `label`, `estimate`, `low`
-      and `high`.
+    - A data frame with one row for each estimate. Name its variables in `label`, `estimate`, `conf_low`
+      and `conf_high`.
     - A table of this package with an estimate and its interval, from
-      [`.add_comparison("hazard ratio (ci)", to="Placebo")`](../table/add_comparison.md) or from
+      [`.add_comparison("hazard ratio (ci)", reference="Placebo")`](../table/add_comparison.md) or from
       [`.add_model(...)`](../table/add_model.md). The table knows its rows and columns, so only `measure`,
       `line` and `favors` go with it.
 
 `label`
 :   Variable with the names of the rows, such as `Women`. Default: the variable `label`, `level` or
-    `group`. If a name occurs twice, `sections` or `panels` must tell the rows apart.
+    `group`. If a name occurs twice, `row_groups` or `panels` must tell the rows apart.
 
 `estimate`
 :   Variable with the estimate, such as the hazard ratio, as a number and not as text. An empty cell
     is printed as `NE` (not estimable). Default: the variable `estimate`.
 
-`low`
+`conf_low`
 :   Variable with the lower confidence limit. Default: the variable `conf_low`.
 
-`high`
+`conf_high`
 :   Variable with the upper confidence limit. Default: the variable `conf_high`. An estimate outside its
     limits raises an error that names the row.
 
-`sections`
-:   Variable that groups the rows, for example `sections="part"`. It contains the label of each row,
-    such as `Sex` for the rows `Women` and `Men`. Each new value is a bold label with its rows
-    indented below. Sort the data by this variable first. A row with an empty cell has no label, for
+`row_groups`
+:   Variable that groups the rows, for example `row_groups="part"`. It contains the name of the row group of
+    each row, such as `Sex` for the rows `Women` and `Men`. Each new value is a bold name with its rows
+    indented below. Sort the data by this variable first. A row with an empty cell has no row group, for
     example the row with all subjects.
 
 `by`
@@ -73,7 +73,7 @@
     [`.text_columns()`](../figure/legend-and-texts.md#text_columns) puts a column at the right of the
     plot, renames it or leaves it out.
 
-`p`
+`p_value`
 :   Variable with the p-values, printed at the right of the estimates. Numbers are rounded as in the
     tables: `0.0262` is printed as `0.026`, and `0.0004` as `<0.001`. Texts are printed as they are.
 
@@ -104,15 +104,11 @@
     `favors=("New drug better", "Chemotherapy better")`. The arrows are added. Check the direction: a
     hazard ratio of death below 1 speaks for the new drug, a ratio of responses below 1 against it.
 
-`decimals`
-:   Number of decimals of the printed estimates and limits. Default: 2. A table of this package
-    keeps its own format, set with [`.precision()`](../table/precision.md).
-
 `confidence`
 :   Confidence level of your limits, for the label only, if `measure` does not name it: `confidence=0.90`
     prints `90% CI`.
     Nothing is calculated. For a table of this package, write the level in the table:
-    `.add_comparison("hazard ratio (90% ci)", to="Placebo")`.
+    `.add_comparison("hazard ratio (90% ci)", reference="Placebo")`.
 
 ## Examples
 
@@ -134,13 +130,13 @@ numbers = pd.DataFrame({
 })
 ```
 
-### `label=`, `estimate=`, `low=` and `high=`: the variables
+### `label=`, `estimate=`, `conf_low=` and `conf_high=`: the variables
 
 Name the variables with the row name, the estimate and its limits. Each square is an estimate, and the
 line its confidence interval. An interval that includes 1 is compatible with no difference:
 
 ```python
-ts.plot.forest(numbers, label="who", estimate="ratio", low="from", high="to")
+ts.plot.forest(numbers, label="who", estimate="ratio", conf_low="from", conf_high="to")
 ```
 
 If your variables are called `label`, `estimate`, `conf_low` and `conf_high`, the figure finds them:
@@ -157,13 +153,13 @@ ts.plot.forest(found, measure="Odds ratio")
 
 The next examples use the same variables, so they stand in a dictionary once.
 
-### `sections=`: the rows below a label
+### `row_groups=`: the rows below a name
 
-`part` has the label of each row. The row with an empty cell has none:
+`part` has the row group of each row. The row with an empty cell has none:
 
 ```python
-columns = {"label": "who", "estimate": "ratio", "low": "from", "high": "to"}
-ts.plot.forest(numbers, **columns, sections="part")
+columns = {"label": "who", "estimate": "ratio", "conf_low": "from", "conf_high": "to"}
+ts.plot.forest(numbers, **columns, row_groups="part")
 ```
 
 ### `overall=`: the overall estimate
@@ -171,7 +167,7 @@ ts.plot.forest(numbers, **columns, sections="part")
 It gets a diamond and a bold name:
 
 ```python
-ts.plot.forest(numbers, **columns, sections="part", overall="All patients")
+ts.plot.forest(numbers, **columns, row_groups="part", overall="All patients")
 ```
 
 ### `measure=`: what the estimate is
@@ -179,7 +175,7 @@ ts.plot.forest(numbers, **columns, sections="part", overall="All patients")
 The name stands at the axis and above the printed numbers:
 
 ```python
-columns = {**columns, "sections": "part", "overall": "All patients"}
+columns = {**columns, "row_groups": "part", "overall": "All patients"}
 ts.plot.forest(numbers, **columns, measure="Hazard ratio")
 ```
 
@@ -210,12 +206,12 @@ The key is the variable of your data, and the value its label in the figure:
 ts.plot.forest(numbers, **columns, columns={"patients": "Patients"})
 ```
 
-### `p=`: the p-values
+### `p_value=`: the p-values
 
 They stand at the right of the estimates, rounded as in the tables:
 
 ```python
-plot = ts.plot.forest(numbers, **columns, columns={"patients": "Patients"}, p="p")
+plot = ts.plot.forest(numbers, **columns, columns={"patients": "Patients"}, p_value="p")
 plot
 ```
 
@@ -247,12 +243,12 @@ A row with more patients gets a larger square:
 ts.plot.forest(numbers, **columns, weight="patients")
 ```
 
-### `decimals=`: decimals of the estimates
+### `.precision()`: decimals of the estimates
 
 One decimal instead of two:
 
 ```python
-ts.plot.forest(numbers, **columns, decimals=1)
+ts.plot.forest(numbers, **columns).precision(estimate=".1f")
 ```
 
 ### `line=`: the line of no effect
@@ -267,14 +263,12 @@ pressure = pd.DataFrame({
     "from": [-8.8, -10.0, -12.3],
     "to": [1.0, 3.4, 1.5],
 })
-visits = {"label": "visit", "estimate": "change", "low": "from", "high": "to"}
+visits = {"label": "visit", "estimate": "change", "conf_low": "from", "conf_high": "to"}
 ts.plot.forest(
     pressure,
     **visits,
     measure="Blood pressure against placebo (mmHg)",
-    line=0,
-    decimals=1,
-)
+    line=0).precision(estimate=".1f")
 ```
 
 ### `confidence=`: the confidence level
@@ -293,8 +287,8 @@ ts.plot.forest(
     equal,
     label="value",
     estimate="ratio",
-    low="from",
-    high="to",
+    conf_low="from",
+    conf_high="to",
     measure="Ratio of geometric means",
     confidence=0.90,
 ).x_axis(limits=(0.7, 1.4), ticks=[0.8, 1, 1.25]).add_shading(x=(0.8, 1.25))
@@ -310,7 +304,7 @@ both = pd.DataFrame({
     "from": [0.25, 0.20, 0.20, 0.33, 0.28, 0.30],
     "to": [0.70, 0.90, 0.84, 0.69, 0.77, 0.88],
 })
-ratios = {"label": "who", "estimate": "ratio", "low": "from", "high": "to"}
+ratios = {"label": "who", "estimate": "ratio", "conf_low": "from", "conf_high": "to"}
 ts.plot.forest(both, **ratios, measure="Hazard ratio", panels="result")
 ```
 
@@ -328,7 +322,7 @@ models = pd.DataFrame({
     "from": [1.21, 1.43, 0.90, 1.10, 1.22, 0.71],
     "to": [1.67, 3.08, 2.12, 1.56, 2.77, 1.77],
 })
-words = {"label": "factor", "estimate": "odds", "low": "from", "high": "to"}
+words = {"label": "factor", "estimate": "odds", "conf_low": "from", "conf_high": "to"}
 ts.plot.forest(models, **words, by="model", measure="Odds ratio")
 ```
 
@@ -383,9 +377,7 @@ both_models = pd.concat([
 ])
 ts.plot.forest(
     both_models,
-    low="low",
-    high="high",
-    sections="section",
+    row_groups="row_group",
     by="model",
     levels={"model": ["Without race", "With race"]},
     measure="Odds ratio",
@@ -414,7 +406,7 @@ survival = {"time": "AVAL", "time_unit": "months", "event": {"CNSR": 0}}
 groups = (
     efficacy.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE"])
     .add_survival(**survival)
-    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", reference="Chemotherapy")
 )
 ts.plot.forest(groups, favors=("New drug better", "Chemotherapy better"))
 ```
@@ -440,7 +432,7 @@ prints it beside the name of the variable:
 tested = (
     efficacy.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE"])
     .add_survival(**survival)
-    .add_comparison("hazard ratio (ci)", "interaction p-value", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", "interaction p-value", reference="Chemotherapy")
 )
 ts.plot.forest(tested)
 ```
@@ -469,12 +461,12 @@ trial = ts.subject_data(
 memory = (
     trial.table(
         pd.read_csv("data/adqs.csv"),
-        sections="AVISIT",
+        row_groups="AVISIT",
         levels={"AVISIT": ["Week 8", "Week 16", "Week 24"]},
         labels={"CHG": "Change in cognitive score", "AVISIT": "Visit"},
     )
     .add_summary("CHG", stats="mean (sd)")
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_comparison("difference (ci)", reference="Placebo")
 )
 ts.plot.forest(memory)
 ```
@@ -488,7 +480,7 @@ that an interval goes on, and the printed numbers stay complete:
 every = (
     efficacy.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE", "ECOG"])
     .add_survival(**survival)
-    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", reference="Chemotherapy")
 )
 ts.plot.forest(every).x_axis(limits=(0.2, 1.5), ticks=[0.25, 0.5, 1])
 ```
@@ -544,7 +536,7 @@ plot.points(marker="circle", color="black").stripes(visible=False).grid(axis="x"
 The estimate must lie between its limits. Here, two variables are swapped:
 
 ```{.python .error}
-ts.plot.forest(numbers, label="who", estimate="ratio", low="to", high="from")
+ts.plot.forest(numbers, label="who", estimate="ratio", conf_low="to", conf_high="from")
 ```
 
 Two results have the same name, and no variable tells them apart:

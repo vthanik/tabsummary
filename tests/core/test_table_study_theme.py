@@ -79,7 +79,7 @@ def theme_on(table: Any, theme: Any) -> Any:
 
 
 def test_a_decimal_comma_of_the_study() -> None:
-    table = ages(safety().theme(tr.Theme().texts(decimal_mark=",")))
+    table = ages(safety().theme(tr.Theme().formats(decimal_mark=",")))
     assert "69,0" in str(table)
 
 
@@ -136,7 +136,7 @@ def test_the_theme_of_a_figure_lies_on_top() -> None:
 
 def test_a_figure_of_a_table_and_figures_together_have_it() -> None:
     table = study().table().add_summary("age", stats="mean")
-    table = table.add_comparison("difference (ci)", to="Placebo")
+    table = table.add_comparison("difference (ci)", reference="Placebo")
     assert says(ts.plot.forest(table)).theme_notes == ("Source: the trial.",)
     one = study().plot.boxplot("age")
     assert says(ts.plot.combine([one, one])).theme_notes == ("Source: the trial.",)
@@ -155,7 +155,9 @@ def test_a_figure_of_a_table_and_figures_together_have_it() -> None:
         tr.Theme().cells(when="missing", text="-"),
         tr.Theme().stat_labels({"n (%)": "No. (%)", "Min, Max": "Range"}),
         tr.Theme().stat_labels({"Mean (95% CI)": "Mean and interval"}),
-        tr.Theme().texts({"Placebo": "PBO", "Drug 5 mg": "5 mg", "Missing": "Unknown"}),
+        tr.Theme().replace_text(
+            {"Placebo": "PBO", "Drug 5 mg": "5 mg", "Missing": "Unknown"}
+        ),
     ],
 )
 def test_right_names_go_on(ours: Any) -> None:
@@ -169,8 +171,11 @@ def test_right_names_go_on(ours: Any) -> None:
         (tr.Theme().precision(tmax=".2f"), ["'tmax'", "theme"]),
         (tr.Theme().cells(when={"percnt": ">2"}, bold=True), ["mean 'percent'"]),
         (tr.Theme().stat_labels({"maen (sd)": "Average"}), ["'maen'", "'mean'"]),
-        (tr.Theme().texts({"Placbo": "PBO"}), ["'Placbo'", "Did you mean 'Placebo'"]),
-        (tr.Theme().texts({"Drog": "X"}), ["'Drog'", "Did you mean 'Drug'"]),
+        (
+            tr.Theme().replace_text({"Placbo": "PBO"}),
+            ["'Placbo'", "Did you mean 'Placebo'"],
+        ),
+        (tr.Theme().replace_text({"Drog": "X"}), ["'Drog'", "Did you mean 'Drug'"]),
     ],
 )
 def test_a_misspelled_name_stops_at_the_study(ours: Any, words: list[str]) -> None:
@@ -182,7 +187,7 @@ def test_a_misspelled_name_stops_at_the_study(ours: Any, words: list[str]) -> No
 def test_a_treatment_in_other_capitals_gets_a_message_with_both() -> None:
     """Nothing stops: it may be a text of another table of the study."""
     with pytest.warns(ts.SummaryWarning, match="'PLACEBO'.*'Placebo'") as found:
-        study = safety().theme(tr.Theme().texts({"PLACEBO": "PBO"}))
+        study = safety().theme(tr.Theme().replace_text({"PLACEBO": "PBO"}))
     assert len(found) == 1
     assert "Placebo" in str(ages(study))
 
@@ -190,7 +195,7 @@ def test_a_treatment_in_other_capitals_gets_a_message_with_both() -> None:
 def test_no_message_if_the_theme_has_both_texts() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        both = tr.Theme().texts({"PLACEBO": "PBO", "Placebo": "PBO"})
+        both = tr.Theme().replace_text({"PLACEBO": "PBO", "Placebo": "PBO"})
         assert "PBO" in str(ages(safety().theme(both)))
 
 
@@ -208,7 +213,7 @@ def test_a_function_of_the_study_is_known() -> None:
 
 
 def test_visits_use_it() -> None:
-    table = study().table(VISITS, sections=["param", "visit"])
+    table = study().table(VISITS, row_groups=["param", "visit"])
     assert "Source: the trial." in str(table.add_summary("value"))
 
 
@@ -271,7 +276,7 @@ def test_a_decimal_that_no_table_has_is_skipped() -> None:
 # ---- the names of a theme
 
 
-NAMES = tr.Theme().texts({"F": "Women", "Placebo": "PBO"})
+NAMES = tr.Theme().replace_text({"F": "Women", "Placebo": "PBO"})
 
 
 @pytest.mark.parametrize("place", ["study", "table"])
@@ -287,14 +292,16 @@ def test_explain_knows_the_names_of_a_theme(place: str) -> None:
         assert ": 2 (50.0)" in str(table.explain(row, column))
     rows = table.numbers["row"].tolist()
     assert any("Women" in one for one in rows) and not any("F" in x for x in rows)
-    own = table.texts({"Women": "Female"})
+    own = table.replace_text({"F": "Female"})
     assert ": 2 (50.0)" in str(own.explain("Female", "PBO"))
 
 
 def test_the_steps_know_the_names_of_a_theme() -> None:
     table = safety().theme(NAMES).table().add_count("sex")
-    for row, column in (("Women", "PBO"), ("F", "Placebo")):
-        assert "here" in str(table.cells(rows=row, columns=column, text="here"))
+    for column in ("PBO", "Placebo"):
+        assert "here" in str(table.cells(rows="F", columns=column, text="here"))
+    wrong = table.cells(rows="Women", columns="Placebo", text="here")
+    stops(lambda: str(wrong), "only the new text of 'F'")
 
 
 def test_the_decimals_of_a_variable_belong_to_the_table() -> None:

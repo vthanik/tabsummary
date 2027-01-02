@@ -24,7 +24,8 @@ rate = {
 (
     safety.table(
         adae,
-        columns=["AETOXGR", ts.STATS],
+        columns="AETOXGR",
+        stats_in_columns=True,
         per_subject={"AETOXGR": "highest"},
         levels={
             "AETOXGR": {"Grade 1": 1, "Grade 2": 2, "Grade 3": 3, "Grade 4-5": ">=4"}

@@ -904,7 +904,7 @@ example = "run_models"
 sas = "PROC MIXED; CLASS Trt Site; MODEL Chg24 = Trt Base Site; LSMEANS Trt / CL DIFF=ALL;"
 r = "emmeans(lm(change ~ arm + base + site, d), \"arm\")"
 python = "none"
-ours = "subjects.table(visits(d), sections=\"visit\").add_summary(\"change\").add_comparison(\"adjusted mean (ci)\", \"difference (ci)\", \"p-value\", to=\"Placebo\", covariates=[\"base\", \"site\"])"
+ours = "subjects.table(visits(d), row_groups=\"visit\").add_summary(\"change\").add_comparison(\"adjusted mean (ci)\", \"difference (ci)\", \"p-value\", reference=\"Placebo\", covariates=[\"base\", \"site\"])"
 show = { "Mean, placebo" = "ancova: 24 Placebo", "Standard error" = "ancova: 24 Placebo se", "Mean, low dose" = "ancova: 24 Low", "Mean, high dose" = "ancova: 24 High", "High - placebo" = "ancova: 24 High - Placebo", "Its standard error" = "ancova: 24 High - Placebo se", "Lower 95%" = "ancova: 24 High - Placebo low", "Upper 95%" = "ancova: 24 High - Placebo high", "p-value" = "ancova: 24 High - Placebo p", "p-value, Dunnett" = "ancova dunnett: 24 High - Placebo p" }
 
 # Logistic models
@@ -1082,7 +1082,7 @@ example = "multtest_pvalues"
 sas = "PROC MULTTEST INPVALUES=a HOLM HOC FDR;"
 r = "p.adjust(p, \"holm\"), also \"hochberg\" and \"BH\""
 python = "statsmodels: multitest.multipletests(p, method=...)"
-ours = "ts.stat.adjust_p(p, method), method is \"holm\", \"hochberg\" or \"fdr\""
+ours = "ts.stat.p_adjust(p, method), method is \"holm\", \"hochberg\" or \"fdr\""
 show = { "Holm" = "test 11 Holm", "Hochberg" = "test 11 Hochberg", "False discovery rate" = "test 11 false discovery" }
 
 [[test]]

@@ -33,15 +33,15 @@ def spider(
     marks: Mapping[str, str | Mapping[str, Any]] | None = None,
     from_zero: bool = True,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
-    show_in: Literal["days", "weeks", "months", "years"] | None = None,
+    display_unit: Literal["days", "weeks", "months", "years"] | None = None,
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -70,19 +70,19 @@ def spider(
             added if the data start later. ``False`` is for values that are no change.
         time_unit: Unit of the time in the data, for example ``time_unit="days"``. It
             stands in the label of the axis.
-        show_in: Unit to convert the times to, for example ``show_in="months"``. A month
-            has 30.4375 days.
+        display_unit: Unit to convert the times to, for example
+            ``display_unit="months"``. A month has 30.4375 days.
         id: Variable that identifies the subject, for example ``"USUBJID"``.
         by: Variable with the groups, for example ``"TRT01A"``. Each has its own color.
         where: Selects rows, for example ``where={"PARAMCD": "SUMDIAM"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: So many plots in one picture. The others are in the next pictures,
             with the same axes.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, colors and panels, for example
             ``{"BOR": ["CR", "PR", "SD", "PD"]}``.
         labels: Labels for your variables, for example ``{"BOR": "Best response"}``.
@@ -106,12 +106,12 @@ def spider(
     if x is None:
         raise InputError('spider(): name the variable with the time, such as x="week".')
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels, "marks": marks,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels, "marks": marks,
     }  # fmt: skip
     if isinstance(color, Mapping):
         words["color"] = color
-    time = _read.time_of(time_unit, show_in)
+    time = _read.time_of(time_unit, display_unit)
     data, y = _read.split_first(data, y)
     try:
         seen, notes = read_cells("spider", data, y, x, panels, words, most=None)

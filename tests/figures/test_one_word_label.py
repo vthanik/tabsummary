@@ -21,7 +21,7 @@ EVENTS = pd.DataFrame({
 
 
 def dots(**more: Any) -> Any:
-    words = {"id": "id", "by": "arm", "out_of": PEOPLE, **more}
+    words = {"id": "id", "by": "arm", "subject_data": PEOPLE, **more}
     return ts.plot.dots(EVENTS, "term", **words)
 
 
@@ -36,9 +36,9 @@ def test_the_label_of_a_panel() -> None:
 
 
 def test_rows_stand_in_sections() -> None:
-    plot = ts.plot.forest(ROWS, sections="part")
-    assert [*plot.numbers["section"]] == ["Sex", "Sex"]
-    assert set(dots(sections="class").numbers["section"]) <= {"Skin", "Head"}
+    plot = ts.plot.forest(ROWS, row_groups="part")
+    assert [*plot.numbers["row_group"]] == ["Sex", "Sex"]
+    assert set(dots(row_groups="class").numbers["row_group"]) <= {"Skin", "Head"}
 
 
 @pytest.mark.parametrize(
@@ -49,7 +49,7 @@ def test_rows_stand_in_sections() -> None:
     ],
 )
 def test_the_old_word_shows_the_new_one(make: Any) -> None:
-    with pytest.raises(InputError, match="Write sections="):
+    with pytest.raises(InputError, match="Write row_groups="):
         make()
 
 

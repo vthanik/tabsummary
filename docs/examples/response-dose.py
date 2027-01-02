@@ -36,7 +36,7 @@ patients = ts.subject_data(adsl, id="USUBJID", by="DOSE", levels={"DOSE": doses}
         stats=["n (%)", "exact ci"],
     )
     .precision(percent=".0f")
-    .texts({"NE": "-"})
+    .replace_text({"NE": "-"})
     .add_footnote("Objective response rate: patients with CR or PR.")
     .page_header(right="Page {page} of {pages}")
     .title(

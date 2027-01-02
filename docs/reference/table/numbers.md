@@ -9,11 +9,11 @@ brackets: `table.numbers`.
 | `kind` | The kind of number: `summary`, `count`, `rate`, `survival`, `comparison`, `adjusted mean`, `p-value`, `interaction`, `correlation`, for a model also `effect` and `mean`, `missing` for the column of `add_missing`, and `number` for those of `add_numbers` |
 | `row` | The printed row with all its labels, for example `Sex, n (%) > F`, as [`explain`](explain.md) calls it. Empty for a number that was calculated and does not print, such as a term below `at_least` |
 | `column`, `level` | The variable of your data and its category. `level` is empty for a number |
-| `within` | The section or subgroup, for example `SEX = F` |
+| `within` | The row group or subgroup, for example `SEX = F` |
 | `group`, `versus` | The column of the table, such as the treatment, and for a comparison its reference. Several labels stand in one text: `Placebo \| F` |
 | `statistic` | Name of the statistic, such as `mean`, `percent` or `p`. An interval has two rows, `mean ci low` and `mean ci high` |
 | `value`, `text` | The number that is not rounded, and the text in the table |
-| `count`, `out_of` | Numerator and denominator of a percentage or a rate |
+| `count`, `denominator` | Numerator and denominator of a percentage or a rate |
 | `method`, `confidence` | Method of an interval or a p-value, and the level, such as 0.95 |
 
 The type of the data frame is the one of your data: Polars gives Polars. A number that is missing is `NaN` in pandas
@@ -50,7 +50,7 @@ table = (
     safety.table()
     .add_summary("AGE", stats="mean (sd)")
     .add_count("SEX")
-    .add_comparison("difference (ci)", "p-value", to="Placebo", groups="High Dose")
+    .add_comparison("difference (ci)", "p-value", reference="Placebo", groups="High Dose")
 )
 table
 ```
@@ -88,7 +88,7 @@ All percentages, with the numerator and the denominator:
 ```python
 numbers.loc[
     numbers["statistic"] == "percent",
-    ["level", "group", "value", "text", "count", "out_of"],
+    ["level", "group", "value", "text", "count", "denominator"],
 ]
 ```
 
@@ -114,11 +114,11 @@ numbers.loc[
 
 ### Statistics in columns of their own
 
-With `columns=["TRT01A", ts.STATS]`, `group` holds both labels with ` | ` between them:
+With `columns="TRT01A", stats_in_columns=True`, `group` holds both labels with ` | ` between them:
 
 ```python
 wide = (
-    safety.table(columns=["TRT01A", ts.STATS])
+    safety.table(columns="TRT01A", stats_in_columns=True)
     .add_summary("AGE", stats=["n", "mean (sd)"])
     .numbers
 )

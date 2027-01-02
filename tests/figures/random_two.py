@@ -55,10 +55,10 @@ def random_forest(seed: int) -> tuple[Any, Any]:
                  "p": g.random() ** 3, "text": name(1)}
             )  # fmt: skip
     plot = ts.plot.forest(
-        pd.DataFrame(rows), label="label", estimate="y", low="a", high="b",
-        sections="head" if heads else None,
+        pd.DataFrame(rows), label="label", estimate="y", conf_low="a", conf_high="b",
+        row_groups="head" if heads else None,
         panels="panel" if len(panels) > 1 else None,
-        columns=r.choice([None, "n", ["n", "text"]]), p=r.choice([None, "p"]),
+        columns=r.choice([None, "n", ["n", "text"]]), p_value=r.choice([None, "p"]),
         weight=r.choice([None, "n"]),
         measure="Hazard ratio" if ratio else "Mean difference",
         favors=r.choice([None, (name(1), name(1)), (name(3), name(4))]),
@@ -69,7 +69,7 @@ def random_forest(seed: int) -> tuple[Any, Any]:
         "limits": lambda p: p.x_axis(limits=ends),
         "right": lambda p: p.text_columns("estimate", loc="left"),
         "renamed": lambda p: p.text_columns({"estimate": name(3)}),
-        "comma": lambda p: p.texts(decimal_mark=","),
+        "comma": lambda p: p.formats(decimal_mark=","),
         "title": lambda p: p.title(name(8)).add_footnote(name(12)),
         "line": lambda p: p.add_refline(x=ends[1] * 0.8, label=name(2)),
         "border": lambda p: p.borders(),
@@ -111,7 +111,7 @@ def random_boxes(seed: int, horizontal: bool = False) -> tuple[Any, Any]:
         labels={"y": name(r.choice([1, 9]))}, horizontal=horizontal,
     )  # fmt: skip
     if several:
-        plot = plot.add_comparison("p-value", to="all pairs")
+        plot = plot.add_comparison("p-value", reference="all pairs")
     values, at = ("x", "y") if horizontal else ("y", "x")
     steps: dict[str, Callable[[Any], Any]] = {
         "points": lambda p: p.points(), "means": lambda p: p.means(),
@@ -120,7 +120,7 @@ def random_boxes(seed: int, horizontal: bool = False) -> tuple[Any, Any]:
         "legend": lambda p: p.legend("right") if several and kind != "none" else p,
         "title": lambda p: p.title(name(8)).add_footnote(name(12)),
         "line": lambda p: p.add_refline(**{values: 2 * scale}, label=name(2)),
-        "comma": lambda p: p.texts(decimal_mark=","),
+        "comma": lambda p: p.formats(decimal_mark=","),
     }  # fmt: skip
     if several:
         for k in range(2):
@@ -181,23 +181,24 @@ def random_bars(seed: int) -> tuple[Any, Any]:
     stack = r.choice([False, False, True, "grade"])
     upright = r.choice([None, None, True, False])
     plot = ts.plot.bars(
-        data, "kind", by="group" if several else None, stack=stack,
+        data, "kind", one_row_per_subject=True, by="group" if several else None,
+        stack=stack,
         panels="panel" if split else None, horizontal=upright,
         stats=r.choice(["percent", "percent", "n"]), labels={"kind": name(3)},
     )  # fmt: skip
     if several and stack is not True:
-        plot = plot.add_comparison("p-value", to="all pairs")
+        plot = plot.add_comparison("p-value", reference="all pairs")
     parts = plot._spec.parts
     steps: dict[str, Callable[[Any], Any]] = {
         "title": lambda p: p.title(name(8)).add_footnote(name(12)),
-        "comma": lambda p: p.texts(decimal_mark=","),
+        "comma": lambda p: p.formats(decimal_mark=","),
         "no numbers": lambda p: p.data_labels(visible=False),
         "legend": lambda p: p.legend("right"),
         "hatch": lambda p: p.bars(hatch="//"),
         "border": lambda p: p.borders(),
     }
-    if "intervals" in parts:
-        steps["intervals"] = lambda p: p.intervals()
+    if "error_bars" in parts:
+        steps["error_bars"] = lambda p: p.error_bars()
     if "axis_table" in parts:
         steps["rows"] = lambda p: p.axis_table("n")
         if plot._spec.beside:

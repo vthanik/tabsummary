@@ -47,7 +47,7 @@ safety = ts.subject_data(
         labels={"TOPIC": "Topic"},
     )
     .add_count("TOPIC")
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_comparison("difference (ci)", reference="Placebo")
     .title(
         "Table 14.3.1.50",
         "Adverse events by topic, narrow and broad terms",

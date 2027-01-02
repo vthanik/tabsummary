@@ -20,7 +20,7 @@ shows many of the same tables, made in R. Neither the FDA nor cardinal has check
 ## A complete example
 
 This is the layout of Table 14: adverse events by system organ class and preferred term, with the risk
-difference. `levels` puts the drug first, and `to="Placebo"` names the group to subtract:
+difference. `levels` puts the drug first, and `reference="Placebo"` names the group to subtract:
 
 ```python
 import pandas as pd
@@ -42,8 +42,8 @@ safety = ts.subject_data(
     safety.table(adae, where={"TRTEMFL": "Y"})
     .add_count(rows="Any adverse event")
     .add_count("AEDECOD", inside="AEBODSYS", at_least="10%")
-    .add_comparison("difference (ci)", to="Placebo")
-    .column_labels(
+    .add_comparison("difference (ci)", reference="Placebo")
+    .column_headers(
         {"High Dose\nminus Placebo\n(95% CI)": "Risk difference\n% (95% CI)"}
     )
     .title("Table 14", "Adverse events", "Safety population")
@@ -78,7 +78,7 @@ each, and do not add the numbers of different OCMQs.
 | Table 4 | Analysis populations | [Populations](../examples/populations.md) | Nothing |
 | Table 5 | Stopped the treatment or the trial, with reasons | [Treatment and trial](../examples/disposition-treatment-trial.md) | Nothing |
 | Table 6 | Duration of treatment, patient-years | [Duration and patient-years](../examples/exposure-patient-years.md) | Nothing |
-| Figure 1 | Time until the treatment is stopped | [Kaplan-Meier curves](../examples/figure-survival.md) | `time` is the days on treatment, `event` says who stopped, and `one_minus=True` |
+| Figure 1 | Time until the treatment is stopped | [Kaplan-Meier curves](../examples/figure-survival.md) | `time` is the days on treatment, `event` says who stopped, and `curve="events"` |
 | Figure 13 | Time to the last follow-up | [Kaplan-Meier curves](../examples/figure-survival.md) | `time` is the day of the last follow-up |
 
 ## Adverse events
@@ -100,7 +100,7 @@ each, and do not add the numbers of different OCMQs.
 | Table 40 | More frequent than with the control | [More frequent than with placebo](../examples/adverse-events-more-frequent.md) | The two limits |
 | Figure 2 | System organ classes | [Dot plot](../examples/figure-dots.md) | `"AEBODSYS"` in place of `"AEDECOD"` |
 | Figures 4, 11, 14 | Time to the first event | [Time to onset](../examples/figure-onset.md) | The event |
-| Figure 12 | Rate of an event over time | [Hazard](../reference/plot/hazard.md) | `.intervals()`. The rate is per subject and year, not per 100 |
+| Figure 12 | Rate of an event over time | [Hazard](../reference/plot/hazard.md) | `.error_bars()`. The rate is per subject and year, not per 100 |
 
 ## Adverse events by OCMQ
 
@@ -121,7 +121,7 @@ each, and do not add the numbers of different OCMQs.
 |---|---|---|---|
 | Table 20 | Kidney tests beyond the limits | [Values beyond three levels](../examples/lab-levels.md) | The tests and the limits |
 | Tables 21, 22 | Liver tests by quadrant | [Liver tests by quadrant](../examples/liver-quadrants.md) | Nothing |
-| Table 35 | Mean change over time | [Laboratory values by visit](../examples/lab-by-visit.md) | Two treatments and `.add_comparison("difference (ci)", to="Placebo")` |
+| Table 35 | Mean change over time | [Laboratory values by visit](../examples/lab-by-visit.md) | Two treatments and `.add_comparison("difference (ci)", reference="Placebo")` |
 | Tables 36 to 38 | Blood pressure by category, low blood pressure | [Blood pressure](../examples/vital-blood-pressure.md) | The limits |
 | Tables 52, 53 | Last value on treatment, beyond the limits | [Last value beyond limits](../examples/lab-last-value.md) | The tests and the limits. See [The last value on treatment](#the-last-value-on-treatment) |
 | Tables 54, 55 | Listings of values beyond the limits | [Listing of laboratory values](../examples/lab-listing.md) | The tests and the limits |
@@ -178,7 +178,7 @@ periods](../examples/adverse-events-rate-periods.md) uses the first 84 days as t
 
 ## What the package does not do
 
-- **Sort by the risk difference.** `sort` takes the frequency or a column label. [By risk
+- **Sort by the risk difference.** `sort` takes the frequency or a column header. [By risk
   difference](../examples/adverse-events-risk-difference.md) makes the table twice: once for the order, and
   once to print.
 - **Keep the rows above a rate.** `at_least` in `add_rate` looks at subjects and percentages. For "incidence rate

@@ -24,7 +24,7 @@ def compared(levels=None, at_least=None):
     return (
         safety.table(adae, where={"TRTEMFL": "Y"}, levels=levels)
         .add_count("AEDECOD", at_least=at_least)
-        .add_comparison("difference (ci)", to="Placebo")
+        .add_comparison("difference (ci)", reference="Placebo")
     )
 
 

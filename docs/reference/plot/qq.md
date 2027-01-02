@@ -180,7 +180,7 @@ ts.plot.qq(residuals, "residual", labels={"residual": "Residual (g)"}).bands()
 
 ### Changes from baseline
 
-`where` selects one visit of a trial. `out_of` has all subjects, so a note counts those without a value:
+`where` selects one visit of a trial. `subject_data` has all subjects, so a note counts those without a value:
 
 ```python
 advs = pd.read_csv("data/advs.csv")
@@ -189,7 +189,7 @@ ts.plot.qq(
     advs,
     "CHG",
     id="USUBJID",
-    out_of=adsl,
+    subject_data=adsl,
     where={"PARAMCD": "PULSE", "AVISIT": "Week 24"},
     labels={"CHG": "Change in pulse at Week 24 (beats/min)"},
 ).bands()

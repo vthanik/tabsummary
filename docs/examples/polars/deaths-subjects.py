@@ -16,10 +16,9 @@ table = (
     .sort("CAUSE", "TRT01P")
 )
 (
-    tr.Report(table, row_labels="TRT01P", sections="CAUSE")
-    .section_labels(own_column=True)
-    .column_labels(row_labels="Treatment")
-    .column_labels({"CAUSE": "Cause of death", "n": "Deaths", "SUBJECTS": "Subjects"})
+    tr.Report(table, row_labels="TRT01P", row_groups="CAUSE", layout="tabular")
+    .row_labels(header="Treatment")
+    .column_headers({"CAUSE": "Cause of death", "n": "Deaths", "SUBJECTS": "Subjects"})
     .cells(columns="SUBJECTS", width=5)
     .title("Table 14.3.2.3", "Deaths and their causes", "Safety population")
     .save(

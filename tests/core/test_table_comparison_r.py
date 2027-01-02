@@ -145,7 +145,7 @@ def test_effects_of_counts(
     level = f"{100 * named.get('confidence', 0.95):g}%"
     word = f"{measure} ({level} {named.get('method', '')} ci)".replace("  ", " ")
     said = {"strata": "site"} if len(strata) > 1 else {}
-    table = counted(strata).add_comparison(word, to="Placebo", **said)
+    table = counted(strata).add_comparison(word, reference="Placebo", **said)
     points = 100 if measure == "difference" else 1  # a table prints percentages
     for name, value, tolerance in parts:
         ours = number(table, f"{measure}{PARTS[name]}", kind="comparison")
@@ -206,7 +206,7 @@ def test_mcnemar() -> None:
         if len(said[0]) != 2:
             continue
         table = paired(said[0]).add_comparison(
-            "difference (ci)", "p-value", to="Placebo", tests="mcnemar"
+            "difference (ci)", "p-value", reference="Placebo", tests="mcnemar"
         )
         close(p_of(table), *want["p_value"], call)
         for part, ending in PARTS.items():
@@ -289,7 +289,7 @@ WORDS: list[tuple[str, str, Callable[[], Any], str, dict[str, Any]]] = [
 def test_effects_are_those_of_r(
     test: str, measure: str, make: Callable[[], Any], word: str, said: dict[str, Any]
 ) -> None:
-    check(make().add_comparison(word, to="Men", **said), measure, test)
+    check(make().add_comparison(word, reference="Men", **said), measure, test)
 
 
 P_VALUES: list[tuple[str, Callable[[], Any], dict[str, Any]]] = [
@@ -352,7 +352,7 @@ STIM_2 = [3.27] * 3 + [3.70] * 2 + [3.74]
 def test_the_shift_of_hodges_and_lehmann(
     test: str, first: list[float], other: list[float], word: str
 ) -> None:
-    table = two(first, other, "median").add_comparison(word, to="Placebo")
+    table = two(first, other, "median").add_comparison(word, reference="Placebo")
     check(table, "median difference", test, "ranks")
 
 
@@ -377,7 +377,7 @@ def test_the_signed_rank_test(test: str, name: str) -> None:
     data = pd.DataFrame(rows, columns=["id", "arm", "value"])
     people = ts.subject_data(data, id="id", by="arm", crossover=True)
     table = people.table().add_summary("value", stats="median")
-    table = table.add_comparison("p-value", to="Placebo", tests="signed rank")
+    table = table.add_comparison("p-value", reference="Placebo", tests="signed rank")
     close(p_of(table), *expected("ranks", test)["p_value"], test)
 
 
@@ -400,7 +400,7 @@ def test_corrections_of_the_p_values_of_one_row(way: str) -> None:
     data["id"] = range(len(data))
     table = ts.table(data, id="id", columns="arm", levels={"arm": ["Placebo", *doses]})
     table = table.add_summary("value", stats="mean").add_comparison(
-        "p-value", to="Placebo", correct_for=way,
+        "p-value", reference="Placebo", p_adjust=way,
         tests=lambda groups: FEW[int(max(groups[0])) - 1],
     )  # fmt: skip
     want = expected("multiple", f"adjust 8 {way}")
@@ -419,7 +419,7 @@ def test_the_dunnett_test() -> None:
         columns=["arm", "value"],
     ).reset_index(names="id")
     table = ts.table(data, id="id", columns="arm").add_summary("value", stats="mean")
-    table = table.add_comparison("p-value", to="Control", correct_for="dunnett")
+    table = table.add_comparison("p-value", reference="Control", p_adjust="dunnett")
     want = expected("multiple", "dunnett blood")
     for arm in "AB":
         close(p_of(table, group=arm), *want[f"{arm} p_value"], arm)

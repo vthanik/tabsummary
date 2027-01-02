@@ -145,12 +145,12 @@ class _Pages:
         self.figure_name, self.function = name, function
         self.said = {k: v for k, v in said.items() if k != "pages"}
         self.names = _columns(said["pages"])
-        data, out_of = self.said.get("data"), self.said.get("out_of")
+        data, subject_data = self.said.get("data"), self.said.get("subject_data")
         self.study: SubjectData | None = (
-            out_of if isinstance(out_of, SubjectData) else None
+            subject_data if isinstance(subject_data, SubjectData) else None
         )
         self.records = self._records(data)
-        self.subjects = self._subjects(out_of)
+        self.subjects = self._subjects(subject_data)
         options = self.study._options if self.study else {}
         self.levels = {**(options.get("levels") or {}), **(said.get("levels") or {})}
         self.id = str(self.said.get("id") or options.get("id") or "")
@@ -179,10 +179,14 @@ class _Pages:
             return None
         return Data(data, self.said.get("labels")).chosen(self.said.get("where"))
 
-    def _subjects(self, out_of: Any) -> Data | None:
+    def _subjects(self, subject_data: Any) -> Data | None:
         """The table of the subjects, if it is another one."""
         if self.study is None:
-            return None if out_of is None else Data(out_of, self.said.get("labels"))
+            return (
+                None
+                if subject_data is None
+                else Data(subject_data, self.said.get("labels"))
+            )
         table = self.study._people.table
         return table if self.records else table.chosen(self.said.get("where"))
 
@@ -330,10 +334,10 @@ class _Pages:
             where = {n: v.values for n, v in chosen.items()}
             part = self.study._part(where)
             part._known.pop(self.id, None)  # levels= of the ids would choose subjects
-            words["out_of"] = part
+            words["subject_data"] = part
             return
         assert self.subjects is not None and rows is not None
-        words["out_of"] = self.subjects.keep(rows)
+        words["subject_data"] = self.subjects.keep(rows)
         if (data := words.get("data")) is not None and self.id:
             table = Data(data)
             here = _texts(self.subjects, self.id, rows)

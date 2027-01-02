@@ -26,6 +26,7 @@ from table_data import (
     row,
     rows,
     safety,
+    share_of,
     stops,
 )
 
@@ -77,19 +78,19 @@ PLACES: list[Any] = [
     {},
     {"total": True},
     {"pages": "sex"},
-    {"sections": "sex"},
+    {"row_groups": "sex"},
     {"subgroups": "sex"},
     {"columns": ["arm", "sev"], "per_subject": {"sev": SEVERITY}},
-    {"columns": ["arm", ts.STATS]},
-    {"percent_of": ts.WITH_RECORD},
+    {"columns": "arm", "stats_in_columns": True},
+    {"denominator": "with_record"},
 ]
 WORDS: list[Any] = [
     {},
     {"where": {"teae": "Y"}},
-    {"percent_of": ts.WITH_RECORD},
-    {"percent_of": ts.ROW},
+    {"denominator": "with_record"},
+    {"denominator": "row_total"},
     {"at_risk": {"Rash": {"sex": "F"}}},
-    {"percent_of": "sex"},
+    {"denominator_by": "sex"},
     {"stats": ["n (%)", "events"]},
     {"stats": "n (%) [events]"},
 ]
@@ -98,16 +99,16 @@ CASES = [
     for places in PLACES
     for words in WORDS
     # sex has to split the rows, and the worst event alone has no number of events
-    if (words.get("percent_of") != "sex" or "sex" in places.values())
+    if (words.get("denominator_by") != "sex" or "sex" in places.values())
     and not ("stats" in words and "per_subject" in places)
 ]
 
 
 @pytest.mark.parametrize("places, words", CASES, ids=str)
 def test_it_prints_what_two_steps_print(places: Any, words: Any) -> None:
-    """The row can be a step of its own too. With ts.WITH_RECORD a where= in the step
+    """The row can be a step of its own too. With "with_record" a where= in the step
     would be its 100 %, so there it stands in the table."""
-    if ts.WITH_RECORD in places.values() and "where" in words:
+    if "with_record" in places.values() and "where" in words:
         places, words = {**places, **words}, {}
     table = events(**places)
     own = {k: v for k, v in words.items() if k != "at_risk"}
@@ -131,7 +132,7 @@ def test_a_block_and_several_outer_columns_have_it_once() -> None:
 
 
 def test_each_section_has_its_own_row() -> None:
-    table = events(sections="sev")
+    table = events(row_groups="sev")
     page = only_page(table.add_count("term", inside="class", rows=ANY, stats="n"))
     # Mild S01 S02 S03 | S05 S08, moderate S01 S04 | S05 S07, severe S01 | S06
     assert rows(page, ANY) == [["3", "2"], ["2", "2"], ["1", "1"]]
@@ -142,7 +143,7 @@ def test_each_section_has_its_own_row() -> None:
 
 @pytest.mark.parametrize(
     "more",
-    [{"at_least": 3}, {"top": 1}, {"sort": "Drug"}, {"at_least": "99%"}],
+    [{"at_least": 3}, {"top": 1}, {"sort_by": "Drug"}, {"at_least": "99%"}],
     ids=str,
 )
 def test_no_limit_and_no_order_touches_the_row(more: Any) -> None:
@@ -268,19 +269,24 @@ def test_rates_have_it_too() -> None:
 # ---- 100 % and who is at risk
 
 
-@pytest.mark.parametrize("of", ["class", "term", ts.NON_MISSING])
+@pytest.mark.parametrize("of", ["class", "term", "with_value"])
 def test_a_100_percent_of_each_outer_value_stops(of: Any) -> None:
-    words = {"inside": "class", "rows": ANY, "percent_of": of}
+    words = {"inside": "class", "rows": ANY, **share_of(of)}
     stops(
         lambda: events().add_count("term", **words),
-        "percent_of=", r'\.add_count\(rows="Any event", percent_of=ts.N\)',
+        "denominator", r'\.add_count\(rows="Any event", denominator="column_n"\)',
     )  # fmt: skip
 
 
 def test_a_100_percent_of_the_column_itself_stops() -> None:
-    stops(lambda: events().add_count("sev", rows=ANY, percent_of="sev"), "percent_of=")
-    whole = events(percent_of=ts.NON_MISSING)
-    stops(lambda: whole.add_count("sev", rows=ANY), "percent_of=")
+    stops(
+        lambda: events().add_count("sev", rows=ANY, denominator_by="sev"),
+        "denominator_by=",
+    )
+    whole = events(denominator="with_value")
+    stops(
+        lambda: whole.add_count("sev", rows=ANY), 'denominator="with_value"', "column_n"
+    )
 
 
 def test_a_risk_of_an_outer_value_stops() -> None:
@@ -339,10 +345,12 @@ def p_values(table: Any) -> Any:
 
 def test_the_row_has_a_comparison_of_its_own() -> None:
     table = many(EVENTS).add_count("term", inside="class", rows=ANY)
-    alone = many(EVENTS).add_count(rows=ANY).add_comparison("p-value", to="Placebo")
-    plain = table.add_comparison("p-value", to="Placebo")
+    alone = (
+        many(EVENTS).add_count(rows=ANY).add_comparison("p-value", reference="Placebo")
+    )
+    plain = table.add_comparison("p-value", reference="Placebo")
     fixed = table.add_comparison(
-        "p-value", to="Placebo", correct_for="bonferroni", across="variables"
+        "p-value", reference="Placebo", p_adjust="bonferroni", across="table"
     )
     assert p_of(plain, ANY) == p_of(fixed, ANY) == p_of(alone, ANY) != ""
     before, after = p_values(plain), p_values(fixed)
@@ -394,7 +402,7 @@ def test_the_missing_values_of_the_column_stand_beside_the_row() -> None:
 
 
 def test_values_in_a_column_of_their_own() -> None:
-    table = worst().add_count("sev", rows=ANY).level_labels(own_column=True)
+    table = worst(layout="tabular").add_count("sev", rows=ANY)
     assert re.search(r"Any event +4 \(100\)", str(table))
     assert re.search(r"\n +MILD +2 \( 50\.0\)", str(table))
 
@@ -501,7 +509,7 @@ def test_label_false_says_nothing_without_a_line() -> None:
     stops(lambda: table.add_count(rows=ANY, label=False), "label=")
     stops(lambda: table.add_count("term", rows=ANY, label=False), "label=", ANY)
     stops(lambda: table.add_count(rows={"All": {}}, label=False), "label=")
-    beside = safety().table(columns=["arm", ts.STATS])
+    beside = safety().table(columns="arm", stats_in_columns=True)
     stops(lambda: beside.add_summary("age", label=False), "label=")
 
 
@@ -514,7 +522,7 @@ def test_rows_of_two_steps_stand_together_without_an_empty_line() -> None:
         at = next(i for i, x in enumerate(lines) if x.strip().startswith("Patients"))
         return [not line.strip() for line in lines[at : at + 5]]
 
-    two = events(sections="class").add_count(rows="Patients")
+    two = events(row_groups="class").add_count(rows="Patients")
     assert gaps(two.add_count(rows=more, stats="events"))[:3] == [False] * 3
     # A label is a heading, and rows with several statistics are blocks: set apart.
     assert gaps(two.add_count(rows=more, stats="events", label="Events"))[1]

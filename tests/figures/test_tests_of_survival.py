@@ -71,7 +71,7 @@ def test_four_groups_without_strata(tests):
 
 
 def test_the_p_value_of_all_groups_has_a_line_of_its_own():
-    """As in a table: without ``to=`` the test is of all groups at once."""
+    """As in a table: without ``reference=`` the test is of all groups at once."""
     plot = curves(METHADONE, "dosage").add_comparison("p-value")
     page = plot._layout_of()
     (text,) = p_values(plot)["text"]
@@ -109,12 +109,16 @@ def test_a_panel_with_one_group_has_no_test():
 def test_a_hazard_ratio_needs_a_group_to_compare_with():
     plot = curves(METHADONE, "dosage")
     for words in (["hazard ratio (ci)"], ["hazard ratio (ci)", "p-value"]):
-        with pytest.raises(InputError, match="write to="):
+        with pytest.raises(InputError, match="write reference="):
             plot.add_comparison(*words)
     first = plot.add_comparison("p-value")
-    with pytest.raises(InputError, match=r'"hazard ratio \(ci\)", "p-value", to='):
-        first.add_comparison("hazard ratio (ci)", to="0")
-    again = plot.add_comparison("hazard ratio (ci)", to="0").add_comparison("p-value")
+    with pytest.raises(
+        InputError, match=r'"hazard ratio \(ci\)", "p-value", reference='
+    ):
+        first.add_comparison("hazard ratio (ci)", reference="0")
+    again = plot.add_comparison("hazard ratio (ci)", reference="0").add_comparison(
+        "p-value"
+    )
     assert {*p_values(again)["versus"]} == {"0"}
 
 
@@ -126,7 +130,7 @@ def test_the_groups_are_no_strata():
     plot = curves(METHADONE, "dosage")
     for strata in ("dosage", ["clinic", "dosage"]):
         with pytest.raises(InputError, match=r"dosage.*Leave it out of strata="):
-            plot.add_comparison("p-value", to="0", strata=strata)
+            plot.add_comparison("p-value", reference="0", strata=strata)
 
 
 def missing(plot):
@@ -138,13 +142,17 @@ def test_the_note_on_a_missing_stratum_names_the_pair_if_the_numbers_differ():
     where = {g: [*own.index] for g, own in data.groupby("dosage")}
     data["site"] = data["clinic"].map({1: "A", 2: "B"})
     data.loc[where["0"][:2] + where["1"][:3], "site"] = None
-    plot = curves(data, "dosage").add_comparison("p-value", to="0", strata="site")
+    plot = curves(data, "dosage").add_comparison(
+        "p-value", reference="0", strata="site"
+    )
     assert missing(plot) == [
         "Excluded from the comparison of 1 and 0: 5 subjects with a missing stratum.",
         "Excluded from the comparison of 2 and 0: 2 subjects with a missing stratum.",
     ]
     data.loc[where["2"][:3], "site"] = None
-    plot = curves(data, "dosage").add_comparison("p-value", to="0", strata="site")
+    plot = curves(data, "dosage").add_comparison(
+        "p-value", reference="0", strata="site"
+    )
     assert missing(plot) == [
         "Excluded from the comparison: 5 subjects with a missing stratum."
     ]
@@ -159,7 +167,7 @@ def test_the_note_on_a_missing_stratum_names_the_panel_if_the_numbers_differ():
     data["site"] = ["A", "B"] * (len(data) // 2) + ["A"] * (len(data) % 2)
     data.loc[data.index[data["prison"] == 1][:4], "site"] = None
     plot = curves(data, "dosage", panels="prison")
-    plot = plot.add_comparison("p-value", to="0", strata="site")
+    plot = plot.add_comparison("p-value", reference="0", strata="site")
     assert missing(plot) == [
         "Excluded from the comparison of 1 and 0 (1): "
         "4 subjects with a missing stratum."

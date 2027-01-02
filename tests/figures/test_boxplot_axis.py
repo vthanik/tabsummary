@@ -208,7 +208,7 @@ def test_twenty_groups_have_twenty_looks_and_patterns_can_be_seen():
 
 
 def test_own_words_for_a_group():
-    before, after = draw(), draw().texts({"Placebo": "Control"})
+    before, after = draw(), draw().replace_text({"Placebo": "Control"})
     said = texts(after._layout_of())
     assert "Control" in said and "Placebo" not in said
     assert before.numbers.equals(after.numbers)

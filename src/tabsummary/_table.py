@@ -12,7 +12,6 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from functools import wraps
 from inspect import Parameter, signature
-from numbers import Integral
 from typing import TYPE_CHECKING, Any, NoReturn, ParamSpec, TypeVar
 
 import narwhals.stable.v2 as nw
@@ -22,7 +21,8 @@ from tabreport._build import decimal_mark, theme_decimals, theme_of
 from tabreport._build import stat_labels as said_stats
 from tabreport._look import LookSteps
 from tabreport._theme import Step as Said
-from tabreport._words import ABOVE_ROWS, CALLED
+from tabreport._words import ABOVE_ROWS, CALLED, as_layout
+from tabreport._words import Layout as Form
 
 from . import _add_all, _add_numbers, _add_rate
 from ._add_comparison import read_comparison
@@ -67,6 +67,7 @@ from ._errors import (
     need_dictionary,
     warn,
     warn_once,
+    with_labels,
 )
 from ._explain import Explanation, explain, with_rows
 from ._groups import People, many
@@ -78,20 +79,17 @@ from ._missing import (
     without_codes,
 )
 from ._models_beside import read_models
-from ._order import least_of
+from ._order import check_top, least_of
 from ._own_words import EACH, Own, check_filter, rules_of
 from ._package_words import (
-    COLUMN_WORDS,
-    PERCENT_WORDS,
-    ROW,
-    SORT_WORDS,
-    ColumnWord,
-    IdWord,
-    N,
-    PercentWord,
-    SortWord,
+    DENOMINATORS,
+    SORT_RULES,
+    Denominator,
+    SortRule,
     Word,
-    read_word,
+    chosen_one,
+    each_row_or_id,
+    rule_instead,
 )
 from ._patterns import (
     by_variable,
@@ -139,6 +137,12 @@ Names = str | Sequence[str] | None
 Rules = Mapping[str, Any] | None
 Event = str | Mapping[str, Any] | Sequence[str | Mapping[str, Any]] | None
 
+_SAME = {
+    "at": "times", "heading": "label", "sections": "row_groups",
+    "section": "row_groups", "to": "reference", "control": "reference",
+    "correct_for": "p_adjust", "adjust": "p_adjust", "most": "top",
+}  # fmt: skip
+"""Another word for one that the step has, with the same value."""
 _OTHER_WORDS = {
     "by": "columns= says where the treatment stands: columns={0}. by= belongs to "
     "ts.subject_data() and to figures, and says who is compared.",
@@ -152,8 +156,9 @@ _OTHER_WORDS = {
     "statistics": "write stats={0}.",
     "statistic": "write stats={0}.",
     "stat": "write stats={0}.",
-    "denominator": "write percent_of={0}.",
-    "missing": 'the row "Missing" comes by itself if there are empty values.',
+    "missing": 'the row "Missing" comes by itself if there are empty values. If a '
+    'value stands for missing, write na_values={{"age": [999]}} in table().',
+    "percent_of": 'write what 100 % is, for example denominator="row_total".',
     "population": "make one more ts.subject_data() for these subjects.",
     "count": 'for records write stats="events".',
     "confidence": 'the level stands in the word: stats="mean (90% ci)".',
@@ -174,12 +179,15 @@ _OTHER_STEPS = {
     "add_heading": _BLOCKS,
     "heading": _BLOCKS,
     "end_part": _BLOCKS,
+    "section_labels": ".row_groups()",
+    "level_labels": '.replace_text({"M": "Men"}), or levels= in table()',
+    "texts": ".replace_text(), or .formats() for dates and a decimal comma",
     "footnote": ".add_footnote()",
     "footnotes": ".add_footnote()",
-    "header": ".column_labels()",
-    "spanner": ".column_labels()",
-    "spanners": ".column_labels()",
-    "tab_spanner": ".column_labels()",
+    "header": ".column_headers()",
+    "spanner": ".column_headers()",
+    "spanners": ".column_headers()",
+    "tab_spanner": ".column_headers()",
     "add_p": '.add_comparison("p-value")',
     "add_overall": 'total="All subjects" in table()',
     "add_total": 'total="All subjects" in table()',
@@ -215,15 +223,13 @@ def known_words(function: Callable[P, R]) -> Callable[P, R]:
         for word, value in words.items():
             if word in names or free:
                 continue
-            if word == "missing" and isinstance(value, Mapping):
+            if word == "na_values" and call == "listing":
                 hint = (
                     "a listing prints the records as they are. Make these cells "
                     "empty in your data first."
-                    if call == "listing"
-                    else f"write it in table(): missing={written(value)}."
                 )
-            elif word == "heading" and "label" in names:
-                hint = f"the word here is label={written(value)}."
+            elif _SAME.get(word) in names:
+                hint = f"the word here is {_SAME[word]}={written(value)}."
             elif call == "listing" and word in ("sort", "order", "sort_by", "order_by"):
                 hint = (
                     "the lines keep the order of your data. Sort the data first: "
@@ -232,8 +238,12 @@ def known_words(function: Callable[P, R]) -> Callable[P, R]:
                 )
             elif word in _OTHER_WORDS:
                 hint = _OTHER_WORDS[word].format(written(value))
+            elif place := _place(function, word):
+                hint = f"write it in {place}: {word}={written(value)}."
+            elif callable(getattr(Table, word, None)):
+                hint = f"it is a step of its own: .{word}({written(value)})."
             else:
-                hint = nearest(word, names, "Its words are")
+                hint = nearest(word, names, "Its parameters are")
             raise InputError(f"{call}() has no {word}=: {hint}")
         if len(args) > len(places) and not many:
             value = args[len(places)]
@@ -241,7 +251,8 @@ def known_words(function: Callable[P, R]) -> Callable[P, R]:
                 raise InputError(f"row_labels(): {ABOVE_ROWS}.")
             said = repr(value) if isinstance(value, _SHORT) else type(value).__name__
             raise InputError(
-                f"{call}(): write a word in front of {said}. The words are "
+                f"{call}(): write the name of the parameter in front of "
+                f"{said}. The parameters are "
                 f"{', '.join(f'{name}=' for name in names if name not in places)}."
             )
         for name in needed[len(args) :]:
@@ -262,10 +273,21 @@ _SHORT = (str, int, float, list, tuple, Mapping)
 _FIRST = {
     "kind": 'say first which model, for example .add_model("linear", value="change", '
     'predictors=["age"]).',
-    "frame": "give first the data frame with your numbers, for example "
-    '.add_numbers(frame, rows="label", stats="{mean:.1f}").',
+    "data": "give first the data frame with your numbers, for example "
+    '.add_numbers(data, rows="label", stats="{mean:.1f}").',
 }
 """What a step cannot do without."""
+
+
+def _place(function: Callable[..., Any], word: str) -> str | None:
+    """Where a word belongs that another call has: the table, or a step of it."""
+    if function.__qualname__.startswith("Table.add_"):
+        return "table()" if word in signature(table).parameters else None
+    steps = (Table.add_count, Table.add_summary)
+    if function.__name__ != "table":
+        return None
+    has = (step.__name__ for step in steps if word in signature(step).parameters)
+    return next((f"{name}()" for name in has), None)
 
 
 def _tuple(value: Any, word: str) -> tuple[str, ...]:
@@ -283,9 +305,33 @@ def _tuple(value: Any, word: str) -> tuple[str, ...]:
 
 
 def _columns(said: Any, known: Callable[[str], bool]) -> tuple[str, ...]:
-    """``columns=`` with the words ``ts.STATS`` and ``ts.VARIABLES``."""
+    """``columns=``. Statistics and variables have words of their own."""
     names = _tuple(said, "columns=")
-    return tuple(read_word(x, COLUMN_WORDS, known, "columns=:") for x in names)
+    for name in names:
+        word = IN_COLUMNS.get(name.lower()) if isinstance(name, str) else None
+        if word and not known(name):
+            raise InputError(
+                f"columns=: {name!r} is not in your data. For a column for each "
+                f"{name.lower().removesuffix('s')} write {word}=True."
+            )
+    return names
+
+
+IN_COLUMNS = {
+    **dict.fromkeys(("statistics", "stats"), "stats_in_columns"),
+    "variables": "variables_in_columns",
+}
+Layout = Form | Mapping[str, Form]
+"""``layout=``: for the whole left side, or for some of the row groups."""
+
+
+def _in_columns(words: Mapping[str, Any]) -> tuple[str, ...]:
+    """What stands beside each other below the variables of ``columns=``."""
+    both = {"variables_in_columns": VARIABLES, "stats_in_columns": STATISTICS}
+    for word in both:
+        if not isinstance(words[word], bool):
+            raise InputError(f"{word}=: write True or False, not {words[word]!r}.")
+    return tuple(one for word, one in both.items() if words[word])
 
 
 class Table(LookSteps):
@@ -303,7 +349,8 @@ class Table(LookSteps):
     own."""
     _used: frozenset[tuple[Common, str]]
     """Which of these words a step has used."""
-    _percent_of: str
+    _whole: Word | str
+    """What 100 % is: a rule, or the name of a variable."""
     _look: Look
     _by_row: tuple[tuple[Any, tuple[Step, ...]], ...]
     """``.precision(rows=)``: which rows, and what is different there."""
@@ -320,29 +367,29 @@ class Table(LookSteps):
     _other_stats: Mapping[str, Any] | None
     _other_decimals: Sequence[Mapping[str, Any]] | None
     """The same for ``.stat_labels()``."""
-    _levels_beside: bool
-    """``.level_labels(own_column=True)``."""
+    _layout: Any
+    """``layout=``."""
     _chosen_by: tuple[str, ...]
     """The variables of ``where=`` in ``ts.subject_data()``."""
     _codes: tuple[Codes | None, Codes | None]
-    """``missing=`` of the subject data and of the table."""
+    """``na_values=`` of the subject data and of the table."""
     _heard: set[str]
     """The warnings of the steps. They come once."""
 
     @classmethod
     def _of(
-        cls, people: People | None, data: Data | None, asked: Asked, percent_of: Any,
-        words: dict[str, Any], sections: tuple[str, ...], where: Rules,
+        cls, people: People | None, data: Data | None, asked: Asked, whole: Any,
+        words: dict[str, Any], row_groups: tuple[str, ...], where: Rules,
         per_subject: Rules,
     ) -> Table:  # fmt: skip
         """``people=None``: the table waits for the frame of ``add_numbers()``."""
         out = object.__new__(cls)
         out._data, out._words, out._parts = data, words, ()
         out._where, out._per_subject = where, per_subject
-        out._asked, out._percent_of = asked, percent_of
+        out._asked, out._whole = asked, WHOLE if whole is None else whole
         out._look = Look()
         out._shown, out._pages, out._by_row = (), None, ()
-        out._other_mark, out._other_stats, out._levels_beside = None, None, False
+        out._other_mark, out._other_stats, out._layout = None, None, "compact"
         out._other_decimals = None
         out._beside, out._heard, out._plot_theme = (), set(), None
         out._denominator = None
@@ -354,7 +401,7 @@ class Table(LookSteps):
             records = Records(
                 people, data, where=where, per_subject=per_subject, **words
             )
-            out._parts = (Part(None, records, sections, own=Own()),)
+            out._parts = (Part(None, records, row_groups, own=Own()),)
             out._check()
         return out
 
@@ -379,7 +426,7 @@ class Table(LookSteps):
         """All names of ``table()`` must exist, and stand in one place only."""
         asked, first = self._asked, self._parts[0]
         places = {
-            "pages=": asked.pages, "sections=": first.sections,
+            "pages=": asked.pages, "row_groups=": first.row_groups,
             "subgroups=": asked.subgroups, "columns=": asked.columns,
         }  # fmt: skip
         seen: dict[str, str] = {}
@@ -400,16 +447,15 @@ class Table(LookSteps):
                 raise InputError(
                     f"subgroups=: {name} is no variable of the subject data. A "
                     "subgroup is a part of the subjects, such as the women. For a "
-                    "visit or a test write sections=."
+                    "visit or a test write row_groups=."
                 )
         for name in [*asked.columns, *asked.pages]:
             if name not in WORDS:
                 records.cuts(name, "columns=")
         for name, word in seen.items():
             self._check_repeat(records, name, word)
-        self._percent_of = of = self._base(records, self._percent_of)
-        if of not in BASES:
-            self._check_base(records, of, None)
+        if self._whole not in BASES:
+            self._check_base(records, self._whole, None)
 
     def _check_repeat(self, records: Records, name: str, word: str) -> None:
         """A treatment that only the records have cannot split N."""
@@ -436,56 +482,61 @@ class Table(LookSteps):
     _is_study = True
     """Do the subjects come from ``ts.subject_data``?"""
 
-    def _base(self, records: Records, said: Any) -> Any:
-        """``percent_of=``: a word of the package, or a variable."""
-        return read_word(said, PERCENT_WORDS, records.has, "percent_of=:")
-
     def _check_base(
-        self, records: Records, of: Any, variables: Sequence[str] | None,
+        self, records: Records, of: Word | str, variables: Sequence[str] | None,
         where: Rules = None,
-    ) -> str:  # fmt: skip
+    ) -> Word | str:  # fmt: skip
         """``variables``: those of a row step, or None for the whole table.
 
         ``where``: the condition of the row, if it counts no variable.
         """
-        if of in BASES:
+        if isinstance(of, Word):
             if of == KNOWN and not variables:
                 if not where:
                     raise InputError(
-                        f"percent_of=: {KNOWN} needs a variable or a condition in "
+                        f"denominator={KNOWN} needs a variable or a condition in "
                         "add_count(). Whose value is it?"
                     )
                 _check_known_rules(records, where)
             if of == KNOWN and variables:
                 _check_known(records, variables[-1])
-            return str(of)
-        if not isinstance(of, str) or not records.has(of):
-            raise InputError(
-                f"percent_of=: write {', '.join(BASES)}, or a variable, not {of!r}."
-            )
+            return of
+        if not records.has(of):
+            if rule := rule_instead(of, DENOMINATORS, "denominator"):
+                raise InputError(
+                    f"denominator_by=: there is no variable {of!r}. {rule}"
+                )
+            records.need(of, "denominator_by=")
         asked = self._asked
         places = (*asked.pages, *asked.subgroups, *asked.columns, *(variables or ()))
         if variables is None:
             return of
-        places += self._part.sections
+        places += self._part.row_groups
         if of not in places:
-            split_by = ", ".join(x for x in places if x not in WORDS)
+            row = (
+                variables[-1]
+                if variables and not records.of_subject(variables[-1])
+                else ""
+            )
+            split_by = ", ".join(x for x in places if x not in WORDS and x != row)
             raise InputError(
-                f"percent_of=: {of} does not split these rows, so it says nothing "
+                f"denominator_by=: {of} does not split these rows, so it says nothing "
                 "about a cell. "
-                + (f"Variables that do: {split_by}." if split_by else f"Write {WHOLE}.")
+                + (f"Variables that do: {split_by}." if split_by else "Leave it out.")
             )
         if records.ranks.get(of) is not None and of not in variables:
             raise InputError(
-                f"percent_of=: per_subject= chooses the {of} of a subject in each row "
-                f"again, so it gives no 100 %. Write {WHOLE} or {RECORD}."
+                f"denominator_by=: per_subject= chooses the {of} of a subject in each "
+                f"row again, so it gives no 100 %. Write denominator={WHOLE} or "
+                f"denominator={RECORD}."
             )
         return of
 
     def _check_no_row(
-        self, of: str, names: Sequence[str], cells: Sequence[Pattern], where: Rules
-    ) -> None:
-        """``add_count("race", percent_of="race")`` prints 100 % everywhere."""
+        self, of: Word | str, names: Sequence[str], cells: Sequence[Pattern],
+        where: Rules,
+    ) -> None:  # fmt: skip
+        """``add_count("race", denominator_by="race")`` prints 100 % everywhere."""
         if of in BASES or not names or of != names[-1] or where:
             return
         records = self._part.records
@@ -499,14 +550,15 @@ class Table(LookSteps):
             if len(split) > 1 or (by and {*split} - {*by}):
                 columns = f"variable{'s' * (len(split) > 1)} {' and '.join(split)}"
                 raise InputError(
-                    f"percent_of=: {of} and the {columns} all come from "
+                    f"denominator_by=: {of} and the {columns} all come from "
                     "the subject data, so each cell would be its own 100 %. For a "
-                    "shift table, where 100 % is the row, write percent_of=ts.ROW."
+                    "shift table, where 100 % is the row, write "
+                    f"denominator={ACROSS}."
                 )
             raise InputError(
-                f"percent_of=: {of} is the row itself, so each cell would be 100 %. "
-                "For the total of the row write percent_of=ts.ROW. For N leave "
-                "percent_of= out."
+                f"denominator_by=: {of} is the row itself, so each cell would be "
+                f"100 %. For the total of the row write denominator={ACROSS}. "
+                "For N leave denominator_by= out."
             )
 
     def _variables(
@@ -541,7 +593,7 @@ class Table(LookSteps):
     ) -> tuple[Table, bool]:
         """The table whose last part has the records of this step.
 
-        Also: does its label stand above its sections, or beside an N of its own?
+        Also: does its label stand above its row groups, or beside an N of its own?
         ``where``: what the user wrote, for the question if a filter was forgotten.
         """
         if self._is_concat:
@@ -550,7 +602,7 @@ class Table(LookSteps):
                 f'ts.concat({{..., "Another text": table.{step}(...)}}).'
             )
         check_label(label, step)
-        above = isinstance(label, str) and bool(own.id or own.sections)
+        above = isinstance(label, str) and bool(own.id or own.row_groups)
         place = self._place + above
         part = replace(
             self._part_of(step, own, where), place=place,
@@ -565,14 +617,14 @@ class Table(LookSteps):
         """Must ``where=`` act before the step looks at the records?
 
         So it is if something else is chosen from them: the events of ``id=``, the
-        values of ``sections=``, or the one value of ``per_subject=``.
+        values of ``row_groups=``, or the one value of ``per_subject=``.
         """
         rules = {**(self._per_subject or {}), **(own.per_subject or {})}
         picks = any(rules[name] != EACH for name in own.where or () if name in rules)
-        return bool(own.id or own.sections or picks)
+        return bool(own.id or own.row_groups or picks)
 
     def _part_of(self, step: str, own: Own, where: Rules) -> Part:
-        """The records and the sections of a step, still without rows."""
+        """The records and the row groups of a step, still without rows."""
         source, people = self._data, self._people
         if isinstance(own.data, Data):
             records: Records = _add_numbers.Places(people, own.data, **self._words)
@@ -582,9 +634,10 @@ class Table(LookSteps):
                 check_filter(step, source, where, self._where)
             known = (p.records for p in self._parts if p.own.has_records_of(own))
             records = next(known, None) or self._records_of(step, own, source)
-        first = self._parts[0].sections
-        inside = first if own.sections is None else _tuple(own.sections, "sections=")
-        self._check_places(step, records, inside, own.sections is None)
+        first = self._parts[0].row_groups
+        said = own.row_groups
+        inside = first if said is None else _tuple(said, "row_groups=")
+        self._check_places(step, records, inside, own.row_groups is None)
         return Part(None, records, inside, own_unit=own.id is not None, own=own)
 
     def _records_of(self, step: str, own: Own, source: Data | None) -> Records:
@@ -599,15 +652,15 @@ class Table(LookSteps):
     def _check_places(
         self, step: str, records: Records, inside: Sequence[str], of_table: bool
     ) -> None:
-        """The records of a step must say in which section and column they stand."""
+        """The records of a step must say in which row group and column they stand."""
         for name in inside:
             if of_table and not records.has(name):
                 raise InputError(
-                    f"{step}(): the table has sections of {name}, and the data of this "
-                    "step have no such variable. Write sections=[] for a step without "
-                    "them."
+                    f"{step}(): the table has row groups of {name}, and the data of "
+                    "this step have no such variable. Write row_groups=[] for a step "
+                    "without them."
                 )
-            records.need(name, "sections=")
+            records.need(name, "row_groups=")
         for word, places in (("pages=", self._asked.pages),
                              ("columns=", self._asked.columns)):  # fmt: skip
             for name in places:
@@ -630,15 +683,18 @@ class Table(LookSteps):
         label: str | bool | None = None,
         stats: Any = None,
         where: Rules = None,
-        percent_of: str | PercentWord | None = None,
+        denominator: Denominator | None = None,
+        denominator_by: str | None = None,
         at_risk: Mapping[str, Any] | None = None,
         at_least: Any = None,
         top: int | None = None,
-        sort: str | SortWord | None = None,
+        sort: SortRule | None = None,
+        sort_by: str | None = None,
         data: IntoDataFrame | None = None,
         per_subject: Rules = None,
-        sections: Names = None,
-        id: str | IdWord | None = None,
+        row_groups: Names = None,
+        id: str | None = None,
+        count_rows: bool = False,
     ) -> Table:
         """Add the number of subjects: one row, or one row for each value of a variable.
 
@@ -676,38 +732,46 @@ class Table(LookSteps):
                 number of records, or ``"% (90% exact ci)"``. A list prints one row for
                 each of them. Without it: ``count_stats=`` of the table, or ``"n (%)"``.
             where: Counts only these records in this step, ``{"AESER": "Y"}``. N stays,
-                and another ``percent_of`` counts only them too. The conditions of
-                ``rows`` come on top. If ``percent_of`` names the variable of the rows
-                itself, all subjects with this value are 100 %, and ``where`` chooses
-                who of them is counted.
-            percent_of: What 100 % is, if it differs from that of the table: ``ts.N``,
-                ``ts.NON_MISSING``, ``ts.WITH_RECORD``, ``ts.ROW``, or a variable.
+                and another ``denominator`` counts only them too. The conditions of
+                ``rows`` come on top. If ``denominator_by`` names the variable of the
+                rows itself, all subjects with this value are 100 %, and ``where``
+                chooses who of them is counted.
+            denominator: What 100 % is, if it differs from that of the table:
+                ``"column_n"``, ``"with_value"``, ``"with_record"`` or ``"row_total"``.
+            denominator_by: A variable in its place: 100 % is the subjects with the same
+                value of it.
             at_risk: Who can have the event at all, ``{"SEX": "M"}``: only these
                 subjects are counted, and they are 100 %. For some rows only, write the
                 text of the row: ``{"Prostate cancer": {"SEX": "M"}}``. It also holds
                 for the rows below this one, such as its grades.
             at_least: Prints only rows that reach this limit in at least one treatment:
-                ``"5%"``, ``10`` subjects, or a function.
+                ``"5%"``, ``10`` subjects, or a function. The percent is that of the
+                cells, and with ``denominator="row_total"`` the percent of N.
             top: Prints only the most frequent values over all treatments, ``top=5``
                 for five of them. Values as frequent as the last one print too. With
                 ``inside=``: the most frequent ones within each class.
-            sort: ``ts.FREQUENCY`` for the row with the most subjects first, over all
-                treatments, or with the most events if the cells show only events.
-                ``ts.EVENTS`` for the row with the most events first, ``ts.ALPHABET``
-                for A to Z, or the label of one treatment. With ``inside=``, a variable
-                with an order keeps it, such as a grade below each term: an order from
-                ``levels``, ``per_subject`` or the data.
+            sort: The order of the rows: ``"frequency"`` for the row with the most
+                subjects first, over all treatments, or with the most events if the
+                cells show only events.
+                ``"events"`` for the row with the most events first, ``"alphabetical"``
+                for A to Z. With ``inside=``, a variable with an order keeps it, such as
+                a grade below each term: an order from ``levels``, ``per_subject`` or
+                the data.
+            sort_by: The name of one treatment, ``"Placebo"``, in place of ``sort``: the
+                row with the most subjects in this treatment stands first.
             data: Other records for this step, such as the adverse events. They start
                 without the filter of the table. Without it, the step uses the data and
                 the filter of the table, also after a step with data of its own.
             per_subject: One value for each subject in this step, as in ``table()``. It
                 replaces the rule of the table for this variable.
-            sections: Variables with a label for each value inside this step. ``[]`` for
-                a step without the sections of the table.
+            row_groups: Variables with a name for each value inside this step. ``[]``
+                for a step without the row groups of the table.
             id: What this step counts, if it is not the subjects: the variable with the
-                number of the event, ``"AESEQ"``, or ``ts.ROW`` if each row is an event.
-                The numbers may start again with 1 for each subject. 100 % are the
-                events that meet ``where``, and their number stands beside ``label``.
+                number of the event, ``"AESEQ"``. The numbers may start again with 1
+                for each subject. 100 % are the events that meet ``where``, and their
+                number stands beside ``label``.
+            count_rows: ``True`` in place of ``id``: this step counts each row of its
+                data once, such as each event, and no subjects.
 
         Returns:
             A new table with these rows.
@@ -720,7 +784,8 @@ class Table(LookSteps):
         Examples:
             >>> import pandas as pd, tabsummary as ts
             >>> people = pd.DataFrame({"arm": ["A", "A", "B"], "sex": ["F", "M", "F"]})
-            >>> ts.table(people, id=ts.ROW, columns="arm").add_count("sex")
+            >>> table = ts.table(people, one_row_per_subject=True, columns="arm")
+            >>> table.add_count("sex")
             ──────────────────────
                     A         B
                   (N=2)     (N=1)
@@ -731,10 +796,14 @@ class Table(LookSteps):
             ──────────────────────
         """
         words = {
-            "stats": stats, "where": where, "percent_of": percent_of,
-            "at_risk": at_risk, "at_least": at_least, "top": top, "sort": sort,
+            "stats": stats, "where": where,
+            "denominator": chosen_one(
+                denominator, denominator_by, DENOMINATORS, "denominator"),
+            "at_risk": at_risk, "at_least": at_least, "top": top,
+            "sort": chosen_one(sort, sort_by, SORT_RULES, "sort"),
         }  # fmt: skip
-        own = Own(data, id, where, sections, per_subject)
+        id = each_row_or_id(id, count_rows=count_rows)
+        own = Own(data, id, where, row_groups, per_subject)
         return self._counted(
             "add_count", Table._count, own, variables, inside, rows, label, words, yes
         )
@@ -774,7 +843,7 @@ class Table(LookSteps):
         else:
             asked = read_rows(rows, step)
         if outer:
-            check_inside(records, names, outer, step)
+            check_inside(records, names, outer, table._part.row_groups, step)
         if not names:
             check_no_label(label, None, (), step)
             check_has_rows(label, asked, step)
@@ -816,7 +885,7 @@ class Table(LookSteps):
             make(self, (), text, True, own) for text, own in each_row(rows, words, step)
         ]
         check_not_itself(
-            self._part.records, rows, words["where"], made[0].percent_of, step
+            self._part.records, rows, words["where"], made[0].denominator, step
         )
         call = Call(label, label is None and self._is_one(made))
         table = self
@@ -836,8 +905,8 @@ class Table(LookSteps):
     ) -> Count:  # fmt: skip
         """One row step of ``add_count()``. ``label``: the text of a row."""
         records, where = self._part.records, _with_own(words)
-        at_least, top, sort = words["at_least"], words["top"], _sort(words["sort"])
-        stats, percent_of = words["stats"], self._base(records, words["percent_of"])
+        at_least, top, sort = words["at_least"], words["top"], words["sort"]
+        stats, said = words["stats"], words["denominator"]
         if stats is None:
             own = names[-1] if names else None
             stats = self._common[0].of("count_stats", own, records.names)
@@ -857,9 +926,9 @@ class Table(LookSteps):
             self._check_risk(at_risk, names, label)
         if any(p.has(CUMULATIVE) for p in cells):
             hides = "at_least=" if at_least is not None else "top=" if top else ""
-            self._check_cumulative(names, label, hides, at_risk, percent_of)
-        of = self._percent_of if percent_of is None else percent_of
-        if not (of == KNOWN and not (names or where) and percent_of is None):
+            self._check_cumulative(names, label, hides, at_risk, said)
+        of = self._whole if said is None else said
+        if not (of == KNOWN and not (names or where) and said is None):
             of = self._check_base(records, of, names, where)
         else:
             of = WHOLE
@@ -888,7 +957,7 @@ class Table(LookSteps):
 
     def _check_cumulative(
         self, names: Sequence[str], label: str | None, hides: str, at_risk: Any,
-        percent_of: str | None,
+        said: Word | str | None,
     ) -> None:  # fmt: skip
         """Rows add up only if all of them print and have the same 100 %."""
         if not names:
@@ -907,11 +976,11 @@ class Table(LookSteps):
                 f"add_count(): a cumulative number needs all rows, and {hides} leaves "
                 "some out."
             )
-        of = percent_of or self._percent_of
+        of = said or self._whole
         if at_risk or of == ACROSS or of == names[-1]:
             raise InputError(
                 "add_count(): a cumulative number needs the same 100 % in all rows. "
-                "Leave at_risk= out, and write percent_of=ts.N or ts.NON_MISSING."
+                f"Leave at_risk= out, and write denominator={WHOLE} or {KNOWN}."
             )
 
     @known_words
@@ -923,8 +992,9 @@ class Table(LookSteps):
         label: str | bool | None = None,
         data: IntoDataFrame | None = None,
         per_subject: Rules = None,
-        sections: Names = None,
-        id: str | IdWord | None = None,
+        row_groups: Names = None,
+        id: str | None = None,
+        count_rows: bool = False,
     ) -> Table:
         """Add statistics of numeric variables.
 
@@ -949,13 +1019,15 @@ class Table(LookSteps):
                 the filter of the table, also after a step with data of its own.
             per_subject: One value for each subject in this step, as in ``table()``. It
                 replaces the rule of the table for this variable.
-            sections: Variables with a label for each value inside this step. ``[]`` for
-                a step without the sections of the table.
+            row_groups: Variables with a name for each value inside this step. ``[]``
+                for a step without the row groups of the table.
             id: What this step counts, if it is not the subjects: the variable with the
-                number of the event, ``"AESEQ"``, or ``ts.ROW`` if each row is an event.
-                The numbers may start again with 1 for each subject. 100 % are the
-                events that meet ``where``, and their number stands beside ``label``,
+                number of the event, ``"AESEQ"``. The numbers may start again with 1
+                for each subject. 100 % are the events that meet ``where``, and their
+                number stands beside ``label``,
                 which is then always a line of its own.
+            count_rows: ``True`` in place of ``id``: this step counts each row of its
+                data once, such as each event, and no subjects.
 
         Returns:
             A new table with these rows.
@@ -967,7 +1039,7 @@ class Table(LookSteps):
         Examples:
             >>> import pandas as pd, tabsummary as ts
             >>> people = pd.DataFrame({"arm": ["A", "A", "B"], "age": [61, 70, 58]})
-            >>> table = ts.table(people, id=ts.ROW, columns="arm")
+            >>> table = ts.table(people, one_row_per_subject=True, columns="arm")
             >>> table.add_summary("age", stats=["n", "mean (sd)"])
             ─────────────────────────────────
                             A           B
@@ -978,7 +1050,8 @@ class Table(LookSteps):
             ─────────────────────────────────
             Abbreviation: NE, not estimable.
         """
-        given = Own(data, id, where, sections, per_subject)
+        id = each_row_or_id(id, count_rows=count_rows)
+        given = Own(data, id, where, row_groups, per_subject)
         if first := self._chooses_first(given):
             where = None
         own = given if first else replace(given, where=None)
@@ -1007,8 +1080,8 @@ class Table(LookSteps):
             by_name is not None or for_variables(common, records.names)
         ):
             raise InputError(
-                "add_summary(): with columns=ts.VARIABLES all variables have the same "
-                "statistics, so a pattern in stats= says nothing."
+                "add_summary(): with variables_in_columns=True all variables have the "
+                "same statistics, so a pattern in stats= says nothing."
             )
         each = dict.fromkeys(names, stats) if by_name is None else {
             name: by_name.get(name) for name in names
@@ -1038,7 +1111,7 @@ class Table(LookSteps):
             }
         if heading and not beside:
             said = heading
-        elif above and len(names) == 1:  # the line stands above the sections
+        elif above and len(names) == 1:  # the line stands above the row groups
             cells = cells_of[names[0]]
             said = beside or not (len(cells) > 1 or cells[0].listed)
         if VARIABLES in cols:
@@ -1114,7 +1187,7 @@ class Table(LookSteps):
         Examples:
             >>> import pandas as pd, tabsummary as ts
             >>> people = pd.DataFrame({"age": [61, 70, 58], "sex": ["F", "M", "F"]})
-            >>> ts.table(people, id=ts.ROW).add_all(stats="mean (sd)")
+            >>> ts.table(people, one_row_per_subject=True).add_all(stats="mean (sd)")
             ───────────────────────────
                                (N=3)
             ───────────────────────────
@@ -1166,7 +1239,7 @@ class Table(LookSteps):
         out = {} if self._people.id is None else {self._people.id: "is the id"}
         places = {
             "columns=": asked.columns, "pages=": asked.pages,
-            "sections=": part.sections, "subgroups=": asked.subgroups,
+            "row_groups=": part.row_groups, "subgroups=": asked.subgroups,
         }  # fmt: skip
         for word, names in places.items():
             out |= dict.fromkeys(names, f"stands in {word}")
@@ -1204,10 +1277,11 @@ class Table(LookSteps):
         stats: Any = "rate (ci)",
         where: Rules = None,
         at_least: Any = None,
-        sort: str | SortWord | None = None,
+        sort: SortRule | None = None,
+        sort_by: str | None = None,
         data: IntoDataFrame | None = None,
         per_subject: Rules = None,
-        sections: Names = None,
+        row_groups: Names = None,
     ) -> Table:
         """Add rates: subjects with an event, or all events, for the time at risk.
 
@@ -1253,23 +1327,26 @@ class Table(LookSteps):
             at_least: Prints only rows that reach this limit in at least one treatment:
                 ``"5%"`` of the subjects, ``10`` subjects, or a function. It is no limit
                 for the rate.
-            sort: ``ts.FREQUENCY`` for the row with the most subjects first, over all
-                treatments, or with the most events if ``count="events"``.
-                ``ts.EVENTS`` for the row with the most events first, ``ts.ALPHABET``
-                for A to Z, or the label of one treatment. With ``inside=``, a variable
-                with an order keeps it, such as a grade below each term: an order from
-                ``levels``, ``per_subject`` or the data.
+            sort: The order of the rows: ``"frequency"`` for the row with the most
+                subjects first, over all treatments, or with the most events if
+                ``count="events"``.
+                ``"events"`` for the row with the most events first, ``"alphabetical"``
+                for A to Z. With ``inside=``, a variable with an order keeps it, such as
+                a grade below each term: an order from ``levels``, ``per_subject`` or
+                the data.
+            sort_by: The name of one treatment, ``"Placebo"``, in place of ``sort``: the
+                row with the most subjects in this treatment stands first.
             data: Other records for this step, such as the adverse events. They start
                 without the filter of the table. Without it, the step uses the data and
                 the filter of the table, also after a step with data of its own.
             per_subject: One value for each subject in this step, as in ``table()``. It
                 replaces the rule of the table for this variable.
-            sections: Variables with a label for each value inside this step. ``[]`` for
-                a step without the sections of the table.
+            row_groups: Variables with a name for each value inside this step. ``[]``
+                for a step without the row groups of the table.
 
         Returns:
-            A new table with these rows. In ``.numbers``, ``count`` and ``out_of`` of a
-            rate are its events and its time.
+            A new table with these rows. In ``.numbers``, ``count`` and ``denominator``
+            of a rate are its events and its time.
 
         Raises:
             InputError: ``count``, ``time`` or ``time_unit`` is missing, an event has no
@@ -1301,9 +1378,9 @@ class Table(LookSteps):
         words = {
             "count": count, "time": time, "time_unit": time_unit, "until": until,
             "per": per, "stats": stats, "where": where, "at_least": at_least,
-            "sort": sort,
+            "sort": chosen_one(sort, sort_by, SORT_RULES, "sort"),
         }  # fmt: skip
-        own = Own(data, None, where, sections, per_subject)
+        own = Own(data, None, where, row_groups, per_subject)
         return self._counted(
             "add_rate", Table._rate, own, variables, inside, rows, label, words
         )
@@ -1314,7 +1391,7 @@ class Table(LookSteps):
     ) -> _add_rate.Rate:  # fmt: skip
         """One row step of ``add_rate()``."""
         records, where = self._part.records, _with_own(words)
-        at_least, sort, stats = words["at_least"], _sort(words["sort"]), words["stats"]
+        at_least, sort, stats = words["at_least"], words["sort"], words["stats"]
         if not names and where is None and records.own and records.kept.all():
             raise InputError(
                 "add_rate(): this table has no events, so every subject would count as "
@@ -1332,7 +1409,7 @@ class Table(LookSteps):
         records.meets(words.get("own"), "rows=")
         for name in names:
             records.levels_of(name, "add_rate()")
-        of = self._percent_of
+        of = self._whole
         shares = at_least is not None or any(p.has(["percent"]) for p in cells)
         if not shares or (of == KNOWN and not (names or where)):
             of = WHOLE
@@ -1348,12 +1425,12 @@ class Table(LookSteps):
     @known_words
     def add_numbers(
         self,
-        frame: IntoDataFrame,
+        data: IntoDataFrame,
         *,
         rows: Names = None,
         columns: Names = None,
         stats: Any = None,
-        sections: Names = None,
+        row_groups: Names = None,
         label: str | bool | None = None,
     ) -> Table:
         """Add numbers that somebody else calculated, for example with SAS.
@@ -1362,10 +1439,10 @@ class Table(LookSteps):
         that these rows were brought in.
 
         Args:
-            frame: Data frame with one row for each cell of the table, and a variable
-                for each number. If the table has pages, sections or subgroups, it needs
-                their variables too, with the same names. The rows for all subjects have
-                an empty subgroup.
+            data: Data frame with one row for each cell of the table, and a variable
+                for each number. If the table has pages, row groups or subgroups, it
+                needs their variables too, with the same names. The rows for all
+                subjects have an empty subgroup.
             rows: Variable with the text of the rows, ``"label"``. Of two variables,
                 ``["class", "term"]``, the second stands inside the first.
             columns: Variable that says in which column of the table a number stands,
@@ -1373,8 +1450,8 @@ class Table(LookSteps):
             stats: What stands in a cell, with your variables in braces:
                 ``"{mean:.1f} ({sd:.2f})"``. A list has one row for each text, and a
                 dictionary your labels: ``{"Mean (SD)": "{mean:.1f} ({sd:.2f})"}``.
-            sections: Variables with a label for each value inside this step. ``[]`` for
-                a step without the sections of the table.
+            row_groups: Variables with a name for each value inside this step. ``[]``
+                for a step without the row groups of the table.
             label: A line without numbers above the rows of this step, ``"Exposure"``.
 
         Returns:
@@ -1391,7 +1468,7 @@ class Table(LookSteps):
             >>> import pandas as pd, tabsummary as ts
             >>> people = pd.DataFrame({"arm": ["A", "A", "B"], "age": [61, 70, 58]})
             >>> own = pd.DataFrame({"label": "AUC", "arm": ["A", "B"], "auc": [9.6, 7]})
-            >>> table = ts.table(people, id=ts.ROW, columns="arm")
+            >>> table = ts.table(people, one_row_per_subject=True, columns="arm")
             >>> table.add_summary("age", stats="mean").add_numbers(
             ...     own, rows="label", columns="arm", stats="{auc:.1f}"
             ... )
@@ -1418,40 +1495,40 @@ class Table(LookSteps):
             All numbers were calculated outside this table.
         """
         try:
-            data = Data(frame)
+            own = Data(data)
         except InputError as error:
             raise InputError(f"add_numbers(): {error}") from None
-        data.finished = True
-        if not data.count:
+        own.finished = True
+        if not own.count:
             raise InputError("add_numbers(): your data frame has no rows.")
         inside = _tuple(rows, "add_numbers(): rows=")
         if not inside:
             raise InputError(
                 "add_numbers(): name the variable with the text of the rows, "
-                f'rows="{data.names[0]}".'
+                f'rows="{own.names[0]}".'
             )
         for name in inside:
-            data.need(name, "add_numbers(): rows=")
-        table = self._for_numbers(data, _tuple(columns, "add_numbers(): columns="))
+            own.need(name, "add_numbers(): rows=")
+        table = self._for_numbers(own, _tuple(columns, "add_numbers(): columns="))
         known = None if table._asked.finished else table._parts[0].records
-        names = [] if sections is None else _tuple(sections, "sections=")
-        places = _add_numbers.read_places(data, names, known)
+        names = [] if row_groups is None else _tuple(row_groups, "row_groups=")
+        places = _add_numbers.read_places(own, names, known)
         if label is False:
             raise InputError(
                 "add_numbers(): each row has the name that your numbers give it, and "
                 "no line stands above them. Leave label=False out."
             )
-        own = Own(places, sections=sections)
-        table, above = table._within("add_numbers", own, label)
+        place = Own(places, row_groups=row_groups)
+        table, above = table._within("add_numbers", place, label)
         asked = table._asked
-        _add_numbers.check_places(data, {
-            "pages": asked.pages, "sections": table._part.sections,
+        _add_numbers.check_places(own, {
+            "pages": asked.pages, "row_groups": table._part.row_groups,
             "subgroups": asked.subgroups,
         })  # fmt: skip
         dims = [name for name in asked.columns if name not in WORDS]
-        across = _add_numbers.read_columns(data, columns, dims)
-        cells = _add_numbers.read_stats(stats, data)
-        step = _add_numbers.Numbers(data, inside, across, cells)
+        across = _add_numbers.read_columns(own, columns, dims)
+        cells = _add_numbers.read_stats(stats, own)
+        step = _add_numbers.Numbers(own, inside, across, cells)
         return table._add(step, Call(None if above or not label else str(label)))
 
     def _for_numbers(self, data: Data, columns: tuple[str, ...]) -> Table:
@@ -1464,14 +1541,14 @@ class Table(LookSteps):
         *,
         time: str | None = None,
         time_unit: str | None = None,
-        show_in: str | None = None,
+        display_unit: str | None = None,
         event: Rules = None,
-        at: float | Sequence[float] | str | None = None,
+        times: float | Sequence[float] | str | None = None,
         stats: Any = None,
         where: Rules = None,
         data: IntoDataFrame | None = None,
         per_subject: Rules = None,
-        sections: Names = None,
+        row_groups: Names = None,
         label: str | bool | None = None,
     ) -> Table:
         """Add the time to an event, with the Kaplan-Meier method.
@@ -1481,12 +1558,12 @@ class Table(LookSteps):
                 subject without the event. Each subject has one.
             time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``,
                 ``"months"`` or ``"years"``. Any other text prints as it stands.
-            show_in: Unit that prints, if it is another one. A month has 365.25 / 12
-                days.
+            display_unit: Unit that prints, if it is another one. A month has 365.25 /
+                12 days.
             event: What means that it happened: ``{"CNSR": 0}`` or ``{"died": 1}``. All
                 other subjects are censored.
-            at: Times with a row of their own, ``[6, 12]`` or ``"every 6"``, in the unit
-                that prints.
+            times: Times with a row of their own, ``[6, 12]`` or ``"every 6"``, in the
+                unit that prints.
             stats: The rows: ``"events (%)"``, ``"censored (%)"``, ``"median (ci)"``,
                 ``"q1, q3"``, ``"min, max"``, ``"follow-up"``,
                 ``"mean time to 12 (ci)"``, and at each time ``"event-free (ci)"``,
@@ -1498,8 +1575,8 @@ class Table(LookSteps):
                 the filter of the table, also after a step with data of its own.
             per_subject: One value for each subject in this step, as in ``table()``. It
                 replaces the rule of the table for this variable.
-            sections: Variables with a label for each value inside this step. ``[]`` for
-                a step without the sections of the table.
+            row_groups: Variables with a name for each value inside this step. ``[]``
+                for a step without the row groups of the table.
             label: The text in place of the name of the variable in this step,
                 ``"Overall survival"``. The unit follows it. One statistic as text
                 stands in this row, and a list below it. ``False`` leaves the name out.
@@ -1516,9 +1593,12 @@ class Table(LookSteps):
             >>> import pandas as pd, tabsummary as ts
             >>> days = [61, 122, 152, 274]
             >>> data = pd.DataFrame({"days": days, "died": [1, 1, 0, 1]})
-            >>> ts.table(data, id=ts.ROW, labels={"days": "Survival"}).add_survival(
-            ...     time="days", time_unit="days", show_in="months", event={"died": 1},
-            ...     at=6, stats=["events (%)", "median", "event-free"],
+            >>> labels = {"days": "Survival"}
+            >>> table = ts.table(data, one_row_per_subject=True, labels=labels)
+            >>> table.add_survival(
+            ...     time="days", time_unit="days", display_unit="months",
+            ...     event={"died": 1}, times=6,
+            ...     stats=["events (%)", "median", "event-free"],
             ... )
             ────────────────────────
                              (N=4)
@@ -1534,9 +1614,9 @@ class Table(LookSteps):
             Kaplan-Meier estimates.
             1 month = 30.4375 days.
         """
-        own = Own(data, None, where, sections, per_subject)
+        own = Own(data, None, where, row_groups, per_subject)
         check_label(label, "add_survival")
-        text = _row_name(label, stats, self._asked.columns) if at is None else None
+        text = _row_name(label, stats, self._asked.columns) if times is None else None
         if text:
             label = None
         table, above = self._within("add_survival", own, label, where)
@@ -1551,7 +1631,14 @@ class Table(LookSteps):
                 )
             heading, line = True, str(label)
         step = read_survival(
-            table._part.records, time, time_unit, show_in, event, at, stats, heading,
+            table._part.records,
+            time,
+            time_unit,
+            display_unit,
+            event,
+            times,
+            stats,
+            heading,
             text,
         )
         return table._add(step, Call(line))
@@ -1577,12 +1664,12 @@ class Table(LookSteps):
         where: Rules = None,
         data: IntoDataFrame | None = None,
         per_subject: Rules = None,
-        sections: Names = None,
+        row_groups: Names = None,
     ) -> Table:
         """Add a regression model: one row for each number, or for each class.
 
         The columns are the estimates, not the treatments. So a table with a model holds
-        only models. Sections and pages have one model for each value.
+        only models. Row groups and pages have one model for each value.
 
         Args:
             kind: ``"linear"``, ``"logistic"``, ``"ordinal"``, ``"poisson"``,
@@ -1637,8 +1724,8 @@ class Table(LookSteps):
                 the filter of the table, also after a step with data of its own.
             per_subject: One value for each subject in this step, as in ``table()``. It
                 replaces the rule of the table for this variable.
-            sections: Variables with a label for each value inside this step. ``[]`` for
-                a step without the sections of the table.
+            row_groups: Variables with a name for each value inside this step. ``[]``
+                for a step without the row groups of the table.
 
         Returns:
             A new table with these rows.
@@ -1654,7 +1741,7 @@ class Table(LookSteps):
             ...     "arm": ["A", "A", "A", "B", "B", "B"],
             ...     "age": [51, 62, 70, 55, 63, 74], "change": [2, 5, 6, 7, 9, 13],
             ... })
-            >>> ts.table(data, id=ts.ROW).add_model(
+            >>> ts.table(data, one_row_per_subject=True).add_model(
             ...     "linear", value="change", predictors=["arm", "age"],
             ...     reference={"arm": "A"}, classes=[],
             ...     stats=["n", "estimate (ci)", "p-value"],
@@ -1672,7 +1759,7 @@ class Table(LookSteps):
             1.
             Linear model, type 3 F tests, t confidence limits.
         """
-        own = Own(data, None, where, sections, per_subject)
+        own = Own(data, None, where, row_groups, per_subject)
         table, above = self._within("add_model", own, label, where)
         call = Call(label if isinstance(label, str) and not above else None)
         for step in read_models(
@@ -1687,11 +1774,18 @@ class Table(LookSteps):
     def _events(self, name: str, data: Data | None, own: Own, rules: Rules) -> Records:
         """The records of a step that counts something else than the subjects."""
         step, study, id, where = f"{name}()", self._people, own.id, own.where
+        if study.counts_rows and id is Word.EACH_ROW:
+            raise InputError(
+                f"{step}: this table counts rows already. Leave count_rows= out here."
+            )
+        if data is None and study.single and study.id is not None:
+            data = study.table
         if data is None or study.id is None:
             what = "data= with the events" if data is None else "the subjects"
-            more = "" if data is None else ", with a variable in id= and not ts.ROW"
-            raise InputError(f"{step}: id= needs {what}{more}.")
-        person = person_column(data, id)
+            more = "" if data is None else ", with a variable in id="
+            word = "id=" if isinstance(id, str) else "count_rows="
+            raise InputError(f"{step}: {word} needs {what}{more}.")
+        person = person_column(id)
         if person is not None:
             data.need(person, f"{step}: id=")
         records = Records(study, data, **self._words)
@@ -1715,11 +1809,11 @@ class Table(LookSteps):
                 raise InputError(
                     f"{step}: id= {person} {text_of(values[worst])} belongs to "
                     f"{often[worst]} subjects, so it is no number of one event. If "
-                    "each row is one event, write id=ts.ROW."
+                    "each row is one event, write count_rows=True in place of id=."
                 )
         out = Records(people, None, per_subject=own.per_subject, **self._words)
         out.where, out.also = dict(rules or {}), dict(where or {})
-        out.own_unit = True
+        out.own_unit, out.own_people = True, person == study.id
         return out
 
     # ---- columns
@@ -1728,19 +1822,19 @@ class Table(LookSteps):
     def add_comparison(
         self,
         *comparisons: str | Sequence[str],
-        to: Names = None,
+        reference: Names = None,
         groups: Names = None,
         tests: Any = None,
         covariates: Names = None,
         strata: Names = None,
-        correct_for: str | None = None,
+        p_adjust: str | None = None,
         across: str = "treatments",
         each: str | None = None,
     ) -> Table:
         """Compare the treatments: differences, ratios and p-values in new columns.
 
         It holds for all rows of the table, also for those that you add later. Times to
-        an event are compared in rows below them. Each page, section and subgroup has
+        an event are compared in rows below them. Each page, row group and subgroup has
         its own comparison. A total takes no part.
 
         Args:
@@ -1756,10 +1850,10 @@ class Table(LookSteps):
                 - ``"interaction p-value"``: does the effect depend on the subgroup?
 
                 Another interval stands in the word: ``"difference (90% wald ci)"``.
-            to: The treatment that is subtracted, ``"Placebo"``. Without it, a p-value
-                compares all treatments at once, and a difference stops. A list names
-                several, ``["Placebo", "5 mg"]``: each pair stands once, and its columns
-                name both treatments.
+            reference: The treatment that is subtracted, ``"Placebo"``. Without it, a
+                p-value compares all treatments at once, and a difference stops. A list
+                names several, ``["Placebo", "5 mg"]``: each pair stands once, and its
+                columns name both treatments.
             groups: Compares only these treatments. The p-value then names them. A
                 class of ``levels=`` that holds several of them, such as "Any dose", is
                 compared only if it is named.
@@ -1770,8 +1864,8 @@ class Table(LookSteps):
                 ``"chi-square or fisher"`` runs the test of Fisher in the rows with an
                 expected count below 5, and a note names them.
 
-                With ``to``, or with two treatments in the table, a p-value compares
-                two treatments, else all at once. ``"wilcoxon"`` and
+                With ``reference``, or with two treatments in the table, a p-value
+                compares two treatments, else all at once. ``"wilcoxon"`` and
                 ``"kruskal-wallis"`` both run the Wilcoxon rank sum test for two
                 treatments and the Kruskal-Wallis test for more. ``"t test"`` runs the
                 analysis of variance for more than two. The note names the test that
@@ -1790,13 +1884,14 @@ class Table(LookSteps):
                 holds classes, and so does a variable of the type ``category``.
             strata: Variables whose values are compared each for itself and then put
                 together: Cochran-Mantel-Haenszel, stratified log-rank test.
-            correct_for: Correction of the p-values if several treatments are compared
+            p_adjust: Correction of the p-values if several treatments are compared
                 with one: ``"bonferroni"``, ``"holm"``, ``"hochberg"``, ``"hommel"``,
                 ``"sidak"``, ``"fdr"`` (Benjamini-Hochberg), ``"by"``
                 (Benjamini-Yekutieli), or ``"dunnett"`` for means.
             across: Which p-values are corrected together: ``"treatments"``, those of
-                one row, or ``"variables"``, all p-values of this step in the table.
-                Each page is a table of its own here.
+                one row; ``"rows"``, those of one treatment over all rows, such as the
+                terms; or ``"table"``, all p-values of this step in the table. Each
+                page is a table of its own here.
             each: One p-value for each ``"row"``, or one for all values of a
                 ``"variable"``. By default a variable of the subject data gets one, and
                 each adverse event its own. ``"row means"`` and the rank tests of
@@ -1806,8 +1901,8 @@ class Table(LookSteps):
             A new table with these columns.
 
         Raises:
-            InputError: A difference without ``to``, treatments that do not stand in the
-                columns, or a word that fits no row.
+            InputError: A difference without ``reference``, treatments that do not stand
+                in the columns, or a word that fits no row.
 
         Examples:
             >>> import pandas as pd, tabsummary as ts
@@ -1815,9 +1910,9 @@ class Table(LookSteps):
             ...     "arm": ["Drug"] * 4 + ["Placebo"] * 4,
             ...     "age": [61, 70, 58, 66, 52, 49, 60, 55],
             ... })
-            >>> table = ts.table(people, id=ts.ROW, columns="arm")
+            >>> table = ts.table(people, one_row_per_subject=True, columns="arm")
             >>> table = table.add_summary("age", stats="mean (sd)")
-            >>> table.add_comparison("difference (ci)", "p-value", to="Placebo")
+            >>> table.add_comparison("difference (ci)", "p-value", reference="Placebo")
             ───────────────────────────────────────────────────────
                     Drug        Placebo         Drug
                     (N=4)        (N=4)      minus Placebo
@@ -1830,12 +1925,12 @@ class Table(LookSteps):
         """
         records = self._parts[0].records
         said = {
-            "to": to, "groups": groups, "tests": tests, "covariates": covariates,
-            "strata": strata, "correct_for": correct_for, "each": each,
-            "across": across,
+            "reference": reference, "groups": groups, "tests": tests,
+            "covariates": covariates, "strata": strata, "p_adjust": p_adjust,
+            "each": each, "across": across,
         }  # fmt: skip
         step = read_comparison(
-            comparisons, records, self._asked, self._parts[0].sections,
+            comparisons, records, self._asked, self._parts[0].row_groups,
             self._people.by, said,
         )  # fmt: skip
         return self._with(_beside=(*self._beside, step))
@@ -1864,7 +1959,7 @@ class Table(LookSteps):
             ...     "arm": ["A", "A", "B", "B"], "age": [61, None, 58, 70],
             ...     "sex": ["F", "M", None, None],
             ... })
-            >>> table = ts.table(people, id=ts.ROW, columns="arm")
+            >>> table = ts.table(people, one_row_per_subject=True, columns="arm")
             >>> table.add_summary("age", stats="mean").add_count("sex").add_missing()
             ─────────────────────────────────────
                                      A        B
@@ -1893,7 +1988,7 @@ class Table(LookSteps):
     def add_denominator(self, label: str | None = None) -> Table:
         """Add a column with the number that is 100 %, the denominator.
 
-        Use it with another 100 % than N, see ``percent_of=``. The package calculates
+        Use it with another 100 % than N, see ``denominator=``. The package calculates
         the number for each row. The column stands before the percentages that it
         belongs to, so each treatment has its own one. Without this step only the note
         below the table says what 100 % is.
@@ -1916,7 +2011,7 @@ class Table(LookSteps):
             ...     "id": [1, 1, 3], "term": ["Rash", "Cough", "Rash"],
             ... })
             >>> study = ts.subject_data(people, id="id", by="arm")
-            >>> table = study.table(events, percent_of=ts.WITH_RECORD)
+            >>> table = study.table(events, denominator="with_record")
             >>> table.add_count("term").add_denominator()
             ─────────────────────────────
                        A           B
@@ -1964,90 +2059,6 @@ class Table(LookSteps):
         both = [one if isinstance(one, list | tuple) else [one] for one in lines]
         return super().title(*(line for one in both for line in one), **look)
 
-    @known_words
-    def row_labels(self, **look: Any) -> Table:
-        """Set the look of the texts at the left, which name the rows.
-
-        ``.column_labels(row_labels="Characteristic")`` sets the text above them, and
-        ``.level_labels(own_column=True)`` gives the values a column of their own.
-
-        Args:
-            **look: ``bold``, ``italic``, ``underline``, ``color``, ``background``,
-                ``fontsize``, ``align``, ``width`` and ``wrap`` of the first column, as
-                in `tabreport`.
-
-        Returns:
-            A new table with this look.
-
-        Raises:
-            InputError: A word that this step does not have.
-
-        Examples:
-            >>> import pandas as pd, tabsummary as ts
-            >>> people = pd.DataFrame({"age": [61, 70, 58]})
-            >>> table = ts.table(people, id=ts.ROW).add_summary("age", stats="mean")
-            >>> table.row_labels(bold=True, width="40%")
-            ──────────
-                 (N=3)
-                 Mean
-            ──────────
-            age  63.0
-            ──────────
-        """
-        if "levels" in look:
-            own = look["levels"] != "row"
-            raise InputError(
-                f"row_labels() has no levels=: write .level_labels(own_column={own})."
-            )
-        return super().row_labels(**look)
-
-    @known_words
-    def level_labels(self, *, own_column: bool | None = None) -> Table:
-        """Print the values of a variable in a column of their own.
-
-        The names of several statistics stand there too. The two columns are then called
-        ``"variable"`` and ``"level"`` in ``.column_labels()`` and ``.cells()``.
-
-        Args:
-            own_column: ``True``: in a second column, beside the name of the variable.
-                ``False``: below it, as without this step.
-
-        Returns:
-            A new table with the values in this place.
-
-        Raises:
-            InputError: ``own_column=True`` in a table where no variable has several
-                rows, or with ``subgroups=``.
-
-        Examples:
-            >>> import pandas as pd, tabsummary as ts
-            >>> people = pd.DataFrame({"age": [61, 70, 58], "sex": ["F", "M", "F"]})
-            >>> table = ts.table(people, id=ts.ROW).add_summary("age", stats="mean")
-            >>> table.add_count("sex").level_labels(own_column=True).column_labels(
-            ...     {"variable": "Variable", "level": "Level"})
-            ────────────────────────────
-            Variable    Level    (N=3)
-            ────────────────────────────
-            age, mean          63.0
-            <BLANKLINE>
-            sex, n (%)  F       2 (66.7)
-                        M       1 (33.3)
-            ────────────────────────────
-        """
-        if not isinstance(own_column, bool):
-            raise InputError(
-                "level_labels(): write own_column=True or own_column=False, not "
-                f"{own_column!r}. For a label above these values write "
-                '.column_labels({"level": "Level"}).'
-            )
-        if own_column and self._asked.subgroups:
-            raise InputError(
-                "level_labels(): own_column=True needs the first column for the "
-                "variables, and with subgroups= the names of the subgroups stand "
-                f"there. Write sections={self._asked.subgroups[0]!r} in table()."
-            )
-        return self._with(_levels_beside=own_column)
-
     def pipe(self, function: Callable[..., Any], *args: Any, **words: Any) -> Any:
         """Apply your own function to the table, within the chain.
 
@@ -2070,7 +2081,8 @@ class Table(LookSteps):
             >>> people = pd.DataFrame({"arm": ["A", "A", "B"], "age": [61, 70, 58]})
             >>> def our_ages(table, digits):
             ...     return table.add_summary("age", stats="mean").precision(digits)
-            >>> ts.table(people, id=ts.ROW, columns="arm").pipe(our_ages, ".2f")
+            >>> table = ts.table(people, one_row_per_subject=True, columns="arm")
+            >>> table.pipe(our_ages, ".2f")
             ─────────────────
                    A      B
                  (N=2)  (N=1)
@@ -2107,14 +2119,14 @@ class Table(LookSteps):
         if stat_labels not in (None, self._stats):
             other = self._with(_other_stats=stat_labels, _pages=self._pages)
             return other.__tabreport__()
-        first, sections = self._parts[0].records, [p.sections for p in self._parts]
-        names = {*self._asked.pages, *(name for one in sections for name in one)}
+        first, row_groups = self._parts[0].records, [p.row_groups for p in self._parts]
+        names = {*self._asked.pages, *(name for one in row_groups for name in one)}
         labels = {name: first.label(name) for name in names}
         pages = self._result
         return told(
-            pages, [*map(self._names_of, pages)], sections, labels, self._native,
+            pages, [*map(self._names_of, pages)], row_groups, labels, self._native,
             self._steps, self._n_alone, self._missing, self._mark,
-            self._levels_beside, self._stats, self._theme_decimals,
+            self._layout, self._stats, self._theme_decimals,
         )  # fmt: skip
 
     @property
@@ -2158,7 +2170,7 @@ class Table(LookSteps):
         """N where no column has a label: ``"N=254"``, or as the user writes it."""
         text = "N={n}"
         for name, _, words in self._shown:
-            if name == "column_labels" and words.get("columns") is None:
+            if name == "column_headers" and words.get("columns") is None:
                 text = words.get("n_text") or text
                 text = "" if words.get("n") is False else text
         return text
@@ -2192,7 +2204,7 @@ class Table(LookSteps):
         Examples:
             >>> import pandas as pd, tabsummary as ts
             >>> people = pd.DataFrame({"arm": ["A", "A", "B"], "age": [61, 70, 58]})
-            >>> table = ts.table(people, id=ts.ROW, columns="arm")
+            >>> table = ts.table(people, one_row_per_subject=True, columns="arm")
             >>> table.add_summary("age", stats="mean").precision(mean=".2f")
             ─────────────────
                    A      B
@@ -2251,8 +2263,8 @@ class Table(LookSteps):
             self._check_used()
             if any(part.own_unit and not part.heading for part in parts):
                 raise InputError(
-                    "id=: this step has its own 100 %, and its N stands beside a line "
-                    'above its rows. Write one, label="Events".'
+                    "id= or count_rows=: this step has its own 100 %, and its N stands "
+                    'beside a line above its rows. Write one, label="Events".'
                 )
             look = Look((*of_theme(self._theme_decimals), *self._look.steps))
             said = (
@@ -2260,8 +2272,7 @@ class Table(LookSteps):
                 self._beside, self._parts[0].records if self._parts else None,
             )  # fmt: skip
             words: dict[str, Any] = {
-                "mark": self._mark, "levels_beside": self._levels_beside,
-                "denominator": self._denominator,
+                "mark": self._mark, "denominator": self._denominator,
             }  # fmt: skip
             table = Arranged(*said, **words)
             pages = table.pages()
@@ -2318,7 +2329,6 @@ class Table(LookSteps):
         """The names of the steps that are not about rows."""
         out = [name for name, *_ in self._shown]
         out += ["precision"] * bool(self._look.steps or self._by_row)
-        out += ["row_labels"] * self._levels_beside
         out += ["add_denominator"] * (self._denominator is not None)
         out += [
             "add_missing" if isinstance(one, Missing) else "add_comparison"
@@ -2340,9 +2350,9 @@ class Table(LookSteps):
                 A label between them can be left out.
             column: The label, ``"Drug"`` or ``"Drug > Grade 1"``, of a comparison
                 ``"Drug minus Placebo"`` or the words that print,
-                ``"Risk ratio Drug / Placebo"``. After ``.column_labels()`` or
-                ``.texts()``, write what prints, or the label from before. Not needed
-                in a table with one column.
+                ``"Risk ratio Drug / Placebo"``. After ``.column_headers()`` or
+                ``.replace_text()``, write what prints, or the label from before. Not
+                needed in a table with one column.
 
         Returns:
             Who is counted, what 100 % is, and the numbers that are not rounded. Its
@@ -2354,7 +2364,8 @@ class Table(LookSteps):
         Examples:
             >>> import pandas as pd, tabsummary as ts
             >>> people = pd.DataFrame({"arm": ["A", "A", "B"], "sex": ["F", "M", "F"]})
-            >>> table = ts.table(people, id=ts.ROW, columns="arm").add_count("sex")
+            >>> table = ts.table(people, one_row_per_subject=True, columns="arm")
+            >>> table = table.add_count("sex")
             >>> table.explain("F", "A")
             F | A: 1 (50.0)
             Counts 1 record: arm: A; sex: F.
@@ -2378,7 +2389,7 @@ class Table(LookSteps):
     @property
     def numbers(self) -> Any:
         """All numbers of the table, not rounded, one in each row of a data frame."""
-        floats = ("value", "count", "out_of", "confidence")
+        floats = ("value", "count", "denominator", "confidence")
         schema = {
             name: nw.Float64() if name in floats else nw.String()
             for name in ("page", *NUMBER_COLUMNS)
@@ -2483,11 +2494,6 @@ def _check_labels(stats: Any, names: Sequence[str], step: str) -> None:
     )
 
 
-def _sort(said: Any) -> Any:
-    """``sort=``: the word, or the label of a column, which is checked at the print."""
-    return read_word(said, SORT_WORDS, lambda _: True, "sort=:")
-
-
 def _check_limit(names: Any, at_least: Any, sort: Any, step: str) -> None:
     if not names and (at_least is not None or sort is not None):
         raise InputError(
@@ -2505,11 +2511,7 @@ def _check_top(names: Any, top: Any) -> None:
         raise InputError(
             "add_count(): top= chooses among the values of a variable, so name one."
         )
-    if isinstance(top, bool) or not isinstance(top, Integral) or top < 1:
-        raise InputError(
-            f"add_count(): top= is how many values are shown, not {top!r}. Write "
-            'top=5, or at_least="5%" for a limit in percent.'
-        )
+    check_top("add_count", top)
 
 
 def _check_format(word: str, text: Any) -> None:
@@ -2533,10 +2535,10 @@ def _with_own(words: Mapping[str, Any]) -> dict[str, Any] | None:
     return {**(words["where"] or {}), **words.get("own", {})} or None
 
 
-def _among(of: str, names: Sequence[str], where: Rules) -> Rules:
+def _among(of: Word | str, names: Sequence[str], where: Rules) -> Rules:
     """The filter of the 100 %: ``where=`` chooses the records of a step.
 
-    With ``percent_of="term"`` in the rows of the terms, all records of the term are
+    With ``denominator_by="term"`` in the rows of the terms, all records of the term are
     100 %, and ``where=`` is the condition of the row. Else each would be 100 %.
     """
     of_records = of == RECORD or of not in (*BASES, *names[-1:])
@@ -2547,10 +2549,10 @@ def _check_known(records: Records, name: str) -> None:
     """A class with empty values has no percentage of those with a value."""
     if mixed := records.mixes_empty(name):
         raise InputError(
-            f"percent_of=: {KNOWN} leaves the empty values of {name} out of 100 %, "
+            f"denominator={KNOWN} leaves the empty values of {name} out of 100 %, "
             f"and {mixed!r} counts them. Leave them out there too, "
             f'levels={{{name!r}: {{{mixed!r}: ["!=A", "not missing"]}}}}, or write '
-            "percent_of=ts.N."
+            f"denominator={WHOLE}."
         )
 
 
@@ -2561,10 +2563,10 @@ def _check_known_rules(records: Records, where: Mapping[str, Any]) -> None:
             without = [x for x in as_list(want) if x is not None] + ["not missing"]
             hint = f"Leave it out there too, {{{name!r}: {without!r}}}, or write "
             raise InputError(
-                f"percent_of=: {KNOWN} leaves empty values out of 100 %, and the "
+                f"denominator={KNOWN} leaves empty values out of 100 %, and the "
                 f"condition {{{name!r}: {want!r}}} counts an empty value of {name}. "
                 f"{hint if lets_empty(want) else 'Write '}"
-                "percent_of=ts.N for this row."
+                f"denominator={WHOLE} for this row."
             )
 
 
@@ -2610,10 +2612,9 @@ LEVELS = '{"sex": {"Women": "F", "Men": "M"}}'
 LABELS = '{"age": "Age (years)"}'
 
 
-def person_column(data: Data, id: Any) -> str | None:
-    """``id=ts.ROW``: each row is one person, so no variable says who."""
-    found = read_word(id, (ROW,), data.names.__contains__, "id=:")
-    return None if found == ACROSS else found
+def person_column(id: Any) -> Any:
+    """The variable that says who a row is. None: each row counts for itself."""
+    return None if id is Word.EACH_ROW else id
 
 
 def new_table(
@@ -2630,16 +2631,25 @@ def new_table(
     """
     need_dictionary(words["per_subject"], "per_subject=", '{"grade": "highest"}')
     common = read_common(words, stats or {})
+    as_layout(words["layout"], "layout=")
+    if words["layout"] == "tabular" and words["subgroups"]:
+        one = _tuple(words["subgroups"], "subgroups=")[0]
+        raise InputError(
+            'layout="tabular": with subgroups= the same rows come again below each '
+            "subgroup, and no column is left for its name. Write "
+            f'row_groups={one!r} in place of subgroups=, or layout="compact".'
+        )
     pages = _tuple(words["pages"], "pages=")
-    sections = _tuple(words["sections"], "sections=")
+    row_groups = _tuple(words["row_groups"], "row_groups=")
     said = words["columns"]
     native = None if data is None else without_codes(Data(data), *missing)
     if said is None:
-        used = {*pages, *sections, *_tuple(words["subgroups"], "subgroups=")}
+        used = {*pages, *row_groups, *_tuple(words["subgroups"], "subgroups=")}
         columns = tuple(name for name in people.by if name not in used)
     else:
         found = {*people.table.names, *(native.names if native else ())}
         columns = () if said is False else _columns(said, found.__contains__)
+    columns = (*columns, *_in_columns(words))
     total = words["total"]
     if not isinstance(total, bool | str) or total == "":
         raise InputError(f'total=: write a label, total="All subjects", not {total!r}.')
@@ -2665,9 +2675,11 @@ def new_table(
     cls = Table if is_study else _Single
     made = cls._of(
         people, native, asked,
-        words["percent_of"], own, sections, words["where"], words["per_subject"],
+        words["denominator"], own, row_groups, words["where"], words["per_subject"],
     )  # fmt: skip
-    return made._with(_common=(common,), _codes=missing)
+    return made._with(
+        _common=(common,), _codes=missing, _layout=words["layout"]
+    )
 
 
 class _Single(Table):
@@ -2725,52 +2737,60 @@ class _Finished(Table):
         return self._parts[-1] if self._parts else self._stop("This step")
 
     def _for_numbers(self, data: Data, columns: tuple[str, ...]) -> Table:
-        """The first frame gives the column labels, in its order."""
+        """The first frame gives the column headers, in its order."""
         if self._parts:
             return self
         for name in columns:
             data.need(name, "add_numbers(): columns=")
         asked = replace(self._asked, columns=(*columns, *self._asked.columns))
         words = {"levels": {name: Found(data.codes(name)[1]) for name in columns}}
-        made = self._of(People(data), None, asked, N, words, (), None, None)
+        made = self._of(People(data), None, asked, WHOLE, words, (), None, None)
         own = ("_people", "_words", "_asked", "_parts")
         return self._with(**{name: getattr(made, name) for name in own})
 
 
-def _finished_table(id: Any, words: Mapping[str, Any]) -> Table:
-    """``ts.table()``, or ``ts.table(columns=ts.STATS)``."""
-    said = [k for k, v in {"id": id, **words}.items() if v and v is not N]
-    columns = _columns(words["columns"] or None, lambda _: False)
-    if columns == (STATISTICS,):
-        said.remove("columns")
+def _finished_table(words: Mapping[str, Any]) -> Table:
+    """``ts.table()``, or ``ts.table(stats_in_columns=True)``."""
+    as_layout(words["layout"], "layout=")
+    of_numbers = ("stats_in_columns", "layout")
+    said = [k for k, v in words.items() if v and k not in of_numbers]
+    _columns(words["columns"] or None, lambda _: False)
+    columns = _in_columns(words)
     if said:
         raise InputError(
             f"table(): {said[0]}= needs data: ts.table(data, id=...). Without data the "
-            "table takes finished numbers, and only columns=ts.STATS can stand "
-            'here. The other columns come from .add_numbers(frame, columns="arm").'
+            "table takes finished numbers, and only stats_in_columns= and layout= can "
+            'stand here. The columns come from .add_numbers(frame, columns="arm").'
         )
     asked = Asked(columns, (), (), None, None, finished=True)
-    return _Finished._of(None, None, asked, WHOLE, {}, (), None, None)
+    made = _Finished._of(None, None, asked, WHOLE, {}, (), None, None)
+    return made._with(_layout=words["layout"])
 
 
 @known_words
 def table(
     data: IntoDataFrame | None = None,
     *,
-    id: str | IdWord | None = None,
+    id: str | None = None,
+    one_row_per_subject: bool = False,
+    count_rows: bool = False,
     where: Rules = None,
-    columns: str | ColumnWord | Sequence[str | ColumnWord] | bool | None = None,
-    sections: Names = None,
+    columns: str | Sequence[str] | bool | None = None,
+    row_groups: Names = None,
     subgroups: Names = None,
     pages: Names = None,
+    layout: Layout = "compact",
+    stats_in_columns: bool = False,
+    variables_in_columns: bool = False,
     total: bool | str = False,
-    percent_of: str | PercentWord = N,
+    denominator: Denominator | None = None,
+    denominator_by: str | None = None,
     per_subject: Mapping[str, Any] | None = None,
     count_stats: Any = None,
     summary_stats: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     weight: str | None = None,
 ) -> Table:
     """Start a table of one data frame. The steps behind it add the rows.
@@ -2780,35 +2800,51 @@ def table(
     Args:
         data: Data frame of pandas or Polars. Without it, the table takes numbers that
             somebody else calculated: ``ts.table().add_numbers(frame, ...)``. Then only
-            ``columns=ts.STATS`` can be written here.
-        id: Who a row is: the variable with the subject, ``"USUBJID"``, or ``ts.ROW`` if
-            each row is one person. N counts the subjects of ``data``. Adverse events
-            hold only subjects with an event; for the percent of all subjects write
+            ``stats_in_columns=`` and ``layout=`` can be written here.
+        id: Who a row is: the variable with the subject, ``"USUBJID"``. N counts the
+            subjects of ``data``. Adverse events hold only subjects with an event; for
+            the percent of all subjects write
             ``ts.subject_data(subjects, id="USUBJID").table(events)``.
+        one_row_per_subject: ``True`` in place of ``id``: each row of the data is
+            another person. Nothing checks it: a person with two rows counts twice.
+        count_rows: ``True`` in place of ``id``: the rows are counted, such as events,
+            and not persons. N and 100 % are rows too, and a note says so.
         where: Uses only these records, ``{"TRTEMFL": "Y"}``. N does not change. The
             limit can stand in the same data, a number times a variable:
             ``{"AVAL": ">3*ANRHI"}``, also in ``levels=`` and ``rows=``. In a variable
             of dates, ``{"ASTDT": "2024-03-09"}`` is the whole day and ``"2024-03"`` the
             whole month. Text counts as a date if at least half of the different values
             are dates such as 2024-03-09, and one is a whole day.
-        columns: Variables beside each other, the outer one first. Two words are no
-            variables of the data: ``ts.STATS`` puts the statistics beside each other,
-            and ``ts.VARIABLES`` the numeric variables.
-        sections: Variables with a label for each value above its rows, such as the
+        columns: Variables beside each other, the outer one first.
+        row_groups: Variables with a name for each value above its rows, such as the
             visit.
         subgroups: Variables of the subjects, such as the sex. The rows repeat for all
             subjects and for each value.
         pages: Variables with a page for each value, or for each combination.
-        total: Adds a column with all subjects: ``True``, or its label.
-        percent_of: What 100 % is.
+        layout: Where the names at the left stand. No number depends on it.
 
-            - ``ts.N``: the subjects of the column.
-            - ``ts.NON_MISSING``: those with a value. In a row with a condition: with a
+            - ``"compact"``: all in one column, each step down indented.
+            - ``"tabular"``: each step in a column of its own, the first name on the
+              line of its first row. Take it for visits, doses and grades.
+            - ``{"AVISIT": "tabular"}``: only this variable of ``row_groups=`` has a
+              column of its own.
+        stats_in_columns: ``True``: each statistic has a column of its own, below each
+            treatment, such as n and %.
+        variables_in_columns: ``True``: each variable of ``.add_summary()`` has a column
+            of its own.
+        total: Adds a column with all subjects: ``True``, or its label.
+        denominator: What 100 % is.
+
+            - ``"column_n"``: all subjects of the column, also those without a record.
+              This is the default.
+            - ``"with_record"``: those with a record in this column and row group, also
+              if the value is missing.
+            - ``"with_value"``: those with a value. In a row with a condition: with a
               value in each variable of the condition.
-            - ``ts.WITH_RECORD``: those with a record in this column and section.
-            - ``ts.ROW``: the total of the row over all treatments. If another variable
-              stands beside the treatment, the total within each treatment.
-            - A variable: the subjects with the same value of it.
+            - ``"row_total"``: the subjects of the row, all treatments together. If
+              another variable stands beside the treatment, within each treatment.
+        denominator_by: A variable in place of a rule: 100 % is the subjects with the
+            same value of it, such as the grade at baseline.
         per_subject: Chooses one value for each subject: ``{"AETOXGR": "highest"}``,
             ``"lowest"``, or for a text its values in a list, the lowest first. Or
             the names of all classes of ``levels`` in a list: the last one counts.
@@ -2826,12 +2862,12 @@ def table(
             variable sorts by it: ``{"AVISIT": "AVISITN"}``. A star stands for any
             letters of the variable: ``{"LB*": ["LOW", "NORMAL", "HIGH"]}``.
         labels: Texts for your variables, ``{"AGE": "Age (years)"}``.
-        missing: Values that stand for a missing one, by variable:
+        na_values: Values that stand for a missing one, by variable:
             ``{"AGE": [999], "LB*": [-9]}``. They become empty before every ``where=``,
             and a note says how many.
         weight: The variable that says how many persons a row stands for, if the data
-            are counted already: ``weight="count"``. Only whole numbers, for at most
-            5,000,000 persons, and only with ``id=ts.ROW``.
+            are counted already: ``weight="count"``, in place of ``id``. Only whole
+            numbers, for at most 5,000,000 persons.
 
     Returns:
         A `Table`. Add rows with ``.add_count()`` and ``.add_summary()``.
@@ -2842,7 +2878,7 @@ def table(
     Examples:
         >>> import pandas as pd, tabsummary as ts
         >>> people = pd.DataFrame({"arm": ["A", "A", "B"], "age": [61, 70, 58]})
-        >>> table = ts.table(people, id=ts.ROW, columns="arm")
+        >>> table = ts.table(people, one_row_per_subject=True, columns="arm")
         >>> table.add_summary("age", stats="median")
         ───────────────────
                A       B
@@ -2853,53 +2889,65 @@ def table(
         ───────────────────
     """
     words = {
-        "where": where, "columns": columns, "sections": sections,
-        "subgroups": subgroups, "pages": pages, "total": total,
-        "percent_of": percent_of, "per_subject": per_subject,
+        "where": where, "columns": columns, "row_groups": row_groups,
+        "subgroups": subgroups, "pages": pages, "layout": layout,
+        "stats_in_columns": stats_in_columns,
+        "variables_in_columns": variables_in_columns, "total": total,
+        "denominator": chosen_one(
+            denominator, denominator_by, DENOMINATORS, "denominator"),
+        "per_subject": per_subject,
         "count_stats": count_stats, "summary_stats": summary_stats,
     }  # fmt: skip
     if data is None:
-        more = {"levels": levels, "labels": labels, "missing": missing,
+        more = {"levels": levels, "labels": labels, "na_values": na_values,
                 "weight": weight}  # fmt: skip
-        return _finished_table(id, {**words, **more})
+        who = {"id": id, "one_row_per_subject": one_row_per_subject,
+               "count_rows": count_rows}  # fmt: skip
+        return _finished_table({**who, **words, **more})
     need_dictionary(levels, "levels=", LEVELS)
-    if id is None:
-        raise InputError(
-            'table(): say who a row is: id="id" for the variable with the subject, '
-            "or id=ts.ROW if each row is one person."
-        )
-    need_dictionary(labels, "labels=", LABELS)
-    check_codes(missing)
-    native = without_codes(Data(data, labels), missing)
+    who = each_row_or_id(
+        id, one_row_per_subject=one_row_per_subject, count_rows=count_rows
+    )
+    with_labels(labels, LABELS)
+    check_codes(na_values)
+    native = without_codes(Data(data, labels), na_values)
     usual: Mapping[str, Any] = {}
     if weight is not None:
-        if id is not ROW:
+        if who is not None:
             raise InputError(
-                "weight=: each row stands for several persons, so no variable can name "
-                "them. Write id=ts.ROW."
+                "weight=: each row stands for several persons, so nothing else says "
+                "who a row is. Leave id=, one_row_per_subject= and count_rows= out."
             )
         native, usual = repeated(native, weight)
-    people = People(native, id=person_column(native, id))
+    elif who is None:
+        raise InputError(
+            'table(): say who a row is: id="id" names the variable with the subject. '
+            "If there is none and each row is one person, write "
+            "one_row_per_subject=True. To count rows and not persons, such as events, "
+            "write count_rows=True: then N and 100 % are rows too."
+        )
+    people = People(native, id=person_column(who))
+    if count_rows:
+        people.counts_rows = True
     people.single = True
     return new_table(people, None, words, levels or {}, labels or {}, is_study=False,
-                     usual=usual, missing=(None, missing))  # fmt: skip
+                     usual=usual, missing=(None, na_values))  # fmt: skip
 
 
 def study_table(
     study: SubjectData, data: IntoDataFrame | None, words: Mapping[str, Any],
     levels: Mapping[str, Any] | None, labels: Mapping[str, str] | None,
-    missing: Mapping[str, Any] | None,
+    na_values: Mapping[str, Any] | None,
 ) -> Table:  # fmt: skip
     """``SubjectData.table``."""
     need_dictionary(levels, "levels=", LEVELS)
-    need_dictionary(labels, "labels=", LABELS)
-    check_codes(missing)
-    check_not_of_subjects(missing, study._data)
+    check_codes(na_values)
+    check_not_of_subjects(na_values, study._data)
     own = study._options
     table = new_table(
         study._people, data, words, levels or {},
-        {**(own["labels"] or {}), **(labels or {})}, bool(own.get("crossover")),
-        usual=own["levels"], stats=own, missing=(own["missing"], missing),
+        with_labels(labels, LABELS, own["labels"]), bool(own.get("crossover")),
+        usual=own["levels"], stats=own, missing=(own["na_values"], na_values),
     )  # fmt: skip
     chosen = tuple(own["where"] or ())
     return table._with(

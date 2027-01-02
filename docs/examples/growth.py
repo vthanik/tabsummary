@@ -1,6 +1,6 @@
 """Body weight over time
 
-The same animals are weighed repeatedly. `where` selects the days, and `sections` makes a block for each
+The same animals are weighed repeatedly. `where` selects the days, and `row_groups` makes a block for each
 day. The number of chicks decreases, because some died before day 18.
 """
 
@@ -14,7 +14,7 @@ chicks = pd.read_csv("data/chicks.csv")
         chicks,
         id="chick",
         columns="diet",
-        sections="day",
+        row_groups="day",
         where={"day": [0, 6, 12, 18]},
         labels={"day": "Day", "weight": "Weight (g)"},
     )

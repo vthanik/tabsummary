@@ -32,7 +32,7 @@ stopped = {"EOSSTT": "DISCONTINUED"}
             "Discontinued the study": stopped,
         }
     )
-    .add_count("DCSREAS", inside="GROUP", where=stopped, sort=ts.FREQUENCY)
+    .add_count("DCSREAS", inside="GROUP", where=stopped, sort="frequency")
     .title(
         "Table 14.1.2.7", "Disposition, reasons in three groups", "Safety population"
     )

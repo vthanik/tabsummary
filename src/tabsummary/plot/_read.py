@@ -16,6 +16,7 @@ from .._data import Codes, Data, Floats, is_frame, text_of
 from .._errors import InputError, nearest
 from .._groups import JOINED, SINGLE, TOTAL, Group, Level, levels_of, unnamed
 from .._names import in_text as in_text
+from .._package_words import each_row_or_id
 from ..stat._input import confidence_level
 from ._colors import RESPONSES
 
@@ -34,15 +35,18 @@ def no_table(name: str, data: Any) -> None:
 
 
 def question(
-    name: str, data: Any, words: Mapping[str, Any], *parts: Any, events: bool = False
-) -> Ask:
+    name: str, data: Any, words: Mapping[str, Any], *parts: Any,
+    events: bool = False, counts: bool = False,
+) -> Ask:  # fmt: skip
     """The data, the subjects and the groups, with the words of the user.
 
-    ``out_of=`` can be what ``ts.subject_data`` gave. Without data, its subjects are
-    the data. ``parts``: parts of the figure that can have a table of their own, as
+    ``subject_data=`` can be what ``ts.subject_data`` gave. Without data, its subjects
+    are the data. ``parts``: parts of the figure that can have a table of their own, as
     ``marks=`` has. ``levels=`` can name their variables too. ``events``: the figure
     counts events, so no row for any of the subjects is a result, and not a mistake.
+    ``counts``: it prints a number of subjects, so the call must say who a row is.
     """
+    _check_who(name, words, counts)
     asked = _with_parts(name, data, words, parts)
     people = asked.people
     for by, levels in zip(
@@ -52,6 +56,25 @@ def question(
     if not events or asked.same_table:
         some_rows(asked, words)
     return asked
+
+
+def _check_who(name: str, words: Mapping[str, Any], counts: bool) -> None:
+    """Stop if nobody says who a row is, or two words do. 7 rows can be 4 subjects."""
+    each = words.get("one_row_per_subject", False)
+    who = each_row_or_id(words.get("id"), one_row_per_subject=each)
+    if words.get("subject_data") is not None:
+        if each:
+            raise InputError(
+                "subject_data= says already who the subjects are. Leave "
+                "one_row_per_subject= out."
+            )
+    elif counts and who is None:
+        raise InputError(
+            f'{name}(): say who a row is: id="id" names the variable with the '
+            "subject. If each row is one subject, write one_row_per_subject=True. If "
+            "some subjects have no row, give the table of all subjects too: "
+            "subject_data=."
+        )
 
 
 def _check_overlap(name: str, levels: Sequence[Level], values: Sequence[Any]) -> None:
@@ -87,7 +110,10 @@ def _with_parts(
     levels = words.get("levels")
     if not tables or not isinstance(levels, Mapping):
         return _question(name, data, words)
-    main = [data, getattr(words.get("out_of"), "_data", words.get("out_of"))]
+    main = [
+        data,
+        getattr(words.get("subject_data"), "_data", words.get("subject_data")),
+    ]
     known = {c for t in main if t is not None for c in _names(t)}
     other = {c for t in tables for c in _names(t)} - known
     rest = {k: v for k, v in levels.items() if k not in other}
@@ -106,14 +132,14 @@ def _question(name: str, data: Any, words: Mapping[str, Any]) -> Ask:
 
     keys = ("id", "by", "where", "levels", "total", "labels")
     said = {k: words[k] for k in keys if words.get(k) is not None}
-    out_of = words.get("out_of")
-    if isinstance(out_of, SubjectData):
-        return out_of._question(name, data, said)
+    subject_data = words.get("subject_data")
+    if isinstance(subject_data, SubjectData):
+        return subject_data._question(name, data, said)
     if data is None:
         raise InputError(f"{name}(): give your data first.")
     rest = {k: said.get(k) for k in ("id", "by", "where", "levels", "labels")}
     table, people = one_table(
-        data, out_of=out_of, total=said.get("total", False), **rest
+        data, subject_data=subject_data, total=said.get("total", False), **rest
     )
     return ask(name, table, people, levels=said.get("levels"))
 
@@ -242,7 +268,7 @@ def split_by(asked: Ask, said: Any, word: str) -> Split:
         if key not in COLOR_KEYS:
             raise InputError(
                 f"{word}: {key!r} is not known. "
-                + nearest(key, COLOR_KEYS, "Words are")
+                + nearest(key, COLOR_KEYS)
             )
     if "value" not in said:
         raise InputError(f'{word}: name the variable, "value": "...".')
@@ -400,19 +426,21 @@ def unit_of(said: Any) -> Any:
     return next((unit for unit in DAYS if text in (unit, unit[:-1])), said)
 
 
-def time_of(time_unit: str | None, show_in: str | None) -> Time:
-    """``time_unit="days", show_in="months"``: a month has 30.4375 days."""
-    time_unit, show_in = unit_of(time_unit), unit_of(show_in)
-    for word, unit in (("time_unit", time_unit), ("show_in", show_in)):
+def time_of(time_unit: str | None, display_unit: str | None) -> Time:
+    """``time_unit="days", display_unit="months"``: a month has 30.4375 days."""
+    time_unit, display_unit = unit_of(time_unit), unit_of(display_unit)
+    for word, unit in (("time_unit", time_unit), ("display_unit", display_unit)):
         if unit is not None and unit not in DAYS:
             raise InputError(
                 f"{word}=: {unit!r} is not known. {nearest(unit, DAYS, 'Write one of')}"
             )
-    if show_in is not None and time_unit is None:
-        raise InputError('show_in= needs time_unit=, the unit in your data: "days".')
+    if display_unit is not None and time_unit is None:
+        raise InputError(
+            'display_unit= needs time_unit=, the unit in your data: "days".'
+        )
     if time_unit is None:
         return Time()
-    show = show_in or time_unit
+    show = display_unit or time_unit
     return Time(DAYS[time_unit] / DAYS[show], show, time_unit == "days")
 
 
@@ -439,10 +467,10 @@ def time_label(label: str, column: str, unit: str) -> str:
     return f"{label}, {unit}" if label.endswith((")", "]")) else f"{label} ({unit})"
 
 
-def no_unit(time_unit: str | None, show_in: str | None, own: str | None) -> None:
+def no_unit(time_unit: str | None, display_unit: str | None, own: str | None) -> None:
     """Dates have no unit. ``own``: the unit if the user wrote none."""
-    word = "show_in" if show_in is not None else "time_unit"
-    if show_in is not None or time_unit != own:
+    word = "display_unit" if display_unit is not None else "time_unit"
+    if display_unit is not None or time_unit != own:
         raise InputError(
             f"{word}=: the data hold dates, which have no unit. Leave it out, or "
             'calculate the days first: df["day"] = df["date"] - df["start"].'

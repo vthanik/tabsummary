@@ -17,10 +17,10 @@ ts.stat.t_test(high, placebo)
 **Input.** `x`, `y`, `time`, `event`, `group` and similar parameters are lists of values: a Python
 list, a NumPy array, or a variable of a data frame. Missing values are left out. The functions for
 percentages take counts instead: `events` is the number of subjects with the event in each group, and
-`out_of` the number of all subjects.
+`denominator` the number of all subjects.
 
 ```python
-ts.stat.risk_difference(events=[28, 12], out_of=[75, 75])
+ts.stat.risk_difference(events=[28, 12], denominator=[75, 75])
 ```
 
 **Result.** A descriptive statistic is a number. A test or an estimate is an `Answer`. It prints one

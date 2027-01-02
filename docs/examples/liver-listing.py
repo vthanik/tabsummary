@@ -1,7 +1,7 @@
 """Listing of liver tests over time, with flags beside the values
 
 All liver tests of the patients who had a value of at least three times the upper limit of normal (ULN). A list inside
-`columns` or `sections` is one column, so each cell has the value and, below it, how many times the limit it is. The
+`columns` or `row_groups` is one column, so each cell has the value and, below it, how many times the limit it is. The
 letter behind a value is a flag. The patient, with the treatment, age, sex and race, prints once, and again on
 each new page. The data have a row for each test, so `pivot` puts the tests of one day beside each other first.
 """
@@ -33,7 +33,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
 (
     safety.listing(
         days.reset_index(),
-        sections=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
+        row_groups=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
         columns=["ADY", *([f"{test}_VALUE", f"{test}_TIMES"] for test in tests)],
         labels={
             "USUBJID": "Patient",

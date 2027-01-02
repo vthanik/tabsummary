@@ -18,13 +18,13 @@ adlb["CHANGE"] = adlb["ANRIND"].mask(same | (adlb["ANRIND"] == "NORMAL"), "SAME"
     safety.table(
         adlb,
         columns="CHANGE",
-        sections=["PARAM", "AVISIT"],
+        row_groups=["PARAM", "AVISIT"],
         where={
             "PARAMCD": ["ALT", "BILI", "CREAT"],
             "AVISITN": ">1",
             "CHANGE": "not missing",
         },
-        percent_of=ts.ROW,
+        denominator="row_total",
         levels={
             "TRT01A": ["Placebo", "Low Dose", "High Dose"],
             "AVISIT": "AVISITN",
@@ -41,10 +41,10 @@ adlb["CHANGE"] = adlb["ANRIND"].mask(same | (adlb["ANRIND"] == "NORMAL"), "SAME"
             "CHANGE": "Change from baseline",
         },
         count_stats="n/N (%)",
+        layout="tabular",
     )
     .add_count("TRT01A")
-    .section_labels(own_column=True)
-    .column_labels(n=False)
+    .column_headers(n=False)
     .page_breaks(keep_together="PARAM")
     .title(
         "Table 14.3.4.10",

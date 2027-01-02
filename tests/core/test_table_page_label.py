@@ -112,8 +112,8 @@ def test_a_page_of_the_records_does_not_change_n() -> None:
 
 
 def test_n_can_be_hidden_and_written_in_another_way() -> None:
-    assert "N=" not in str(by_grade().column_labels(n=False))
-    text = str(by_grade().column_labels(n_text="{n} subjects"))
+    assert "N=" not in str(by_grade().column_headers(n=False))
+    text = str(by_grade().column_headers(n_text="{n} subjects"))
     assert "Treatment: Drug 5 subjects" in text
 
 
@@ -137,7 +137,7 @@ def test_every_file_can_be_written(ending: str, tmp_path: Any) -> None:
 
 
 def test_no_total_n_above_statistics_if_each_section_has_its_n() -> None:
-    table = study().table(sections="arm", columns=ts.STATS)
+    table = study().table(row_groups="arm", stats_in_columns=True)
     page = table.add_count("sex", stats=["n", "%"]).pages[0]
     assert page.columns == [("n",), ("%",)]
     assert next(one for one in page.rows if one[0] == "Drug")[1][0] == "(N=5)"
@@ -145,24 +145,25 @@ def test_no_total_n_above_statistics_if_each_section_has_its_n() -> None:
 
 
 def test_the_total_n_stays_if_nothing_else_says_it() -> None:
-    page = ts.table(PEOPLE, id="id", columns=ts.STATS).add_count(
+    page = ts.table(PEOPLE, id="id", stats_in_columns=True).add_count(
         "sex", stats=["n", "%"]
     )
     assert page.pages[0].columns[0] == ("(N=8)", "n")
     # One step has the treatment as its section, and the other one has not.
-    table = study().table(columns=ts.STATS).add_count(rows="Any", stats=["n", "%"])
-    table = table.add_count("sex", stats=["n", "%"], sections="arm", label="Arms")
+    table = study().table(columns=False, stats_in_columns=True)
+    table = table.add_count(rows="Any", stats=["n", "%"])
+    table = table.add_count("sex", stats=["n", "%"], row_groups="arm", label="Arms")
     assert table.pages[0].columns[0] == ("(N=8)", "n")
 
 
 def test_sections_without_a_heading() -> None:
     table = study().table(EVENTS).add_count(rows="Any event")
-    table = table.add_count(rows="Subjects", sections="term")
+    table = table.add_count(rows="Subjects", row_groups="term")
     assert [label for label, _ in table.pages[0].rows][:2] == ["Any event", "Ache"]
     text = str(table).splitlines()
     assert next(x for x in text if "Ache" in x).startswith("Ache")
     with pytest.raises(ts.InputError, match="N stands beside a line"):
-        str(study().table(EVENTS).add_count(rows="Events", id=ts.ROW))
+        str(study().table(EVENTS).add_count(rows="Events", count_rows=True))
 
 
 def test_the_words_of_a_statistic_print_once() -> None:
@@ -183,7 +184,7 @@ def test_a_section_with_one_row_without_a_name_is_one_line() -> None:
     people = ts.subject_data(PEOPLE, id="id")
     each = {"grade": "each"}
     table = people.table(
-        EVENTS, sections="term", labels={"grade": ""}, per_subject=each
+        EVENTS, row_groups="term", labels={"grade": ""}, per_subject=each
     )
     named = table.add_summary("grade", stats={"Mean": "{mean:.1f}"})
     assert named.pages[0].rows == [("Ache", ["1.0"]), ("Rash", ["1.3"])]
@@ -197,11 +198,11 @@ def test_a_section_with_one_row_without_a_name_is_one_line() -> None:
 def test_n_is_the_heading_where_no_heading_has_a_text() -> None:
     table = ts.table(PEOPLE, id="id").add_count("sex")
     assert "All subjects" not in str(table) and "(N=8)" in str(table)
-    renamed = table.column_labels({"All subjects": "Enrolled"})
+    renamed = table.column_headers({"All subjects": "Enrolled"})
     assert "Enrolled" in str(renamed) and "(N=8)" in str(renamed)
-    assert "N=8" not in str(table.column_labels(n=False))
-    many = ts.table(PEOPLE, id="id", columns=ts.STATS)
+    assert "N=8" not in str(table.column_headers(n=False))
+    many = ts.table(PEOPLE, id="id", stats_in_columns=True)
     many = many.add_count("sex", stats=["n", "%"])
     assert "N=8" in str(many) and "(N=8)" not in str(many)
-    assert "N=8" not in str(many.column_labels(n=False))
-    assert "8 persons" in str(many.column_labels(n_text="{n} persons"))
+    assert "N=8" not in str(many.column_headers(n=False))
+    assert "8 persons" in str(many.column_headers(n_text="{n} persons"))

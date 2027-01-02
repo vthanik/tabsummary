@@ -41,19 +41,19 @@ see two tabs.
 
 ## Show the difference
 
-Name what you want to see, and in `to` the group to compare with:
+Name what you want to see, and in `reference` the group to compare with:
 
 ```python
-events.add_comparison("difference (ci)", to="Placebo")
+events.add_comparison("difference (ci)", reference="Placebo")
 ```
 
-**The group in `to` is always subtracted.** A difference of 11.9 for the low dose means that its percentage is 11.9
+**The group in `reference` is always subtracted.** A difference of 11.9 for the low dose means that its percentage is 11.9
 percentage points higher than with placebo.
 
 To compare only some of the treatments, name them in `groups`. Several results stand beside each other:
 
 ```python
-events.add_comparison("difference (ci)", "risk ratio (ci)", to="Placebo", groups="High Dose")
+events.add_comparison("difference (ci)", "risk ratio (ci)", reference="Placebo", groups="High Dose")
 ```
 
 One step holds for all rows of the table, also for rows that you add later. The note below the table names each method.
@@ -81,12 +81,12 @@ Many journals ask for the standardized difference in the baseline table of a tri
 are often taken as a sign of imbalance:
 
 ```python
-baseline.add_comparison("standardized difference", to="Placebo")
+baseline.add_comparison("standardized difference", reference="Placebo")
 ```
 
 Each word fills the rows that it fits, so `"difference (ci)"` and `"odds ratio (ci)"` can stand in one step. A word that
 fits no row of the table stops with a message. A result that cannot be calculated prints `NE`, "not estimable": a ratio
-when the group in `to` has no events, or a page, section or subgroup with too few subjects. The other pages are still
+when the group in `reference` has no events, or a page, row group or subgroup with too few subjects. The other pages are still
 compared.
 
 ## Choose the interval
@@ -94,7 +94,7 @@ compared.
 Write the level and the method inside the word, before `ci`:
 
 ```python
-events.add_comparison("difference (90% miettinen-nurminen ci)", to="Placebo")
+events.add_comparison("difference (90% miettinen-nurminen ci)", reference="Placebo")
 ```
 
 All methods give the same difference. Only the interval changes, here for `Any adverse event` with the high dose:
@@ -130,16 +130,16 @@ an interval can include 0 while the p-value is below 0.05.
 
 ## Add p-values
 
-Without `to`, there is one p-value for all treatments together:
+Without `reference`, there is one p-value for all treatments together:
 
 ```python
 baseline.add_comparison("p-value")
 ```
 
-With `to`, each treatment is tested against that group:
+With `reference`, each treatment is tested against that group:
 
 ```python
-events.add_comparison("difference (ci)", "p-value", to="Placebo")
+events.add_comparison("difference (ci)", "p-value", reference="Placebo")
 ```
 
 The default test depends on what the row shows:
@@ -151,7 +151,7 @@ The default test depends on what the row shows:
 | Geometric mean without a mean, or `"mean ratio (ci)"` | Welch t test on the logarithms | Analysis of variance on the logarithms |
 | Percentage | Chi-square test | Chi-square test |
 | Time to an event | Log-rank test | Log-rank test |
-| Rate | Exact test of two Poisson rates, twice the smaller tail | needs `to` |
+| Rate | Exact test of two Poisson rates, twice the smaller tail | needs `reference` |
 
 A subject whose value is missing takes no part in the test of that variable.
 
@@ -171,7 +171,7 @@ events.add_comparison("difference (ci)", "p-value")
 Give `tests` one name for all rows:
 
 ```python
-events.add_comparison("difference (ci)", "p-value", to="Placebo", tests="fisher")
+events.add_comparison("difference (ci)", "p-value", reference="Placebo", tests="fisher")
 ```
 
 Or give a dictionary with the variable, or the text of the row. `False` leaves the p-value out:
@@ -228,7 +228,7 @@ def ranks_t_test(groups):
 
 
 safety.table().add_summary("AGE").add_comparison(
-    "p-value", to="Placebo", tests=ranks_t_test
+    "p-value", reference="Placebo", tests=ranks_t_test
 )
 ```
 
@@ -247,17 +247,31 @@ safety.table().add_count("RACE").add_comparison("p-value", tests="fisher", each=
 
 ## Correct for several treatments
 
-Each treatment that you compare with placebo is one more chance of a small p-value. `correct_for` corrects the p-values
+Each treatment that you compare with placebo is one more chance of a small p-value. `p_adjust` corrects the p-values
 of one row for the number of its treatments:
 
 ```python
-events.add_comparison("difference (ci)", "p-value", to="Placebo", correct_for="holm")
+events.add_comparison("difference (ci)", "p-value", reference="Placebo", p_adjust="holm")
 ```
 
 The methods are `"bonferroni"`, `"holm"`, `"hochberg"`, `"hommel"`, `"sidak"`, `"fdr"` (Benjamini-Hochberg), `"by"`
 (Benjamini-Yekutieli) and, for means, `"dunnett"`. The intervals are not corrected, and the note says so. The rows are
-not corrected for each other: in a table with hundreds of adverse events, some p-values are small by chance. To correct
-all p-values of the table together, add `across="variables"`.
+not corrected for each other: in a table with hundreds of adverse events, some p-values are small by chance. `across`
+says which p-values are corrected together:
+
+| `across` | Corrected together | For example, 20 terms and 2 doses |
+|---|---|---|
+| `"treatments"`, the default | The p-values of one row | 20 times 2 p-values |
+| `"rows"` | The p-values of one treatment over all rows | 2 times 20 p-values |
+| `"table"` | All p-values of the table | 40 p-values |
+
+To correct for the number of terms, for each dose alone:
+
+```python
+events.add_comparison(
+    "difference (ci)", "p-value", reference="Placebo", p_adjust="holm", across="rows"
+)
+```
 
 ## Adjust for other variables
 
@@ -286,7 +300,7 @@ change = efficacy.table(
     labels={"CHG": "Change from baseline", "BASE": "baseline score"},
 ).add_summary("CHG", stats=["n", "mean (sd)"])
 change.add_comparison(
-    "adjusted mean (se)", "difference (ci)", "p-value", to="Placebo", covariates=["BASE"]
+    "adjusted mean (se)", "difference (ci)", "p-value", reference="Placebo", covariates=["BASE"]
 )
 ```
 
@@ -297,8 +311,8 @@ classes then.
 To show the plain and the adjusted comparison side by side, write two steps:
 
 ```python
-change.add_comparison("difference (ci)", to="Placebo", groups="High Dose").add_comparison(
-    "difference (ci)", to="Placebo", groups="High Dose", covariates=["BASE"]
+change.add_comparison("difference (ci)", reference="Placebo", groups="High Dose").add_comparison(
+    "difference (ci)", reference="Placebo", groups="High Dose", covariates=["BASE"]
 )
 ```
 
@@ -306,7 +320,7 @@ For percentages, covariates give an adjusted odds ratio. The table shows the pla
 
 ```python
 events.add_comparison(
-    "odds ratio (ci)", "p-value", to="Placebo", covariates=["AGE", "SEX"]
+    "odds ratio (ci)", "p-value", reference="Placebo", covariates=["AGE", "SEX"]
 )
 ```
 
@@ -314,7 +328,7 @@ events.add_comparison(
 of the randomization:
 
 ```python
-events.add_comparison("difference (ci)", "p-value", to="Placebo", strata=["AGEGR1"])
+events.add_comparison("difference (ci)", "p-value", reference="Placebo", strata=["AGEGR1"])
 ```
 
 With strata, the difference of percentages has its own methods: `mantel-haenszel` (the default, with the variance of
@@ -332,20 +346,20 @@ whether the effect differs between the subgroups:
 (
     safety.table(adae, where={"TRTEMFL": "Y"}, subgroups=["SEX", "AGEGR1"])
     .add_count(rows="Pruritus", where={"AEDECOD": "Pruritus"})
-    .add_comparison("difference (ci)", "interaction p-value", to="Placebo", groups="High Dose")
+    .add_comparison("difference (ci)", "interaction p-value", reference="Placebo", groups="High Dose")
 )
 ```
 
 A small p-value in a single subgroup is weak evidence, because with many subgroups some are small by chance.
 [Subgroups](subgroups.md) has all ways to show them.
 
-The treatments must stand in the columns. If the treatment is on the pages, in the sections or in the subgroups, there
+The treatments must stand in the columns. If the treatment is on the pages, in the row groups or in the subgroups, there
 is nothing to compare within one part:
 
 ```{.python .error}
 safety.table(adae, columns="SEX", subgroups=["TRT01A"]).add_count(
     rows="Any adverse event"
-).add_comparison("difference (ci)", to="Placebo")
+).add_comparison("difference (ci)", reference="Placebo")
 ```
 
 ## Compare treatments of the same subjects
@@ -361,7 +375,7 @@ volunteers = ts.subject_data(
 (
     volunteers.table()
     .add_summary("AUC", stats="mean (sd)")
-    .add_comparison("difference (ci)", "p-value", to="Reference", tests="paired t test")
+    .add_comparison("difference (ci)", "p-value", reference="Reference", tests="paired t test")
 )
 ```
 

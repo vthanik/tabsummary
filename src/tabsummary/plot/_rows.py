@@ -12,30 +12,31 @@ from .._data import Data, Floats, text_of
 from .._errors import InputError, nearest
 from .._groups import many, natural, unnamed
 from .._names import in_text
-from .._order import directions, not_a_direction, turned
-from .._package_words import ALPHABET, Word, read_word
+from .._order import directions, turned
+from .._package_words import Word, not_a_direction, rule_instead
 from . import _levels, _read
 
-Rules = list[tuple[str, bool | None]]
+Rules = list[tuple[Any, bool | None]]
 """What to sort by, and whether the smallest comes first. None: the usual direction."""
 
 
-def rules(sort: Any, ascending: Any, usual: str, known: Sequence[str] = ()) -> Rules:
-    """``sort=`` with ``ascending=``. ``usual``: the rule if there is no ``sort=``.
+def rules(
+    sort: Any, ascending: Any, usual: Word | str, known: Sequence[str] = ()
+) -> Rules:
+    """The order with ``ascending=``. ``usual``: the rule if the user says none.
 
     ``known``: the words, for a figure that does not take variables.
     """
     said = [usual] if sort is None else sort
     said = [*said] if isinstance(said, list | tuple) and said else [said]
     for one in said:
+        if isinstance(one, Word):
+            continue
         if not isinstance(one, str):
-            what = " or ".join(map(repr, known)) or 'a variable, sort="age", or a list'
-            wrong = (
-                repr(sort)
-                if isinstance(sort, int | list | Word)
-                else type(sort).__name__
-            )
-            raise InputError(f"sort=: write {what}, not {wrong}.")
+            word, what = ("sort", " or ".join(map(repr, known))) if known else (
+                "sort_by", 'a variable, sort_by="age", or a list')  # fmt: skip
+            wrong = repr(sort) if isinstance(sort, int | list) else type(sort).__name__
+            raise InputError(f"{word}=: write {what}, not {wrong}.")
         not_a_direction(one)
         if known and one not in known:
             raise InputError(
@@ -44,22 +45,12 @@ def rules(sort: Any, ascending: Any, usual: str, known: Sequence[str] = ()) -> R
     return list(zip(said, directions(ascending, len(said)), strict=True))
 
 
-def with_words(sort: Any, allowed: tuple[Word, ...], has: Callable[[str], bool]) -> Any:
-    """``sort=`` with the words of the package as `rules` reads them, ``"ts.START"``.
-
-    ``has``: is this text a variable of the user?
-    """
-    if isinstance(sort, list | tuple):
-        return [read_word(one, allowed, has, "sort=:") for one in sort]
-    return read_word(sort, allowed, has, "sort=:")
-
-
 def ranks(asked: Ask, table: Data, name: str) -> Floats:
     """The place of each row in the order of this variable, ``nan`` without a value.
 
     A variable with levels has their order, also CR, PR, SD, PD or mild before severe.
     """
-    codes, values = table.codes(table.need(name, "sort="))
+    codes, values = table.codes(table.need(name, "sort_by="))
     out = np.full(len(values) + 1, np.nan)  # the last one is for no value
     if name not in asked.levels and (table.is_number(name) or table.is_date(name)):
         order = [i for i, v in enumerate(values) if v is not None and v == v]
@@ -106,13 +97,15 @@ def subjects_in_order(
 ) -> list[int]:  # fmt: skip
     """The subjects of ``size``. The largest stands first, if nothing else is said.
 
-    Subjects that are equal in ``sort=`` stand in this usual order too.
+    Subjects that are equal in it stand in this usual order too.
     """
     if own := _own(asked):
-        for word, said in {"sort": sort, "ascending": ascending}.items():
+        is_rule = isinstance(sort[0] if isinstance(sort, list) else sort, Word)
+        word = "sort" if is_rule else "sort_by"
+        for what, said in {word: sort, "ascending": ascending}.items():
             if said is not None:
                 raise InputError(
-                    f"{word}=: levels= says the order of the subjects already. Leave "
+                    f"{what}=: levels= says the order of the subjects already. Leave "
                     "one of them out."
                 )
         out = [s for _, s in own if s in size]
@@ -126,8 +119,11 @@ def subjects_in_order(
     usual = sorted(size, key=lambda s: (-size[s], s))
     if sort is None:
         return usual
+    said = sort if isinstance(sort, list | tuple) else [sort]
     columns = {*asked.people.table.names, *asked.data.names}
-    sort = with_words(sort, (ALPHABET,), columns.__contains__)
+    for one in {*filter(lambda x: isinstance(x, str), said)} - columns:
+        if rule := rule_instead(one, (Word.ALPHABETICAL,), "sort"):
+            raise InputError(f"sort_by=: there is no variable {one!r}. {rule}")
     found = [
         _places(asked, name, up is not False, size, note)
         for name, up in rules(sort, ascending, "")
@@ -166,14 +162,14 @@ def _own(asked: Ask) -> list[tuple[str, int]]:
 
 
 def _places(
-    asked: Ask, name: str, up: bool, shown: Mapping[int, float],
+    asked: Ask, name: Word | str, up: bool, shown: Mapping[int, float],
     note: Callable[[str], None],
 ) -> dict[int, tuple[bool, Any]]:  # fmt: skip
     """The place of each subject. One without a value stands last in both directions."""
-    if name == str(ALPHABET):
+    if isinstance(name, Word):
         texts = _read.subject_names(asked)
         return {s: (False, turned(natural(texts[s]), up)) for s in shown}
-    table, subject = _read._table_with(asked, name, "sort=")
+    table, subject = _read._table_with(asked, name, "sort_by=")
     rank = ranks(asked, table, name)
     out: dict[int, tuple[bool, Any]] = {}
     first: dict[int, int] = {}
@@ -183,7 +179,7 @@ def _places(
             values = table.values(name)
             who, a, b = names_of(asked)[s], values[first[s]], values[i]
             raise InputError(
-                f"sort=: subject {who} has two values of {name}, {text_of(a)!r} and "
+                f"sort_by=: subject {who} has two values of {name}, {text_of(a)!r} and "
                 f"{text_of(b)!r}. Choose the rows with where=, or sort by a variable "
                 "with one value for each subject."
             )

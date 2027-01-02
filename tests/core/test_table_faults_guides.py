@@ -45,11 +45,11 @@ def raw(cells: list[str]) -> list[str]:
 
 def ages() -> Any:
     table = safety().table().add_summary("age", stats=["mean (sd)", "median"])
-    return table.add_comparison("difference (ci)", to="Placebo")
+    return table.add_comparison("difference (ci)", reference="Placebo")
 
 
 def test_explain_takes_a_heading_of_column_headings() -> None:
-    table = ages().column_labels({"Drug": "81 mg"})
+    table = ages().column_headers({"Drug": "81 mg"})
     found = table.explain("Median", "81 mg")
     assert found.text.startswith("Median | 81 mg: 68")
     assert (
@@ -57,7 +57,7 @@ def test_explain_takes_a_heading_of_column_headings() -> None:
         == (ages().explain("Median", "Drug").text.partition(": ")[2])
     )
     assert table.explain("Median", "Drug").text == found.text
-    table = ages().column_labels(n={"Drug": 72, "Placebo": 86})  # no headings
+    table = ages().column_headers(n={"Drug": 72, "Placebo": 86})  # no headings
     assert table.explain("Median", "Drug").text.startswith("Median | Drug: 68")
     stops(lambda: table.explain("Median", "72"), "there is no column '72'")
 
@@ -65,14 +65,14 @@ def test_explain_takes_a_heading_of_column_headings() -> None:
 def test_explain_takes_a_new_heading_above_others() -> None:
     table = safety().table(columns=["arm", "sex"]).add_summary("age", stats="mean")
     new = {"Active": {"Drug > F": "Women", "Drug > M": "Men"}}
-    table = table.column_labels(new)
+    table = table.column_headers(new)
     old = table.explain("age", "Drug > F").text
     assert table.explain("age", "Active > Women").text == old
     assert table.explain("age", "Women").text == old
 
 
 def test_explain_takes_the_texts_of_the_user() -> None:
-    table = ages().texts({
+    table = ages().replace_text({
         "Median": "Middle value", "Drug": "81 mg", "minus Placebo": "vs Placebo",
     })  # fmt: skip
     old = ages().explain("Median", "Drug").text.partition("\n")[2]
@@ -83,7 +83,7 @@ def test_explain_takes_the_texts_of_the_user() -> None:
 
 def test_explain_takes_a_changed_text_below_a_heading() -> None:
     table = safety().table().add_summary("age", "weight", stats=["mean", "median"])
-    new = table.texts({"Median": "Middle value", "age": "Years"})
+    new = table.replace_text({"Median": "Middle value", "age": "Years"})
     old = table.explain("age > Median", "Drug").text.partition("\n")[2]
     for row in ("Years > Middle value", "age > Median"):
         found = new.explain(row, "Drug").text
@@ -92,12 +92,16 @@ def test_explain_takes_a_changed_text_below_a_heading() -> None:
 
 
 def test_explain_reads_two_headings_that_changed_places_as_they_print() -> None:
-    table = ages().column_labels({"Drug": "Placebo", "Placebo": "Drug"})
+    table = ages().column_headers({"Drug": "Placebo", "Placebo": "Drug"})
     assert "arm: Placebo" in table.explain("Median", "Drug").text
 
 
 def test_explain_lists_the_headings_that_print() -> None:
-    table = ages().column_labels({"Drug": "81 mg"}).texts({"Median": "Middle value"})
+    table = (
+        ages()
+        .column_headers({"Drug": "81 mg"})
+        .replace_text({"Median": "Middle value"})
+    )
     assert "'81 mg'" in message(lambda: table.explain("Middle value", "qqqq"))
     assert "Middle value" in message(lambda: table.explain("zzzz", "Placebo"))
 
@@ -105,7 +109,7 @@ def test_explain_lists_the_headings_that_print() -> None:
 # ---- 2. the column that splits the page or the section
 
 
-@pytest.mark.parametrize("word", ["pages", "sections", "subgroups"])
+@pytest.mark.parametrize("word", ["pages", "row_groups", "subgroups"])
 def test_counting_the_column_that_splits_gives_one_row(word: str) -> None:
     table = safety().table(**{word: "sex"}).add_count("sex")
     found = [(r, raw(c)) for p in table.pages for r, c in p.rows]
@@ -118,7 +122,7 @@ def test_counting_the_column_that_splits_gives_one_row(word: str) -> None:
 
 
 def test_every_section_prints_once() -> None:
-    table = safety().table(sections="sex").add_count("sex").add_count("region")
+    table = safety().table(row_groups="sex").add_count("sex").add_count("region")
     lines = [line.strip() for line in str(table).splitlines()]
     assert sum(line.startswith("F ") and "(N=" in line for line in lines) == 1
     assert sum(line.startswith("M ") and "(N=" in line for line in lines) == 1
@@ -192,7 +196,7 @@ def test_a_column_in_other_capitals_is_suggested() -> None:
 def model(**words: Any) -> Any:
     study = ts.subject_data(PEOPLE, id="id", by="arm")
     table = study.table(**words).add_summary("age", stats="mean")
-    return table.add_comparison("difference (ci)", to="A", covariates="site")
+    return table.add_comparison("difference (ci)", reference="A", covariates="site")
 
 
 def excluded(table: Any) -> list[str]:
@@ -214,7 +218,7 @@ def test_a_stratum_outside_levels_is_not_called_missing() -> None:
     table = study.table(levels={"site": ["X", "Y"]}).add_count(
         rows="Old", where={"age": ">=60"}
     )
-    table = table.add_comparison("difference (ci)", to="A", strata="site")
+    table = table.add_comparison("difference (ci)", reference="A", strata="site")
     assert excluded(table) == [
         "Excluded from the comparison: 1 subject with a missing stratum.",
         "Excluded from the comparison: 3 subjects with another value of site (Z).",

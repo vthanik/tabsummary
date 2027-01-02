@@ -1,6 +1,6 @@
 {{signature}}
 
-There are two ways to start a table. Both take the same words:
+There are two ways to start a table. Both take the same parameters:
 
 - `ts.table(data, id=...)` if everything is in one data frame.
 - `safety.table(...)` if a study has several data frames. `safety` is the result of
@@ -34,18 +34,27 @@ There are two ways to start a table. Both take the same words:
     - Left out in `ts.table()`: a table of [finished numbers](table/add_numbers.md).
 
 `id`
-:   Who a row is. Needed in `ts.table` if you give data.
+:   The variable with the subject, for example `id="USUBJID"`. Needed in `ts.table` if you give data. A subject may
+    have several rows and counts once in each cell. N is the number of subjects in `data`. Adverse events hold only the
+    subjects with an event, so start with [`ts.subject_data`](subject_data.md) for the percentage of all subjects.
 
-    - The variable with the subject, for example `id="USUBJID"`. A subject may have several rows and counts
-      once in each cell. N is the number of subjects in `data`. Adverse events hold only the subjects with an event,
-      so start with [`ts.subject_data`](subject_data.md) for the percentage of all subjects.
-    - `ts.ROW` if each row is one person, for example `id=ts.ROW`.
-
+    If no variable says who a row is, write `one_row_per_subject=True` or `count_rows=True` in its place. Without `id`,
+    `one_row_per_subject` or `count_rows`, the table stops, because a person with two rows would count twice without
+    a word.
     `safety.table` has no `id`: it is in `ts.subject_data`. To count events and not subjects, write `id` in the
-    [step](table/add_count.md#id-percentages-of-the-events).
+    [step](table/add_count.md#count_rows-and-id-percentages-of-the-events).
+
+`one_row_per_subject`
+:   `True` in place of `id`, if each row is another person and no variable says who. Nothing can check this: a person with
+    two rows counts twice.
+
+`count_rows`
+:   `True` in place of `id`, if you want to count the rows, such as adverse events, and not persons. N and 100 % are
+    then rows too, and a note says so. A test takes each row as independent, and the note says this as well.
+    `where` stops the table here, because it would not change N. To leave rows out, filter the data frame first.
 
 `where`
-:   Uses only these records, for example `where={"TRTEMFL": "Y"}`. N in the column labels does not change: to count
+:   Uses only these records, for example `where={"TRTEMFL": "Y"}`. N in the column headers does not change: to count
     other subjects in N, write `where` in [`ts.subject_data`](subject_data.md). `safety.table` therefore stops if
     the variable belongs to the subjects, such as the sex. For the rows of one step, write `where` in
     [this step](table/add_count.md#where-use-only-some-records).
@@ -69,62 +78,78 @@ There are two ways to start a table. Both take the same words:
     - One variable, for example `columns="TRT01A"`: a column for each treatment.
     - A list, the outer one first, for example `columns=["TRT01A", "SEX"]`: women and men inside each
       treatment. The last ones may come from the records, for example `["TRT01A", "ANRIND"]`.
-    - `ts.STATS`: the statistics stand beside each other, for example
-      `columns=["TRT01A", ts.STATS]`.
-    - `ts.VARIABLES`: the numeric variables stand beside each other, for example value and change.
     - `False`: one column with all subjects.
 
     Default: the variable `by` of `ts.subject_data`, or one column with all subjects if there is no `by` or if it
-    stands in `sections` or `pages`.
+    stands in `row_groups` or `pages`.
 
-`sections`
-:   Variables with a label for each value above its rows, for example `sections="PARAM"`, or
-    `sections=["PARAM", "AVISIT"]` for the visits inside each test. Default: no sections.
+`stats_in_columns`
+:   `True`: each statistic has a column of its own, below each treatment, such as n and %. Default: each statistic
+    of a number has a row.
 
-    A subject counts once in each section. A variable of the subjects also works, for example `sections="SEX"`. N
-    is then written beside each label, because it differs from section to section.
+`variables_in_columns`
+:   `True`: each variable of [`.add_summary()`](table/add_summary.md) has a column of its own, for example the value
+    and its change. Default: below each other.
+
+`layout`
+:   Where the names at the left stand. No number depends on it.
+
+    - `"compact"`: all names in one column, each level a little further to the right. The default.
+    - `"tabular"`: each level in a column of its own, and its first name on the line of its first row. This suits
+      visits, doses and grades.
+    - For one variable of `row_groups` only, for example `{"AVISIT": "tabular"}`. The others stay above their rows.
+
+`row_groups`
+:   Variables with a name for each value above its rows, for example `row_groups="PARAM"`, or
+    `row_groups=["PARAM", "AVISIT"]` for the visits inside each test. Default: no row groups.
+
+    A subject counts once in each row group. A variable of the subjects also works, for example `row_groups="SEX"`. N
+    is then written beside each name, because it differs from group to group.
 
 `subgroups`
 :   Variables of the subjects, for example `subgroups=["SEX", "AGEGR1"]`. The rows stand first for all subjects
     and then again for each value, with its own N. Default: no subgroups.
 
-    A variable of the records, such as the visit, belongs in `sections`.
+    A variable of the records, such as the visit, belongs in `row_groups`.
 
 `pages`
 :   Variables with a page for each value, for example `pages="PARAM"`. Two variables give a page for each
     combination. Default: one page.
 
-    If the variable belongs to the subjects, for example `pages="SEX"`, N in the column labels is that of the page.
+    If the variable belongs to the subjects, for example `pages="SEX"`, N in the column headers is that of the page.
 
 `total`
 :   Adds a column with all subjects of the treatments in the table.
 
-    - `True`: the label is "Total".
-    - A text: your own label, for example `total="All subjects"`.
+    - `True`: the column header is "Total".
+    - A text: your own header, for example `total="All subjects"`.
 
     For a column with some of the treatments, use `levels`, for example
     `{"TRT01A": {"Placebo": "Placebo", "Any dose": ["Low Dose", "High Dose"]}}`.
 
-`percent_of`
+`denominator`
 :   What 100 % is. The step `add_count` can write it again for its own rows.
 
-    - `ts.N`: all subjects of the column, as in its label. Someone without a value stays in the 100 %.
-    - `ts.NON_MISSING`: the subjects with a value, so that the rows of a variable add up to 100 %.
+    - `"column_n"`: all subjects of the column, as in its header. Someone without a value stays in the 100 %.
+    - `"with_value"`: the subjects with a value, so that the rows of a variable add up to 100 %.
       In a row with a condition, `rows={"Severe": {"AESEV": "SEVERE"}}`, it is the subjects with a value in each
       variable of the condition.
-    - `ts.WITH_RECORD`: the subjects with a record in this column and section, for example with a value at this
+    - `"with_record"`: the subjects with a record in this column and row group, for example with a value at this
       visit. If a step has a `where`, only records that meet it count here. A condition in `rows` does not change who is
       100 %.
-    - `ts.ROW`: the total of the row over all columns. If a second variable stands beside the treatment, as in a shift
+    - `"row_total"`: the total of the row over all columns. If a second variable stands beside the treatment, as in a shift
       table, it is the total within each treatment: of those who were normal at baseline, how many are high later?
-    - A variable, for example `percent_of="ANRIND"`: the subjects with the same value of it. For a variable of the
-      subjects, such as the sex, these are all of them, also those without a record. For any other variable, only
-      records that meet the `where` of a step count, as with `ts.WITH_RECORD`. One exception: in
-      `add_count("AEDECOD", where={"AESER": "Y"}, percent_of="AEDECOD")` the variable is the row itself. All subjects
-      with this event are 100 %, and `where` says who of them is counted. With `inside="AEBODSYS"`, the row of a class
-      has all subjects with an event of this class as 100 %.
 
-    If it is not `ts.N`, a note below the table names it.
+    If it is not `"column_n"`, a note below the table names it.
+
+`denominator_by`
+:   A variable in place of `denominator`, for example `denominator_by="ANRIND"`: 100 % is the subjects with the same value
+    of it. For a variable of the subjects, such as the sex, these are all of them, also those without a record. For
+    any other variable, only records that meet the `where` of a step count, as with `"with_record"`.
+
+    One exception: in `add_count("AEDECOD", where={"AESER": "Y"}, denominator_by="AEDECOD")` the variable is the row
+    itself. All subjects with this event are 100 %, and `where` says who of them is counted. With
+    `inside="AEBODSYS"`, the row of a class has all subjects with an event of this class as 100 %.
 
 `per_subject`
 :   Chooses one value for each subject who has several, for example the worst grade.
@@ -197,17 +222,17 @@ There are two ways to start a table. Both take the same words:
     data frame, or the names of the variables.
     [Labels of a SAS file](../guide/subjects.md#use-the-labels-of-a-sas-file).
 
-`missing`
+`na_values`
 :   Values that stand for a missing one, always with their variable, for example `{"AGE": [999], "LB*": [-9]}`. A star
     stands for any letters. The values become empty before every `where` reads the data, also in the `data` of a step,
     and a note says how many they are. In a variable with dates and times, `"2099-01-01"` is the whole day, as in
     `where`. Your data frame stays as it is.
 
     One list for all variables stops, because -9 can be a real change in another variable. Codes of the subjects stand
-    in [`ts.subject_data`](subject_data.md#missing-values-that-stand-for-a-missing-one).
+    in [`ts.subject_data`](subject_data.md#na_values-values-that-stand-for-a-missing-one).
 
 `weight`
-:   Only in `ts.table`, with `id=ts.ROW`. The variable that says how many persons a row stands for, for example
+:   Only in `ts.table`, in place of `id`. Write no `one_row_per_subject` and no `count_rows` beside it. The variable that says how many persons a row stands for, for example
     `weight="count"`. [Each row counts as often as it says](#weight-data-that-are-counted-already), so N, a mean and a
     confidence interval are those of all persons. Without it, each row counts once.
 
@@ -232,7 +257,7 @@ adlb = pd.read_csv("data/adlb.csv")
 
 ### `data`: one data frame
 
-The first word is the data frame. `id` says who a row is, and `columns` what stands beside each other:
+The first argument is the data frame. `id` says who a row is, and `columns` what stands beside each other:
 
 ```python
 ts.table(adsl, id="USUBJID", columns="TRT01A").add_summary("AGE").add_count("SEX")
@@ -246,11 +271,22 @@ A subject with several rows counts once. `adae` has 1,191 adverse events, and N 
 ts.table(adae, id="USUBJID").add_count("AESEV")
 ```
 
-If each row is one person and no variable says who, write `id=ts.ROW`:
+### `one_row_per_subject=`: no variable says who
+
+Each row is another penguin:
 
 ```python
 penguins = pd.read_csv("data/penguins.csv")
-ts.table(penguins, id=ts.ROW, columns="species").add_summary("body_mass")
+ts.table(penguins, one_row_per_subject=True, columns="species").add_summary("body_mass")
+```
+
+### `count_rows=`: rows, not persons
+
+The question is about the events: how many of all 1,191 events were mild? The note below says that no persons are
+counted:
+
+```python
+ts.table(adae, count_rows=True).add_count("AESEV")
 ```
 
 ### Several data frames
@@ -265,7 +301,7 @@ safety.table(adae).add_count(rows="Any adverse event").add_count("AESEV", stats=
 
 ### `where=`: use only some records
 
-`adlb` has all laboratory tests and visits. This table uses only one test at one visit. N in the column labels stays the
+`adlb` has all laboratory tests and visits. This table uses only one test at one visit. N in the column headers stays the
 same, and `n` counts the subjects with this value:
 
 ```python
@@ -283,24 +319,34 @@ In a list, the outer column comes first:
 safety.table(columns=["TRT01A", "SEX"]).add_summary("AGE", stats=["n", "mean (sd)"])
 ```
 
-`ts.STATS` puts the statistics beside each other. The treatments are then rows, here through `sections`:
+`False` leaves the treatment out:
+
+```python
+safety.table(columns=False).add_count("RACE")
+```
+
+### `stats_in_columns=`: the statistics beside each other
+
+The treatments are rows here, through `row_groups`:
 
 ```python
 (
-    safety.table(columns=ts.STATS, sections="TRT01A").add_summary(
+    safety.table(stats_in_columns=True, row_groups="TRT01A").add_summary(
         "AGE", "WEIGHTBL", stats=["n", "mean", "sd", "median", "min, max"]
     )
 )
 ```
 
-`ts.VARIABLES` puts the numeric variables beside each other, for example the value and its change:
+### `variables_in_columns=`: the variables beside each other
+
+The value and its change, for each treatment:
 
 ```python
 (
     safety.table(
         adlb,
-        columns=["TRT01A", ts.VARIABLES],
-        sections="AVISIT",
+        variables_in_columns=True,
+        row_groups="AVISIT",
         where={"PARAMCD": "ALT"},
         levels={"AVISIT": "AVISITN"},
         labels={"AVAL": "Value", "CHG": "Change"},
@@ -308,13 +354,7 @@ safety.table(columns=["TRT01A", "SEX"]).add_summary("AGE", stats=["n", "mean (sd
 )
 ```
 
-`False` leaves the treatment out:
-
-```python
-safety.table(columns=False).add_count("RACE")
-```
-
-### `sections=`: a label for each value
+### `row_groups=`: a name for each value
 
 Two variables: the visits stand inside each laboratory test.
 
@@ -322,10 +362,41 @@ Two variables: the visits stand inside each laboratory test.
 (
     safety.table(
         adlb,
-        sections=["PARAM", "AVISIT"],
+        row_groups=["PARAM", "AVISIT"],
         where={"PARAMCD": ["ALT", "BILI"]},
         levels={"AVISIT": "AVISITN"},
     ).add_summary("AVAL", stats=["n", "mean (sd)"])
+)
+```
+
+### `layout=`: the names at the left
+
+With `"tabular"`, the test and the visit have a column each. `labels=` of the table, or
+`.column_headers({"PARAM": "Test", "AVISIT": "Visit"})`, names these columns:
+
+```python
+(
+    safety.table(
+        adlb,
+        row_groups=["PARAM", "AVISIT"],
+        where={"PARAMCD": ["ALT", "BILI"], "AVISIT": ["Baseline", "Week 24"]},
+        layout="tabular",
+    )
+    .add_summary("AVAL", stats=["n", "mean (sd)"])
+)
+```
+
+Only the visit in a column of its own, and the test above its rows:
+
+```python
+(
+    safety.table(
+        adlb,
+        row_groups=["PARAM", "AVISIT"],
+        where={"PARAMCD": ["ALT", "BILI"], "AVISIT": ["Baseline", "Week 24"]},
+        layout={"AVISIT": "tabular"},
+    )
+    .add_summary("AVAL", stats=["n", "mean (sd)"])
 )
 ```
 
@@ -352,7 +423,7 @@ Each laboratory test has a page of its own, with the same rows:
     safety.table(
         adlb,
         pages="PARAM",
-        sections="AVISIT",
+        row_groups="AVISIT",
         where={"PARAMCD": ["ALT", "BILI"]},
         levels={"AVISIT": "AVISITN"},
     )
@@ -365,13 +436,13 @@ Each laboratory test has a page of its own, with the same rows:
 
 ### `total=`: a column with all subjects
 
-The text is the label of the column. With `total=True` it is "Total":
+The text is the header of the column. With `total=True` it is "Total":
 
 ```python
 safety.table(total="All subjects").add_count("SEX")
 ```
 
-### `percent_of=`: what 100 % is
+### `denominator=` and `denominator_by=`: what 100 % is
 
 The liver value at the last visit. By default, 100 % is N, so subjects without this visit count too:
 
@@ -381,29 +452,43 @@ order = {"ANRIND": ["LOW", "NORMAL", "HIGH"]}
 safety.table(adlb, where=last, levels=order).add_count("ANRIND")
 ```
 
-With `ts.WITH_RECORD`, only subjects with a value at this visit count:
+With `"with_record"`, only subjects with a value at this visit count:
 
 ```python
 (
-    safety.table(adlb, where=last, levels=order, percent_of=ts.WITH_RECORD)
+    safety.table(adlb, where=last, levels=order, denominator="with_record")
     .add_count("ANRIND", stats="n/N (%)")
 )
 ```
 
-A step can have its own 100 % and print it with `n/N (%)`. With `ts.STATS` in `columns`, each statistic has a column.
+A step can have its own 100 % and print it with `n/N (%)`. With `stats_in_columns=True`, each statistic has a column.
 `n/N (%)` is a different statistic from `n (%)`, so each step has its own column here:
 
 ```python
 (
-    safety.table(columns=["TRT01A", ts.STATS])
+    safety.table(stats_in_columns=True)
     .add_count("EOSSTT", label="Status")
     .add_count(
-        "DCSREAS", label="Reason", percent_of=ts.NON_MISSING, stats="n/N (%)", top=3
+        "DCSREAS", label="Reason", denominator="with_value", stats="n/N (%)", top=3
     )
 )
 ```
 
 With `stats="n (%)"` in both steps, all numbers stand in one column, and only the note says that the 100 % differs.
+
+`denominator_by` names a variable: 100 % is the subjects with the same value of it. Of those who were low at baseline,
+how many are normal at week 24?
+
+```python
+(
+    safety.table(
+        adlb,
+        where=last,
+        levels={"ANRIND": ["LOW", "NORMAL", "HIGH"], "BNRIND": ["LOW", "NORMAL", "HIGH"]},
+        denominator_by="BNRIND",
+    ).add_count("ANRIND", inside="BNRIND", stats="n/N (%)")
+)
+```
 
 ### `per_subject=`: one value for each subject
 
@@ -474,12 +559,12 @@ own = {"WEIGHTBL": "median (q1, q3)", "*": "mean (sd)"}
 safety.table(summary_stats=own).add_summary("AGE", "WEIGHTBL")
 ```
 
-To write them once for all tables of a study, use the same two words in
+To write them once for all tables of a study, use the same two parameters in
 [`ts.subject_data`](subject_data.md#count_stats-the-same-statistics-in-all-counts).
 
 ### A shift table
 
-The rows are the category at baseline and the columns the highest one after it. `percent_of=ts.ROW` answers the
+The rows are the category at baseline and the columns the highest one after it. `denominator="row_total"` answers the
 question: of those who were normal, how many became high?
 
 ```python
@@ -489,7 +574,7 @@ names = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
         adlb,
         columns=["TRT01A", "ANRIND"],
         where={"PARAMCD": "ALT", "AVISITN": ">1"},
-        percent_of=ts.ROW,
+        denominator="row_total",
         per_subject={"ANRIND": ["LOW", "NORMAL", "HIGH"]},
         levels={"ANRIND": names, "BNRIND": {"Normal": "NORMAL", "High": "HIGH"}},
         labels={"BNRIND": "Baseline", "ANRIND": "Highest value after baseline"},
@@ -561,14 +646,14 @@ The text for one step stands in the step, as [`label`](table/add_count.md#label-
 )
 ```
 
-### `missing=`: values that stand for a missing one
+### `na_values=`: values that stand for a missing one
 
 Here, the laboratory writes -9 for a value below 10 that it could not measure:
 
 ```python
 coded = adlb.assign(AVAL=adlb["AVAL"].where(adlb["AVAL"] >= 10, -9))
 week24 = {"PARAMCD": "ALT", "AVISIT": "Week 24"}
-safety.table(coded, where=week24, missing={"AVAL": [-9]}).add_summary(
+safety.table(coded, where=week24, na_values={"AVAL": [-9]}).add_summary(
     "AVAL", stats=["n", "missing", "max"]
 )
 ```
@@ -585,7 +670,7 @@ counted = pd.DataFrame(
         "count": [12, 28, 21, 19],
     }
 )
-ts.table(counted, id=ts.ROW, columns="arm", weight="count").add_count(
+ts.table(counted, columns="arm", weight="count").add_count(
     "cured", stats=["n (%)", "% (ci)"]
 )
 ```
@@ -601,7 +686,7 @@ ts.table(adsl, columns="TRT01A")
 A variable that does not exist:
 
 ```{.python .error}
-safety.table(sections="GENDER")
+safety.table(row_groups="GENDER")
 ```
 
 A statistic of numbers in `count_stats`:

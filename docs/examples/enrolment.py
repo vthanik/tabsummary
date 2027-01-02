@@ -17,7 +17,7 @@ randomized = ts.subject_data(
     randomized.table(
         total="All patients", labels={"COUNTRY": "Country", "SITEID": "Site"}
     )
-    .add_count("SITEID", inside="COUNTRY", sort=ts.FREQUENCY)
+    .add_count("SITEID", inside="COUNTRY", sort="frequency")
     .title("Table 14.1.1", "Enrollment by country and site", "All randomized patients")
     .save("enrolment.pdf", "enrolment.docx", "enrolment.rtf", "enrolment.xlsx")
 )

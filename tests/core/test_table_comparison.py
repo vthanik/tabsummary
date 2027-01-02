@@ -41,7 +41,7 @@ def ages(**words: Any) -> Any:
 
 def compared(table: Any, *what: str, **said: Any) -> Any:
     asked = what or ("difference (ci)", "p-value")
-    return only_page(table.add_comparison(*asked, **{"to": "Placebo", **said}))
+    return only_page(table.add_comparison(*asked, **{"reference": "Placebo", **said}))
 
 
 def welch(first: list[float], other: list[float], level: float = 0.95) -> list[str]:
@@ -65,7 +65,7 @@ def test_the_order_of_the_treatments_does_not_change_the_sign() -> None:
     turned = safety(levels={"arm": ["Drug", "Placebo"]}).table()
     page = compared(turned.add_summary("age", stats="mean"))
     assert row(page, "age")[2:] == welch(AGE["Drug"], AGE["Placebo"])
-    page = compared(ages(), to="Drug")
+    page = compared(ages(), reference="Drug")
     assert row(page, "age")[2:] == welch(AGE["Placebo"], AGE["Drug"])
     assert page.columns[2] == ("Placebo\nminus Drug\n(95% CI)",)
 
@@ -74,7 +74,9 @@ def test_the_order_of_the_treatments_does_not_change_the_sign() -> None:
     "what", ["difference (ci)", "mean ratio", "standardized difference"]
 )
 def test_an_effect_without_to_stops_and_names_a_treatment(what: str) -> None:
-    stops(lambda: ages().add_comparison(what), what.split(" (")[0], 'to="Placebo"')
+    stops(
+        lambda: ages().add_comparison(what), what.split(" (")[0], 'reference="Placebo"'
+    )
 
 
 def test_a_p_value_without_to_compares_all_treatments() -> None:
@@ -144,7 +146,7 @@ def test_a_function_is_a_test() -> None:
 def test_zero_in_placebo_has_no_ratio(what: str) -> None:
     """Itching: 2 of 4 against 0 of 5. With a hidden 0.5 there would be a number."""
     table = safety().table(EVENTS).add_count("term")
-    page = compared(table, what, to="Drug")
+    page = compared(table, what, reference="Drug")
     assert row(page, "Itching")[2] == "NE"
     assert "Use method" not in everything(page)
 
@@ -195,12 +197,14 @@ MEN = welch([55, 74], [70, 81])
 
 
 def test_each_section_has_its_own_comparison() -> None:
-    page = compared(ages(sections="sex"))
+    page = compared(ages(row_groups="sex"))
     assert [cells[2:] for cells in rows(page, "age")] == [WOMEN, MEN]
 
 
 def test_each_page_has_its_own_comparison() -> None:
-    table = ages(pages="sex").add_comparison("difference (ci)", "p-value", to="Placebo")
+    table = ages(pages="sex").add_comparison(
+        "difference (ci)", "p-value", reference="Placebo"
+    )
     assert [row(page, "age")[2:] for page in table.pages] == [WOMEN, MEN]
 
 
@@ -282,7 +286,8 @@ def test_a_total_takes_no_part() -> None:
     assert row(page, "age")[:3] == ["69.0", "66.0", "67.3"]
     assert row(page, "age")[3:] == welch(AGE["Drug"], AGE["Placebo"])
     stops(
-        lambda: ages(total="All").add_comparison("p-value", to="All"), "takes no part"
+        lambda: ages(total="All").add_comparison("p-value", reference="All"),
+        "takes no part",
     )
 
 
@@ -294,7 +299,7 @@ def test_a_column_that_holds_other_columns_takes_no_part() -> None:
     assert len(page.columns) == 5
     assert row(page, "age")[3:] == welch(AGE["Drug"], AGE["Placebo"])
     stops(
-        lambda: table.add_comparison("p-value", to="Placebo", groups="Anybody"),
+        lambda: table.add_comparison("p-value", reference="Placebo", groups="Anybody"),
         "groups=", "subjects of 'Placebo' too",
     )  # fmt: skip
 
@@ -345,12 +350,12 @@ def test_one_variance_for_both_treatments() -> None:
     ],
 )
 def test_a_wrong_word_shows_the_right_one(word: str, says: str) -> None:
-    stops(lambda: ages().add_comparison(word, to="Placebo"), says)
+    stops(lambda: ages().add_comparison(word, reference="Placebo"), says)
 
 
 def test_a_method_that_fits_no_row_stops() -> None:
     stops(
-        lambda: ages().add_comparison("difference (wald ci)", to="Placebo"),
+        lambda: ages().add_comparison("difference (wald ci)", reference="Placebo"),
         "does not fit",
     )
     stops(lambda: ages().add_comparison("p-value", tests="fisher"), "fits no row")
@@ -360,7 +365,7 @@ def test_a_method_that_fits_no_row_stops() -> None:
 # ---- where the treatments stand
 
 
-@pytest.mark.parametrize("word", ["pages", "sections", "subgroups"])
+@pytest.mark.parametrize("word", ["pages", "row_groups", "subgroups"])
 def test_the_treatment_must_stand_in_the_columns(word: str) -> None:
     table = safety().table(columns="sex", **{word: "arm"}).add_count("race")
     stops(
@@ -372,14 +377,14 @@ def test_the_treatment_must_stand_in_the_columns(word: str) -> None:
 def test_a_table_without_treatments_stops() -> None:
     table = ts.table(SUBJECTS, id="id").add_summary("age")
     stops(lambda: table.add_comparison("p-value"), "no treatments", "columns=")
-    stops(lambda: ages().add_comparison("p-value", to="Plac"), "Placebo")
+    stops(lambda: ages().add_comparison("p-value", reference="Plac"), "Placebo")
 
 
 # ---- the order of the steps
 
 
 def test_a_comparison_may_stand_before_the_rows() -> None:
-    words = {"to": "Placebo"}
+    words = {"reference": "Placebo"}
     first = safety().table().add_comparison("difference (ci)", "p-value", **words)
     between = first.add_summary("age", stats="mean").add_count("sex")
     last = ages().add_count("sex")
@@ -392,7 +397,7 @@ def test_a_comparison_holds_for_all_blocks() -> None:
         "People": safety().table().add_summary("age", stats="mean"),
         "Events": safety().table(EVENTS).add_count("term"),
     })  # fmt: skip
-    page = only_page(table.add_comparison("p-value", to="Placebo"))
+    page = only_page(table.add_comparison("p-value", reference="Placebo"))
     assert row(page, "age")[-1] == welch(AGE["Drug"], AGE["Placebo"])[1]
     assert row(page, "Rash")[-1] != ""
 
@@ -405,20 +410,22 @@ def test_the_correction_covers_the_treatments_of_one_row() -> None:
            for d in ("Low", "High")]  # fmt: skip
     small, large = sorted(raw)
     holm = {small: 2 * small, large: max(2 * small, large)}
-    page = compared(three(), "p-value", correct_for="holm")
+    page = compared(three(), "p-value", p_adjust="holm")
     assert row(page, "value")[3:] == [f"{holm[p]:.3f}" for p in raw]
     note = next(n for n in page.notes if "multiple" in n)
     assert "groups in each row" in note and "Holm" in note
-    stops(lambda: three().add_comparison("p-value", correct_for="holm"), "to=")
+    stops(lambda: three().add_comparison("p-value", p_adjust="holm"), "reference=")
     stops(
-        lambda: three().add_comparison("p-value", to="Placebo", correct_for="tukey"),
-        "correct_for=",
+        lambda: three().add_comparison(
+            "p-value", reference="Placebo", p_adjust="tukey"
+        ),
+        "p_adjust=",
     )
 
 
 def test_two_comparisons_stand_beside_each_other_with_a_heading() -> None:
     """The second one is adjusted. Each has its own numbers."""
-    table = ages().add_comparison("difference (ci)", "p-value", to="Placebo")
+    table = ages().add_comparison("difference (ci)", "p-value", reference="Placebo")
     page = compared(table, covariates="sex")
     cells = row(page, "age")
     assert cells[2:4] == welch(AGE["Drug"], AGE["Placebo"])
@@ -427,10 +434,12 @@ def test_two_comparisons_stand_beside_each_other_with_a_heading() -> None:
 
 
 def test_the_same_comparison_twice_stops() -> None:
-    table = ages().add_comparison("p-value", to="Placebo")
-    stops(lambda: table.add_comparison("p-value", to="Placebo"), "same|two columns")
+    table = ages().add_comparison("p-value", reference="Placebo")
+    stops(
+        lambda: table.add_comparison("p-value", reference="Placebo"), "same|two columns"
+    )
     stops(lambda: ages().add_comparison("difference (ci)", "difference (ci)",
-                                        to="Placebo"), "twice")  # fmt: skip
+                                        reference="Placebo"), "twice")  # fmt: skip
 
 
 # ---- models and strata
@@ -470,7 +479,8 @@ def test_a_covariate_is_not_compared_itself() -> None:
     assert row(page, "age")[2:] == ["", ""]
     assert "age: not compared, because it is a covariate." in page.notes
     assert row(page, "weight")[2:] == [*ancova("weight", ["age"])]
-    stops(lambda: ages().add_comparison("difference", to="Placebo", covariates="age"),
+    stops(lambda: ages().add_comparison("difference", reference="Placebo",
+    covariates="age"),
           "age is a covariate", "covariates=")  # fmt: skip
 
 
@@ -485,7 +495,7 @@ def test_the_adjusted_mean_is_a_row_below_the_mean() -> None:
     assert row(page, "Adjusted mean")[:3] == [
         f"{middle:.1f}", f"{middle + b[1]:.1f}", f"{b[1]:.1f}"
     ]  # fmt: skip
-    stops(lambda: table.add_comparison("adjusted mean (se)", to="Placebo"),
+    stops(lambda: table.add_comparison("adjusted mean (se)", reference="Placebo"),
           "covariates=")  # fmt: skip
 
 
@@ -522,11 +532,11 @@ def test_a_subject_without_a_stratum_is_named() -> None:
         ({"strata": "sex", "covariates": ["sex"]}, "strata= and in covariates="),
         ({"tests": "paired t test"}, "two values of each subject"),
         ({"each": "rows"}, '"row"'),
-        ({"correct_for": "holmes"}, "there is no correct_for='holmes'.*holm"),
+        ({"p_adjust": "holmes"}, "there is no p_adjust='holmes'.*holm"),
     ],
 )
 def test_words_that_do_not_fit_stop(said: dict[str, Any], says: str) -> None:
-    stops(lambda: ages().add_comparison("p-value", to="Placebo", **said), says)
+    stops(lambda: ages().add_comparison("p-value", reference="Placebo", **said), says)
 
 
 def test_a_wrong_column_stops_at_the_call() -> None:
@@ -558,7 +568,7 @@ def crossover() -> Any:
 
 def test_a_crossover_stops_until_a_paired_test_is_named() -> None:
     table, first, other = crossover()
-    stops(lambda: table.add_comparison("p-value", to="Placebo"),
+    stops(lambda: table.add_comparison("p-value", reference="Placebo"),
           "crossover", 'tests="paired t test"')  # fmt: skip
     page = compared(table, tests="paired t test")
     found = stats.ttest_rel(first, other)
@@ -588,7 +598,7 @@ def test_a_comparison_uses_the_subjects_at_risk() -> None:
 
 def test_a_comparison_uses_the_percentages_of_the_cell() -> None:
     """S04 has no race: 1 of 3 against 2 of 5."""
-    table = safety().table().add_count("race", percent_of=ts.NON_MISSING)
+    table = safety().table().add_count("race", denominator="with_value")
     page = compared(table, "difference")
     assert row(page, "Asian")[2] == f"{100 * (2 / 5 - 1 / 3):.1f}"
 
@@ -597,9 +607,9 @@ def test_percentages_of_a_row_have_no_difference() -> None:
     """2 of 5 women have Placebo and 3 have Drug: the two add up to 100 %."""
     people = SUBJECTS[SUBJECTS["safe"] == "Y"]
     table = ts.table(people, id="id", columns="arm")
-    table = table.add_count("sex", percent_of=ts.ROW)
-    stops(lambda: table.add_comparison("difference (ci)", to="Placebo"),
-          'percent_of=ts.ROW', "p-value")  # fmt: skip
+    table = table.add_count("sex", denominator="row_total")
+    stops(lambda: table.add_comparison("difference (ci)", reference="Placebo"),
+          'denominator="row_total"', "p-value")  # fmt: skip
     p = stats.chi2_contingency([[2, 2], [3, 2]], correction=False).pvalue
     assert row(compared(table, "p-value"), "sex")[-1] == f"{p:.3f}"
 
@@ -617,11 +627,11 @@ def curves(**words: Any) -> Any:
 
 def test_the_p_value_of_the_interaction_stands_beside_the_subgroup() -> None:
     page = only_page(curves(subgroups="old").add_comparison(
-        "hazard ratio (ci)", "interaction p-value", to="Men"))  # fmt: skip
+        "hazard ratio (ci)", "interaction p-value", reference="Men"))  # fmt: skip
     want = expected("tables", "interaction cox")["p_value"][0]
     assert row(page, "old")[-1] == f"{want:.3f}"
     assert "Interaction p-value" in " ".join(page.notes)
-    stops(lambda: ages().add_comparison("interaction p-value", to="Placebo"),
+    stops(lambda: ages().add_comparison("interaction p-value", reference="Placebo"),
           "subgroups=")  # fmt: skip
 
 
@@ -630,7 +640,7 @@ def test_the_p_value_of_the_interaction_stands_beside_the_subgroup() -> None:
 
 def test_two_curves_are_compared_below_their_rows() -> None:
     page = only_page(curves().add_comparison(
-        "hazard ratio (ci)", "p-value", to="Men"))  # fmt: skip
+        "hazard ratio (ci)", "p-value", reference="Men"))  # fmt: skip
     want = expected("tables", "hazard ratio")
     ratio = "{:.2f} ({:.2f}, {:.2f})".format(
         *(want[n][0] for n in ("estimate", "conf_low", "conf_high"))
@@ -646,19 +656,21 @@ def test_two_curves_are_compared_below_their_rows() -> None:
 
 def test_two_comparisons_of_curves_have_a_heading_each() -> None:
     both = ("hazard ratio (ci)", "p-value")
-    table = curves().add_comparison(*both, to="Men")
-    page = only_page(table.add_comparison(*both, to="Men", strata="ecog"))
+    table = curves().add_comparison(*both, reference="Men")
+    page = only_page(table.add_comparison(*both, reference="Men", strata="ecog"))
     labels = [label.strip() for label, _ in page.rows]
     assert "Compared with Men" in labels
     assert "Compared with Men, stratified by ecog" in labels
     p = [expected("tables", t)["p_value"][0] for t in ("log-rank", "log-rank strata")]
     assert [c[1] for c in rows(page, "p-value")] == [f"{x:.3f}" for x in p]
-    stops(lambda: table.add_comparison("p-value", to="Men"), "p-value", "two rows")
+    stops(
+        lambda: table.add_comparison("p-value", reference="Men"), "p-value", "two rows"
+    )
 
 
 def test_the_numbers_say_at_which_time_the_curves_differ() -> None:
     table = curves().add_comparison(
-        "difference at 180 (ci)", "difference at 365 (ci)", to="Men"
+        "difference at 180 (ci)", "difference at 365 (ci)", reference="Men"
     )
     found = table.numbers
     found = found[found["statistic"] == "difference at"]
@@ -704,7 +716,9 @@ def test_two_rates_are_compared() -> None:
 def test_the_difference_of_rates_has_the_unit_of_the_rates(
     per: str, gap: float
 ) -> None:
-    table = visits_to_a_doctor(per).add_comparison("rate difference", to="Placebo")
+    table = visits_to_a_doctor(per).add_comparison(
+        "rate difference", reference="Placebo"
+    )
     found = table.numbers
     found = found[found["statistic"] == "rate difference"]["value"]
     assert [*found] == pytest.approx([gap])
@@ -718,7 +732,7 @@ def test_an_exact_interval_of_rates_agrees_with_the_test() -> None:
 def test_rates_have_no_strata() -> None:
     for what in ("p-value", "rate ratio (ci)"):
         table = visits_to_a_doctor()
-        made = table.add_comparison(what, to="Placebo", strata="sex")
+        made = table.add_comparison(what, reference="Placebo", strata="sex")
         stops(lambda made=made: made, "cannot be adjusted", r"add_model.*exposure")
 
 
@@ -741,7 +755,7 @@ def test_only_the_rate_of_a_row_is_compared_as_a_rate() -> None:
 
 
 def test_explain_names_the_treatments_the_test_and_the_numbers() -> None:
-    table = ages().add_comparison("difference (ci)", "p-value", to="Placebo")
+    table = ages().add_comparison("difference (ci)", "p-value", reference="Placebo")
     said = str(table.explain("age", "Drug minus Placebo"))
     assert "Compares Drug with Placebo" in said
     assert "difference = -3" in said and "unequal variances" in said
@@ -752,6 +766,6 @@ def test_explain_names_the_treatments_the_test_and_the_numbers() -> None:
 @pytest.mark.parametrize("word", ["pval", "pvalue", "p_value", "P-value", "p"])
 def test_each_usual_spelling_of_the_p_value_works(word: str) -> None:
     data = pd.DataFrame({"arm": list("aabb"), "x": [1.0, 2.0, 4.0, 6.0]})
-    table = ts.table(data, id=ts.ROW, columns="arm").add_summary("x")
+    table = ts.table(data, one_row_per_subject=True, columns="arm").add_summary("x")
     said, usual = (table.add_comparison(w).numbers for w in (word, "p-value"))
     pd.testing.assert_frame_equal(said, usual)

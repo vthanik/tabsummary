@@ -23,7 +23,7 @@
 
 `y`
 :   Numeric variable with the concentration, for example `"AVAL"`. A text such as `<BLQ` cannot stand
-    there. Leave the cell empty, and name the text in `below_where`.
+    there. Leave the cell empty, and name the text in `below_lloq_where`.
 
 `x`
 :   Variable with the planned time after the dose, for example 0.5, 1 and 2 hours. Do not use the actual
@@ -36,29 +36,29 @@
     - `"mean (se)"`, `"mean (ci)"`: one standard error, or the confidence interval. Its level can stand in
       the word: `"mean (90% ci)"`.
     - `"geometric mean (ci)"`: the usual summary of a concentration. All values of a group at a time must
-      be above 0. If not, there is no point at this time, and a note says so. See `below`.
+      be above 0. If not, there is no point at this time, and a note says so. See `below_lloq`.
     - `"median (q1, q3)"`: median and quartiles.
     - `"mean"`, `"median"` or `"geometric mean"`: no error bar.
 
-`limit`
-:   Lower limit of quantification, in the unit of the data, for example `limit=0.5`. What a lower value
-    counts is set in `below`. A value equal to the limit is not below it. A log axis shows a line at the
+`lloq`
+:   Lower limit of quantification, in the unit of the data, for example `lloq=0.5`. What a lower value
+    counts is set in `below_lloq`. A value equal to the limit is not below it. A log axis shows a line at the
     limit. Default: all values are used as they are.
 
-`below`
+`below_lloq`
 :   What a value below the limit of quantification counts. There is no default, because the choice
     changes the means. A note gives the number of these values.
 
     - `"zero"`: 0. A geometric mean is then not possible.
-    - `"half"`: half of the limit. Requires `limit`.
-    - `"limit"`: the limit. Requires `limit`.
+    - `"half"`: half of the limit. Requires `lloq`.
+    - `"limit"`: the limit. Requires `lloq`.
     - `"exclude"`: nothing. The mean is then too high if many values are below the limit.
 
-`below_where`
+`below_lloq_where`
 :   Rows with a value below the limit, if a text in the data says so, for example
-    `below_where={"AVALC": "<BLQ"}`. Requires `below`. You can use it together with `limit`.
+    `below_lloq_where={"AVALC": "<BLQ"}`. Requires `below_lloq`. You can use it together with `lloq`.
 
-`intervals`
+`error_bars`
 :   `"both"` is the default. `"upper"` draws only the upper half of the error bars.
 
 ## Examples
@@ -95,7 +95,7 @@ ts.plot.concentration(
 ```
 
 The error bars are one standard deviation long in each direction. The axis starts at 0. A bar that would
-go below it has an arrow. The next examples use the same words, so they stand in a dictionary once:
+go below it has an arrow. The next examples use the same parameters, so they stand in a dictionary once:
 
 ```python
 tablets = {"y": "LEVEL", "x": "HOUR", "by": "FORM", "id": "SUBJECT", "labels": names}
@@ -111,9 +111,9 @@ the dose, the mean is 0. That has no place on a log axis, so an arrow at the edg
 ts.plot.concentration(twodoses, **tablets, **first_day).y_axis(scale="log")
 ```
 
-### `limit=` and `below=`: values below the limit of quantification
+### `lloq=` and `below_lloq=`: values below the limit of quantification
 
-`limit` is the lower limit of quantification, and `below` says what lower values count. A subject
+`lloq` is the lower limit of quantification, and `below_lloq` says what lower values count. A subject
 of `adpc` belongs to one of two doses, which [`ts.subject_data`](../subject_data.md) knows. To show the
 effect, the limit is set to 0.2 here. At hour 16, all subjects on the low dose are below it.
 
@@ -129,7 +129,7 @@ patients = ts.subject_data(
     labels={"HOUR": "Hours after the dose", "AVAL": "Concentration (ug/mL)"},
 )
 half = patients.plot.concentration(
-    adpc, "AVAL", x="HOUR", where={"HOUR": "<=16"}, limit=0.2, below="half"
+    adpc, "AVAL", x="HOUR", where={"HOUR": "<=16"}, lloq=0.2, below_lloq="half"
 ).y_axis(scale="log")
 half
 ```
@@ -137,30 +137,30 @@ half
 `"zero"` uses 0. The mean of the low dose at hour 16 is then 0:
 
 ```python
-low = {"y": "AVAL", "x": "HOUR", "where": {"HOUR": "<=16"}, "limit": 0.2}
-patients.plot.concentration(adpc, **low, below="zero").y_axis(scale="log")
+low = {"y": "AVAL", "x": "HOUR", "where": {"HOUR": "<=16"}, "lloq": 0.2}
+patients.plot.concentration(adpc, **low, below_lloq="zero").y_axis(scale="log")
 ```
 
 `"limit"` uses the limit itself:
 
 ```python
-patients.plot.concentration(adpc, **low, below="limit").y_axis(scale="log")
+patients.plot.concentration(adpc, **low, below_lloq="limit").y_axis(scale="log")
 ```
 
 `"exclude"` uses only the values that were measured. The low dose has none at hour 16, so its line ends
 before:
 
 ```python
-patients.plot.concentration(adpc, **low, below="exclude").y_axis(scale="log")
+patients.plot.concentration(adpc, **low, below_lloq="exclude").y_axis(scale="log")
 ```
 
-`.texts()` changes the word at the line:
+`.replace_text()` changes the word at the line:
 
 ```python
-half.texts({"Limit": "LLOQ"})
+half.replace_text({"Limit": "LLOQ"})
 ```
 
-### `below_where=`: values marked with a text
+### `below_lloq_where=`: values marked with a text
 
 Often, the data hold a text instead of a number. Say which rows these are:
 
@@ -170,9 +170,9 @@ patients.plot.concentration(
     no_zero,
     "AVAL",
     x="HOUR",
-    limit=0.01,
-    below="half",
-    below_where={"AVALC": "<BLQ"},
+    lloq=0.01,
+    below_lloq="half",
+    below_lloq_where={"AVALC": "<BLQ"},
 )
 ```
 
@@ -204,15 +204,15 @@ ts.plot.concentration(twodoses, **tablets, **after, stats="median (q1, q3)")
 ts.plot.concentration(twodoses, **tablets, **after, stats="mean")
 ```
 
-### `intervals=`: only the upper half of the error bars
+### `error_bars=`: only the upper half of the error bars
 
 ```python
-ts.plot.concentration(twodoses, **tablets, **first_day, intervals="upper")
+ts.plot.concentration(twodoses, **tablets, **first_day, error_bars="upper")
 ```
 
 ### `.bands()`: a shaded area instead of the error bars
 
-`.bands().intervals()` shows both:
+`.bands().error_bars()` shows both:
 
 ```python
 ts.plot.concentration(twodoses, **tablets, **first_day).bands()
@@ -249,13 +249,13 @@ ts.plot.concentration(twodoses, **tablets, panels="FORM").legend(visible=False)
 
 The numbers of subjects stand below the marks. More about axes: [`.x_axis()`](../figure/axes-and-grid.md).
 
-### `.intervals(visible=False)`: groups exactly at their time
+### `.error_bars(visible=False)`: groups exactly at their time
 
 The groups stand slightly beside each other, so that their error bars can be seen. Without the bars, each
 point stands exactly at its time:
 
 ```python
-ts.plot.concentration(twodoses, **tablets, **first_day).intervals(visible=False)
+ts.plot.concentration(twodoses, **tablets, **first_day).error_bars(visible=False)
 ```
 
 ### `.axis_table()`: the numbers below
@@ -270,13 +270,13 @@ ts.plot.concentration(twodoses, **tablets, **first_day).intervals(visible=False)
 
 ### Errors
 
-`below` has no default, because the choice changes the result:
+`below_lloq` has no default, because the choice changes the result:
 
 ```{.python .error}
 patients.plot.concentration(adpc, **low)
 ```
 
-The variable must hold numbers. Leave the cell of a text empty, and use `below_where`:
+The variable must hold numbers. Leave the cell of a text empty, and use `below_lloq_where`:
 
 ```{.python .error}
 patients.plot.concentration(adpc, "AVALC", x="HOUR")

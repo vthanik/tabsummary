@@ -14,7 +14,7 @@ import pytest
 from pilot import pilot
 from reference import HOME, expected, same
 from scipy import stats
-from table_data import only_page, row, stops
+from table_data import only_page, row, share_of, stops
 
 import tabsummary as ts
 
@@ -37,7 +37,7 @@ def shifts(table: Any, within: str) -> list[list[str]]:
     out: list[list[str]] = [[], [], []]
     for start in starts:
         own = found[found["group"] == start].set_index("level")
-        out[0].append(f"{own['out_of'].iloc[0]:.0f}")
+        out[0].append(f"{own['denominator'].iloc[0]:.0f}")
         for i, level in enumerate(ORDER, 1):
             n, percent = own.loc[level, "count"], own.loc[level, "value"]
             out[i].append(f"{n:.0f} ({percent:.0f})" if n else "0")
@@ -47,7 +47,7 @@ def shifts(table: Any, within: str) -> list[list[str]]:
 def test_the_shift_at_a_visit_of_the_report() -> None:
     table = laboratory(
         where={"PARAMCD": "ALT", "AVISITN": [4, 12]}, columns=["TRT01A", "BNRIND"],
-        sections=["PARAMCD", "AVISITN"], percent_of="BNRIND",
+        row_groups=["PARAMCD", "AVISITN"], denominator_by="BNRIND",
     ).add_count("ANRIND")  # fmt: skip
     assert shifts(table, "PARAMCD = ALT, AVISITN = 4") == [
         ["77", "2", "69", "1", "72", "0"],
@@ -64,12 +64,12 @@ def test_the_shift_at_a_visit_of_the_report() -> None:
 WORST: dict[str, Any] = {
     "where": {"PARAMCD": ["ALT", "ALP", "AST", "CK"], "AVISITN": ">0, <=24"},
     "per_subject": {"ANRIND": ["L", "N", "H"]},
-    "sections": "PARAMCD",
+    "row_groups": "PARAMCD",
 }
 
 
 def test_the_shift_to_the_worst_value_of_the_report() -> None:
-    table = laboratory(columns=["TRT01A", "BNRIND"], percent_of="BNRIND", **WORST)
+    table = laboratory(columns=["TRT01A", "BNRIND"], denominator_by="BNRIND", **WORST)
     assert shifts(table.add_count("ANRIND"), "PARAMCD = CK") == [
         ["84", "0", "79", "1", "77", "3"],
         ["77 (92)", "0", "74 (94)", "1 (100)", "72 (94)", "1 (33)"],
@@ -99,7 +99,9 @@ def test_the_sums_and_expected_counts_that_sas_printed() -> None:
     for i, eye in enumerate(counts.index):
         for j, hair in enumerate(counts.columns):
             same(test.more["expected"][i][j], want[f"{eye} {hair}"], f"{eye} {hair}")
-    table = ts.table(eyes, id=ts.ROW, columns="hair", total="All").add_count("eyes")
+    table = ts.table(
+        eyes, one_row_per_subject=True, columns="hair", total="All"
+    ).add_count("eyes")
     table = table.add_comparison("p-value", each="variable")
     found = table.numbers
     percent = found[found["statistic"] == "percent"]
@@ -109,7 +111,7 @@ def test_the_sums_and_expected_counts_that_sas_printed() -> None:
         same(float(own["value"].iloc[0]), want[f"percent {eye}"], eye)
     for hair in counts.columns:
         own = percent[percent["group"] == hair]
-        same(float(own["out_of"].iloc[0]), want[f"total {hair}"], hair)
+        same(float(own["denominator"].iloc[0]), want[f"total {hair}"], hair)
     p = found.loc[found["kind"] == "p-value", "value"].iloc[0]
     assert p == pytest.approx(stats.chi2_contingency(counts).pvalue)
 
@@ -121,10 +123,16 @@ def test_percent_of_the_row_of_the_column_and_of_all(seed: int) -> None:
     data = pd.DataFrame(
         {"start": r.choice([0, 1, 2], 60), "end": r.choice([*"abcd"], 60)}
     )
-    for base, normal in ((ts.ROW, "index"), ("end", "columns"), (ts.N, "all")):
+    for base, normal in (
+        ("row_total", "index"),
+        ("end", "columns"),
+        ("column_n", "all"),
+    ):
         want = 100 * pd.crosstab(data["start"], data["end"], normalize=normal)
-        table = ts.table(data, id=ts.ROW, columns="end", percent_of=base)
-        if base == ts.N:  # a column of the subjects has an N of its own
+        table = ts.table(
+            data, one_row_per_subject=True, columns="end", **share_of(base)
+        )
+        if base == "column_n":  # a column of the subjects has an N of its own
             people = ts.subject_data(pd.DataFrame({"id": range(60)}), id="id")
             records = data.assign(id=range(60))
             table = people.table(records, columns="end")
@@ -158,7 +166,7 @@ def test_the_worst_value_after_the_start_by_hand() -> None:
 def test_intervals_of_a_percentage_of_r() -> None:
     """``binom.test(3, 10)`` and ``prop.test(3, 10, correct = FALSE)``."""
     data = pd.DataFrame({"sex": [*"FFFMMMMMMM"]})
-    table = ts.table(data, id=ts.ROW)
+    table = ts.table(data, one_row_per_subject=True)
     for word, cell in (
         ("n (exact ci)", "3 (6.7, 65.2)"),
         ("n (ci)", "3 (10.8, 60.3)"),

@@ -66,7 +66,7 @@ def read(
             if key not in KEYS:
                 raise InputError(
                     f"marks=, {name!r}: {key!r} is not known. "
-                    + nearest(key, KEYS, "Words are")
+                    + nearest(key, KEYS)
                 )
     found = _marks.read_marks(asked, said, clock, shown, end)
     return [replace(m, day=m.day * time.factor) for m in found]

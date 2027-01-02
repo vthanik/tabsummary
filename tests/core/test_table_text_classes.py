@@ -75,7 +75,7 @@ def model(values: list[str], **said: Any) -> Any:
 def comparison(values: list[str], levels: Any = None) -> Any:
     table = ts.table(data(values), id="id", columns="arm", levels=levels)
     table = table.add_summary("score", stats="mean")
-    return table.add_comparison("difference", to="Placebo", covariates="lab")
+    return table.add_comparison("difference", reference="Placebo", covariates="lab")
 
 
 BOTH = pytest.mark.parametrize("step", [model, comparison])
@@ -136,7 +136,9 @@ def test_the_word_for_a_class_runs() -> None:
 def test_an_interaction_of_covariates() -> None:
     table = ts.table(data(["1", "2"]), id="id", columns="arm").add_summary("score")
     stops(
-        lambda: table.add_comparison("difference", to="Placebo", covariates="arm*lab"),
+        lambda: table.add_comparison(
+            "difference", reference="Placebo", covariates="arm*lab"
+        ),
         "covariates=: lab is text",
     )
 
@@ -146,7 +148,9 @@ def test_a_date_is_no_covariate() -> None:
     table = ts.table(data(["a"]).assign(day=days), id="id", columns="arm")
     table = table.add_summary("score")
     stops(
-        lambda: table.add_comparison("difference", to="Placebo", covariates="day"),
+        lambda: table.add_comparison(
+            "difference", reference="Placebo", covariates="day"
+        ),
         "covariates=: day is a date",
     )
 
@@ -197,7 +201,9 @@ def test_categories_are_classes_of_a_comparison(kind: str) -> None:
             new = frame.assign(score=score, safe=safe)
         people = ts.subject_data(new, id="id", by="arm", where={"safe": "Y"})
         table = people.table(levels=levels).add_summary("score", stats="mean")
-        return str(table.add_comparison("difference", to="Placebo", covariates="lab"))
+        return str(
+            table.add_comparison("difference", reference="Placebo", covariates="lab")
+        )
 
     texts = data(["1", "2", "3"])
     numbers = texts.assign(lab=texts["lab"].astype(int))

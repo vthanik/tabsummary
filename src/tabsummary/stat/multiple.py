@@ -24,7 +24,7 @@ from .numbers import Groups, _Column, read_groups
 if TYPE_CHECKING:
     from ._fit import Fit
 
-__all__ = ["adjust_p", "dunnett", "tukey"]
+__all__ = ["dunnett", "p_adjust", "tukey"]
 
 NAN = math.nan
 
@@ -69,7 +69,7 @@ _ADJUST: dict[str, Callable[[Floats, Floats, int], Floats]] = {
 }
 
 
-def adjust_p(p_values: Iterable[Any], method: str = "holm") -> list[float]:
+def p_adjust(p_values: Iterable[Any], method: str = "holm") -> list[float]:
     """Adjust the p-values of several tests for multiple comparisons.
 
     Five methods limit the chance of any false finding:
@@ -281,7 +281,7 @@ def _nodes(sizes: Floats, most: int) -> tuple[Floats, Floats]:
         if len(z) > most:
             raise InputError(
                 "The exact p-value of Dunnett takes too long for so many groups with "
-                'these covariates. Write correct_for="holm", family="groups".'
+                'these covariates. Write p_adjust="holm", family="groups".'
             )
     return z, weight
 
@@ -399,7 +399,7 @@ def _comparison(
     )  # fmt: skip
 
 
-def dunnett(groups: Groups, control: Any, confidence: float = 0.95) -> list[Answer]:
+def dunnett(groups: Groups, reference: Any, confidence: float = 0.95) -> list[Answer]:
     """Compare every group with one control group (Dunnett).
 
     The p-values and intervals are adjusted for all comparisons together.
@@ -408,15 +408,15 @@ def dunnett(groups: Groups, control: Any, confidence: float = 0.95) -> list[Answ
     minus placebo and high minus placebo. ``more["group"]`` and ``more["reference"]``
     hold the names. All groups have one variance: ``MEANS / DUNNETT`` or
     ``LSMEANS / ADJUST=DUNNETT`` of PROC GLM. The groups may differ in size. For groups
-    without names ``control`` is a place, 0 for the first.
+    without names ``reference`` is a place, 0 for the first.
     """
     level = confidence_level(confidence)
     names, values = read_groups(groups)
-    if control not in names:
+    if reference not in names:
         listed = ", ".join(map(repr, names))
-        raise InputError(f"control= must be one of {listed}, not {control!r}.")
+        raise InputError(f"reference= must be one of {listed}, not {reference!r}.")
     columns = [_Column.of(v) for v in values]
-    at = names.index(control)
+    at = names.index(reference)
     base = columns[at]
     variance, df = _pooled(columns)
     loadings = [
@@ -430,7 +430,7 @@ def dunnett(groups: Groups, control: Any, confidence: float = 0.95) -> list[Answ
     return Several(
         _comparison(
             c, base, variance, df, factor, level,
-            lambda t: largest_t_tail(t, df, loadings), (name, control), "Dunnett",
+            lambda t: largest_t_tail(t, df, loadings), (name, reference), "Dunnett",
         )
         for i, (name, c) in enumerate(zip(names, columns, strict=True))
         if i != at
@@ -470,14 +470,14 @@ def tukey(groups: Groups, confidence: float = 0.95) -> list[Answer]:
 CATALOGUE: tuple[Entry, ...] = (
     Entry("Adjusted p-values",
           "What are the p-values after adjustment for multiple testing?",
-          'ts.stat.adjust_p([0.01, 0.03, 0.2], "holm")',
-          '.add_comparison("p-value", to="Placebo", correct_for="holm")',
+          'ts.stat.p_adjust([0.01, 0.03, 0.2], "holm")',
+          '.add_comparison("p-value", reference="Placebo", p_adjust="holm")',
           "PROC MULTTEST INPVALUES=", "p.adjust",
           ("Bonferroni", "Holm", "Hochberg", "Hommel", "false discovery rate", "FDR",
            "Benjamini", "Sidak", "multiplicity")),
     Entry("Dunnett test", "Which doses differ from placebo?",
           'ts.stat.dunnett(groups, "Placebo")',
-          '.add_comparison("p-value", to="Placebo", correct_for="dunnett")',
+          '.add_comparison("p-value", reference="Placebo", p_adjust="dunnett")',
           "PROC GLM MEANS / DUNNETT", "multcomp::glht",
           ("control", "many to one", "multiplicity")),
     Entry("Tukey test", "Which groups differ from each other?",

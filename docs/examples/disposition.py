@@ -16,7 +16,7 @@ stopped = {"EOSSTT": "DISCONTINUED"}
     safety.table()
     .add_count(rows={"Completed": {"EOSSTT": "COMPLETED"}, "Discontinued": stopped})
     .add_count(
-        "DCSREAS", label="Reason for discontinuation", where=stopped, sort=ts.FREQUENCY
+        "DCSREAS", label="Reason for discontinuation", where=stopped, sort="frequency"
     )
     .title("Table 14.1.2", "Disposition of patients", "Safety population")
     .save("disposition.pdf", "disposition.docx", "disposition.rtf", "disposition.xlsx")

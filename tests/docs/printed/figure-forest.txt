@@ -6,7 +6,7 @@
 Forest plot of Hazard ratio, 8 estimates, 7.2 x 3.52 inches
 Hazard ratio: Cox model, Efron method for ties, Wald interval.
 The size of the symbols increases with the number of subjects.
-panel | section | label | estimate | low | high | weight
+panel | row_group | label | estimate | conf_low | conf_high | weight
  |  | All subjects | 0.41974 | 0.25099 | 0.70196 | 160
  | Sex | F | 0.42156 | 0.19688 | 0.90262 | 84
  | Sex | M | 0.41419 | 0.2041 | 0.84052 | 76

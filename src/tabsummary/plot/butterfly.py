@@ -11,7 +11,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError, one_of
 from .._groups import SINGLE, Group, many
-from .._package_words import SortRule
+from .._package_words import SortNames, SortRules
 from .._print import rounded
 from ._colors import styles
 from ._levels import part_styles
@@ -34,16 +34,19 @@ def butterfly(
     *,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     stack: str | None = None,
     stats: Literal["percent", "n"] = "percent",
     at_least: int | str | None = None,
-    sort: SortRule | None = None,
+    top: int | None = None,
+    sort: SortRules | None = None,
+    sort_by: SortNames | None = None,
     ascending: bool | Sequence[bool] | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
     per_page: int | None = None,
@@ -60,14 +63,16 @@ def butterfly(
     Args:
         data: Data frame with one row for each event. Subjects without an event are not
             in it, so the figure also needs all subjects, from ``ts.subject_data`` or
-            with ``id`` and ``out_of``.
+            with ``id`` and ``subject_data``.
         column: Variable to count, for example ``"AEDECOD"``, or a variable of the
             subjects such as ``"AGEGR1"``. A subject with the same event several times
             is counted once.
         by: Variable with the two groups, for example ``"TRT01A"``.
         id: Variable that identifies the subject, for example ``"USUBJID"``.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
@@ -77,14 +82,18 @@ def butterfly(
         stats: Length of the bars: ``"percent"`` or ``"n"``, the number of subjects.
         at_least: Shows only events that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the events: ``ts.FREQUENCY``, ``ts.EVENTS``, ``ts.ALPHABET``, the
-            name of a group or a list of these. Default: the order of ``levels``, or
-            most subjects first. ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS`` counts
-            all events.
+        top: Shows only the most frequent events over all groups, ``top=8`` for eight
+            of them. Those as frequent as the last one are shown too.
+        sort: Order of the events:
+            ``"frequency"``, most subjects first, ``"events"``, most events first, or
+            ``"alphabetical"``. Default: the order of ``levels``, or most subjects
+            first.
+        sort_by: In place of ``sort``: the name of a group, whose largest number stands
+            first, a variable with numbers, or a list of these.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and events, for example
             ``{"TRT01A": ["Placebo", "High Dose"]}``. The first group stands at the
             left.
@@ -102,7 +111,9 @@ def butterfly(
         >>> import pandas as pd, tabsummary as ts
         >>> people = pd.DataFrame({"id": range(8), "arm": ["A", "B"] * 4})
         >>> events = pd.DataFrame({"id": [1, 3, 5, 0], "term": ["Rash"] * 4})
-        >>> plot = ts.plot.butterfly(events, "term", id="id", by="arm", out_of=people)
+        >>> plot = ts.plot.butterfly(
+        ...     events, "term", id="id", by="arm", subject_data=people
+        ... )
         >>> plot.numbers["percent"].tolist()
         [25.0, 75.0]
     """
@@ -112,12 +123,14 @@ def butterfly(
     if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
         raise InputError(f"per_page=: write a number of rows, 15, not {per_page!r}.")
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
     terms, draft = read_terms(
-        "butterfly", data, column, words, stack=stack, at_least=at_least,
-        sort=sort, ascending=ascending, at_risk=at_risk, line="row",
+        "butterfly", data, column, words, stack=stack, at_least=at_least, top=top,
+        sort=sort, sort_by=sort_by, ascending=ascending, at_risk=at_risk,
+        line="row",
     )  # fmt: skip
     _two_sides(terms)
     chart = _Butterfly(terms, [*draft.notes], stack, stats)
@@ -236,7 +249,7 @@ class _Butterfly:
 
     def _x_axis(self) -> Axis:
         percent = self.stats == "percent"
-        most = max((self._size(c.n, c.out_of) for t in self.rows
+        most = max((self._size(c.n, c.denominator) for t in self.rows
                     for c in t.counts.values()), default=0.0)  # fmt: skip
         return Axis(
             "Subjects (%)" if percent else "Number of subjects", high=most or 10.0,
@@ -255,7 +268,7 @@ class _Butterfly:
         each = [(t.counts[g.key], self._parts(t, g)) for t in self.rows]
         for k, part in enumerate(self.terms.levels if self.stack else [name]):
             n = np.array([parts[k][1] for _, parts in each])
-            size = np.array([self._size(int(v), c.out_of)
+            size = np.array([self._size(int(v), c.denominator)
                              for v, (c, _) in zip(n, each, strict=True)])  # fmt: skip
             end, some = start + size, np.flatnonzero(n)
             if len(some):
@@ -266,12 +279,12 @@ class _Butterfly:
                          some + THICK / 2, group=part, own=self._own(part), texts=tips)
                 )  # fmt: skip
             start = end
-        known = np.array([i for i, (c, _) in enumerate(each) if c.out_of], int)
+        known = np.array([i for i, (c, _) in enumerate(each) if c.denominator], int)
         texts = [self._text(each[i][0]) for i in known]
         out.append(
             Mark("data_labels", "text", 0 * start[known], known - THICK / 2,
                  start[known], known + THICK / 2, texts=texts, at_bar="end",
-                 raw=[(each[i][0].n, each[i][0].out_of) for i in known],
+                 raw=[(each[i][0].n, each[i][0].denominator) for i in known],
                  group="" if self.stack else name)
         )  # fmt: skip
         return out
@@ -283,8 +296,8 @@ class _Butterfly:
 
     def _tip(self, term: Term, name: str, part: str, n: int, c: Count) -> str:
         more = f"{part}, " if self.stack else ""
-        percent = rounded(100 * n / c.out_of, 1)
-        return f"{term.name}, {name}: {more}{n} of {c.out_of} ({percent}%)"
+        percent = rounded(100 * n / c.denominator, 1)
+        return f"{term.name}, {name}: {more}{n} of {c.denominator} ({percent}%)"
 
     def _alt(self) -> str:
         what = "Number" if self.stats == "n" else "Percent"
@@ -302,8 +315,8 @@ class _Butterfly:
         return [
             {
                 "name": t.name, "group": group_name(g),
-                "part": part if self.stack else "", "n": n, "N": c.out_of,
-                "percent": Count(n, c.out_of).percent,
+                "part": part if self.stack else "", "n": n, "N": c.denominator,
+                "percent": Count(n, c.denominator).percent,
             }
             for t in self.rows for g in self.terms.groups
             for c in (t.counts[g.key],) for part, n in self._parts(t, g)

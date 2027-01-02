@@ -390,7 +390,7 @@ def read_cell(pattern: Any, word: str, before: str) -> Pattern:
     if "N" in out.names and not {"n", "events", "missing"} & {*out.names}:
         right = pattern.replace("N", "n", 1)
         raise InputError(
-            f'{word}: "N" is the number in the column label. For the number of '
+            f'{word}: "N" is the number in the column header. For the number of '
             f'subjects with a value or an event write "{right}"'
             + (f', or for both "{pattern.replace("N", "n/N", 1)}".'
                if "percent" in out.names else ".")
@@ -647,7 +647,7 @@ _STEPS = re.compile(
 )
 
 
-def read_times(at: Any, last: float, word: str = "at=") -> tuple[float, ...]:
+def read_times(at: Any, last: float, word: str = "times=") -> tuple[float, ...]:
     """``"every 3"``, ``"0 to 24 by 3"``, a number, or a list of numbers.
 
     The end is included, as in SAS. ``last``: where ``"every 3"`` ends.

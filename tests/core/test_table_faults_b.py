@@ -92,7 +92,7 @@ def test_sort_keeps_the_classes_that_levels_puts_in_order(step: str) -> None:
     def order(**levels: Any) -> list[str]:
         people = pd.DataFrame({"id": ["S1", "S2", "S3", "S4"], "days": 100})
         table = ts.subject_data(people, id="id", levels=levels).table(TERMS)
-        said = {"inside": "class", "sort": ts.FREQUENCY}
+        said = {"inside": "class", "sort": "frequency"}
         said |= rate if step == "add_rate" else {}
         found = labels(only_page(getattr(table, step)("term", **said)))
         return [x for x in found if x in names]
@@ -104,7 +104,7 @@ def test_sort_keeps_the_classes_that_levels_puts_in_order(step: str) -> None:
 
 def test_sort_orders_the_rows_that_it_was_asked_for() -> None:
     table = ts.table(TERMS, id="id", levels={"class": ["Skin", "Heart"]})
-    page = only_page(table.add_count("class", sort=ts.FREQUENCY))
+    page = only_page(table.add_count("class", sort="frequency"))
     assert labels(page)[-2:] == ["Heart", "Skin"]
 
 
@@ -154,7 +154,7 @@ def test_a_note_without_a_label_is_a_sentence() -> None:
 
 def test_a_covariate_without_a_label_has_its_name() -> None:
     table = without_labels().add_summary("x", "e", stats="mean")
-    table = table.add_comparison("difference", to="A", covariates=["x"])
+    table = table.add_comparison("difference", reference="A", covariates=["x"])
     notes = only_page(table).notes
     assert "x: not compared, because it is a covariate." in notes
     assert "x is used as a number. For classes name it in levels=." in notes
@@ -203,41 +203,49 @@ DOSES = pd.DataFrame(
 )  # fmt: skip
 
 
+ROWS = "Counts are records, not persons."
+
+
 def doses(**said: Any) -> Any:
-    return ts.table(DOSES, id=ts.ROW, columns="week", **said)
+    return ts.table(DOSES, count_rows=True, columns="week", **said)
 
 
 def test_notes_about_records_do_not_speak_of_subjects() -> None:
-    table = doses().add_count("reaction", percent_of=ts.NON_MISSING)
-    assert only_page(table).notes == ["Percentages: 100 % is the records with a value."]
+    table = doses().add_count("reaction", denominator="with_value")
+    assert only_page(table).notes == [
+        ROWS, "Percentages: 100 % is the records with a value.",
+    ]  # fmt: skip
     said = table.explain("Fever", "Week 1").text
     assert "Counts 1 record:" in said and "subject" not in said
-    table = doses().add_count("reaction", percent_of=ts.WITH_RECORD)
+    table = doses().add_count("reaction", denominator="with_record")
     said = "100 % is the records of this column."
-    assert only_page(table).notes == [f"Percentages: {said}"]
+    assert only_page(table).notes == [ROWS, f"Percentages: {said}"]
     explained = table.explain("Fever", "Week 1").text
-    assert "the records of this column." in explained and "section" not in explained
-    table = ts.table(DOSES, id=ts.ROW, sections="week", percent_of=ts.WITH_RECORD)
+    assert "the records of this column." in explained and "row group" not in explained
+    table = ts.table(
+        DOSES, count_rows=True, row_groups="week", denominator="with_record"
+    )
     table = table.add_count("reaction")
-    said = "100 % is the records of this column and section."
-    assert only_page(table).notes == [f"Percentages: {said}"]
+    said = "100 % is the records of this column and row group."
+    assert only_page(table).notes == [ROWS, f"Percentages: {said}"]
     explained = table.explain("Week 1 > Fever").text
-    assert "the records of this column and section." in explained
+    assert "the records of this column and row group." in explained
     table = doses().add_survival(time="days", time_unit="days", event={"ended": 1})
     lost = "Excluded: 1 record with missing time or event status."
     assert lost in only_page(table).notes
-    table = ts.table(DOSES, id=ts.ROW).add_model(
+    table = ts.table(DOSES, count_rows=True).add_model(
         "linear", value="mg", predictors=["week"], classes=["week"],
         reference={"week": "Week 1"},
     )  # fmt: skip
     lost = "Model: 7 of 8 records. Missing values: mg (1)."
-    assert only_page(table).notes[0] == lost
+    assert only_page(table).notes[0] == lost and ROWS in only_page(table).notes
 
 
 def test_the_words_of_the_user_stay_in_a_note_about_records() -> None:
     table = doses(levels={"reaction": ["Fever", "Rash"]}).add_count("reaction")
     assert only_page(table).notes == [
-        "Not shown: 2 records with another value of reaction (Withdrawal by subject)."
+        ROWS,
+        "Not shown: 2 records with another value of reaction (Withdrawal by subject).",
     ]
 
 
@@ -246,8 +254,8 @@ def test_a_step_of_events_has_notes_about_records() -> None:
     events = DOSES.assign(id=[1, 2] * 4)
     table = ts.subject_data(people, id="id", by="arm").table()
     table = table.add_count(rows="Any")
-    own: Any = {"data": events, "id": ts.ROW, "label": "Doses"}
-    page = only_page(table.add_count("reaction", percent_of=ts.NON_MISSING, **own))
+    own: Any = {"data": events, "count_rows": True, "label": "Doses"}
+    page = only_page(table.add_count("reaction", denominator="with_value", **own))
     assert "100 % is the records with a value." in " ".join(page.notes)
 
 
@@ -265,7 +273,7 @@ def test_a_condition_in_a_note_has_the_label_of_its_level() -> None:
     assert said in only_page(table).notes
     assert "at risk of Gout (Sex: Men)." in table.explain("Gout", "A").text
     table = people.table(data).add_count(
-        "term", where={"sex": ["M", "F"]}, percent_of=ts.NON_MISSING
+        "term", where={"sex": ["M", "F"]}, denominator="with_value"
     )
     said = "Percentages: 100 % is the subjects with a value (Sex: Men or Women)."
     assert said in only_page(table).notes
@@ -383,7 +391,7 @@ def test_the_note_of_the_follow_up_names_its_own_level() -> None:
 @pytest.mark.parametrize("method", ["log", "log-log", "wald"])
 def test_a_method_for_a_fixed_interval_shows_what_to_write(method: str) -> None:
     stops(
-        lambda: survival(f"event-free (90% {method} ci)", at=[20]),
+        lambda: survival(f"event-free (90% {method} ci)", times=[20]),
         "one fixed method", re.escape(f"leave '{method}' out: \"event-free (90% ci)\""),
     )  # fmt: skip
 
@@ -419,7 +427,9 @@ def test_great_tables_says_that_the_paper_is_lost() -> None:
 
 def test_limits_line_up_only_with_those_of_the_same_variable() -> None:
     data = pd.DataFrame({"x": [1, 2], "y": [1000, 2000]})
-    table = ts.table(data, id=ts.ROW).add_summary("x", "y", stats="min, max")
+    table = ts.table(data, one_row_per_subject=True).add_summary(
+        "x", "y", stats="min, max"
+    )
     lines = str(table).splitlines()
     (x,) = (line for line in lines if line.startswith("x "))
     (y,) = (line for line in lines if line.startswith("y "))

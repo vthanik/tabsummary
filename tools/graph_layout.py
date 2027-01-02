@@ -33,7 +33,7 @@ CODE = {
     "bands": "bands(alpha=0.3)",
     "fit_lines": "fit_lines(linewidth=2)",
     "points": 'points(marker="circle")',
-    "intervals": "intervals(linewidth=1)",
+    "error_bars": "error_bars(linewidth=1)",
     "reflines": 'add_refline(x=12, label="Week 12")',
     "shading": "add_shading(x=(0, 6))",
     "data_labels": "data_labels(fontsize=8)",
@@ -48,7 +48,7 @@ CODE = {
     "add_stats": 'add_stats(loc="lower left")',
     "bars": "bars(alpha=0.8)",
     "cells": "cells(linewidth=2)",
-    "color_bar": 'color_bar(label="Mean change", limits=(-20, 20))',
+    "colorbar": 'colorbar(label="Mean change", limits=(-20, 20))',
     "areas": 'areas(group="Drug", alpha=0.8)',
     "inner_bars": 'inner_bars(color="navy")',
     "arrows": "arrows(linewidth=1)",
@@ -328,7 +328,7 @@ def drawings() -> tuple[list[str], list[str]]:
         y = 48 + 42 * i
         e = (178, 200, 164, 186)[i]
         g(
-            "intervals",
+            "error_bars",
             "dat",
             hit(f"M{e - 34} {y}H{e + 34}")
             + ln(f"M{e - 34} {y}H{e + 34}M{e - 34} {y - 5}v10M{e + 34} {y - 5}v10")
@@ -422,7 +422,7 @@ def drawings() -> tuple[list[str], list[str]]:
     g("cells", "dat", "".join(
         shade(62 + 72 * (i % 3), 24 + 34 * (i // 3), 70, 32, one)
         for i, one in enumerate(much)) + t(97, 40, "Cell"))  # fmt: skip
-    g("color_bar", "text", r(92, 104, 160, 58) + t(172, 118, "Color bar")
+    g("colorbar", "text", r(92, 104, 160, 58) + t(172, 118, "Color bar")
       + f'<g style="--own:{COLORS["cells"]}">' + "".join(
           shade(102 + 14 * i, 130, 14, 12, (i + 1) / 10) for i in range(10)) + "</g>"
       + t(102, 152, "0") + t(242, 152, "20"))  # fmt: skip

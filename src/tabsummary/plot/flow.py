@@ -38,12 +38,13 @@ def flow(
     lost: str | Mapping[str, Any] | None = None,
     stopped: str | Mapping[str, Any] | None = None,
     analyzed: Mapping[str, Any] | None = None,
-    left_out: str | Mapping[str, Any] | None = None,
+    excluded_from_analysis: str | Mapping[str, Any] | None = None,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -52,7 +53,7 @@ def flow(
     All numbers are counted from the data. If they do not add up, an error names a
     subject that does not fit. To change a part, call the method with its name:
     ``.boxes(linewidth=0.5)``, ``.group("Placebo", color="#CFE0F3")``,
-    ``.texts({"Randomized": "Randomised"})``.
+    ``.replace_text({"Randomized": "Randomised"})``.
 
     Args:
         data: Data frame with one row for each subject. After ``ts.subject_data``, leave
@@ -81,16 +82,18 @@ def flow(
         analyzed: Condition for the subjects in the analysis, for example
             ``analyzed={"in_analysis": "yes"}``. For several analyses, a name and a
             condition for each.
-        left_out: The reason why subjects are not in the analysis, in the forms of
-            ``stopped``, for example ``left_out="why_not_analyzed"``. Only for one
-            analysis.
+        excluded_from_analysis: The reason why subjects are not in the analysis, in the
+            forms of ``stopped``, for example
+            ``excluded_from_analysis="why_not_analyzed"``. Only for one analysis.
         id: Variable that identifies the subject, for example ``id="patient"``.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         where: Selects rows, for example ``where={"country": "France"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, for example
             ``levels={"arm": ["Placebo", "Drug"]}``.
         labels: Labels for your variables, for example ``labels={"arm": "Treatment"}``.
@@ -106,15 +109,18 @@ def flow(
         >>> people = pd.DataFrame(
         ...     {"arm": ["A", "A", "B", None], "why": [None, None, None, "Declined"]}
         ... )
-        >>> plot = ts.plot.flow(people, by="arm", excluded="why")
+        >>> plot = ts.plot.flow(
+        ...     people, one_row_per_subject=True, by="arm", excluded="why"
+        ... )
         >>> plot.alt
         'Flow of 4 subjects: 1 excluded, 3 randomized (A 2, B 1)'
     """
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
-    asked = _read.question("flow", data, words)
+    asked = _read.question("flow", data, words, counts=True)
     if not asked.people.by:
         raise InputError('flow(): name the variable with the groups, by="group".')
     said = _Said(asked)
@@ -122,7 +128,7 @@ def flow(
     stages = [
         said.allocation(received, not_received),
         said.follow_up(lost, stopped),
-        said.analysis(analyzed, left_out),
+        said.analysis(analyzed, excluded_from_analysis),
     ]
     groups = tuple(name for name, _ in said.groups)
     picture = _Picture(groups, top, [s for s in stages if s])
@@ -151,7 +157,7 @@ class Line:
     indent: int = 0
     bold: bool = False
     group: str = ""
-    """Stands after the text. ``.texts()`` changes each of them, or both together."""
+    """Stands after the text. ``.replace_text()`` changes each, or both together."""
 
 
 @dataclass(frozen=True)
@@ -310,7 +316,7 @@ class _Said:
         return Stage("Follow-up", boxes)
 
     def analysis(self, analyzed: Any, left_out: Any) -> Stage | None:
-        why = self.why(left_out, "left_out=")
+        why = self.why(left_out, "excluded_from_analysis=")
         if analyzed is None:
             if why is None:
                 return None
@@ -323,12 +329,15 @@ class _Said:
             sets = {"Analyzed": self._who(analyzed, "analyzed=")}
         if why is not None and len(sets) > 1:
             raise InputError(
-                "left_out=: works with one analysis in analyzed=, not more."
+                "excluded_from_analysis=: works with one analysis in analyzed=, not "
+                "more."
             )
         for who in sets.values() if analyzed is not None else ():
             self._randomized(who, "analyzed=")
             if why is not None:
-                self._one_place(why.who & who, "was analyzed, but is in left_out=")
+                self._one_place(
+                    why.who & who, "was analyzed, but is in excluded_from_analysis="
+                )
         boxes = []
         for name, group in self.groups:
             lines = []
@@ -413,7 +422,7 @@ class _Said:
             if key not in _read.COLOR_KEYS:
                 raise InputError(
                     f"{word}: {key!r} is not known. "
-                    + nearest(key, _read.COLOR_KEYS, "Words are")
+                    + nearest(key, _read.COLOR_KEYS)
                 )
         name = long["value"]
         if long.get("data") is not None:

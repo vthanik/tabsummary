@@ -80,7 +80,7 @@ def test_where_chooses_the_events_that_are_100_percent() -> None:
 
 
 def test_each_row_can_be_one_event() -> None:
-    table = both().add_count("grade", data=EVENTS, id=ts.ROW, label="Events")
+    table = both().add_count("grade", data=EVENTS, count_rows=True, label="Events")
     assert rows(table)["Events"] == ["(N=5)", "(N=1)"]
 
 
@@ -114,7 +114,7 @@ def test_pages_sections_and_the_total() -> None:
     women = rows(table)
     assert women["Events"] == ["(N=4)", "(N=1)", "(N=5)"]  # e1 to e4, e6
     assert women["Y"] == ["3 (75.0)", "0", "3 (60.0)"]
-    inside = both().add_count("related", sections="emergent", **OWN).pages[0].rows
+    inside = both().add_count("related", row_groups="emergent", **OWN).pages[0].rows
     assert ("Y", ["(N=4)", "(N=1)"]) in inside  # the emergent events
     assert ("Y", ["3 (75.0)", "0"]) in inside
 
@@ -170,7 +170,7 @@ def test_explain_shows_the_events() -> None:
 def test_an_id_of_two_subjects_stops() -> None:
     twice = EVENTS.assign(event=[1, 1, 2, 1, 1, 1, 1])
     with pytest.raises(
-        ts.InputError, match=r"event 1 belongs to 4 subjects.*id=ts.ROW"
+        ts.InputError, match=r"event 1 belongs to 4 subjects.*count_rows=True"
     ):
         both(twice).add_count("grade", id="event", label="Events")
 
@@ -182,7 +182,7 @@ def test_a_comparison_of_events_stops() -> None:
 
 
 def test_a_table_without_an_id_of_the_subjects_stops() -> None:
-    table = ts.table(EVENTS, id=ts.ROW).add_count("grade")
+    table = ts.table(EVENTS, one_row_per_subject=True).add_count("grade")
     with pytest.raises(ts.InputError, match="id="):
         table.add_count("grade", **OWN)
 

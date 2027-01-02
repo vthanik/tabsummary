@@ -88,12 +88,12 @@ def test_levels_give_the_order_the_names_and_joined_values():
     assert sizes(box(pages="sex", by=None, levels=both)) == [60, 45]
 
 
-@pytest.mark.parametrize("kind", ["raw", "out_of", "study"])
+@pytest.mark.parametrize("kind", ["raw", "subject_data", "study"])
 def test_n_is_that_of_the_page(kind):
     if kind == "raw":
         plot = ts.plot.bars(PEOPLE, "died", pages="sex", **SAID)
-    elif kind == "out_of":
-        plot = ts.plot.bars(EVENTS, "term", out_of=PEOPLE, pages="sex", **SAID)
+    elif kind == "subject_data":
+        plot = ts.plot.bars(EVENTS, "term", subject_data=PEOPLE, pages="sex", **SAID)
     else:
         plot = study().plot.bars(EVENTS, "term", pages="sex")
     count = PEOPLE.groupby(["sex", "arm"]).size()
@@ -215,7 +215,7 @@ def test_the_treatment_on_the_pages_and_as_groups_stops():
     with pytest.raises(
         InputError, match=r"arm is on the pages.*Leave it out of pages="
     ):
-        plot.add_comparison("p-value", to="Placebo")
+        plot.add_comparison("p-value", reference="Placebo")
 
 
 def test_total_gives_last_pages_if_the_treatment_is_on_the_pages():
@@ -233,10 +233,10 @@ def test_total_gives_last_pages_if_the_treatment_is_on_the_pages():
 
 
 def test_a_comparison_is_made_on_each_page():
-    plot = box(pages="sex").title("Age").add_comparison("p-value", to="Placebo")
+    plot = box(pages="sex").title("Age").add_comparison("p-value", reference="Placebo")
     rows = plot.results.query("statistic == 'p-value'").set_index(["sex", "group"])
     for sex in ("F", "M"):
-        alone = box(where={"sex": sex}).add_comparison("p-value", to="Placebo")
+        alone = box(where={"sex": sex}).add_comparison("p-value", reference="Placebo")
         want = alone.results.query("statistic == 'p-value'").set_index("group")
         for arm in ARMS[1:]:
             assert rows["value"][sex, arm] == want["value"][arm]
@@ -338,7 +338,7 @@ def test_numbers_and_results_name_the_page():
 
 
 def test_a_figure_without_axes_has_pages_too():
-    more = {"id": "id", "pages": "region", "out_of": PEOPLE}
+    more = {"id": "id", "pages": "region", "subject_data": PEOPLE}
     plot = ts.plot.sunburst(PEOPLE, ["arm", "sex"], id="id", pages="region")
     assert [t[0] for t in map(str.split, headings(plot))] == ["region:"] * 2
     venn = ts.plot.upset(EVENTS, "term", **more)
@@ -362,7 +362,7 @@ def test_a_wrong_word_is_an_error(more, says):
 def test_a_table_has_its_numbers_already():
     table = (
         ts.table(PEOPLE, id="id", columns="arm").add_count("sex")
-        .add_comparison("risk ratio (ci)", to=ARMS[0])
+        .add_comparison("risk ratio (ci)", reference=ARMS[0])
     )  # fmt: skip
     with pytest.raises(InputError, match="calculated already"):
         ts.plot.forest(table, pages="sex")

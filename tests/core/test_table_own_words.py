@@ -101,7 +101,7 @@ def test_a_step_can_choose_by_another_column_than_the_table() -> None:
 def test_sections_of_a_step() -> None:
     table = events().add_count(rows=ANY)
     table = table.add_count(rows="Related", where={"related": "RELATED"},
-                            sections="class")  # fmt: skip
+                            row_groups="class")  # fmt: skip
     page = only_page(table)
     # Allergy: S01 | S05 S08. Nervous system: S01 | S07.
     assert page.rows == [
@@ -112,20 +112,20 @@ def test_sections_of_a_step() -> None:
 
 
 def test_a_step_without_the_sections_of_the_table() -> None:
-    table = events(sections="class").add_count("term", stats="n")
-    page = only_page(table.add_count(rows=ANY, stats="n", sections=[]))
+    table = events(row_groups="class").add_count("term", stats="n")
+    page = only_page(table.add_count(rows=ANY, stats="n", row_groups=[]))
     assert page.rows[-1] == (ANY, ["4", "4"]) and labels(page)[0] == "Allergy"
 
 
 def test_other_data_without_the_sections_of_the_table_stop() -> None:
-    table = events(sections="class")
-    stops(lambda: table.add_count(rows="Any visit", data=VISITS), r"sections=\[\]")
+    table = events(row_groups="class")
+    stops(lambda: table.add_count(rows="Any visit", data=VISITS), r"row_groups=\[\]")
 
 
 def test_steps_with_the_same_sections_stand_in_them_together() -> None:
     """The heading of a section prints once, also if a step has data of its own."""
     other = EVENTS[EVENTS["serious"] == "Y"]
-    table = events(sections="class").add_count(rows=ANY, stats="n")
+    table = events(row_groups="class").add_count(rows=ANY, stats="n")
     table = table.add_count(rows="Serious", data=other, stats="n")
     page = only_page(table.add_count(rows="Mild", where={"sev": "MILD"}, stats="n"))
     # Nervous system, mild: S03 | S05. Allergy, mild: S01 S02 S03 | S08.
@@ -171,10 +171,10 @@ def test_a_model_of_some_subjects() -> None:
 
 def test_finished_numbers_in_their_own_sections() -> None:
     own = pd.DataFrame({"label": "AUC", "arm": ["Placebo", "Drug"], "auc": [1, 2]})
-    table = events(sections="class").add_count(rows=ANY, stats="n")
+    table = events(row_groups="class").add_count(rows=ANY, stats="n")
     words: Any = {"rows": "label", "columns": "arm", "stats": "{auc:.1f}"}
     stops(lambda: table.add_numbers(own, **words), "class")
-    page = only_page(table.add_numbers(own, sections=[], **words))
+    page = only_page(table.add_numbers(own, row_groups=[], **words))
     assert page.rows[-1] == ("AUC", ["1.0", "2.0"])
 
 
@@ -196,7 +196,7 @@ def test_a_step_that_counts_events_has_their_number_beside_its_label() -> None:
 
 def test_where_chooses_the_events_that_are_100_percent() -> None:
     table = safety().table().add_count(
-        label="Changes", data=CHANGES, id=ts.ROW, where={"reason": "Event"},
+        label="Changes", data=CHANGES, count_rows=True, where={"reason": "Event"},
         rows={"First one": {"number": 1}},
     )  # fmt: skip
     assert only_page(table).rows == [
@@ -206,7 +206,7 @@ def test_where_chooses_the_events_that_are_100_percent() -> None:
 
 def test_the_number_of_events_needs_a_label() -> None:
     table = safety().table()
-    words: Any = {"data": CHANGES, "id": ts.ROW}
+    words: Any = {"data": CHANGES, "count_rows": True}
     stops(lambda: table.add_count("reason", **words), "id=", r'label="')
     stops(lambda: table.add_count("reason", label=False, **words), r'label="')
 

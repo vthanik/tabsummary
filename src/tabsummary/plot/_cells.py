@@ -33,9 +33,9 @@ from ._comparison import (
     not_tested,
     p_notes,
 )
+from ._decimals import p_printed
 from ._limits import Limits
 from ._own import Source, both_names
-from ._p_value import p_printed
 from ._spec import Axis, Below, Ref
 from ._times import NE
 from ._visits import Cell, Visits, group_name
@@ -119,7 +119,7 @@ class Cells:
     grouped: bool
     """Are there several groups at a place?"""
     normal = Limits()
-    """The lines of ``low=`` and ``high=``."""
+    """The lines of ``lln=`` and ``uln=``."""
     horizontal = False
     """Do the values go from left to right?"""
 

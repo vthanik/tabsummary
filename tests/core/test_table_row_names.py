@@ -71,7 +71,7 @@ def test_a_heading_between_two_others_can_be_left_out() -> None:
 
 
 def test_a_name_with_a_gap_must_mean_one_row() -> None:
-    events = safety().table(EVENTS, sections="sex")
+    events = safety().table(EVENTS, row_groups="sex")
     table = ts.concat({"Safety": events.add_count("term", inside="class")})
     stops(lambda: table.explain("Safety > Rash", "Drug"), "2 rows 'Safety > Rash'",
           "Safety > F > Allergy > Rash")  # fmt: skip
@@ -105,7 +105,7 @@ def test_other_steps_know_the_names_too() -> None:
 
 
 def test_cells_know_a_row_by_what_stands_above_it() -> None:
-    table = safety(labels={"sex": "Sex"}).table(EVENTS, sections="sex")
+    table = safety(labels={"sex": "Sex"}).table(EVENTS, row_groups="sex")
     table = table.add_count("term", inside="class")
     marked = [
         name for name, own in cells(table.cells(rows="M > Rash", bold=True))
@@ -125,7 +125,7 @@ def test_decimals_know_a_row_by_both_names(name: str) -> None:
 
 
 def test_decimals_know_the_names_of_explain() -> None:
-    table = safety().table(sections="sex")
+    table = safety().table(row_groups="sex")
     table = table.add_summary("age", "weight", stats=["mean", "median"])
     page = only_page(table.precision(mean=".3f", rows="M > age > Mean"))
     means = [own for label, own in page.rows if label == "Mean"]
@@ -142,25 +142,30 @@ def test_decimals_know_the_names_of_explain() -> None:
     stops(lambda: one.precision(percent=".0f", rows="Rash > Safety"), "no row fits")
 
 
-# ---- .texts()
+# ---- .replace_text()
 
 
 def test_a_word_of_ours_may_be_missing_from_a_table() -> None:
     table = two_steps()
-    assert repr(table.texts({"NE": "NA"})) == repr(table)
+    assert repr(table.replace_text({"NE": "NA"})) == repr(table)
     assert "Any adverse event" in repr(
-        table.texts({"NE": "NA", "Missing": "Unknown", "Any event, n (%)":
+        table.replace_text({"NE": "NA", "Missing": "Unknown", "Any event, n (%)":
                      "Any adverse event"})
     )  # fmt: skip
-    with pytest.raises(ValueError, match="no cell, label or note is 'NX'"):
-        repr(table.texts({"NX": "NA", "NE": "NA"}))
+    with pytest.raises(ValueError, match="no cell, name or note is 'NX'"):
+        repr(table.replace_text({"NX": "NA", "NE": "NA"}))
 
 
 def test_a_word_of_ours_still_changes_where_it_stands() -> None:
     people = SUBJECTS[SUBJECTS["id"].isin(["S01", "S05", "S06"])]
     table = ts.table(people, id="id", columns="arm").add_summary("age", stats="sd")
     assert "NE" in repr(table)
-    changed = repr(table.texts({"NE": "NA"})).splitlines()
+    changed = repr(table.replace_text({"NE": "NA"})).splitlines()
     assert any("NA" in line and "age" in line for line in changed)
-    headed = two_steps().column_labels({"Drug": "Missing"})
-    assert "Unknown" in repr(headed.texts({"Missing": "Unknown"}))
+    headed = two_steps().column_headers({"Drug": "Missing"})
+    stops(
+        lambda: repr(headed.replace_text({"Missing": "Unknown"})),
+        r"\.column_headers\(\{'Drug': 'Unknown'\}\)",
+    )
+    ours = tr.Theme().replace_text({"Missing": "Unknown"})
+    assert "Unknown" in repr(headed.theme(ours))

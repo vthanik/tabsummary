@@ -53,6 +53,7 @@ def people():
 
 def ages(table=None, **more):
     more = {"by": "group", "levels": {"group": ARMS, "ages": AGES}, **more}
+    more = {"one_row_per_subject": "id" not in more, **more}
     return ts.plot.bars(people() if table is None else table, "ages", **more)
 
 
@@ -60,7 +61,7 @@ def effects(table=None, **more):
     more = {"at_least": "8%", "levels": {"group": ARMS}, **more}
     return ts.plot.bars(
         data("effects") if table is None else table, "term",
-        **{"id": "id", "by": "group", "out_of": people(), **more},
+        **{"id": "id", "by": "group", "subject_data": people(), **more},
     )  # fmt: skip
 
 
@@ -115,11 +116,11 @@ def test_horizontal_bars_are_the_percents_of_r():
 
 @pytest.mark.parametrize("horizontal", [True, False])
 def test_intervals_are_those_of_r_and_stand_in_the_middle_of_their_bar(horizontal):
-    plot = effects(horizontal=horizontal, at_least="12%").intervals()
+    plot = effects(horizontal=horizontal, at_least="12%").error_bars()
     page, seen = plot._layout_of().plots[0], 0
     names = (page.y if horizontal else page.x).axis.names
     middle = {(name, group): at for name, group, _, _, at in drawn(plot)}
-    for m in of_part(plot, "intervals"):
+    for m in of_part(plot, "error_bars"):
         at, low, high = (m.y, m.x, m.x2) if horizontal else (m.x, m.y, m.y2)
         for x, a, b in zip(at, low, high, strict=True):
             term = names[round(x)]
@@ -135,10 +136,10 @@ def test_intervals_are_those_of_r_and_stand_in_the_middle_of_their_bar(horizonta
 
 @pytest.mark.parametrize("method", ["exact", "wald", "wilson"])
 def test_the_method_of_the_interval(method):
-    plot = ages(percent_ci=method, confidence=0.9).intervals()
+    plot = ages(percent_ci=method, confidence=0.9).error_bars()
     n = (people()["group"] == "Placebo") & (people()["ages"] == AGES[0])
     right = shares.proportion(int(n.sum()), 86, method, 0.9)
-    m = next(m for m in of_part(plot, "intervals") if m.group == "Placebo")
+    m = next(m for m in of_part(plot, "error_bars") if m.group == "Placebo")
     assert [m.y[0], m.y2[0]] == pytest.approx([100 * right.conf_low,
                                                100 * right.conf_high])  # fmt: skip
     name = shares.SHARE_INTERVALS[method][0]
@@ -148,30 +149,32 @@ def test_the_method_of_the_interval(method):
 @pytest.mark.parametrize("method", ["", "exact ", "wald "])
 def test_the_level_and_the_method_stand_in_the_word_as_in_a_table(method):
     more = {"percent_ci": method.strip()} if method else {}
-    want = ages(confidence=0.9, **more).intervals()
+    want = ages(confidence=0.9, **more).error_bars()
     for word in ("percent", "%"):
         plot = ages(stats=f"{word} (90% {method}ci)")
         assert plot._bytes("svg") == want._bytes("svg")
         pd.testing.assert_frame_equal(plot.results, want.results)
         pd.testing.assert_frame_equal(plot.numbers, want.numbers)
     plain = ages(stats="percent (ci)")
-    assert plain._bytes("svg") == ages().intervals()._bytes("svg")
-    assert not of_part(plain.intervals(visible=False), "intervals")
+    assert plain._bytes("svg") == ages().error_bars()._bytes("svg")
+    assert not of_part(plain.error_bars(visible=False), "error_bars")
 
 
 def test_an_interval_without_length_is_left_out():
     all_of = pd.DataFrame({"a": ["x"] * 9 + ["y"], "g": ["1"] * 5 + ["2"] * 5})
-    plot = ts.plot.bars(all_of, "a", by="g", percent_ci="wald").intervals()
-    assert [m.group for m in of_part(plot, "intervals")] == ["2"]
+    plot = ts.plot.bars(
+        all_of, "a", one_row_per_subject=True, by="g", percent_ci="wald"
+    ).error_bars()
+    assert [m.group for m in of_part(plot, "error_bars")] == ["2"]
     assert faults(plot._layout_of()) == []
 
 
 def test_the_axis_is_longer_while_the_intervals_are_shown():
     plot = ages()
-    ends = [p._layout_of().plots[0].y.scale.high for p in (plot, plot.intervals())]
+    ends = [p._layout_of().plots[0].y.scale.high for p in (plot, plot.error_bars())]
     assert ends[0] < ends[1]
     assert (
-        plot.intervals().intervals(visible=False)._layout_of().plots[0].y.scale.high
+        plot.error_bars().error_bars(visible=False)._layout_of().plots[0].y.scale.high
         == ends[0]
     )
 
@@ -268,7 +271,7 @@ def test_missing_values_are_a_white_part():
 def test_subjects_without_a_row_are_told():
     table = people()
     some = table[table.index % 4 > 0]
-    plot = ages(some, stack=True, id="id", out_of=table)
+    plot = ages(some, stack=True, id="id", subject_data=table)
     lost = len(table) - len(some)
     assert f"Remainder of the bar = {lost} subjects with missing ages." in plot.notes
     assert max(b[3] for b in drawn(plot)) < 100
@@ -304,7 +307,8 @@ def test_the_axis_of_the_categories_names_the_column():
 
     def name(column, **more):
         table = pd.DataFrame({"term": ["Rash", "Ache"], "stage": [3, 4]})
-        return ts.plot.bars(table, column, **more)._spec.panels[0].x.label
+        plot = ts.plot.bars(table, column, one_row_per_subject=True, **more)
+        return plot._spec.panels[0].x.label
 
     assert name("term") == "" and name("stage") == "stage"
     assert name("term", labels={"term": "Adverse event"}) == "Adverse event"
@@ -329,32 +333,42 @@ def test_the_patches_of_a_legend_in_small_letters_do_not_touch():
 
 def test_stages_stand_in_the_order_of_roman_numerals():
     table = pd.DataFrame({"stage": ["IV"] * 4 + ["II"] * 3 + ["IIIB", "IIIA", "I"]})
-    order = ts.plot.bars(table, "stage").numbers["name"].tolist()
+    order = (
+        ts.plot.bars(table, "stage", one_row_per_subject=True).numbers["name"].tolist()
+    )
     assert order == ["I", "II", "IIIA", "IIIB", "IV"]
 
 
 def test_a_known_order_goes_before_the_most_frequent():
     found = ["PD"] * 5 + ["SD"] * 4 + ["CR"] + ["PR"] * 3
-    plot = ts.plot.bars(pd.DataFrame({"best": found}), "best")
+    plot = ts.plot.bars(pd.DataFrame({"best": found}), "best", one_row_per_subject=True)
     assert plot.numbers["name"].tolist() == ["CR", "PR", "SD", "PD"]
     weeks = ["Week 12"] * 5 + ["Week 4"] * 2 + ["Week 8"]
-    plot = ts.plot.bars(pd.DataFrame({"visit": weeks}), "visit")
+    plot = ts.plot.bars(
+        pd.DataFrame({"visit": weeks}), "visit", one_row_per_subject=True
+    )
     assert plot.numbers["name"].tolist() == ["Week 4", "Week 8", "Week 12"]
     grades = pd.DataFrame({"g": [3] * 5 + [1] * 2 + [2]})
-    assert ts.plot.bars(grades, "g").numbers["name"].tolist() == ["1", "2", "3"]
-    plot = ts.plot.bars(grades, "g", sort=ts.FREQUENCY)
+    assert ts.plot.bars(grades, "g", one_row_per_subject=True).numbers[
+        "name"
+    ].tolist() == ["1", "2", "3"]
+    plot = ts.plot.bars(grades, "g", one_row_per_subject=True, sort="frequency")
     assert plot.numbers["name"].tolist() == ["3", "1", "2"]
     colors = pd.DataFrame({"c": ["red"] * 2 + ["blue"] * 3})
-    assert ts.plot.bars(colors, "c").numbers["name"].tolist() == ["blue", "red"]
+    assert ts.plot.bars(colors, "c", one_row_per_subject=True).numbers[
+        "name"
+    ].tolist() == ["blue", "red"]
     ordered = pd.DataFrame({"c": pd.Categorical([*"abb"], ["b", "a", "c"])})
-    assert ts.plot.bars(ordered, "c").numbers["name"].tolist() == ["b", "a", "c"]
+    assert ts.plot.bars(ordered, "c", one_row_per_subject=True).numbers[
+        "name"
+    ].tolist() == ["b", "a", "c"]
 
 
 def test_sort_and_its_direction():
-    counts = effects(sort="Placebo", ascending=True).numbers
+    counts = effects(sort_by="Placebo", ascending=True).numbers
     placebo = counts.loc[counts["group"] == "Placebo", "percent"]
     assert placebo.is_monotonic_increasing
-    by_name = effects(sort=ts.ALPHABET).numbers["name"]
+    by_name = effects(sort="alphabetical").numbers["name"]
     assert [*dict.fromkeys(by_name)] == sorted({*by_name}, key=str.casefold)
 
 
@@ -394,13 +408,13 @@ def test_the_number_stands_on_its_bar():
 def test_the_number_stands_beyond_the_interval_and_below_a_bracket():
     plot = (
         ages()
-        .add_comparison("p-value", to=ARMS[0])
-        .intervals()
+        .add_comparison("p-value", reference=ARMS[0])
+        .error_bars()
         .add_bracket("Placebo", "High dose")
     )
     page = plot._layout_of()
     first = page.plots[0]
-    ends = [first.at(x, y) for m in of_part(plot, "intervals")
+    ends = [first.at(x, y) for m in of_part(plot, "error_bars")
             for x, y in zip(m.x2, m.y2, strict=True)]  # fmt: skip
     for text in (t for t in labels(plot) if "p" not in t.line[0].text):
         x, y = text.corners.mean(axis=0)[0], text.corners[:, 1].min()
@@ -515,11 +529,11 @@ def test_a_panel_for_each_group_also_for_a_whole():
     assert "N = 254" in texts(page, "panel_labels")
     assert texts(page, "legend") == []
     with pytest.raises(InputError, match="Leave out panels="):
-        ages(panels="group").add_comparison("p-value", to=ARMS[0])
+        ages(panels="group").add_comparison("p-value", reference=ARMS[0])
 
 
 def test_the_legend_shows_the_number_that_is_100_percent():
-    plot = effects(percent_of=ts.WITH_RECORD)
+    plot = effects(denominator="with_record")
     whole = plot.numbers.groupby("group")["N"].max()
     assert whole["Placebo"] < 86
     legend = texts(plot._layout_of(), "legend")
@@ -569,7 +583,7 @@ def test_p_values_are_those_of_scipy():
         ("chi-square", lambda t: chi2_contingency(t, correction=False)[1]),
         ("fisher", lambda t: fisher_exact(t)[1]),
     ):
-        plot = ages().add_comparison("p-value", to="Placebo", tests=test)
+        plot = ages().add_comparison("p-value", reference="Placebo", tests=test)
         rows = plot.results.query("statistic == 'p-value'")
         assert len(rows) == 6 and {*rows["versus"]} == {"Placebo"}
         for row in rows.itertuples():
@@ -586,7 +600,7 @@ def test_p_values_are_those_of_scipy():
         assert any("p-value: " in note for note in shown.notes)
     pairs = (
         ages()
-        .add_comparison("p-value", to="all pairs")
+        .add_comparison("p-value", reference="all pairs")
         .results.query("statistic == 'p-value'")
     )
     assert len(pairs) == 9
@@ -595,18 +609,20 @@ def test_p_values_are_those_of_scipy():
 def test_few_expected_events_are_told_at_the_p_value():
     few = pd.DataFrame({"g": [*"AB"] * 8, "x": ["yes"] * 3 + ["no"] * 13})
     said = "Expected counts below 5, so the chi-square test is only approximate."
-    plot = ts.plot.bars(few, "x", by="g").add_comparison("p-value", to="A")
+    plot = ts.plot.bars(few, "x", one_row_per_subject=True, by="g").add_comparison(
+        "p-value", reference="A"
+    )
     assert said in plot.notes  # the p-values stand below the axis
     assert said not in plot.axis_table(visible=False).notes
     assert said in plot.add_bracket("A", "B", x="yes").notes
-    exact = ts.plot.bars(few, "x", by="g").add_comparison(
-        "p-value", to="A", tests="fisher"
+    exact = ts.plot.bars(few, "x", one_row_per_subject=True, by="g").add_comparison(
+        "p-value", reference="A", tests="fisher"
     )
     assert said not in exact.add_bracket("A", "B", x="yes").notes
 
 
 def test_groups_that_share_subjects_are_not_compared():
-    plot = ages(total="All").add_comparison("p-value", to="Placebo")
+    plot = ages(total="All").add_comparison("p-value", reference="Placebo")
     assert "No p-value for All: it combines other groups." in plot.notes
     assert len(plot.results.query("statistic == 'p-value'")) == 6
 
@@ -632,19 +648,22 @@ def doses(**more):
 
 @pytest.mark.parametrize("stack", [False, "grade"])
 def test_no_n_above_a_panel_if_each_bar_has_its_own(stack):
-    table, who, more = doses(percent_of="arm", stack=stack)
-    plot = ts.plot.bars(table, "arm", out_of=who, **more)
+    """100 % is the subjects of the arm, also those without the event."""
+    table, _, more = doses(denominator_by="arm", stack=stack)
+    who = table[["id", "sex", "arm"]].drop_duplicates()
+    plot = ts.plot.bars(table, "arm", subject_data=who, **more)
     assert texts(plot._layout_of(), "panel_labels") == ["X", "Y"]
     found = plot.numbers.groupby(["panel", "name"])["N"].unique()
     size = {"K": 3, "L": 4, "M": 5, "N": 6}
-    for (panel, name), out_of in found.items():
-        assert [*out_of] == [0 if (panel, name) == ("Y", "K") else size[name]]
+    for (panel, name), subject_data in found.items():
+        assert [*subject_data] == [size[name]], panel
     assert not any("order of the legend" in note for note in plot.notes)
 
 
 def test_no_n_in_the_legend_if_each_bar_has_its_own():
-    table, who, more = doses(percent_of="arm", panels=None, by="sex")
-    page = ts.plot.bars(table, "arm", out_of=who, **more)._layout_of()
+    table, _, more = doses(denominator_by="arm", panels=None, by="sex")
+    who = table[["id", "sex", "arm"]].drop_duplicates()
+    page = ts.plot.bars(table, "arm", subject_data=who, **more)._layout_of()
     assert texts(page, "legend") == ["F", "M"]
 
 
@@ -652,30 +671,28 @@ def test_the_n_above_a_panel_is_the_group_also_with_at_risk():
     table, who, more = doses()
     risk = {name: {"sex": "M"} for name in "KLMN"}
     with pytest.warns(ts.SummaryWarning, match="not counted"):
-        plot = ts.plot.bars(table, "arm", out_of=who, at_risk=risk, **more)
+        plot = ts.plot.bars(table, "arm", subject_data=who, at_risk=risk, **more)
     found = texts(plot._layout_of(), "panel_labels")
     assert found == ["X", "N = 18", "Y", "N = 18"]
     assert (plot.numbers["N"] == (who["sex"] == "M").sum()).all()
 
 
-@pytest.mark.parametrize("base", ["arm", ts.WITH_RECORD])
-def test_subjects_with_a_row_are_100_percent_without_out_of(base):
-    table, who, more = doses(percent_of=base)
+def test_subjects_with_a_row_are_100_percent_without_out_of():
+    table, who, more = doses(denominator="with_record")
     alone = ts.plot.bars(table, "arm", **more).numbers
     pd.testing.assert_frame_equal(
-        alone, ts.plot.bars(table, "arm", out_of=who, **more).numbers
+        alone, ts.plot.bars(table, "arm", subject_data=who, **more).numbers
     )
-    if base == ts.WITH_RECORD:
-        assert set(alone["N"]) == {18, 15}
+    assert set(alone["N"]) == {18, 15}
 
 
 def test_out_of_is_still_asked_for_where_100_percent_is_not_known():
     table, _, more = doses()
-    with pytest.raises(InputError, match=r"write percent_of=ts\.WITH_RECORD"):
+    with pytest.raises(InputError, match='write denominator="with_record"'):
         ts.plot.bars(table, "arm", **more)
     twice = table.assign(period=table["event"])  # a subject in both groups
-    with pytest.raises(InputError, match="out_of="):
-        ts.plot.bars(twice, "arm", by="period", percent_of="arm", id="id")
+    with pytest.raises(InputError, match="subject_data="):
+        ts.plot.bars(twice, "arm", by="period", denominator_by="arm", id="id")
 
 
 def test_no_highest_level_if_every_subject_has_one():
@@ -688,7 +705,7 @@ def test_no_highest_level_if_every_subject_has_one():
         }
     )
     said = {"stack": "state", "id": "id", "levels": {"state": ["seen", "missed"]}}
-    said |= {"percent_of": "visit"}
+    said |= {"denominator_by": "visit"}
     plot = ts.plot.bars(rows, "visit", **said)
     assert not any(n.startswith("Each subject is counted") for n in plot.notes)
     twice = pd.concat([rows, rows.head(1).assign(state="missed")])
@@ -725,10 +742,10 @@ def test_a_wrong_word_is_an_error(more, says):
 @pytest.mark.parametrize(
     ("figure", "words", "says"),
     [
-        ({}, {"to": "Placebo", "tests": "t test"}, "tests"),
-        ({}, {"to": "Plcebo"}, "there is no group 'Plcebo'.*Placebo"),
+        ({}, {"reference": "Placebo", "tests": "t test"}, "tests"),
+        ({}, {"reference": "Plcebo"}, "there is no group 'Plcebo'.*Placebo"),
         ({"by": None}, {}, "by="),
-        ({"stack": True}, {"to": "Placebo"}, "Leave out stack="),
+        ({"stack": True}, {"reference": "Placebo"}, "Leave out stack="),
     ],
 )
 def test_a_wrong_comparison_is_an_error(figure, words, says):
@@ -738,8 +755,8 @@ def test_a_wrong_comparison_is_an_error(figure, words, says):
 
 def test_a_part_that_this_figure_cannot_have_says_what_to_write():
     calls = [
-        (lambda: ages(stack=True).intervals(), "Leave out stack="),
-        (lambda: ages(stats="n").intervals(), 'stats="percent"'),
+        (lambda: ages(stack=True).error_bars(), "Leave out stack="),
+        (lambda: ages(stats="n").error_bars(), 'stats="percent"'),
         (lambda: ages(horizontal=True).axis_table("n", beside=True), "at the right"),
         (lambda: ages(stack=True).axis_table("n"), "its N stands at its name"),
         (lambda: ages().axis_table("mean"), "'mean' is not known here"),
@@ -747,7 +764,7 @@ def test_a_part_that_this_figure_cannot_have_says_what_to_write():
         (lambda: ages().y_axis(scale="log"), "start at 0"),
         (lambda: ages(horizontal=True).x_axis(scale="log"), "start at 0"),
         (lambda: ages().x_axis(limits=(0, 1)), "shows names"),
-        (lambda: ages(horizontal=True).add_comparison("p-value", to=ARMS[0])
+        (lambda: ages(horizontal=True).add_comparison("p-value", reference=ARMS[0])
          .add_bracket(*ARMS[:2], x=1), "Write y=1, not x="),
         (lambda: ages().add_bracket(*ARMS[:2]), "were not compared"),
         (lambda: ages(horizontal=True).add_points(people(), y="age"),
@@ -766,9 +783,13 @@ def test_parts_that_share_subjects_are_an_error():
     with pytest.raises(InputError, match=r"^stack=: the order"):
         ends = data("effects").assign(severity=lambda d: d["severity"].str[:2])
         effects(ends, stack="severity")
-    table, who, more = doses(percent_of="arm", panels=None, stack=True)
+    table, who, more = doses(denominator_by="arm", panels=None, stack=True)
+    with pytest.raises(InputError, match="arm is what the figure counts"):
+        ts.plot.bars(table[table["event"] == "X"], "arm", subject_data=who, **more)
+    table["region"] = table["arm"].map({"K": "North", "L": "North"}).fillna("South")
+    more["denominator_by"] = "region"
     with pytest.raises(InputError, match="need the same 100%"):
-        ts.plot.bars(table[table["event"] == "X"], "arm", out_of=who, **more)
+        ts.plot.bars(table[table["event"] == "X"], "arm", subject_data=who, **more)
 
 
 # ---- any data
@@ -804,7 +825,7 @@ def test_many_groups_and_long_names():
         term=lambda d: "A side effect with a long name, " + d.term
     )
     for more in ({}, {"stack": "severity"}):
-        plot = effects(long, at_least="14%", **more).texts(decimal_mark=",")
+        plot = effects(long, at_least="14%", **more).formats(decimal_mark=",")
         assert faults(plot._layout_of()) == []
         assert any("," in t for t in texts(plot._layout_of(), "data_labels"))
 

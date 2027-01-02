@@ -263,7 +263,7 @@ def test_the_percentage_of_the_known_needs_the_limit_too() -> None:
         study()
         .table(LABS)
         .add_count(
-            rows={"High": {"value": ">3*limit"}}, stats="n/N", percent_of=ts.NON_MISSING
+            rows={"High": {"value": ">3*limit"}}, stats="n/N", denominator="with_value"
         )
     )
     known = LABS.value.notna() & LABS.limit.notna()
@@ -304,17 +304,17 @@ LONG = WEEK.assign(
     "step",
     [
         lambda t: t.add_count("value"),
-        lambda t: t.add_count("value", percent_of=ts.NON_MISSING, stats="n/N (%)"),
+        lambda t: t.add_count("value", denominator="with_value", stats="n/N (%)"),
         lambda t: t.add_count("value", stats="% (ci)").add_comparison(
-            "p-value", "difference (ci)", to="A"
+            "p-value", "difference (ci)", reference="A"
         ),
-        lambda t: t.add_count("value", sort=ts.FREQUENCY),
+        lambda t: t.add_count("value", sort="frequency"),
         lambda t: t.add_count("value", where={"value": "not missing"}),
         lambda t: t.add_count("low", "value").add_summary("limit"),
     ],
 )
 @pytest.mark.parametrize(
-    "place", [{}, {"columns": "value"}, {"sections": "value"}, {"pages": "value"}]
+    "place", [{}, {"columns": "value"}, {"row_groups": "value"}, {"pages": "value"}]
 )
 def test_classes_work_like_a_column_made_in_pandas(step: Any, place: Any) -> None:
     if place and "value" in step.__code__.co_consts:
@@ -412,7 +412,7 @@ def test_notes_on_one_variable_name_their_rows() -> None:
 
 
 def test_100_percent_names_the_limit() -> None:
-    known = {"percent_of": ts.NON_MISSING}
+    known = {"denominator": "with_value"}
     table = study().table(LABS, where=WEEK_2)
     made = table.add_count(rows={"High": {"value": ">3*limit"}}, **known)
     assert notes(made, "Percentages: 100 % is the subjects with a value of value and ")

@@ -20,7 +20,7 @@ efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"}
             "Disease control (CR, PR, SD)": {"BOR": ["CR", "PR", "SD"]},
         }
     )
-    .add_comparison("difference (ci)", "p-value", to="Chemotherapy")
+    .add_comparison("difference (ci)", "p-value", reference="Chemotherapy")
     .title("Table 14.2.1", "Best overall response", "Full analysis set")
     .save("response.pdf", "response.docx", "response.rtf", "response.xlsx")
 )

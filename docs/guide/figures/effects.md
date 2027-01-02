@@ -25,7 +25,7 @@ table = (
         adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE", "ECOG"]
     )
     .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0})
-    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", reference="Chemotherapy")
 )
 ts.plot.forest(table, favors=("New drug better", "Chemotherapy better"))
 ```
@@ -66,8 +66,8 @@ trials = ts.plot.forest(
     results,
     label="trial",
     estimate="ratio",
-    low="from",
-    high="to",
+    conf_low="from",
+    conf_high="to",
     overall="All trials",
     columns={"patients": "Patients"},
     measure="Hazard ratio",
@@ -107,11 +107,11 @@ safety.plot.dots(
     levels={"TRT01A": ["Placebo", "High Dose"]},
     at_least="8%",
     labels={"AEDECOD": "Adverse event"},
-).add_comparison("difference (ci)", to="Placebo")
+).add_comparison("difference (ci)", reference="Placebo")
 ```
 
-`"risk ratio (ci)"` shows the ratio instead of the difference. `sections` groups the events by a
-variable, for example the preferred terms by system organ class with `sections="AEBODSYS"`.
+`"risk ratio (ci)"` shows the ratio instead of the difference. `row_groups` groups the events by a
+variable, for example the preferred terms by system organ class with `row_groups="AEBODSYS"`.
 
 ## Volcano plot of all adverse events
 
@@ -125,8 +125,8 @@ safety.plot.volcano(
     "AEDECOD",
     where={"TRTEMFL": "Y"},
     levels=two_groups,
-    to="Placebo",
-    named=6,
+    reference="Placebo",
+    label_points=6,
     labels={"AEDECOD": "Adverse event"},
 )
 ```

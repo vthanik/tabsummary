@@ -93,7 +93,7 @@ def test_a_size_that_the_page_does_not_have_is_not_advised(tmp_path):
 
 def test_widths_of_the_user_are_not_broken_by_the_advice(tmp_path):
     """Another number of figures in a row would need other widths."""
-    both = ts.plot.combine([[BOX] * 5], widths=[2, 1, 1, 1, 1])
+    both = ts.plot.combine([[BOX] * 5], width_ratios=[2, 1, 1, 1, 1])
     said = stop(both, tmp_path, "portrait")
     assert "on this page of the report" in said and "in a row" not in said
 
@@ -105,7 +105,9 @@ def test_every_message_begins_in_one_way(tmp_path):
     assert [said.split(": ")[0] for said in many] == ["combine()"] * 2
 
 
-@pytest.mark.parametrize("shares", [{"widths": [1, 1]}, {"heights": [1, 1, 1]}])
+@pytest.mark.parametrize(
+    "shares", [{"width_ratios": [1, 1]}, {"height_ratios": [1, 1, 1]}]
+)
 def test_shares_of_the_user_forbid_another_number_of_figures(shares, tmp_path):
     """They belong to these rows, so the message does not say "at most 2 figures"."""
     rows = [[BIG] * 2] * 3

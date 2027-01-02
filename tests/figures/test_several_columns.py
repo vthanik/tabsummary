@@ -80,12 +80,12 @@ def test_the_notes_say_which_column_they_are_about():
 
 
 def test_a_comparison_is_made_in_each_plot():
-    plot = draw("boxplot", by="arm").add_comparison("p-value", to="Placebo")
+    plot = draw("boxplot", by="arm").add_comparison("p-value", reference="Placebo")
     shown = plot.add_bracket()
     found = plot.results
     for column in COLUMNS:
         alone = draw("boxplot", column, by="arm")
-        alone = alone.add_comparison("p-value", to="Placebo").results
+        alone = alone.add_comparison("p-value", reference="Placebo").results
         head = LABELS.get(column, column)
         one, two = (
             r.loc[r["statistic"] == "p-value", "value"].tolist()
@@ -130,7 +130,7 @@ def test_a_list_with_one_column_is_this_column():
         ({"columns": ["age", "wieght"]}, "there is no variable 'wieght'"),
         ({"columns": ["age", 3]}, "y=: a variable is a name, not 3"),
         ({"panels": "sex"}, "panels=: each variable has a plot of its own already"),
-        ({"high": 40}, "low= and high= are the limits of one variable"),
+        ({"uln": 40}, "lln= and uln= are the limits of one variable"),
         ({"labels": {"age": "A", "weight": "A"}}, "'A' is the label of two variables"),
     ],
 )

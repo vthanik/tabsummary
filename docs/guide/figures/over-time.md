@@ -38,8 +38,8 @@ safety.plot.means(
 ```
 
 The error bars are 95% confidence intervals. `stats="mean (se)"` and `stats="median (q1, q3)"` show other
-statistics. `relative_to` shows the difference from one of the groups, for example from placebo with
-`relative_to="Placebo"`.
+statistics. `reference` shows the difference from one of the groups, for example from placebo with
+`reference="Placebo"`.
 
 For a figure of one test, select it with `where`:
 
@@ -92,16 +92,16 @@ drug = safety.plot.concentration(
     "AVAL",
     x="HOUR",
     levels={"TRT01A": ["Low Dose", "High Dose"]},
-    limit=0.01,
-    below="half",
-    below_where={"AVALC": "<BLQ"},
+    lloq=0.01,
+    below_lloq="half",
+    below_lloq_where={"AVALC": "<BLQ"},
     labels={"HOUR": "Hours after the dose", "AVAL": "Concentration (ug/mL)"},
 )
 drug
 ```
 
-`limit` is the lower limit of quantification. What a lower value counts changes the mean, so `below` is
-required: `"zero"`, `"half"`, `"limit"` or `"exclude"`. `below_where` finds these values in your data by
+`lloq` is the lower limit of quantification. What a lower value counts changes the mean, so `below_lloq` is
+required: `"zero"`, `"half"`, `"limit"` or `"exclude"`. `below_lloq_where` finds these values in your data by
 their text.
 
 The peak is easy to read above. A log axis shows how fast the drug leaves the blood, and a line marks the

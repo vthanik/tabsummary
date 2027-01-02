@@ -24,7 +24,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         "AEDECOD",
         stats="n/N (%)",
         at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}},
-        sort=ts.FREQUENCY,
+        sort="frequency",
     )
     .title(
         "Table 14.3.1.7",

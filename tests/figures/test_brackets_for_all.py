@@ -21,9 +21,9 @@ SAME = pd.DataFrame({"arm": list("AABBCC") * 3, "value": [5, 5, 5, 5, 5, 7] * 3}
 """A and B hold 5 only, so their p-value cannot be estimated."""
 
 
-def draw(data=DATA, to="all pairs", **words):
+def draw(data=DATA, reference="all pairs", **words):
     plot = ts.plot.boxplot(data, "value", by="arm", **words)
-    return plot.add_comparison("p-value", to=to)
+    return plot.add_comparison("p-value", reference=reference)
 
 
 def lines_of(plot, panel):
@@ -51,7 +51,7 @@ def test_brackets_that_cannot_touch_share_a_level(to, count, most):
     So each step of a visit needs two heights, and not one for each of the four visits:
     2 times 3 for all pairs, 2 times 2 for two comparisons with A.
     """
-    plot = draw(to=to, x="week", panels="test").add_bracket()
+    plot = draw(reference=to, x="week", panels="test").add_bracket()
     assert faults(plot._layout_of()) == []
     for panel in ("ALT", "AST", "ALP"):
         heights, brackets = levels(plot, panel)
@@ -62,7 +62,7 @@ def test_brackets_that_cannot_touch_share_a_level(to, count, most):
 @pytest.mark.parametrize("width", [6, 7.2])
 @pytest.mark.parametrize("to", ["A", "all pairs"])
 def test_a_wide_bracket_stands_above_the_narrow_ones_within_it(to, width):
-    plot = draw(to=to, x="week", panels="test").layout(width=width).add_bracket()
+    plot = draw(reference=to, x="week", panels="test").layout(width=width).add_bracket()
     lines = lines_of(plot, "ALT")
     assert len(lines) == {"A": 8, "all pairs": 12}[to]
     for wide in lines:
@@ -72,12 +72,12 @@ def test_a_wide_bracket_stands_above_the_narrow_ones_within_it(to, width):
 
 
 def test_a_second_call_stops():
-    plot = draw(to="A").add_bracket()
+    plot = draw(reference="A").add_bracket()
     with pytest.raises(InputError, match=r"have brackets already. Write .add_bracket"):
         plot.add_bracket()
-    named = draw(to="A").add_bracket("A", "B").add_bracket()
+    named = draw(reference="A").add_bracket("A", "B").add_bracket()
     assert len(named._spec.brackets) == len(plot._spec.brackets)
-    other = draw(to="A", x="week")
+    other = draw(reference="A", x="week")
     both = other.add_bracket(x="Week 4").add_bracket(x="Week 8")
     assert len(both._spec.brackets) == 4
 
@@ -88,7 +88,7 @@ def test_without_a_comparison_the_message_shows_a_call_that_runs():
     with pytest.raises(InputError, match="no groups were compared") as error:
         plot.add_bracket()
     call = str(error.value).partition("Write ")[2].partition(" before")[0]
-    assert call == '.add_comparison("p-value", to="A")'
+    assert call == '.add_comparison("p-value", reference="A")'
     assert eval(f"plot{call}.add_bracket()")._spec.brackets
     alone = ts.plot.boxplot(DATA[DATA["week"] == "Week 4"], "value", panels="test")
     with pytest.raises(InputError, match=r"compares no groups\. Name two groups"):
@@ -96,21 +96,21 @@ def test_without_a_comparison_the_message_shows_a_call_that_runs():
 
 
 def test_a_comparison_without_a_result_is_named():
-    plot = draw(SAME, to="A")
+    plot = draw(SAME, reference="A")
     some = plot.add_bracket()
     assert len(some._spec.brackets) == 1
     assert "No bracket for A and B: not estimable." in some.notes
     with pytest.raises(InputError, match="'A' and 'B' were compared, and the result"):
         plot.add_bracket("A", "B")
     with pytest.raises(InputError, match="were compared, and the result is not"):
-        draw(SAME[SAME["arm"] != "C"], to="A").add_bracket()
+        draw(SAME[SAME["arm"] != "C"], reference="A").add_bracket()
 
 
 def test_a_visit_without_a_result_is_named():
     data = pd.concat([
         SAME.assign(week="one"), SAME.assign(week="two", value=np.arange(18)),
     ])  # fmt: skip
-    plot = draw(data, to="A", x="week").add_bracket("A", "B")
+    plot = draw(data, reference="A", x="week").add_bracket("A", "B")
     assert len(plot._spec.brackets) == 1
     assert "No bracket for A and B (one): not estimable." in plot.notes
 
@@ -125,4 +125,4 @@ def test_a_visit_without_a_result_is_named():
 )
 def test_another_mistake_is_not_taken_for_a_missing_comparison(words, says):
     with pytest.raises(InputError, match=says):
-        draw(to="A", x="week", panels="test").add_bracket(**words)
+        draw(reference="A", x="week", panels="test").add_bracket(**words)

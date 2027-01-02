@@ -50,7 +50,7 @@ def by_hand(table, start, end):
 
 
 def test_the_hazard_is_events_per_subject_and_time():
-    plot = draw(width=20, time_unit="days").intervals()
+    plot = draw(width=20, time_unit="days").error_bars()
     rows = plot.numbers
     assert len(rows) > 15
     for row in rows.itertuples():
@@ -75,10 +75,10 @@ def test_the_hazard_is_events_per_subject_and_time():
 
 
 def test_the_picture_shows_the_numbers():
-    plot = draw(width=20, time_unit="days").intervals()
+    plot = draw(width=20, time_unit="days").error_bars()
     groups = plot.numbers.groupby("group")
     for line, bars, (name, own) in zip(
-        marks(plot, "lines"), marks(plot, "intervals"), groups, strict=True
+        marks(plot, "lines"), marks(plot, "error_bars"), groups, strict=True
     ):
         assert line.group == bars.group == name and line.steps
         assert [*line.x] == [*own["start"], own["end"].iloc[-1]]
@@ -98,8 +98,8 @@ def test_the_picture_shows_the_numbers():
 
 
 def test_intervals_are_shown_if_asked_and_the_axis_holds_them():
-    first, more = draw(width=60), draw(width=60).intervals()
-    assert marks(first, "intervals") == []
+    first, more = draw(width=60), draw(width=60).error_bars()
+    assert marks(first, "error_bars") == []
     assert not any("CI" in n for n in first.notes)
     assert first.numbers["conf_high"].notna().any()
     high = {p: p._layout_of().plots[0].y.scale.high for p in (first, more)}
@@ -107,7 +107,7 @@ def test_intervals_are_shown_if_asked_and_the_axis_holds_them():
     assert top < high[first] < 1.1 * top
     assert high[more] >= more.numbers["conf_high"].max() > high[first]
     with pytest.raises(InputError, match="has its interval already"):
-        draw().intervals(at=[20])
+        draw().error_bars(times=[20])
 
 
 def test_an_event_at_the_last_edge_has_an_interval():
@@ -120,10 +120,10 @@ def test_an_event_at_the_last_edge_has_an_interval():
 def test_no_interval_where_everybody_had_the_event():
     """The formula gives an error of 0 there, which would look like certainty."""
     table = pd.DataFrame({"id": [1, 2, 3], "days": [4, 10, 20], "died": 1})
-    plot = ts.plot.hazard(table, **SAID, width=10).intervals()
+    plot = ts.plot.hazard(table, **SAID, width=10).error_bars()
     last = plot.numbers.iloc[-1]
     assert last["hazard"] == pytest.approx(0.2) and np.isnan(last["conf_high"])
-    assert max(marks(plot, "intervals")[0].x) < 20
+    assert max(marks(plot, "error_bars")[0].x) < 20
 
 
 def test_another_confidence_unit_and_panels():
@@ -132,8 +132,8 @@ def test_another_confidence_unit_and_panels():
     assert row["conf_high"] - row["hazard"] == pytest.approx(
         0.67449 * row["std_error"], rel=1e-4
     )
-    assert any("50% CI" in n for n in few.intervals().notes)
-    months = draw(width=1, time_unit="days", show_in="months", panels="sex")
+    assert any("50% CI" in n for n in few.error_bars().notes)
+    months = draw(width=1, time_unit="days", display_unit="months", panels="sex")
     assert set(months.numbers["panel"]) == {"F", "M"}
     own = PEOPLE[(PEOPLE["sex"] == "F") & (PEOPLE["arm"] == "A")]
     first = months.numbers.iloc[0]
@@ -172,7 +172,7 @@ def test_no_name_stands_on_a_line_that_leaves_a_log_axis():
     people = pd.read_csv(LUNG)
     plot = ts.plot.hazard(
         people, time="days", event={"died": 1}, by="sex", time_unit="days",
-        show_in="months", width=6,
+        display_unit="months", width=6,
     ).y_axis(scale="log").legend("lines")  # fmt: skip
     page = plot._layout_of()
     area = page.plots[0]
@@ -218,7 +218,7 @@ def test_errors_say_what_to_write(more, said):
 @pytest.mark.parametrize("width", [3.5, 7])
 def test_many_groups_with_long_names(groups, width):
     many = PEOPLE.assign(arm=[f"Group {i % groups} with a long name" for i in range(N)])
-    plot = draw(many).intervals().layout(width=width)
+    plot = draw(many).error_bars().layout(width=width)
     assert faults(plot._layout_of()) == []
 
 
@@ -231,4 +231,4 @@ def test_one_subject_nobody_and_no_event():
     with pytest.warns(SummaryWarning, match="never holds"):
         alive = draw(PEOPLE.assign(died=0))
     assert set(alive.numbers["hazard"]) == {0}
-    assert faults(alive.intervals()._layout_of()) == []
+    assert faults(alive.error_bars()._layout_of()) == []

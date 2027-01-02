@@ -31,7 +31,7 @@ efficacy = ts.subject_data(
         "adjusted mean (se)",
         "difference (ci)",
         "p-value",
-        to="Placebo",
+        reference="Placebo",
         covariates=["BASE", "SITEGR1"],
     )
     .title(

@@ -167,7 +167,9 @@ def test_a_row_without_a_group_of_the_figure_is_not_in_total():
 
 def test_a_panel_of_all_groups_has_each_point_once():
     people = VALUES[VALUES["week"] == 8]
-    plot = ts.plot.bars(people, "flag", by="arm", panels="arm", total=True)
+    plot = ts.plot.bars(
+        people, "flag", one_row_per_subject=True, by="arm", panels="arm", total=True
+    )
     one = plot.add_points(y="value", where={"flag": "HIGH"}, color="red")
     rows = HIGH[HIGH["week"] == 8]
     assert sorted(y for _, y in added(one)) == sorted([*rows["value"]] * 2)
@@ -176,7 +178,8 @@ def test_a_panel_of_all_groups_has_each_point_once():
 def test_a_panel_of_a_joined_group_has_the_points_of_all_its_subjects():
     levels = {"arm": {"Any": ["A", "B"], "B": "B"}}
     people = VALUES[VALUES["week"] == 8]
-    plot = ts.plot.bars(people, "flag", by="arm", panels="arm", levels=levels,
+    plot = ts.plot.bars(people, "flag", one_row_per_subject=True, by="arm",
+    panels="arm", levels=levels,
                         total=True)  # fmt: skip
     one = plot.add_points(y="value", where={"flag": "HIGH"}, color="red")
     found = {

@@ -112,7 +112,7 @@ def _condition(asked: Ask, name: str, said: Any) -> Mask:
         for key in said:
             if key not in KEYS:
                 raise InputError(
-                    f"{word}: {key!r} is not known. {nearest(key, KEYS, 'Words are')} "
+                    f"{word}: {key!r} is not known. {nearest(key, KEYS)} "
                     'Conditions belong into "where".'
                 )
         _, subject = _read.other_table(asked, said["data"], said.get("id"), said, word)

@@ -34,7 +34,7 @@ safety = ts.subject_data(
         labels={"AEDECOD": "Preferred term"},
     )
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", at_least="8%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", at_least="8%", sort="frequency")
     .add_footnote("One patient without an end date of the treatment is not included.")
     .title(
         "Table 14.3.1.52",

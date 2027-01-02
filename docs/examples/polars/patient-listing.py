@@ -26,7 +26,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
     safety.listing(
         records.filter(pl.col("USUBJID").is_in(serious.to_list())),
         pages=["USUBJID", "TRT01A", "AGE", "SEX", "RACE"],
-        sections="KIND",
+        row_groups="KIND",
         columns=[["TERM", "CLASS"], ["ASTDY", "AENDY"], ["AESEV", "AEOUT"]],
         levels={"KIND": ["Medical history", "Medicines", "Adverse events"]},
         labels={

@@ -81,11 +81,11 @@ A method that begins with `add_` puts something new into the figure.
 | A line at a value | `.add_refline(x=12, label="End of dosing")` |
 | [Legend](#position-of-the-legend) | `.legend("upper right", title="Treatment")`, `.legend(visible=False)` |
 | Numbers below the axis | `.axis_table("at risk", "events")` |
-| Compare the groups | `.add_comparison("p-value", to="Placebo")` |
+| Compare the groups | `.add_comparison("p-value", reference="Placebo")` |
 | A line below the notes | `.add_footnote("Source: ADSL.")` |
 | Letters | `.font("Arial", fontsize=8)` |
 | Size | `.layout(width="89mm")` |
-| Other words, decimal comma | `.texts({"Number at risk": "Patients at risk"}, decimal_mark=",")` |
+| Other words, decimal comma | `.replace_text({"Number at risk": "Patients at risk"})`, `.formats(decimal_mark=",")` |
 
 [The layout of a figure](figures/layout.md) is a picture in which you can point at each part and read its
 name. The [API reference](../reference/plot/index.md) shows every method with examples.
@@ -131,12 +131,12 @@ The notes below a figure name the methods. Without a setting, these are:
 
 | Figure | Method | To change it |
 |---|---|---|
-| `survival` | Kaplan-Meier, 95% confidence interval with the log-log method. Hazard ratio: Cox model, Efron method for ties | `.add_comparison("hazard ratio (ci)", to="Placebo", strata="STAGE")`. For covariates, take a [table](survival.md) |
+| `survival` | Kaplan-Meier, 95% confidence interval with the log-log method. Hazard ratio: Cox model, Efron method for ties | `.add_comparison("hazard ratio (ci)", reference="Placebo", strata="STAGE")`. For covariates, take a [table](survival.md) |
 | `cumulative_incidence` | Aalen-Johansen, Gray's test, Fine and Gray model | |
 | `boxplot` | Quartiles as SAS calculates them. Whiskers end at the last value within 1.5 times the interquartile range | `whiskers="min, max"`, `whiskers="p5, p95"` |
 | `means` | Mean with the 95% t interval | `stats="mean (sd)"`, `stats="median (q1, q3)"` |
-| `bars` | Percent of each group, Wilson interval | `percent_of=`, `percent_ci=` |
-| `dots` | Percent of each group. The interval of a difference: Newcombe | `.add_comparison("difference (wald ci)", to="Placebo")` |
+| `bars` | Percent of each group, Wilson interval | `denominator=`, `percent_ci=` |
+| `dots` | Percent of each group. The interval of a difference: Newcombe | `.add_comparison("difference (wald ci)", reference="Placebo")` |
 | `scatter` | Pearson correlation | `correlation="spearman"` |
 
 Where SAS and R disagree, [this table](proof.md#where-we-differ-from-sas-or-r) shows which one we
@@ -240,8 +240,8 @@ changes the view only. The curves and all statistics still use every subject:
 overall.x_axis(label="Months", ticks="every 3", limits=(0, 24))
 ```
 
-If the times are days and you want months, convert them with `time_unit="days", show_in="months"`. Then
-`"every 6"` means 6 months. [Example](../reference/plot/survival.md#time_unit-and-show_in-another-unit-of-time).
+If the times are days and you want months, convert them with `time_unit="days", display_unit="months"`. Then
+`"every 6"` means 6 months. [Example](../reference/plot/survival.md#time_unit-and-display_unit-another-unit-of-time).
 `"every 6 months"` is only for an axis of [dates](#dates-on-an-axis).
 
 ## Dates on an axis

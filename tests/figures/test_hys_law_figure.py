@@ -12,7 +12,7 @@ import tabsummary as ts
 from tabsummary import InputError, SummaryWarning
 from tabsummary.plot._measure import plain
 
-ASK = {"id": "id", "test": "test", "liver": ["ALT", "AST"], "bilirubin": "BILI"}
+ASK = {"id": "id", "parameter": "test", "liver": ["ALT", "AST"], "bilirubin": "BILI"}
 HY = "Possible Hy's law"
 
 
@@ -59,7 +59,7 @@ def counted(data: pd.DataFrame, within: float | None) -> pd.DataFrame:
 
 def draw(data=None, **more) -> ts.plot.Figure:
     table = labs(60) if data is None else data
-    return ts.plot.hys_law(table, "value", **{"upper": "top", **ASK, **more})
+    return ts.plot.hys_law(table, "value", **{"uln": "top", **ASK, **more})
 
 
 def symbols(plot, panel: int = 0):
@@ -144,7 +144,7 @@ def test_days_apart() -> None:
             "value": [5, 3, 9, 5, 3], "day": [10, 40, 90, 10, 41],
         }
     )  # fmt: skip
-    ask = {"liver": "ALT", "upper": 1, "time": "day"}
+    ask = {"liver": "ALT", "uln": 1, "time": "day"}
     plot = draw(data, **ask)
     # The highest ALT is 50 days away, but another high one is 30 days away.
     assert plot.numbers["possible"].to_list() == [True, False]
@@ -200,7 +200,7 @@ def test_note_counts_who_is_missing() -> None:
     data = data[~((data["id"] < "P002") & data["test"].isin(["ALT", "AST"]))]
     data = data[data["id"] != "P009"]
     people = pd.DataFrame({"id": [f"P{i:03}" for i in range(20)]})
-    assert draw(data, out_of=people).notes[0] == (
+    assert draw(data, subject_data=people).notes[0] == (
         "4 of 20 subjects are not shown: 1 with no row in the data, "
         "2 with no liver value, 1 with no bilirubin value."
     )
@@ -246,11 +246,11 @@ def test_hys_law_is_about_alt_and_ast() -> None:
     ("more", "message"),
     [
         ({"id": None}, 'write id="subject" for the variable with the subject'),
-        ({"test": None}, 'write test="test"'),
+        ({"parameter": None}, 'write parameter="test"'),
         ({"bilirubin": "ALT"}, "names a test that is in liver= too"),
         ({"bilirubin": "XY"}, r"bilirubin=: test never holds 'XY'\. It holds: 'ALT'"),
         ({"liver": "ALAT"}, "liver=: test never holds 'ALAT'"),
-        ({"upper": 0}, "a variable or a number above 0"),
+        ({"uln": 0}, "a variable or a number above 0"),
         ({"limits": 3}, "write two multiples"),
         ({"within_days": 30}, "within_days= needs time="),
         ({"stats": "%"}, "stats"),
@@ -282,12 +282,12 @@ def test_the_text_of_a_corner_does_not_lie_on_the_threshold(wide) -> None:
         assert b.y <= low + 1 and b.y + b.h >= high - 1
 
 
-NEEDED = ["y", "id", "test", "liver", "bilirubin", "upper"]
+NEEDED = ["y", "id", "parameter", "liver", "bilirubin", "uln"]
 
 
-@pytest.mark.parametrize("given", [[], ["y"], ["test", "upper"], NEEDED[:-1]])
+@pytest.mark.parametrize("given", [[], ["y"], ["parameter", "uln"], NEEDED[:-1]])
 def test_all_missing_arguments_are_named_at_once(given: list[str]) -> None:
-    words = {"y": "value", "upper": "top", **ASK}
+    words = {"y": "value", "uln": "top", **ASK}
     with pytest.raises(InputError) as found:
         ts.plot.hys_law(labs(4), **{word: words[word] for word in given})
     told = [word for word in NEEDED if f"{word}=" in str(found.value)]
@@ -300,4 +300,4 @@ def test_a_study_knows_the_subject() -> None:
     study = ts.subject_data(people, id="id", by="arm")
     with pytest.raises(InputError) as found:
         study.plot.hys_law(data)
-    assert "id=" not in str(found.value) and "upper=" in str(found.value)
+    assert "id=" not in str(found.value) and "uln=" in str(found.value)

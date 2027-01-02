@@ -32,8 +32,9 @@ def no_nested_list(names: Sequence[Any], step: str) -> None:
 
 
 def check_inside(
-    records: Records, names: Sequence[str], outer: Sequence[str], step: str
-) -> None:
+    records: Records, names: Sequence[str], outer: Sequence[str],
+    groups: Sequence[str], step: str,
+) -> None:  # fmt: skip
     """The word ``inside=`` belongs to one variable, and the outer one stands in it."""
     if len(names) != 1:
         each = ".".join(_nested(step, outer, one) for one in names or ["term"])
@@ -44,6 +45,12 @@ def check_inside(
     if names[0] in outer:
         raise InputError(f"{step}(): {names[0]} is listed twice, also in inside=.")
     for name in outer:
+        if name in groups:
+            raise InputError(
+                f"{step}(): {name} has its names above the rows already, because of "
+                "row_groups=. Leave it out there to count it in a row of its own, or "
+                "leave out inside=."
+            )
         if is_within(records, name, names[0]):
             raise InputError(
                 f"{step}(): each {name} belongs to one {names[0]}, so it is the inner "

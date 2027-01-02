@@ -15,7 +15,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(admh, labels={"MHBODSYS": "Class", "MHDECOD": "Condition"})
     .add_count(rows="Any condition")
-    .add_count("MHDECOD", inside="MHBODSYS", at_least="10%", sort=ts.FREQUENCY)
+    .add_count("MHDECOD", inside="MHBODSYS", at_least="10%", sort="frequency")
     .title("Table 14.1.6", "Medical history", "Safety population")
     .save(
         "medical-history.pdf",

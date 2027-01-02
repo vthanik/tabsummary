@@ -57,12 +57,12 @@ def dose_response(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     confidence: float = 0.95,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -97,7 +97,7 @@ def dose_response(
         id: Variable that identifies the subject. It is then checked that each subject
             has one row.
         where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
@@ -106,7 +106,7 @@ def dose_response(
             with the same axes.
         confidence: Confidence level, between 0 and 1. Means use the t distribution,
             percentages the Wilson method.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group of all subjects, for example ``"All patients"``.
@@ -129,8 +129,8 @@ def dose_response(
     level = confidence_level(confidence)
     data, y = _read.split_first(data, y)
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     asked = _read.question("dose_response", data, words)
     if y is None and event is None:
@@ -391,7 +391,7 @@ class _Doses:
             return Axis(self.label, high=100.0 if percent else 1.0, grid=True,
                         spread=self.spread)  # fmt: skip
         ends = [v for s in spots for v in (s.low, s.high) if np.isfinite(v)]
-        reach = {"intervals": (min(ends), max(ends))} if ends else {}
+        reach = {"error_bars": (min(ends), max(ends))} if ends else {}
         low, high = min([*values, *ends]), max([*values, *ends])
         room = (high - low) / 2
         for part, of in (("fit_lines", slice(1, 2)), ("bands", slice(2, 4))):
@@ -499,7 +499,7 @@ class _Doses:
         return [
             Mark("lines", "line", at[inside], value[inside], group=of, aside=aside,
                  own=self._own(of) | {"linestyle": self.look[of].linestyle}),
-            Mark("intervals", "segments", at[some], low[some], at[some], high[some],
+            Mark("error_bars", "segments", at[some], low[some], at[some], high[some],
                  group=of, own={"color": self.look[of].line}, caps=5.0, aside=aside),
             Mark("points", "points", at, value, group=of, own=self._sign(of),
                  aside=aside, texts=[self._tip(s, v) for v in s.spots]),
@@ -526,7 +526,7 @@ class _Doses:
 
     def _part_notes(self) -> list[PartNote]:
         kind = "t interval" if self.word == "mean" else "Wilson"
-        out = [PartNote("intervals", f"Error bars = {self.ci} ({kind}).")]
+        out = [PartNote("error_bars", f"Error bars = {self.ci} ({kind}).")]
         if self.fit is not None:
             out += [PartNote("fit_lines", f"Curve = {FITS[self.fit]} model."),
                     PartNote("bands", f"Band = {self.ci} of the curve.")]  # fmt: skip

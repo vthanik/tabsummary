@@ -23,7 +23,7 @@ def read(name: str) -> pd.DataFrame:
 
 
 PEOPLE, EVENTS = read("plot_people"), read("plot_effects")
-SAID = {"id": "id", "by": "group", "out_of": PEOPLE, "levels": {"group": ARMS}}
+SAID = {"id": "id", "by": "group", "subject_data": PEOPLE, "levels": {"group": ARMS}}
 
 
 def draw(**more):
@@ -47,9 +47,11 @@ def made(terms: int = 5, groups: int = 2, n: int = 60) -> pd.DataFrame:
 def symptoms(data: pd.DataFrame, **more):
     everybody = pd.DataFrame({"id": range(120)})
     arms = data.drop_duplicates("id")[["id", "arm"]]
-    out_of = everybody.merge(arms, how="inner")
+    subject_data = everybody.merge(arms, how="inner")
     return ts.plot.radar(
-        data, "symptom", **{"id": "id", "by": "arm", "out_of": out_of, **more}
+        data,
+        "symptom",
+        **{"id": "id", "by": "arm", "subject_data": subject_data, **more},
     )
 
 
@@ -141,7 +143,12 @@ def test_nobody_at_risk_has_no_corner() -> None:
     people = pd.DataFrame({"id": range(8), "sex": ["F"] * 4 + ["M"] * 4})
     events = pd.DataFrame({"id": [0, 1, 4, 5], "term": ["a", "b", "c", "a"]})
     plot = ts.plot.radar(
-        events, "term", id="id", by="sex", out_of=people, at_risk={"b": {"sex": "F"}}
+        events,
+        "term",
+        id="id",
+        by="sex",
+        subject_data=people,
+        at_risk={"b": {"sex": "F"}},
     )
     rows = plot.numbers.set_index(["name", "group"])
     assert rows.loc[("b", "M"), "N"] == 0
@@ -162,7 +169,7 @@ def test_the_names_of_the_groups_have_their_numbers_of_subjects() -> None:
 
 
 def test_a_figure_without_groups() -> None:
-    plot = ts.plot.radar(EVENTS, "term", id="id", out_of=PEOPLE, at_least="8%")
+    plot = ts.plot.radar(EVENTS, "term", id="id", subject_data=PEOPLE, at_least="8%")
     assert set(plot.numbers["group"]) == {"All"}
     assert texts(plot._layout_of(), "legend") == []
     assert wrong(plot) == []
@@ -178,7 +185,7 @@ def test_a_joined_group_and_total_add_a_line() -> None:
 
 
 def test_polars_gives_the_same_figure() -> None:
-    more = {**SAID, "out_of": pl.from_pandas(PEOPLE), "at_least": "8%"}
+    more = {**SAID, "subject_data": pl.from_pandas(PEOPLE), "at_least": "8%"}
     plot = ts.plot.radar(pl.from_pandas(EVENTS), "term", **more)
     assert isinstance(plot.numbers, pl.DataFrame)
     assert plot.numbers["percent"].to_list() == draw().numbers["percent"].tolist()
@@ -202,7 +209,8 @@ def test_the_rings_are_the_y_axis() -> None:
 def test_the_notes_speak_of_spokes(panels: str | None) -> None:
     notes = " ".join(draw(at_least="15%", panels=panels).notes)
     assert "once on each spoke and can be on more than one spoke" in notes
-    assert "pokes with at least 15% in any group are shown" in notes
+    where = "in any group of any panel" if panels else "in any group"
+    assert f"pokes with at least 15% {where} are shown" in notes
     assert "row" not in notes
 
 
@@ -260,7 +268,7 @@ def test_errors_say_what_to_write(more, said: str) -> None:
 @pytest.mark.parametrize("name", ["radar", "bars"])
 def test_help_for_100_percent_of_a_column_works(name: str) -> None:
     one = getattr(ts.plot, name)
-    said = {**SAID, "at_least": "20%", "percent_of": "sex"}
+    said = {**SAID, "at_least": "20%", "denominator_by": "sex"}
     with pytest.raises(InputError, match="100% is not clear") as error:
         one(EVENTS, "term", **said)
     assert "within" not in str(error.value) and "columns" not in str(error.value)
@@ -318,7 +326,7 @@ def test_very_long_names() -> None:
 
 def test_equal_percents_and_a_single_subject() -> None:
     one = pd.DataFrame({"id": [1, 1, 1], "term": ["a", "b", "c"]})
-    plot = ts.plot.radar(one, "term", id="id", out_of=pd.DataFrame({"id": [1]}))
+    plot = ts.plot.radar(one, "term", id="id", subject_data=pd.DataFrame({"id": [1]}))
     assert plot.numbers["percent"].tolist() == [100.0] * 3
     assert np.hypot(*corners(plot, "All").T) == pytest.approx([rings(plot)[-1]] * 3)
     assert wrong(plot) == []

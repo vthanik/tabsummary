@@ -13,9 +13,9 @@ known = adlbgr.drop_nulls(["BTOXGR", "ATOXGR"]).with_columns(
     safety.table(
         known,
         columns="INCREASE",
-        sections="PARAM",
+        row_groups="PARAM",
         where={"PARAMCD": ["WBC", "LYMPH", "PLAT", "ALT", "AST", "BILI"]},
-        percent_of=ts.ROW,
+        denominator="row_total",
         levels={
             "TRT01A": ["Placebo", "Low Dose", "High Dose"],
             "INCREASE": {
@@ -31,10 +31,10 @@ known = adlbgr.drop_nulls(["BTOXGR", "ATOXGR"]).with_columns(
             "INCREASE": "Increase of the grade",
         },
         count_stats="n/N (%)",
+        layout="tabular",
     )
     .add_count("TRT01A")
-    .section_labels(own_column=True)
-    .column_labels(n=False)
+    .column_headers(n=False)
     .title("Table 14.3.4.11", "Laboratory: increase of the grade", "Safety population")
     .save(
         "lab-grade-increase.pdf",

@@ -52,9 +52,9 @@ def _check(word: str, names: Sequence[Any], said: Mapping[str, Any]) -> None:
             "panels=: each variable has a plot of its own already. For a picture of "
             f"each value, write pages={said['panels']!r}."
         )
-    if said.get("low") is not None or said.get("high") is not None:
+    if said.get("lln") is not None or said.get("uln") is not None:
         raise InputError(
-            "low= and high= are the limits of one variable. Draw a figure for each "
+            "lln= and uln= are the limits of one variable. Draw a figure for each "
             "variable that has limits, or add .add_refline(y=..., panel=...)."
         )
 

@@ -178,7 +178,7 @@ def test_the_severity_program_needs_no_word_to_hide_a_line() -> None:
     title = (
         "Table 14.3.1.4", "Adverse events by maximum severity", "Safety population",
     )  # fmt: skip
-    words: Any = {"inside": "AEDECOD", "at_least": "12%", "sort": ts.FREQUENCY}
+    words: Any = {"inside": "AEDECOD", "at_least": "12%", "sort": "frequency"}
     table = start.add_count("AESEV", **words).title(*title)
     hidden = start.add_count("AESEV", label=False, **words).title(*title)
     assert str(table) == str(hidden)

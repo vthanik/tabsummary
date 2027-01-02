@@ -19,7 +19,7 @@ def check_where(words: Mapping[str, Any]) -> list[str]:
     """
     from .._subject_data import SubjectData
 
-    study: Any = words.get("out_of")
+    study: Any = words.get("subject_data")
     if isinstance(study, SubjectData):
         study = study._data
     levels = {name: _named(one) for name, one in levels_said(words).items()}
@@ -50,7 +50,7 @@ def check_where(words: Mapping[str, Any]) -> list[str]:
 
 def levels_said(words: Mapping[str, Any]) -> dict[str, Any]:
     """``levels=`` of a call, and those of its ``ts.subject_data``."""
-    options = getattr(words.get("out_of"), "_options", {})
+    options = getattr(words.get("subject_data"), "_options", {})
     return {**(options.get("levels") or {}), **_mapping(words.get("levels"))}
 
 
@@ -60,7 +60,7 @@ def total_said(words: Mapping[str, Any]) -> dict[str, str]:
     On ``pages=`` with the groups, all together have a page and are no group.
     """
     total, by, pages = (words.get(k) for k in ("total", "by", "pages"))
-    by = by or getattr(words.get("out_of"), "_options", {}).get("by") or ()
+    by = by or getattr(words.get("subject_data"), "_options", {}).get("by") or ()
     by, pages = ([v] if isinstance(v, str) else [*(v or ())] for v in (by, pages))
     if not total or not by or {*by} & {*pages}:
         return {}
@@ -69,7 +69,7 @@ def total_said(words: Mapping[str, Any]) -> dict[str, str]:
 
 def id_said(words: Mapping[str, Any]) -> str | None:
     """The variable that identifies the subject, of a call or its study."""
-    known = getattr(words.get("out_of"), "_options", {}).get("id")
+    known = getattr(words.get("subject_data"), "_options", {}).get("id")
     return None if (id := words.get("id") or known) is None else str(id)
 
 

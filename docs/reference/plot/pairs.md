@@ -135,13 +135,13 @@ known = ts.plot.pairs(tests, names, id="USUBJID")
 known.numbers.head()
 ```
 
-### `out_of=`: groups from another data frame
+### `subject_data=`: groups from another data frame
 
 `tests` has no variable with the treatment. `adsl` has it, with one row for each subject:
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
-ts.plot.pairs(tests, names, id="USUBJID", by="TRT01A", out_of=adsl, log=True)
+ts.plot.pairs(tests, names, id="USUBJID", by="TRT01A", subject_data=adsl, log=True)
 ```
 
 ### `where=`: select rows

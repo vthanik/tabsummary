@@ -51,7 +51,7 @@
     - `"text"`: variable with the names of the bars, or with a text beside each symbol. Not for doses.
     - `"color"`: variable whose values set the color. In a panel with lines, each value has its own
       line. In a panel with symbols, each value has its own row.
-    - `"low"` and `"high"`: limits of the normal range, each a variable or a number. Only in a panel with
+    - `"lln"` and `"uln"`: limits of the normal range, each a variable or a number. Only in a panel with
       `"value"` and `"day"`. Values above or below are drawn as triangles.
 
     A row without a day or a value is not drawn, and a note counts it. The same bar in several rows of
@@ -62,8 +62,8 @@
     includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
     axis `Time`. [Where a day is drawn](timeline.md#time_unit-where-a-day-is-drawn).
 
-`show_in`
-:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
+`display_unit`
+:   Unit to convert the times to, for example `time_unit="days", display_unit="months"`. Requires
     `time_unit`. A month has 30.4375 days, a year 365.25 days. All panels share this axis. Numbers
     in methods, such as `.add_refline(x=6)`, are then in the converted unit.
 
@@ -131,13 +131,13 @@ ts.plot.profile(
 )
 ```
 
-### `"low"` and `"high"`: the normal range
+### `"lln"` and `"uln"`: the normal range
 
 Each limit is a variable or a number. The normal range is shaded, and values outside have another
 symbol. The limits can change from visit to visit:
 
 ```python
-lab = {"data": adlb, "value": "AVAL", "day": "ADY", "high": "ANRHI"}
+lab = {"data": adlb, "value": "AVAL", "day": "ADY", "uln": "ANRHI"}
 safety.plot.profile(
     subject="01-701-1239",
     panels={
@@ -146,8 +146,8 @@ safety.plot.profile(
         "Potassium (mmol/L)": {
             **lab,
             "where": {"PARAMCD": "K"},
-            "low": 3.5,
-            "high": 5,
+            "lln": 3.5,
+            "uln": 5,
         },
     },
 )
@@ -233,7 +233,7 @@ them:
 ```python
 safety.plot.profile(
     subject="01-701-1239",
-    panels={"ALT (U/L)": {**alt, "high": "ANRHI", "text": "AVAL"}},
+    panels={"ALT (U/L)": {**alt, "uln": "ANRHI", "text": "AVAL"}},
 )
 ```
 
@@ -300,7 +300,7 @@ rise = ts.plot.profile(
     enzymes,
     1,
     id="id",
-    panels={"ALT (U/L)": {"value": "alt", "day": "day", "high": 40}},
+    panels={"ALT (U/L)": {"value": "alt", "day": "day", "uln": 40}},
 )
 rise.y_axis(scale="log").add_refline(x=16, label="Drug stopped")
 ```
@@ -319,7 +319,7 @@ severity.group("SEVERE", color="firebrick").group("MODERATE", color="orange")
 ```python
 two = safety.plot.profile(
     subject=["01-714-1195", "01-709-1102"],
-    panels={"ALT (U/L)": {**alt, "high": "ANRHI"}, "Adverse events": events},
+    panels={"ALT (U/L)": {**alt, "uln": "ANRHI"}, "Adverse events": events},
 )
 two
 ```
@@ -341,16 +341,16 @@ tr.Report(two).title("Figure 16.2", "Patient profiles").save(
 )
 ```
 
-### `time_unit=` and `show_in=`: another unit of time
+### `time_unit=` and `display_unit=`: another unit of time
 
-`time_unit` is the unit of your data, by default `"days"`, and `show_in` the unit of the axis:
+`time_unit` is the unit of your data, by default `"days"`, and `display_unit` the unit of the axis:
 
 ```python
 safety.plot.profile(
     subject="01-701-1239",
-    panels={"ALT (U/L)": {**alt, "high": "ANRHI"}, "Adverse events": events},
+    panels={"ALT (U/L)": {**alt, "uln": "ANRHI"}, "Adverse events": events},
     time_unit="days",
-    show_in="weeks",
+    display_unit="weeks",
 )
 ```
 
@@ -408,9 +408,9 @@ normal range:
 
 ```python
 ranges = safety.plot.profile(
-    subject="01-701-1239", panels={"ALT (U/L)": {**alt, "high": "ANRHI"}}
+    subject="01-701-1239", panels={"ALT (U/L)": {**alt, "uln": "ANRHI"}}
 )
-ranges.numbers[["start", "value", "high", "range"]]
+ranges.numbers[["start", "value", "uln", "range"]]
 ```
 
 ### Errors
@@ -427,7 +427,7 @@ The normal range requires `"value"`, so it does not apply to adverse events:
 
 ```{.python .error}
 safety.plot.profile(
-    subject="01-701-1239", panels={"Adverse events": {**events, "high": 5}}
+    subject="01-701-1239", panels={"Adverse events": {**events, "uln": 5}}
 )
 ```
 

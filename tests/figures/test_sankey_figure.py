@@ -31,7 +31,7 @@ LEVELS = {"week": WEEKS, "state": STATES}
 
 
 def draw(value: Any = "state", data: Any = LONG, **more: Any) -> Any:
-    words = {"id": "id", "out_of": PEOPLE, "x": "week", "levels": LEVELS, **more}
+    words = {"id": "id", "subject_data": PEOPLE, "x": "week", "levels": LEVELS, **more}
     return sankey(data, value, **words)
 
 
@@ -47,7 +47,7 @@ def shapes(plot: Any, part: str) -> list[Any]:
 @pytest.mark.parametrize("engine", ["pandas", "polars"])
 def test_bars_and_bands_are_as_high_as_the_counts(engine: str) -> None:
     turn = pl.from_pandas if engine == "polars" else (lambda x: x)
-    plot = draw(data=turn(LONG), out_of=turn(PEOPLE))
+    plot = draw(data=turn(LONG), subject_data=turn(PEOPLE))
     bars, bands = shapes(plot, "bars"), shapes(plot, "bands")
     places = sorted({round(m.x.min(), 3) for m in bars})
     assert len(places) == 3
@@ -112,7 +112,11 @@ def test_a_list_of_columns_is_the_same_figure() -> None:
     data = pd.DataFrame(
         {"a": ["Mild", "Severe", "Mild"], "b": ["Moderate", "Life threatening", None]}
     )
-    names = list(dict.fromkeys(sankey(data, ["a", "b"]).numbers["from"]))
+    names = list(
+        dict.fromkeys(
+            sankey(data, ["a", "b"], one_row_per_subject=True).numbers["from"]
+        )
+    )
     assert names == ["Mild", "Moderate", "Severe", "Life threatening", "Missing"]
 
 
@@ -150,7 +154,7 @@ def test_the_columns_of_the_layout_decide_how_many_plots_stand_side_by_side() ->
 def test_a_subject_without_a_group_is_told_in_a_note() -> None:
     people = PEOPLE.copy()
     people.loc[0, "arm"] = None
-    assert any("1 subject" in n for n in draw(by="arm", out_of=people).notes)
+    assert any("1 subject" in n for n in draw(by="arm", subject_data=people).notes)
 
 
 def test_bands_without_a_number_are_counted() -> None:
@@ -176,7 +180,15 @@ def test_the_names_stand_beside_the_last_bars_if_all_have_room() -> None:
     assert all(last < t.x < last + 10 for t in names)
     # Nobody is normal at the end, so there is no bar for that name.
     data = pd.DataFrame({"a": ["Low", "Normal", "High"], "b": ["Low", "High", "High"]})
-    assert len(sankey(data, ["a", "b"]).legend("lines")._layout_of().keys) == 3
+    assert (
+        len(
+            sankey(data, ["a", "b"], one_row_per_subject=True)
+            .legend("lines")
+            ._layout_of()
+            .keys
+        )
+        == 3
+    )
     assert len(draw(by="arm").legend("lines")._layout_of().keys) == 4
 
 
@@ -237,7 +249,7 @@ def test_the_methods_change_what_they_name() -> None:
     hidden = draw().group("Missing", visible=False)
     assert "Missing" not in texts(hidden._layout_of())
     assert not [m for m in hidden._layout_of().marks if m.group == "Missing"]
-    page = draw().texts({"Week 4": "Month 1", "Low": "Below"})._layout_of()
+    page = draw().replace_text({"Week 4": "Month 1", "Low": "Below"})._layout_of()
     assert {"Month 1", "Below"} <= set(texts(page))
     one = draw(by="arm").data_labels(panel="Drug", color="red")._layout_of()
     colors = {(t.panel, t.font.color) for t in one.texts if t.part == "data_labels"}
@@ -259,9 +271,9 @@ def test_many_groups_and_long_names_can_be_read(groups: int) -> None:
     data = pd.DataFrame({w: RNG.choice(states, 300) for w in weeks})
     data["arm"] = [f"Group {i % groups} with a long name of it" for i in range(300)]
     plots = [
-        sankey(data, weeks, by="arm" if groups > 1 else None),
-        sankey(data, weeks[:2], by="arm"),
-        sankey(data.head(1), weeks),
+        sankey(data, weeks, one_row_per_subject=True, by="arm" if groups > 1 else None),
+        sankey(data, weeks[:2], one_row_per_subject=True, by="arm"),
+        sankey(data.head(1), weeks, one_row_per_subject=True),
     ]
     for plot in plots:
         assert not faults(plot._layout_of())
@@ -276,8 +288,8 @@ def test_small_and_large_numbers_can_be_read(scale: int) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         for plot in (
-            sankey(data, ["a", "b"]),
-            sankey(data, ["a", "b"]).font(fontsize=12),
+            sankey(data, ["a", "b"], one_row_per_subject=True),
+            sankey(data, ["a", "b"], one_row_per_subject=True).font(fontsize=12),
         ):
             page = plot._layout_of()
             assert not faults(page)
@@ -286,7 +298,7 @@ def test_small_and_large_numbers_can_be_read(scale: int) -> None:
 
 def test_without_any_value_it_says_so() -> None:
     data = pd.DataFrame({"a": [None, None], "b": [None, None]}, dtype=object)
-    plot = sankey(data, ["a", "b"])
+    plot = sankey(data, ["a", "b"], one_row_per_subject=True)
     assert texts(plot._layout_of()) == ["No values"]
     assert plot.alt == "Categories from visit to visit. No values"
 
@@ -306,7 +318,7 @@ TWICE = {**LEVELS, "week": {"A": ["Baseline", "Week 4"], "B": "Week 12"}}
         ({"levels": {**LEVELS, "state": ["Low", "High"]}}, "also holds 'Normal'"),
         ({"levels": {"week": ["Baseline"]}}, "1 value"),
         ({"levels": TWICE}, "has two values at A"),
-        ({"id": None, "out_of": None}, "name the variable with the subject"),
+        ({"id": None, "subject_data": None}, "say who a row is"),
     ],
 )
 def test_what_does_not_fit_stops_with_help(more: Any, says: str) -> None:
@@ -317,7 +329,7 @@ def test_what_does_not_fit_stops_with_help(more: Any, says: str) -> None:
 def test_what_does_not_fit_the_figure_stops_with_help() -> None:
     many = pd.DataFrame({"a": [f"v{i}" for i in range(12)], "b": "x"})
     with pytest.raises(InputError, match="12 values"):
-        sankey(many, ["a", "b"])
+        sankey(many, ["a", "b"], one_row_per_subject=True)
     with pytest.raises(InputError, match="Did you mean 'Low'"):
         draw().group("Lo", color="red")
     with pytest.raises(InputError, match="height="):

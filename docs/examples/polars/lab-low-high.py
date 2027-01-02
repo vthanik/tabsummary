@@ -16,10 +16,10 @@ adlb = adlb.with_columns(LBCAT=pl.col("PARAMCD").replace_strict(groups, default=
 (
     safety.table(
         adlb,
-        sections=["LBCAT", "PARAM"],
+        row_groups=["LBCAT", "PARAM"],
         where={"AVISITN": ">1", "ANRIND": "not missing"},
         total=True,
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
         labels={"LBCAT": "Group of tests", "PARAM": "Test"},
         count_stats="n/N (%)",
     )

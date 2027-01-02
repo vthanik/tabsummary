@@ -41,7 +41,7 @@ def from_r(group, term, stat):
 
 
 def draw(events=None, column="term", groups=TWO, **more):
-    more = {"out_of": data("people"), "id": "id", "by": "group", **more}
+    more = {"subject_data": data("people"), "id": "id", "by": "group", **more}
     levels = {"group": groups} if groups else {}
     return ts.plot.butterfly(
         data("effects") if events is None else events, column,
@@ -143,7 +143,7 @@ def test_numbers_instead_of_percent():
 def test_any_column_of_the_subjects():
     people = data("people")
     people["old"] = pd.cut(people["age"], [0, 65, 80, 120], right=False).astype(str)
-    plot = draw(people, "old", groups=["F", "M"], by="sex", out_of=None)
+    plot = draw(people, "old", groups=["F", "M"], by="sex", subject_data=None)
     want = pd.crosstab(people["old"], people["sex"], normalize="columns") * 100
     found = bars(plot, ["F", "M"])
     assert len(found) == 6
@@ -157,7 +157,7 @@ def test_the_same_with_polars_and_from_subject_data():
     other = people.plot.butterfly(data("effects"), "term").numbers
     pd.testing.assert_frame_equal(want, other)
     events = pl.from_pandas(data("effects"))
-    some = draw(events, out_of=pl.from_pandas(data("people"))).numbers
+    some = draw(events, subject_data=pl.from_pandas(data("people"))).numbers
     assert isinstance(some, pl.DataFrame)
     assert some["percent"].to_list() == want["percent"].tolist()
 
@@ -221,7 +221,7 @@ def test_the_most_frequent_stands_on_top_and_other_orders():
     n = plot.numbers.groupby("name", sort=False)["n"].sum()
     shown = [n[e] for page in layouts(plot) for e in rows_of(page)]
     assert shown == sorted(shown, reverse=True)
-    names = rows_of(draw(at_least="5%", sort=ts.ALPHABET)._layout_of())
+    names = rows_of(draw(at_least="5%", sort="alphabetical")._layout_of())
     assert list(names) == sorted(names)
 
 
@@ -390,7 +390,7 @@ def test_long_names_on_every_page(more, width, letters):
     people["group"] = people["group"].map(long)
     events["group"] = events["group"].map(long)
     plot = draw(
-        events, groups=list(long.values()), out_of=people, at_least="10%", **more
+        events, groups=list(long.values()), subject_data=people, at_least="10%", **more
     )
     plot = plot.layout(width=width).font(fontsize=letters)
     page = plot._layout_of()

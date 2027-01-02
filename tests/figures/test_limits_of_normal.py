@@ -1,4 +1,4 @@
-"""``low=`` and ``high=``: the limits of normal as lines, one pair in each panel."""
+"""``lln=`` and ``uln=``: the limits of normal as lines, one pair in each panel."""
 
 import pandas as pd
 import pytest
@@ -18,7 +18,7 @@ FIGURES = {"boxplot": ts.plot.boxplot, "means": ts.plot.means, "lines": ts.plot.
 
 
 def draw(name, data=LAB, **words):
-    said = {"x": "week", "by": "arm", "id": "who", "low": "lower", "high": "upper"}
+    said = {"x": "week", "by": "arm", "id": "who", "lln": "lower", "uln": "upper"}
     return FIGURES[name](data, "value", **said | words)
 
 
@@ -53,8 +53,8 @@ def test_one_figure_says_the_numbers(name):
 
 
 def test_a_limit_is_the_line_of_add_refline():
-    one = draw("boxplot", where={"test": "ALT"}, low=None, high=40)
-    two = draw("boxplot", where={"test": "ALT"}, low=None, high=None)
+    one = draw("boxplot", where={"test": "ALT"}, lln=None, uln=40)
+    two = draw("boxplot", where={"test": "ALT"}, lln=None, uln=None)
     with_line = two.add_refline(y=40)
     assert [s for s in one._layout_of().strokes if s.part == "reflines"] == [
         s for s in with_line._layout_of().strokes if s.part == "reflines"
@@ -64,10 +64,10 @@ def test_a_limit_is_the_line_of_add_refline():
 @pytest.mark.parametrize("name", FIGURES)
 def test_several_limits_in_a_panel_stop(name):
     by_sex = LAB.assign(upper=LAB["upper"] - 5 * (LAB["sex"] == "F"))
-    says = r"high=: upper holds 2 different limits in the panel 'ALP' \(142, 147\)"
+    says = r"uln=: upper holds 2 different limits in the panel 'ALP' \(142, 147\)"
     with pytest.raises(InputError, match=says):
         draw(name, by_sex, panels="test")
-    with pytest.raises(InputError, match=r"high=: upper holds 2 different limits \(35"):
+    with pytest.raises(InputError, match=r"uln=: upper holds 2 different limits \(35"):
         draw(name, by_sex, where={"test": "ALT"})
     women = draw(name, by_sex, panels="test", where={"sex": "F"})
     assert lines(women)["ALT"] == (7.0, 35.0)
@@ -95,10 +95,10 @@ def test_in_a_horizontal_figure_the_lines_stand_upright():
 @pytest.mark.parametrize(
     ("words", "says"),
     [
-        ({"high": "uper"}, "high=: there is no variable 'uper'"),
-        ({"high": True}, "high=: write a variable or a number, not True"),
-        ({"high": "arm"}, "high=: arm must be numeric"),
-        ({"relative_to": "A"}, r"leave out relative_to="),
+        ({"uln": "uper"}, "uln=: there is no variable 'uper'"),
+        ({"uln": True}, "uln=: write a variable or a number, not True"),
+        ({"uln": "arm"}, "uln=: arm must be numeric"),
+        ({"reference": "A"}, r"leave out reference="),
     ],
 )
 def test_what_is_no_limit(words, says):
@@ -144,18 +144,18 @@ def test_a_value_that_is_not_shown_does_not_count_as_one_without_a_limit():
 @pytest.mark.parametrize("name", FIGURES)
 def test_exchanged_limits_stop(name):
     with pytest.raises(InputError, match=r"the lower limit 40 is above .* limit 7\."):
-        draw(name, where={"test": "ALT"}, low="upper", high="lower")
+        draw(name, where={"test": "ALT"}, lln="upper", uln="lower")
     only = LAB.assign(upper=LAB["upper"].where(LAB["test"] != "AST", 5))
     says = r"the lower limit 10 is above the upper limit 5 in the panel 'AST'\."
     with pytest.raises(InputError, match=says):
         draw(name, only, panels="test")
-    same = draw(name, where={"test": "ALT"}, low=7, high=7)
+    same = draw(name, where={"test": "ALT"}, lln=7, uln=7)
     assert lines(same) == {"": (7.0, 7.0)}
 
 
 def test_a_line_at_0_on_a_log_axis_says_whose_it_is():
-    plot = draw("boxplot", where={"test": "ALT"}, low=0)
-    with pytest.raises(InputError, match=r"low= is at 0, .* Leave low= out\."):
+    plot = draw("boxplot", where={"test": "ALT"}, lln=0)
+    with pytest.raises(InputError, match=r"lln= is at 0, .* Leave lln= out\."):
         plot.y_axis(scale="log")._layout_of()
     plot = draw("boxplot", where={"test": "ALT"}).add_refline(y=0)
     with pytest.raises(InputError, match=r"add_refline\(\) is at 0, which"):
@@ -173,7 +173,7 @@ def test_a_message_says_which_page_it_is_about():
     with pytest.raises(InputError, match=r" This is the page sex = F\.$"):
         draw("boxplot", two, where={"test": "ALT"}, pages="sex")
     with pytest.raises(InputError) as error:  # every page has the same fault
-        draw("boxplot", where={"test": "ALT"}, pages="sex", low="upper", high="lower")
+        draw("boxplot", where={"test": "ALT"}, pages="sex", lln="upper", uln="lower")
     assert "This is the page" not in str(error.value)
 
 

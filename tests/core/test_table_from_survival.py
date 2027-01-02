@@ -30,7 +30,7 @@ def lung(data: Any = WHO, stats: Any = None, **words: Any) -> Any:
 def test_a_polars_frame_gives_the_same_curve() -> None:
     """The numbers of R themselves: ``test_table_survival.py``."""
     words: dict[str, Any] = {
-        "at": [180, 365],
+        "times": [180, 365],
         "stats": ["events (%)", "median (ci)", "event-free (ci)", "at risk"],
     }
     found = lung(pl.from_pandas(WHO), **words)
@@ -44,9 +44,11 @@ def test_the_skin_events_of_the_pilot_study() -> None:
     levels = {"TRTP": [*ARMS]}
     table = ts.table(pilot("adtte"), id="USUBJID", columns="TRTP", levels=levels)
     table = table.add_survival(
-        time="AVAL", time_unit="days", event={"CNSR": 0}, at=[30, 90, 180]
+        time="AVAL", time_unit="days", event={"CNSR": 0}, times=[30, 90, 180]
     )
-    page = only_page(table.add_comparison("hazard ratio (ci)", "p-value", to="Placebo"))
+    page = only_page(
+        table.add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
+    )
     assert row(page, "Events") == ["29 (33.7)", "62 (73.8)", "61 (72.6)"]
     assert row(page, "Median (95% CI)") == ["NE", "33 (27, 48)", "36 (23, 46)"]
     assert row(page, "At 30 days")[2] == "53.0 (41.1, 63.6)"
@@ -69,7 +71,7 @@ def test_follow_up_ends_where_the_curve_ends() -> None:
 
 
 def test_other_units_and_the_last_time_without_an_event() -> None:
-    table = lung(stats=["median (ci)", "min, max"], show_in="months")
+    table = lung(stats=["median (ci)", "min, max"], display_unit="months")
     assert row(only_page(table), "Median (95% CI)")[0] == "8.87 (6.97, 10.18)"
     assert any("30.4375" in note for note in only_page(table).notes)
     (cells,) = [c for _, c in only_page(lung(stats="min, max")).rows if any(c)]
@@ -77,7 +79,7 @@ def test_other_units_and_the_last_time_without_an_event() -> None:
 
 
 def test_at_time_0_everybody_is_free_of_the_event() -> None:
-    page = only_page(lung(at=[0, 180], stats=["event-free (se)", "event-free (ci)"]))
+    page = only_page(lung(times=[0, 180], stats=["event-free (se)", "event-free (ci)"]))
     found = [c[0] for _, c in page.rows if any(c)]
     assert found[0] == "100.0 (0.00)"
     assert "100.0 (100.0, 100.0)" in found
@@ -98,7 +100,9 @@ def small(data: pd.DataFrame = SMALL, levels: Any = None, **words: Any) -> Any:
 
 
 def test_nobody_and_everybody_has_the_event() -> None:
-    table = small(at=[1]).add_comparison("hazard ratio (ci)", "p-value", to="A")
+    table = small(times=[1]).add_comparison(
+        "hazard ratio (ci)", "p-value", reference="A"
+    )
     page = only_page(table)
     assert row(page, "Events") == ["0", "3 (100)"]
     assert row(page, "Median (95% CI)")[0] == "NE"
@@ -108,10 +112,12 @@ def test_nobody_and_everybody_has_the_event() -> None:
 
 
 def test_one_subject_and_a_treatment_without_subjects() -> None:
-    one = only_page(small(SMALL.iloc[3:4], at=[1]))
+    one = only_page(small(SMALL.iloc[3:4], times=[1]))
     assert row(one, "Events") == ["1 (100)"]
     table = small(levels={"g": ["A", "B", "C"]})
-    page = only_page(table.add_comparison("hazard ratio (ci)", "p-value", to="A"))
+    page = only_page(
+        table.add_comparison("hazard ratio (ci)", "p-value", reference="A")
+    )
     assert row(page, "Events")[2] == "0"
     assert row(page, "p-value")[2] == "NE"
 
@@ -123,7 +129,7 @@ def test_the_same_decimals_in_all_sections() -> None:
     )
 
     def medians(frame: pd.DataFrame) -> list[str]:
-        table = ts.table(frame, id="id", sections="part").add_survival(
+        table = ts.table(frame, id="id", row_groups="part").add_survival(
             time="t", time_unit="months", event={"e": 1}, stats="median"
         )
         return [c[0] for _, c in only_page(table).rows if c[0][:1].isdigit()]
@@ -135,7 +141,7 @@ def test_the_same_decimals_in_all_sections() -> None:
 
 def test_subjects_without_a_stratum_are_told() -> None:
     data = WHO.assign(ecog=WHO["ecog"].where(WHO.index > 2))
-    table = lung(data).add_comparison("p-value", to="Men", strata="ecog")
+    table = lung(data).add_comparison("p-value", reference="Men", strata="ecog")
     (note,) = [n for n in only_page(table).notes if "missing stratum" in n]
     assert note == "Excluded from the comparison: 3 subjects with a missing stratum."
 

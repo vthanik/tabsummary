@@ -83,7 +83,7 @@ def test_bars_of_groups_stand_beside_each_other_with_their_intervals():
     assert texts(page, "tick_labels")[-4:] == ["Week 0", "Week 4", "Week 8", "Week 12"]
     first, second = marks(plot, "bars")
     assert np.all(first.x2 <= second.x + 1e-9) and np.all(first.y == 0)
-    for bar, line in zip((first, second), marks(plot, "intervals"), strict=True):
+    for bar, line in zip((first, second), marks(plot, "error_bars"), strict=True):
         assert line.x == pytest.approx((bar.x + bar.x2) / 2)
         assert np.all((line.y < bar.y2) & (bar.y2 < line.y2))
 

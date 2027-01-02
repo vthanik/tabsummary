@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -19,13 +19,12 @@ from .._data import Data, Floats, is_frame, text_of
 from .._errors import InputError, nearest
 from .._groups import levels_of, unnamed
 from .._missing import note_on_codes
-from .._print import rounded
 from .._table import Table
-from .._words import ci, is_statistic
+from .._words import ci
 from ._base import as_pages, rows_of_a_page
 from ._colors import INK, LINES, styles
+from ._decimals import estimate_printed, p_printed
 from ._layout import MORE
-from ._p_value import p_printed
 from ._parts import Say, parts_of
 from ._read import level_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, TextColumn
@@ -34,8 +33,8 @@ from .figure import Figure, of_study
 FOUND = {
     "label": ("label", "level", "group"),
     "estimate": ("estimate",),
-    "low": ("conf_low",),
-    "high": ("conf_high",),
+    "conf_low": ("conf_low",),
+    "conf_high": ("conf_high",),
 }
 """Usual names of the variables of a data frame. They need not be said."""
 Point = tuple[float, float, float]
@@ -105,13 +104,13 @@ def forest(
     *,
     label: str | None = None,
     estimate: str | None = None,
-    low: str | None = None,
-    high: str | None = None,
-    sections: str | None = None,
+    conf_low: str | None = None,
+    conf_high: str | None = None,
+    row_groups: str | None = None,
     by: str | None = None,
     overall: str | Sequence[str] | None = None,
     columns: str | Sequence[str] | Mapping[str, str] | None = None,
-    p: str | None = None,
+    p_value: str | None = None,
     weight: str | None = None,
     measure: str | None = None,
     line: float | None = None,
@@ -120,9 +119,8 @@ def forest(
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     levels: Mapping[str, Any] | None = None,
-    decimals: int | None = None,
     confidence: float | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -136,21 +134,21 @@ def forest(
     Args:
         data: A table of this package with estimates, or a data frame with one row for
             each estimate. A table has estimates after
-            ``.add_comparison("hazard ratio (ci)", to="Placebo")`` or ``.add_model()``,
-            and ``subgroups=`` in ``table()`` gives a row for each subgroup. It knows
-            its rows and columns, so only ``measure``, ``line`` and ``favors`` go with
-            it.
+            ``.add_comparison("hazard ratio (ci)", reference="Placebo")`` or
+            ``.add_model()``, and ``subgroups=`` in ``table()`` gives a row for each
+            subgroup. It knows its rows and columns, so only ``measure``, ``line`` and
+            ``favors`` go with it.
         label: Variable with the names of the rows, for example ``"subgroup"``. Default:
             the variable ``label``, ``level`` or ``group``.
         estimate: Variable with the estimate as a number, for example ``"hr"``. An empty
             cell is printed as "NE", not estimable. Default: the variable ``estimate``.
-        low: Variable with the lower confidence limit. Default: the variable
+        conf_low: Variable with the lower confidence limit. Default: the variable
             ``conf_low``.
-        high: Variable with the upper confidence limit. Default: the variable
+        conf_high: Variable with the upper confidence limit. Default: the variable
             ``conf_high``.
-        sections: Variable that groups the rows, for example ``"part"`` with "Sex" for
+        row_groups: Variable that groups the rows, for example ``"part"`` with "Sex" for
             the rows "Women" and "Men". Each value is a bold label with its rows below.
-            Sort the data by it first. A row with an empty cell stands in no section.
+            Sort the data by it first. A row with an empty cell stands in no row group.
         by: Variable that says which result a row of the data is, if a row of the figure
             has several, for example ``"model"`` with "Crude" and "Adjusted". They stand
             below each other, each with its color, its symbol and its numbers.
@@ -159,7 +157,7 @@ def forest(
             only the name is bold, because the symbols show the results.
         columns: Further variables of your data between the names and the plot, for
             example ``{"n": "Patients"}``. ``.text_columns()`` moves them.
-        p: Variable with the p-values, as numbers or as text, for example ``"p"``.
+        p_value: Variable with the p-values, as numbers or as text, for example ``"p"``.
         weight: Variable that sets the size of the squares, for example the number of
             patients, ``"n"``. Default: squares of one size.
         measure: Name of the estimate, for example ``"Hazard ratio"``, also with the
@@ -180,12 +178,10 @@ def forest(
         per_page: Number of rows in one picture, labels included. The others are in
             the next pictures, with the same axis.
         where: Selects rows, for example ``where={"PARAMCD": "OS"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         levels: Order and names of the results of ``by``, for example
             ``{"model": ["Crude", "Adjusted"]}``. Default: natural order.
-        decimals: Number of decimals of the printed estimates, for example ``1``.
-            Default: 2. A table keeps its own, set with ``.precision()``.
         confidence: Confidence level of your limits, for example ``0.9``, if
             ``measure`` does not name it. It is only printed, nothing is calculated.
             Default: 0.95.
@@ -204,15 +200,16 @@ def forest(
         ...     "from": [0.41, 0.55], "to": [0.94, 1.19],
         ... })
         >>> plot = ts.plot.forest(
-        ...     table, label="sex", estimate="hr", low="from", high="to",
+        ...     table, label="sex", estimate="hr", conf_low="from", conf_high="to",
         ...     measure="Hazard ratio", favors=("Drug better", "Placebo better"),
         ... )
         >>> list(plot.numbers["estimate"])
         [0.62, 0.81]
     """
     names = {
-        "label": label, "estimate": estimate, "low": low, "high": high,
-        "sections": sections, "by": by, "weight": weight, "p": p,
+        "label": label, "estimate": estimate, "conf_low": conf_low,
+        "conf_high": conf_high, "row_groups": row_groups, "by": by, "weight": weight,
+        "p_value": p_value,
     }  # fmt: skip
     own, named = None, False
     if measure is not None and (found := _LEVEL.fullmatch(str(measure).strip())):
@@ -229,14 +226,14 @@ def forest(
             )
         more = {
             "overall": overall, "columns": columns, "panels": panels, "where": where,
-            "missing": missing, "labels": labels,
+            "na_values": na_values, "labels": labels,
         }  # fmt: skip
         if said := [k for k, v in (names | more).items() if v is not None]:
             raise InputError(
                 f"forest(): {said[0]}= is for a table of numbers. This table knows "
                 "its rows and columns already."
             )
-        _check_words(data, confidence, decimals)
+        _check_words(data, confidence)
         # The figure prints the comma, so it gets the table with a point.
         sheet = _from_table(data._with(_other_mark="."), measure)
         source = data._people.table
@@ -255,7 +252,7 @@ def forest(
         source = Data(data, labels).chosen(where)
         sheet = _from_frame(
             source, names, panels, columns, measure or "Estimate",
-            2 if decimals is None else decimals, overall,
+            overall,
             ci(level_of("forest", f'measure="{measure} ({{}}% ci)"', own, confidence,
                         named)), levels,
         )  # fmt: skip
@@ -280,7 +277,7 @@ _LEVEL = re.compile(r"(.+?) ?\((?:(\d+(?:\.\d+)?) ?% ?)?ci\)", re.IGNORECASE)
 
 def _from_frame(
     data: Data, names: Mapping[str, str | None], panels: str | None, columns: Any,
-    measure: str, decimals: int, overall: Any, interval: str, levels: Any = None,
+    measure: str, overall: Any, interval: str, levels: Any = None,
 ) -> Sheet:  # fmt: skip
     found = {}
     for word, column in names.items():
@@ -290,7 +287,9 @@ def _from_frame(
             found[word] = data.need(column, f"{word}=")
         elif word in FOUND:
             raise InputError(f"forest(): name the variable with {word}=.")
-    y, a, b = (data.floats(found[k], f"{k}=") for k in ("estimate", "low", "high"))
+    y, a, b = (
+        data.floats(found[k], f"{k}=") for k in ("estimate", "conf_low", "conf_high")
+    )
     _check(data, found, y, a, b)
 
     def texts(column: str) -> list[str]:
@@ -298,7 +297,7 @@ def _from_frame(
 
     empty = [""] * data.count
     label = texts(found["label"])
-    group = texts(found["sections"]) if "sections" in found else empty
+    group = texts(found["row_groups"]) if "row_groups" in found else empty
     panel = empty if panels is None else texts(data.need(panels, "panels="))
     kinds, kind, gone = _results_of(data, found, levels, label)
     size = data.floats(found["weight"], "weight=") if "weight" in found else None
@@ -316,7 +315,9 @@ def _from_frame(
         columns = {name: data.label(name) for name in columns or ()}
     left = {data.need(k, "columns="): str(v) for k, v in columns.items()}
     beside = {k: texts(k) for k in left}
-    p_texts, p_numbers = _p_values(data, found["p"]) if "p" in found else ([], [])
+    p_texts, p_numbers = (
+        _p_values(data, found["p_value"]) if "p_value" in found else ([], [])
+    )
     items: dict[tuple[str, str], dict[str, Item]] = {}
     seen: set[str] = set()
     out: list[Item] = []
@@ -328,8 +329,8 @@ def _from_frame(
         if key not in items:
             if group[i] and not out[-1].heading and out[-1].group != group[i]:
                 raise InputError(
-                    f"sections=: the rows of {group[i]!r} are not next to each other. "
-                    f"Sort the data by {found['sections']} first."
+                    f"row_groups=: the rows of {group[i]!r} are not next to each other."
+                    f" Sort the data by {found['row_groups']} first."
                 )
             items[key] = {
                 k: Item(label[i], int(bool(group[i])), overall=label[i] in whole,
@@ -340,7 +341,7 @@ def _from_frame(
         item, here = items[key][kind[i]], panel[i]
         if here in item.found:
             twice = f"{label[i]!r}" + (f" for {kind[i]!r}" if kinds else "")
-            words = "sections= or panels=" if kinds else "sections=, by= or panels="
+            words = "row_groups= or panels=" if kinds else "row_groups=, by= or panels="
             raise InputError(
                 f"forest(): there are two rows {twice}. Name the variable that tells "
                 f"them apart with {words}."
@@ -348,7 +349,7 @@ def _from_frame(
         point = float(y[i]), float(a[i]), float(b[i])
         item.found[here] = Found(point, p=p_numbers[i] if p_numbers else None)
         item.cells |= {(here, k): v[i] for k, v in beside.items()}
-        item.cells[here, "estimate"] = _estimate(point, decimals)
+        item.cells[here, "estimate"] = _estimate(point, estimate_printed)
         if p_texts:
             item.cells[here, "p-value"] = p_texts[i]
         if size is not None:
@@ -358,8 +359,8 @@ def _from_frame(
         return other if data.label(column) == column else data.label(column)
 
     heads = {"estimate": f"{measure}\n({interval})"}
-    if "p" in found:
-        heads["p-value"] = said(found["p"], "p-value")
+    if "p_value" in found:
+        heads["p-value"] = said(found["p_value"], "p-value")
     right = {k: heads for k in dict.fromkeys(panel)} or {"": heads}
     notes = [_no_result(out, [*right], gone)] if kinds else []
     if (y != y).any():
@@ -465,12 +466,11 @@ def _check(
         )
 
 
-def _estimate(point: Point, decimals: int) -> str:
+def _estimate(point: Point, printed: Callable[[float], str]) -> str:
     if point[0] != point[0]:
         return "NE"
     a, b, c = (
-        "NE" if v != v else "\N{INFINITY}" if np.isinf(v) else rounded(v, decimals)
-        for v in point
+        "NE" if v != v else "\N{INFINITY}" if np.isinf(v) else printed(v) for v in point
     )
     return f"{a} ({b}, {c})"
 
@@ -478,33 +478,25 @@ def _estimate(point: Point, decimals: int) -> str:
 # ---- from a table of this package
 
 
-def _check_words(table: Table, confidence: Any, decimals: Any) -> None:
-    """The table has printed its estimates already: these two words come too late."""
-    if confidence is None and decimals is None:
+def _check_words(table: Table, confidence: Any) -> None:
+    """The table has printed its intervals already: this word comes too late."""
+    if confidence is None:
         return
     _, _, name = _estimates(table, None)
-    if confidence is not None:
-        level = f"({100 * confidence:g}% ci)"
-        raise InputError(
-            "forest(): this table has its intervals already. Write the level into the "
-            f'word, .add_comparison("{name} {level}"), or in a model '
-            f'stats=["estimate {level}"].'
-        )
-    # "difference at 6" has no name of its own in .precision().
-    word = name.replace(" ", "_") if is_statistic(name) else "estimate"
+    level = f"({100 * confidence:g}% ci)"
     raise InputError(
-        "forest(): this table has its texts already. Instead of decimals= write "
-        f'.precision({word}=".{decimals}f") after the table.'
+        "forest(): this table has its intervals already. Write the level into the "
+        f'word, .add_comparison("{name} {level}"), or in a model '
+        f'stats=["estimate {level}"].'
     )
 
 
 def _texts_of(table: Table) -> tuple[Say, ...]:
-    """What ``.texts({"Women": "Female"})`` of the table changes."""
-    said = [dict(words.get("changes") or {}) for step, _, words in table._shown
-            if step == "texts"]  # fmt: skip
-    out = [Say("texts", {"texts": one}) for one in said if one]
+    """What ``.replace_text({"Women": "Female"})`` of the table changes."""
+    out = [Say(step, {"changes": words["changes"]}) for step, _, words in table._shown
+           if step == "replace_text"]  # fmt: skip
     if table._mark == ",":
-        out.append(Say("texts", {"texts": {}, "decimal_mark": ","}))
+        out.append(Say("formats", {"decimal_mark": ","}))
     return tuple(out)
 
 
@@ -568,8 +560,8 @@ def _estimates(table: Table, only: str | None) -> tuple[Board, list[Column], str
     if not found:
         raise InputError(
             "forest(): this table has no estimate with its interval in one cell. "
-            'Add one: .add_comparison("difference (ci)", to="Placebo"), or in a model '
-            'stats=["estimate (ci)"].'
+            'Add one: .add_comparison("difference (ci)", reference="Placebo"), or in a '
+            'model stats=["estimate (ci)"].'
         )
     name = next(iter(found))
     if len(found) > 1:
@@ -659,7 +651,7 @@ def _from_table(table: Table, only: str | None) -> Sheet:
 def _below_the_groups(board: Board, groups: Sequence[Column], name: str) -> Sheet:
     """A row for each group, if the table prints the estimate in a row of its own.
 
-    The sections and parts of the table are headings. If each has the same two groups,
+    The row groups and parts of the table are headings. If each has the same two groups,
     it is one row with the name of the section.
     """
     title = name[:1].upper() + name[1:]
@@ -1000,7 +992,7 @@ def _marks(sheet: Sheet, panel: str, largest: float, line: float) -> tuple[Mark,
         style = look.get(item.by)
         own = {"color": style.line if style else INK, "linewidth": 1.1}
         if low[0] == low[0] and high[0] == high[0]:
-            lines.append(Mark("intervals", "segments", low, y, high, y, group, own,
+            lines.append(Mark("error_bars", "segments", low, y, high, y, group, own,
                               tip=tip))  # fmt: skip
         size = _size(item.weight.get(panel, float("nan")), largest)
         sign = {"marker": "D" if item.overall else "s", "color": LINES[0],
@@ -1063,10 +1055,10 @@ def _column(
 def _numbers(sheet: Sheet) -> list[dict[str, Any]]:
     return [
         {
-            "panel": panel, "section": i.group if i.indent else "", "label": i.label,
+            "panel": panel, "row_group": i.group if i.indent else "", "label": i.label,
             **({"group": i.by} if sheet.by else {}),
-            "estimate": i.found[panel].point[0], "low": i.found[panel].point[1],
-            "high": i.found[panel].point[2], "weight": i.weight.get(panel),
+            "estimate": i.found[panel].point[0], "conf_low": i.found[panel].point[1],
+            "conf_high": i.found[panel].point[2], "weight": i.weight.get(panel),
         }
         for panel in sheet.right for i in sheet.items if panel in i.found
     ]  # fmt: skip
@@ -1094,7 +1086,7 @@ def _statistics(sheet: Sheet) -> list[dict[str, Any]]:
             ]
             out += [
                 {
-                    "panel": panel, "section": i.group if i.indent else "",
+                    "panel": panel, "row_group": i.group if i.indent else "",
                     "label": i.label, "group": i.by or group, "statistic": statistic,
                     "value": value, "text": shown, "versus": versus, "method": method,
                 }

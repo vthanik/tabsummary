@@ -37,7 +37,7 @@ safety = ts.subject_data(people, id="USUBJID", by="TRT01P")
     .add_count(
         "REASON",
         label="Reason (% of subjects with a dose delay)",
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
     )
     .title("Table 14.1.8.3", "Dose delays", "Safety population")
     .save("dose-delays.pdf", "dose-delays.xlsx")

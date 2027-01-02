@@ -63,9 +63,9 @@ safety = ts.subject_data(
 (
     safety.table(adae, where={"TRTEMFL": "Y"})
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", at_least="15%", sort="Any dose")
+    .add_count("AEDECOD", at_least="15%", sort_by="Any dose")
     .add_comparison(
-        "difference (ci)", to="Placebo", groups=["Low Dose", "High Dose", "Any dose"]
+        "difference (ci)", reference="Placebo", groups=["Low Dose", "High Dose", "Any dose"]
     )
     .title("Table 11.4", "Common adverse events", "Safety population")
 )
@@ -106,7 +106,7 @@ does not do](#what-the-package-does-not-do).
 |---|---|---|---|---|
 | Tables 12.1, 12.2, 12.4, 12.7 to 12.10 | The tables of one study again | As for one study. Simple percentages of all studies can mislead, so look at each study too | [Stratified by study](../examples/adverse-events-strata.md) | The rows of the table for one study |
 | Table 12.3 | Class, high level term and preferred term | One problem can be split into many rare terms. The level between shows it | [Stratified by study](../examples/adverse-events-strata.md) | `inside=["AEBODSYS", "AEHLT"]` |
-| Listing 12.1 | Deaths | By study and treatment | [Listing of deaths](../examples/deaths-listing.md) | `sections=["STUDYID", "TRT01A"]` |
+| Listing 12.1 | Deaths | By study and treatment | [Listing of deaths](../examples/deaths-listing.md) | `row_groups=["STUDYID", "TRT01A"]` |
 | Figure 12.2 | One event in subgroups | The test is on the odds ratio, but the figure shows the risk difference. Leave out subgroups with fewer than 5 patients in an arm | [Forest plot](../examples/figure-forest.md) | The percentages stand there as text, not as dots |
 | Table 12.11 | Groups of similar terms | So that a signal is not hidden in many small rows | [Groups of similar terms](../examples/adverse-events-topics.md) | Your groups, and `strata` |
 | Table 12.12 | Overview by age, patients with the drug only | Expected in Europe | [By age, in columns](../examples/adverse-events-age-columns.md) | Rows for a stay in hospital, a danger to life and disability |
@@ -154,7 +154,7 @@ study = ts.subject_data(
     )
     .add_count(rows="Any adverse event")
     .add_count("AESEV", inside="AEDECOD", at_least="20%")
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_comparison("difference (ci)", reference="Placebo")
 )
 ```
 
@@ -187,7 +187,7 @@ The title is "Analyses and Displays Associated with Demographics, Disposition, a
 
 | Display | Content | Advice of the paper | Our example | What to change |
 |---|---|---|---|---|
-| Table 7.1 | Demographics | At least age, age groups, sex, race, and weight or BMI. Q1 and Q3 as well as the minimum and the maximum | [Demographics](../examples/demographics.md) | `"q1, q3"` in `stats`, and more age groups in `levels`. `percent_of=ts.NON_MISSING` prints n/N (%) |
+| Table 7.1 | Demographics | At least age, age groups, sex, race, and weight or BMI. Q1 and Q3 as well as the minimum and the maximum | [Demographics](../examples/demographics.md) | `"q1, q3"` in `stats`, and more age groups in `levels`. `denominator="with_value"` prints n/N (%) |
 | Figure 7.1 | Flow of the patients | Change it to your design. Show who stopped at each step, and why | [Patient flow](../examples/figure-flow.md) | The steps |
 | Table 7.2 | Disposition, reasons in groups | The groups show safety and efficacy at once. Repeat it for each phase of the study | [Reasons in groups](../examples/disposition-groups.md) | Your groups |
 | Table 7.3 | Disposition, each reason | If the recorded reasons are already wide groups | [Disposition](../examples/disposition.md) | Nothing |
@@ -210,7 +210,7 @@ For laboratory values, [the paper of 2022](#wp-068-laboratory-values-new-advice)
 | Figure 7.2 | Box plot of the change by visit | A p-value only for the last value. A p-value at each visit takes the eye away from the trend | [Box plot with normal limits](../examples/figure-boxplot-limits.md) | `"CHG"` in place of `"AVAL"`, and one line at 0 in place of the limits and the red points. [Baseline, last value, change](../examples/figure-boxplot-endpoint.md) has the numbers of the model |
 | Figure 7.3 | Baseline and last value beside the change | If there is one measurement before the treatment and one after it | [Baseline, last value, change](../examples/figure-boxplot-endpoint.md) | The test |
 | Figure 7.4 | Means by visit | Possible, but a box plot also shows the spread and the extreme values | [Mean change](../examples/figure-means.md) | `"AVAL"` in place of `"CHG"`, and `.add_shading()` for the normal range |
-| Figure 7.5 | Baseline against the last, highest and lowest value | Possible, but a box plot shows a difference between the treatments better | [Shift plot](../examples/figure-shift.md) | Three figures with `take="last"`, `"highest"` and `"lowest"`, joined by `ts.plot.combine` |
+| Figure 7.5 | Baseline against the last, highest and lowest value | Possible, but a box plot shows a difference between the treatments better | [Shift plot](../examples/figure-shift.md) | Three figures with `per_subject="last"`, `"highest"` and `"lowest"`, joined by `ts.plot.combine` |
 | Figures 7.6, 7.7 | Box plots for each study and for all studies | For up to about five studies. Put the study into the model | [Box plot](../examples/figure-boxplot.md) | `by=["STUDYID", "TRT01A"]` |
 | Figure 7.8 | Value and change of all studies together | For many studies, if a box for each study does not fit | [Baseline, last value, change](../examples/figure-boxplot-endpoint.md) | `covariates=["BASE", "STUDYID"]` |
 
@@ -222,7 +222,7 @@ the patients who could have the shift: they did not have the abnormal value at b
 | Display | Content | Advice of the paper | Our example | What to change |
 |---|---|---|---|---|
 | Figure 11.1 | One page for one test, shifts to low: figure, shift table and percentage | The main display. A figure alone, or a shift table alone, makes the reader count | [One test on one page](../examples/lab-one-page.md) | The test and its limits |
-| Figure 11.2 | The same for shifts to high | The same | [One test on one page](../examples/lab-one-page.md) | The highest value and the upper limit: `take="highest"`, `high=` |
+| Figure 11.2 | The same for shifts to high | The same | [One test on one page](../examples/lab-one-page.md) | The highest value and the upper limit: `per_subject="highest"`, `uln=` |
 | Figures 11.3, 11.4 | The same, with a limit for the change as well | A shift table does not fit such a limit, so leave it out | [Shift plot](../examples/figure-shift.md) | `changes=` with your limit for the change |
 | Table 11.1 | Tests without numbers, such as "positive" | Optional. A listing is often enough | [New low or high values](../examples/lab-new-abnormal.md) | Normal and abnormal in place of low and high, and `"p-value"` with `tests="fisher"` |
 | Listing | Patients with an abnormal result | In words only, the paper shows no picture of it | [High laboratory values](../examples/lab-listing.md) | The condition |
@@ -248,7 +248,7 @@ These are the main changes:
 | Figure 6.1 | Box plot of the values above the means | Count the patients below the figure, also those with a high or a low value | [Box plot above the means](../examples/figure-boxplot-means.md) | The laboratory data, and `"AVAL"` in place of `"CHG"`. Color for high and low values: `add_points` as in [Box plot with normal limits](../examples/figure-boxplot-limits.md) |
 | Figure 6.2 | The same for the change | Look at a difference at baseline before you read the change | [Box plot above the means](../examples/figure-boxplot-means.md) | The laboratory data |
 | Figure 6.3 | Baseline against the highest value, a panel for each treatment | All panels need the same scale | [Shift, a panel per treatment](../examples/figure-shift-panels.md) | The test |
-| Figure 6.4 | The same for the lowest value | The same | [Shift, a panel per treatment](../examples/figure-shift-panels.md) | `take="lowest"`, `low=` with the lower limit, and a star for the values below it |
+| Figure 6.4 | The same for the lowest value | The same | [Shift, a panel per treatment](../examples/figure-shift-panels.md) | `per_subject="lowest"`, `lln=` with the lower limit, and a star for the values below it |
 | Table 6.1 | All tests: patients who became high or low | The tests stand in groups, such as kidney function | [New low or high values](../examples/lab-new-abnormal.md) | For all doses together, a group "Any dose" as in [the example above](#a-complete-example) |
 | Listing 6.1 | Abnormal value, but no baseline value | These patients are not in Table 6.1, so list them | [High laboratory values](../examples/lab-listing.md) | `alt["BNRIND"].isna()` as the first condition |
 | Table 6.2 | Highest and lowest value, and the change | For several studies together. Put the study into the model | [Highest and lowest values](../examples/lab-highest-lowest.md) | `covariates=["BASE", "STUDYID"]` |
@@ -290,7 +290,7 @@ displays:
 | Page 20, difference | Difference from placebo, for the drug and for the active control | The main picture. The line is at 10 ms for the drug and at 5 ms for the active control | [Plot of the difference](../examples/figure-ecg-difference.md) | The line, and your hours in place of the weeks |
 | Page 20, mean change | Mean change of each treatment | Without a model | [Mean change](../examples/figure-means.md) | `stats="mean (se)"` |
 | Pages 22 to 24 | The same differences as a table, also for heart rate, PR and QRS | The main table. Heart rate, PR and QRS are useful, but not necessary | [Difference from placebo](../examples/ecg-difference.md) | The ECG interval. It has no one-sided p-value |
-| Page 25 | Values and change by time | Only subjects with both values | [ECG by visit](../examples/ecg-by-visit.md) | All visits, and `.add_comparison("difference (ci)", to="Placebo")`. It has no p-value for the change inside one treatment |
+| Page 25 | Values and change by time | Only subjects with both values | [ECG by visit](../examples/ecg-by-visit.md) | All visits, and `.add_comparison("difference (ci)", reference="Placebo")`. It has no p-value for the change inside one treatment |
 | Page 26 | New values above the limits, by time and at any time | 100% is the subjects who could have a new value. Look up the limits that the agencies use now | [New values above limits, by visit](../examples/ecg-limits-visits.md) | The limits |
 | Page 19, no picture | PR, QRS and heart rate beyond limits | Some agencies ask for it | [New values above limits, by visit](../examples/ecg-limits-visits.md) | The ECG interval and its limits |
 | Page 27 | New findings in the form of the ECG | 100% is the subjects with an ECG before and after the dose | [ECG findings by visit](../examples/ecg-findings.md) | `add_count` with `inside`, for findings in groups |
@@ -316,7 +316,7 @@ parameters such as AUC and half-life from the concentrations. It prints them.
 | Figure 7-6 | One page for each subject | For all subjects. All treatments of a subject stand in one figure | [A page for each subject](../examples/figure-concentration-each.md) | The treatment in `by` |
 | Figure 7-7 | Mean concentration, linear beside logarithmic | The planned times. Bars do not go below zero | [Linear and logarithmic](../examples/figure-concentration-log.md) | `stats="geometric mean (geometric sd)"` for the geometric mean |
 | Figure 7-8 | Statistics of the parameters | For the time of the peak (tmax) only n, median, minimum and maximum | [Parameters of each subject](../examples/pk-parameters-subjects.md), [Parameters, all statistics](../examples/pk-parameters.md) | Your parameters |
-| Figure 7-9 | Statistics of the concentrations, times in rows | Say how values below the lowest measurable value were counted | [Concentration by time](../examples/concentration-time.md) | `sections="HOUR"`, and leave out `columns` |
+| Figure 7-9 | Statistics of the concentrations, times in rows | Say how values below the lowest measurable value were counted | [Concentration by time](../examples/concentration-time.md) | `row_groups="HOUR"`, and leave out `columns` |
 | Figure 7-11 | The same, times in columns | Another form of Figure 7-9 | [Concentration, each subject](../examples/concentration-subjects.md) | Nothing. It is the second table |
 | Figure 7-12 | Statistics of the drug in urine | Only the amounts, not the volume | [Parameters of each subject](../examples/pk-parameters-subjects.md) | The data of the urine, and a section for each time interval |
 
@@ -332,7 +332,7 @@ such statistic.
 | 100% | All treated patients of the arm. For events of one sex, only this sex | The same. See [`at_risk`](../reference/table/add_count.md#at_risk-events-that-only-some-subjects-can-have) |
 | Different time of treatment | Use rates, and say what is divided by what | [`add_rate`](../reference/table/add_rate.md) writes the note |
 | Limit for common events | Apply it before rounding | The same |
-| Order of the rows | The most frequent first. In the figure, the largest difference first | A table is alphabetical, unless you write `sort=ts.FREQUENCY`. The figure puts the largest difference first |
+| Order of the rows | The most frequent first. In the figure, the largest difference first | A table is alphabetical, unless you write `sort="frequency"`. The figure puts the largest difference first |
 | Several studies | Compare within each study, then join the results | `strata` in `.add_comparison()` |
 
 ## What the package does not do
@@ -345,7 +345,7 @@ such statistic.
 - **A line for each treatment with the numbers of the patients on it** (Figure 7.2 of WP-044).
 - **Rates in blocks of time as a figure** (Figure 7.4 of WP-044). [Rates in two
   periods](../examples/adverse-events-rate-periods.md) shows how to make the table.
-- **An empty cell if a study has no such arm** (Table 8.2 of WP-044). `sections="STUDYID"` prints the studies below
+- **An empty cell if a study has no such arm** (Table 8.2 of WP-044). `row_groups="STUDYID"` prints the studies below
   each other, and such an arm has N=0.
 - **The mean number of events over time.** `ts.stat.mean_events()` gives the numbers.
 - **The p-value for "is the effect the same in all studies"** (Breslow-Day) in a table, as in WP-039 Figures 12.1 and 12.2.

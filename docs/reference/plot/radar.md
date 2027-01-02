@@ -39,26 +39,34 @@
     - A percent of the subjects, for example `at_least="10%"`.
     - A number of subjects, for example `at_least=10`.
 
-`sort`
-:   Order of the spokes, as in [`plot.bars`](bars.md).
+`top`
+:   Shows only the most frequent events over all groups, for example `top=8` for eight of them. Those
+    as frequent as the last one are shown too, and a note says so.
 
-    - `ts.FREQUENCY`: from the most to the least frequent. The default.
-    - `ts.EVENTS`: by the number of events.
-    - `ts.ALPHABET`: by name.
-    - The name of one of your groups, for example `"High Dose"`: by the percent in this group.
-    - The name of a numeric variable of your data: the smallest value first.
+`sort`
+:   Order of the spokes, by a rule.
+
+    - `"frequency"`: most subjects first. The default.
+    - `"events"`: most rows first. A subject can count several times.
+    - `"alphabetical"`: from A to Z.
+    - A list of these, for example `["frequency", "alphabetical"]`: the second rule decides where the first one
+      finds no difference.
 
     If you list the values of the variable in `levels`, that order is used.
 
-    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events.
+`sort_by`
+:   Order of the spokes, by something that you name. Write it in place of `sort`, not beside it.
+
+    - The name of a group, for example `"High Dose"`: the highest percent in this group first.
+    - The name of a variable of your data: the smallest value first, and texts by the alphabet.
+    - A list of these, for example `["High Dose", "AEDECOD"]`: first by the group, and equal spokes by their name.
 
 `ascending`
-:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
-    above.
+:   Direction of `sort` or `sort_by`, as in pandas. Without it, each rule has the direction described above.
 
     - `True`: smallest number first, or A to Z.
     - `False`: largest number first, or Z to A.
-    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+    - A list with one value for each name, if `sort_by` is a list: `sort_by=["Placebo", "High Dose"],
       ascending=[False, True]`.
 
 `at_risk`
@@ -68,14 +76,16 @@
     not counted, and a warning says so. Write the condition as in `where`, with a variable of the
     subjects. All other events do not change.
 
-`percent_of`
-:   Denominator of the percentages.
+`denominator`
+:   What 100% is.
 
-    - `ts.N`: the subjects of the group. The default.
-    - `ts.WITH_RECORD`: the subjects of the group with at least one event.
-    - A variable of the subjects: the subjects of the group with the same value in it. All subjects of a
-      spoke must have the same value, for example `percent_of="STAGE"` if each spoke is a stage. For
-      men and women separately, use `panels="SEX"`.
+    - `"column_n"`: all subjects of the group. The default.
+    - `"with_record"`: the subjects of the group with at least one event.
+
+`denominator_by`
+:   A variable of the subjects in place of `denominator`: 100% is the subjects of the group with the same value in it. All
+    subjects of a spoke must have the same value, for example `denominator_by="ECOG"` if each spoke is an ECOG score. For
+    men and women separately, use `panels="SEX"`.
 
 `total`
 :   `True` adds a group with all subjects. A text gives it a name, for example `total="All subjects"`.
@@ -117,9 +127,17 @@ A percent, as above, or a number of subjects. Here, at least 15 subjects of a gr
 safety.plot.radar(adae, "AEDECOD", at_least=15)
 ```
 
+### `top=`: the most frequent events
+
+The six classes that the most subjects have, all groups together:
+
+```python
+safety.plot.radar(adae, "AEBODSYS", top=6)
+```
+
 ### `by=`: one line for each group
 
-The groups are already in `safety`. Without `ts.subject_data`, give `id`, `by` and `out_of` in the call:
+The groups are already in `safety`. Without `ts.subject_data`, give `id`, `by` and `subject_data` in the call:
 
 ```python
 ts.plot.radar(
@@ -127,7 +145,7 @@ ts.plot.radar(
     "AEDECOD",
     id="USUBJID",
     by="TRT01A",
-    out_of=adsl,
+    subject_data=adsl,
     at_least="10%",
 )
 ```
@@ -178,12 +196,18 @@ plot = safety.plot.radar(adae, "AEDECOD", at_least="10%")
 plot.bands(visible=False)
 ```
 
-### `sort=`: the order of the spokes
+### `sort=` and `sort_by=`: the order of the spokes
+
+From A to Z:
+
+```python
+safety.plot.radar(adae, "AEDECOD", at_least="10%", sort="alphabetical")
+```
 
 By the percent in one group:
 
 ```python
-safety.plot.radar(adae, "AEDECOD", at_least="10%", sort="High Dose")
+safety.plot.radar(adae, "AEDECOD", at_least="10%", sort_by="High Dose")
 ```
 
 ### `ascending=`: turn the order around
@@ -224,12 +248,22 @@ event that is frequent in one panel has a spoke in all of them:
 safety.plot.radar(adae, "AEDECOD", at_least="15%", panels="SEX")
 ```
 
-### `percent_of=`: another denominator
+### `denominator=` and `denominator_by=`: another denominator
 
 The percent of the subjects who had any adverse event:
 
 ```python
-safety.plot.radar(adae, "AEDECOD", at_least="10%", percent_of=ts.WITH_RECORD)
+safety.plot.radar(adae, "AEDECOD", at_least="10%", denominator="with_record")
+```
+
+If the spokes are groups of the subjects, `denominator_by` gives each spoke its own 100%. Here it is the ECOG score:
+of all subjects with this score, the percent whose tumor became smaller:
+
+```python
+cancer = pd.read_csv("data/cancer_adsl.csv")
+trial = ts.subject_data(cancer, id="USUBJID", by="TRT01P")
+response = cancer[cancer["BOR"].isin(["CR", "PR"])]
+trial.plot.radar(response, "ECOG", denominator_by="ECOG")
 ```
 
 ### `at_risk=`: events that only some subjects can have

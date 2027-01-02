@@ -36,7 +36,7 @@
     baseline values of a subject raise an error. Subjects without a baseline or a later value are
     not shown, and a note counts them.
 
-`take`
+`per_subject`
 :   Later value to show.
 
     - `"highest"`: for tests where high values are critical, such as ALT.
@@ -45,31 +45,31 @@
 
 `time`
 :   Numeric variable with the day or the number of the visit, for example `time="ADY"`. Required for
-    `take="last"`. For the other choices it is optional: if `baseline` is a condition, only values
+    `per_subject="last"`. For the other choices it is optional: if `baseline` is a condition, only values
     after baseline are then used.
 
-`low`
+`lln`
 :   Lower limit of normal, drawn as a dashed line. The legend then shows how many of the subjects
     who were not low at baseline became low.
 
-    - A number, the same for all subjects, for example `low=2.1`.
-    - A variable, for example `low="ANRLO"`. Each subject is compared with their own limit.
+    - A number, the same for all subjects, for example `lln=2.1`.
+    - A variable, for example `lln="ANRLO"`. Each subject is compared with their own limit.
 
-`high`
-:   Upper limit of normal, written as in `low`, for example `high=21` or `high="ANRHI"`. The legend then
+`uln`
+:   Upper limit of normal, written as in `lln`, for example `uln=21` or `uln="ANRHI"`. The legend then
     shows how many became high. If the limit differs between subjects, a band covers the range of the
     limits.
 
     High is counted on the highest value after baseline and low on the lowest, whichever value
-    `take` draws, so no change is overlooked. With `take="last"`, only the last value counts.
+    `per_subject` draws, so no change is overlooked. With `per_subject="last"`, only the last value counts.
 
 `changes`
 :   Dotted lines at the same change for all subjects, for example `changes=20` or `changes=[-20, 20]`. A
     negative number is a decrease. The thin line at no change is always there. To remove all lines, write
     [`.reflines(visible=False)`](../figure/lines-symbols-and-areas.md#reflines).
 
-`named`
-:   Subjects to name in the plot, for example `named=["01-705-1310"]`. Each of their points has the name, also
+`label_points`
+:   Subjects to name in the plot, for example `label_points=["01-705-1310"]`. Each of their points has the name, also
     in `panels`.
 
     A name stands beside its point, or farther away with a line to it. A note counts the names that do not
@@ -77,7 +77,7 @@
 
 `multiples`
 :   If `True`, divides the values of each subject by their upper limit of normal, so that 2 means
-    twice the limit. Requires `high`. Use it if the limits differ a lot, or for tests with different
+    twice the limit. Requires `uln`. Use it if the limits differ a lot, or for tests with different
     units in `panels`.
 
 ## Examples
@@ -142,7 +142,7 @@ safety.plot.shift(
 )
 ```
 
-### `high=`: the upper limit of normal
+### `uln=`: the upper limit of normal
 
 One number applies to all subjects. The legend counts the subjects who became high:
 
@@ -152,7 +152,7 @@ safety.plot.shift(
     "AVAL",
     where={"PARAMCD": "BILI"},
     baseline={"AVISIT": "Baseline"},
-    high=21,
+    uln=21,
     labels={"AVAL": "Bilirubin (umol/L)"},
 )
 ```
@@ -167,13 +167,13 @@ safety.plot.shift(
     "AVAL",
     where=alt,
     baseline={"AVISIT": "Baseline"},
-    high="ANRHI",
+    uln="ANRHI",
 ).x_axis(scale="log")
 ```
 
-### `low=`: the lower limit of normal
+### `lln=`: the lower limit of normal
 
-For calcium, low values matter. `take="lowest"` uses the lowest value after baseline:
+For calcium, low values matter. `per_subject="lowest"` uses the lowest value after baseline:
 
 ```python
 calcium = {"AVAL": "Calcium (mmol/L)"}
@@ -182,13 +182,13 @@ safety.plot.shift(
     "AVAL",
     where={"PARAMCD": "CA"},
     baseline={"AVISIT": "Baseline"},
-    take="lowest",
-    low=2.1,
+    per_subject="lowest",
+    lln=2.1,
     labels=calcium,
 )
 ```
 
-`low` and `high` together:
+`lln` and `uln` together:
 
 ```python
 safety.plot.shift(
@@ -196,9 +196,9 @@ safety.plot.shift(
     "AVAL",
     where={"PARAMCD": "CA"},
     baseline={"AVISIT": "Baseline"},
-    take="lowest",
-    low=2.1,
-    high="ANRHI",
+    per_subject="lowest",
+    lln=2.1,
+    uln="ANRHI",
     labels=calcium,
 )
 ```
@@ -218,7 +218,7 @@ safety.plot.shift(
 )
 ```
 
-### `take=`: choose the value after baseline
+### `per_subject=`: choose the value after baseline
 
 The default is `"highest"`. `"last"` uses the last visit of each subject and requires `time`,
 the variable with the day or the number of the visit:
@@ -229,15 +229,15 @@ safety.plot.shift(
     "AVAL",
     where=alt,
     baseline={"AVISIT": "Baseline"},
-    take="last",
+    per_subject="last",
     time="ADY",
-    high="ANRHI",
+    uln="ANRHI",
 )
 ```
 
 ### `time=`: only values after baseline
 
-Without `take="last"`, `time` is optional. Values before the baseline, such as those of a screening visit, are
+Without `per_subject="last"`, `time` is optional. Values before the baseline, such as those of a screening visit, are
 then left out:
 
 ```python
@@ -260,12 +260,12 @@ safety.plot.shift(
     "AVAL",
     where=alt,
     baseline={"AVISIT": "Baseline"},
-    high="ANRHI",
+    uln="ANRHI",
     multiples=True,
 )
 ```
 
-### `named=`: name some subjects
+### `label_points=`: name some subjects
 
 ```python
 safety.plot.shift(
@@ -273,8 +273,8 @@ safety.plot.shift(
     "AVAL",
     where=alt,
     baseline={"AVISIT": "Baseline"},
-    high="ANRHI",
-    named=["01-705-1310", "01-708-1286", "01-701-1239"],
+    uln="ANRHI",
+    label_points=["01-705-1310", "01-708-1286", "01-701-1239"],
 )
 ```
 
@@ -288,7 +288,7 @@ safety.plot.shift(
     "AVAL",
     where={"PARAMCD": ["ALT", "BILI"]},
     baseline={"AVISIT": "Baseline"},
-    high="ANRHI",
+    uln="ANRHI",
     multiples=True,
     panels="PARAMCD",
     levels={"PARAMCD": {"ALT": "ALT", "Bilirubin": "BILI"}},
@@ -304,7 +304,7 @@ safety.plot.shift(
     "AVAL",
     where={"PARAMCD": "ALT", "AVISITN": ">1"},
     baseline="BASE",
-    high="ANRHI",
+    uln="ANRHI",
     panels="AVISIT",
 )
 ```
@@ -316,7 +316,7 @@ safety.plot.shift(
 
 ```python
 figure = safety.plot.shift(
-    adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, high="ANRHI"
+    adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, uln="ANRHI"
 )
 figure.add_stats("n", {"high": "Normal to high"})
 ```
@@ -341,17 +341,17 @@ figure.numbers.head(4)
 
 ### Errors
 
-`take="last"` requires `time`:
+`per_subject="last"` requires `time`:
 
 ```{.python .error}
-safety.plot.shift(adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, take="last")
+safety.plot.shift(adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, per_subject="last")
 ```
 
 A number names nobody. Write the ids:
 
 ```{.python .error}
 safety.plot.shift(
-    adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, named=3
+    adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"}, label_points=3
 )
 ```
 

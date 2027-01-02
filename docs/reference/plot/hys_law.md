@@ -25,11 +25,11 @@
 :   Variable with the measured values: `y="AVAL"`. The highest value of each subject is
     used.
 
-`test`
-:   Variable with the name of the test: `test="PARAMCD"`. `liver` and `bilirubin` refer to its values.
+`parameter`
+:   Variable with the name of the test: `parameter="PARAMCD"`. `liver` and `bilirubin` refer to its values.
 
 `liver`
-:   Liver enzyme, as named in the variable of `test`.
+:   Liver enzyme, as named in the variable of `parameter`.
 
     - A single test, for example `liver="ALT"`.
     - A list of tests, for example `liver=["ALT", "AST"]`. The highest value of all of them is used,
@@ -38,14 +38,14 @@
       apply to it, so the upper right quadrant is then called `Both high`.
 
 `bilirubin`
-:   Name of total bilirubin in the variable of `test`, for example `bilirubin="BILI"`. Do not use direct
+:   Name of total bilirubin in the variable of `parameter`, for example `bilirubin="BILI"`. Do not use direct
     bilirubin.
 
-`upper`
+`uln`
 :   Upper limit of normal, by which all values are divided.
 
-    - `upper=1`: if the values are multiples of the limit already.
-    - A variable with the limit of each row, for example `upper="ANRHI"`.
+    - `uln=1`: if the values are multiples of the limit already.
+    - A variable with the limit of each row, for example `uln="ANRHI"`.
 
 `time`
 :   Numeric variable with the day: `time="ADY"`. The two elevations must then occur within
@@ -61,9 +61,9 @@
     equal) and for bilirubin (greater than). The default, `(3, 2)`, is the usual definition of Hy's
     law.
 
-`named`
-:   Subjects to name in the plot, for example `named=["01-705-1310"]`. Default: the possible cases. A list
-    replaces them, and `named=[]` names nobody.
+`label_points`
+:   Subjects to name in the plot, for example `label_points=["01-705-1310"]`. Default: the possible cases. A list
+    replaces them, and `label_points=[]` names nobody.
 
     A name stands beside its point, or farther away with a line to it. A note counts the names that do not
     fit. [`.data_labels()`](../figure/legend-and-texts.md#data_labels) changes their look.
@@ -91,10 +91,10 @@ safety = ts.subject_data(
 after = {"AVISITN": ">1"}
 ```
 
-### `y=`, `test=` and `bilirubin=`: the values and the tests
+### `y=`, `parameter=` and `bilirubin=`: the values and the tests
 
-`y` is the variable with the values, and `test` the variable with the name of the test. `liver` and `bilirubin` are
-its values for the liver enzyme and total bilirubin, and `upper` is the variable with the upper limit of normal.
+`y` is the variable with the values, and `parameter` the variable with the name of the test. `liver` and `bilirubin` are
+its values for the liver enzyme and total bilirubin, and `uln` is the variable with the upper limit of normal.
 `where` excludes the visit before treatment. Nobody is in the upper right quadrant here. A subject there has its
 name beside the point, as in the next example:
 
@@ -102,10 +102,10 @@ name beside the point, as in the next example:
 safety.plot.hys_law(
     adlb,
     y="AVAL",
-    test="PARAMCD",
+    parameter="PARAMCD",
     liver="ALT",
     bilirubin="BILI",
-    upper="ANRHI",
+    uln="ANRHI",
     where=after,
 )
 ```
@@ -127,10 +127,10 @@ ts.plot.hys_law(
     labs,
     "value",
     id="patient",
-    test="test",
+    parameter="test",
     liver="ALT",
     bilirubin="BILI",
-    upper="limit",
+    uln="limit",
 )
 ```
 
@@ -144,10 +144,10 @@ ts.plot.hys_law(
     labs,
     "value",
     id="patient",
-    test="test",
+    parameter="test",
     liver=["ALT", "AST"],
     bilirubin="BILI",
-    upper="limit",
+    uln="limit",
 )
 ```
 
@@ -161,10 +161,10 @@ ts.plot.hys_law(
     labs,
     "value",
     id="patient",
-    test="test",
+    parameter="test",
     liver="ALT",
     bilirubin="BILI",
-    upper="limit",
+    uln="limit",
     time="day",
 )
 ```
@@ -178,10 +178,10 @@ ts.plot.hys_law(
     labs,
     "value",
     id="patient",
-    test="test",
+    parameter="test",
     liver="ALT",
     bilirubin="BILI",
-    upper="limit",
+    uln="limit",
     time="day",
     within_days=100,
 )
@@ -198,9 +198,9 @@ How subjects are classified:
 | Both are elevated, but a day is missing | Not a possible case, with a note |
 | One of the two tests is missing | Not shown, with a note |
 
-### `upper=`: the upper limit of normal
+### `uln=`: the upper limit of normal
 
-If your variable contains multiples of the upper limit, use `upper=1`:
+If your variable contains multiples of the upper limit, use `uln=1`:
 
 ```python
 labs["times"] = labs["value"] / labs["limit"]
@@ -208,10 +208,10 @@ ts.plot.hys_law(
     labs,
     "times",
     id="patient",
-    test="test",
+    parameter="test",
     liver="ALT",
     bilirubin="BILI",
-    upper=1,
+    uln=1,
 )
 ```
 
@@ -224,17 +224,17 @@ Lower limits detect more subjects:
 safety.plot.hys_law(
     adlb,
     "AVAL",
-    test="PARAMCD",
+    parameter="PARAMCD",
     liver="ALT",
     bilirubin="BILI",
-    upper="ANRHI",
+    uln="ANRHI",
     time="ADY",
     where=after,
     limits=(1.5, 1),
 )
 ```
 
-### `named=`: name some subjects
+### `label_points=`: name some subjects
 
 By default, only the possible cases have their names. A list names the subjects that you want to see:
 
@@ -242,12 +242,12 @@ By default, only the possible cases have their names. A list names the subjects 
 safety.plot.hys_law(
     adlb,
     "AVAL",
-    test="PARAMCD",
+    parameter="PARAMCD",
     liver="ALT",
     bilirubin="BILI",
-    upper="ANRHI",
+    uln="ANRHI",
     where=after,
-    named=["01-705-1310", "01-708-1286", "01-701-1239"],
+    label_points=["01-705-1310", "01-708-1286", "01-701-1239"],
 )
 ```
 
@@ -259,10 +259,10 @@ The percent is calculated from all subjects with both tests in the plot:
 safety.plot.hys_law(
     adlb,
     "AVAL",
-    test="PARAMCD",
+    parameter="PARAMCD",
     liver="ALT",
     bilirubin="BILI",
-    upper="ANRHI",
+    uln="ANRHI",
     where=after,
 ).data_labels("n (%)")
 ```
@@ -275,10 +275,10 @@ The numbers in the quadrants then have no text, and a note explains them:
 safety.plot.hys_law(
     adlb,
     "AVAL",
-    test="PARAMCD",
+    parameter="PARAMCD",
     liver="ALT",
     bilirubin="BILI",
-    upper="ANRHI",
+    uln="ANRHI",
     where=after,
     panels="SEX",
     levels={"SEX": {"Women": "F", "Men": "M"}},
@@ -295,10 +295,10 @@ ts.plot.hys_law(
     labs,
     "value",
     id="patient",
-    test="test",
+    parameter="test",
     liver="ALT",
     bilirubin="BILI",
-    upper="limit",
+    uln="limit",
 ).data_labels(color="gray", fontsize=7).add_stats(visible=False)
 ```
 
@@ -307,17 +307,17 @@ has the number of subjects of each group in each quadrant.
 
 ### Errors
 
-A name that is not in the variable of `test`:
+A name that is not in the variable of `parameter`:
 
 ```{.python .error}
 ts.plot.hys_law(
     labs,
     "value",
     id="patient",
-    test="test",
+    parameter="test",
     liver="ALAT",
     bilirubin="BILI",
-    upper="limit",
+    uln="limit",
 )
 ```
 
@@ -328,10 +328,10 @@ ts.plot.hys_law(
     labs,
     "value",
     id="patient",
-    test="test",
+    parameter="test",
     liver="ALT",
     bilirubin="BILI",
-    upper="limit",
-    named=["12"],
+    uln="limit",
+    label_points=["12"],
 )
 ```

@@ -26,7 +26,7 @@ visits = visits.with_columns(
 (
     safety.table(
         visits,
-        sections="AVISIT",
+        row_groups="AVISIT",
         total=True,
         levels={"STATUS": status},
         labels={"AVISIT": "Visit", "STATUS": "Status"},

@@ -15,7 +15,7 @@ from .._print import rounded
 from . import _axes, _points
 from ._colors import INK, styles
 from ._comparison import NOT_BESIDE, P
-from ._p_value import p_printed
+from ._decimals import p_printed
 from ._parts import parts_of
 from ._read import people_text
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, no_values
@@ -48,19 +48,21 @@ def volcano(
     *,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
-    to: str | None = None,
+    na_values: Mapping[str, Any] | None = None,
+    reference: str | None = None,
     tests: Literal["fisher", "chi-square"] = "fisher",
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     measure: Literal["difference", "risk ratio", "odds ratio"] = "difference",
     p_line: float | None = 0.05,
-    named: int | str | Sequence[str] = 10,
+    label_points: int | str | Sequence[str] = 10,
     at_least: int | str | None = None,
+    top: int | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -77,17 +79,19 @@ def volcano(
     Args:
         data: Data frame with one row for each event. Subjects without an event are not
             in it, so the figure also needs all subjects, from ``ts.subject_data`` or
-            with ``id`` and ``out_of``.
+            with ``id`` and ``subject_data``.
         column: Variable with the events, for example ``"AEDECOD"``. A subject with the
             same event several times is counted once.
         by: Variable with the groups, for example ``"TRT01A"``.
         id: Variable that identifies the subject, for example ``"USUBJID"``.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
-        to: The group that the others are compared with, for example ``"Placebo"``.
-            Required, because the figure is itself a comparison. Each other group has
-            its own color.
+        reference: The group that the others are compared with, for example
+            ``"Placebo"``. Required, because the figure is itself a comparison. Each
+            other group has its own color.
         tests: Test for the p-values, ``"fisher"`` or ``"chi-square"``. They are not
             adjusted for multiple testing.
         panels: Variable whose values each get a plot, for example ``"SEX"``.
@@ -99,13 +103,15 @@ def volcano(
             ``"risk ratio"`` or ``"odds ratio"``.
         p_line: P-value of the dashed line. Events with a smaller p-value have filled
             symbols. ``None``: no line, and all symbols are filled.
-        named: Events with their name beside the point: so many with the smallest
+        label_points: Events with their name beside the point: so many with the smallest
             p-values above the line, or a list of events.
         at_least: Shows only events that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
+        top: Shows only the most frequent events over all groups, ``top=8`` for eight
+            of them. Those as frequent as the last one are shown too.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"TRT01A": ["Placebo", "High Dose"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
@@ -124,27 +130,28 @@ def volcano(
         >>> people = pd.DataFrame({"id": range(8), "arm": ["A", "B"] * 4})
         >>> events = pd.DataFrame({"id": [1, 3, 5, 7], "term": ["Rash"] * 4})
         >>> plot = ts.plot.volcano(
-        ...     events, "term", id="id", by="arm", out_of=people, to="A"
+        ...     events, "term", id="id", by="arm", subject_data=people, reference="A"
         ... )
         >>> plot.numbers["estimate"].tolist()[1]
         100.0
     """
     one_of(measure, tuple(MEASURES), "measure")
     one_of(tests, tuple(TESTS), "tests")
-    if to is None:
+    if reference is None:
         raise InputError(
-            "volcano(): to=: write the group that the others are compared with, for "
-            'example to="Placebo".'
+            "volcano(): reference=: write the group that the others are compared with, "
+            'for example reference="Placebo".'
         )
     number = isinstance(p_line, int | float) and not isinstance(p_line, bool)
     if p_line is not None and not (number and 0 < p_line < 1):
         raise InputError(f"p_line=: write a p-value such as 0.05, not {p_line!r}.")
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels, "panels": panels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels, "panels": panels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
     terms, draft = read_terms(
-        "volcano", data, column, words, at_least=at_least, at_risk=at_risk,
+        "volcano", data, column, words, at_least=at_least, top=top, at_risk=at_risk,
         line="event",
     )  # fmt: skip
     if panels in terms.asked.people.by:
@@ -152,8 +159,8 @@ def volcano(
     once = "Each subject is counted once "
     row = f"{once}in each row and can be in more than one row."
     notes = [n.replace(row, f"{once}for each event.") for n in draft.notes]
-    chart = _Volcano(terms, notes, to, measure, tests, p_line)
-    chart.name(named)
+    chart = _Volcano(terms, notes, reference, measure, tests, p_line)
+    chart.name(label_points)
     return Figure._of(chart.spec())
 
 
@@ -209,18 +216,24 @@ class _Volcano:
         x = p = float("nan")
         if g in self.others and a.n + b.n == 0:
             self.nobody += 1
-        elif g in self.others and a.out_of and b.out_of:
+        elif g in self.others and a.denominator and b.denominator:
             x = drawn_effect(self.measure, a, b, effect(self.measure, a, b, 0.95))[0]
             p = self._p(a, b)
             self.every += p != p
         where = {"panel": panel, "name": event, "group": name}
-        found = {"n": a.n, "N": a.out_of, "percent": a.percent, "estimate": x, P: p}
+        found = {
+            "n": a.n,
+            "N": a.denominator,
+            "percent": a.percent,
+            "estimate": x,
+            P: p,
+        }
         self.numbers.append(where | {"p_value" if k == P else k: v
                                      for k, v in found.items()})  # fmt: skip
         places = 2 if self.ratio else 1
         texts = {
-            "n": str(a.n), "N": str(a.out_of),
-            "percent": rounded(a.percent, 1) if a.out_of else "",
+            "n": str(a.n), "N": str(a.denominator),
+            "percent": rounded(a.percent, 1) if a.denominator else "",
             "estimate": rounded(x, places) if np.isfinite(x) else str(x),
             P: p_printed(p) if p == p else "",
         }  # fmt: skip
@@ -234,7 +247,7 @@ class _Volcano:
         if p != p:
             return
         tip = ", ".join(
-            f"{who} {c.n} of {c.out_of} ({rounded(c.percent, 1)}%)"
+            f"{who} {c.n} of {c.denominator} ({rounded(c.percent, 1)}%)"
             for who, c in ((name, a), (group_name(self.ref), b))
         )
         if np.isfinite(x) and not (self.ratio and x == 0):
@@ -251,7 +264,7 @@ class _Volcano:
         from ..stat import shares  # it loads scipy, so not at the top
 
         call: Any = shares.fisher if self.test == "fisher" else shares.chi_square
-        out = call([a.n, b.n], out_of=[a.out_of, b.out_of])
+        out = call([a.n, b.n], denominator=[a.denominator, b.denominator])
         self.few += "expected count below 5" in (out.note or "")
         return float("nan") if out.p_value is None else float(out.p_value)
 
@@ -271,14 +284,14 @@ class _Volcano:
         some = [named] if isinstance(named, str) else named
         if not isinstance(some, Sequence) or not all(isinstance(v, str) for v in some):
             raise InputError(
-                "named=: write how many events have their name beside the point, or a "
-                f"list of events, not {named!r}."
+                "label_points=: write how many events have their name beside the "
+                f"point, or a list of events, not {named!r}."
             )
         events = list(dict.fromkeys(t.name for t in self.terms.lines))
         for one in some:
             if one not in events:
                 raise InputError(
-                    f"named=: {one!r} is not among the events. "
+                    f"label_points=: {one!r} is not among the events. "
                     + nearest(one, events, "They are")
                 )
         for point in self.points:

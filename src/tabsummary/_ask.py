@@ -248,7 +248,7 @@ def one_table(
     *,
     id: str | None,
     by: str | Sequence[str] | None,
-    out_of: Any,
+    subject_data: Any,
     where: Conditions | None,
     levels: Mapping[str, Any] | None,
     total: bool | str,
@@ -257,13 +257,13 @@ def one_table(
     """For a call without `ts.subject_data`: who are the subjects?"""
     table = Data(data, labels)
     who: Any = {"by": by, "levels": levels, "total": total}
-    if out_of is not None:
+    if subject_data is not None:
         if id is None:
             raise InputError(
-                "id=: name the variable with the subject, because out_of= is another "
-                "table. Both tables must have it."
+                "id=: name the variable with the subject, because subject_data= is "
+                "another table. Both tables must have it."
             )
-        people = People(Data(out_of, labels), id=id, **who)
+        people = People(Data(subject_data, labels), id=id, **who)
         table = table.chosen(where)
     else:
         people = People(table, id=id, where=where, **who)

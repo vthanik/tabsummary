@@ -1,4 +1,4 @@
-"""``ts.FREQUENCY``, ``ts.EVENTS``, ``ts.N`` and the other words in figures."""
+"""The rules and the names of the data in figures: ``sort=`` and ``sort_by=``."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ EVENTS = pd.DataFrame({
 
 
 def draw(name: str, data: Any = EVENTS, **more: Any) -> Any:
-    words = {"id": "id", "by": "arm", "out_of": PEOPLE, **more}
+    words = {"id": "id", "by": "arm", "subject_data": PEOPLE, **more}
     return getattr(ts.plot, name)(data, "term", **words)
 
 
@@ -38,13 +38,8 @@ def first(plot: Any) -> str:
 @pytest.mark.parametrize("name", ["bars", "radar", "dots", "butterfly"])
 def test_the_most_frequent_first(name: str) -> None:
     data = pd.concat([EVENTS, EVENTS.assign(term="Cough").iloc[:1]])
-    plot = draw(name, data, sort=ts.FREQUENCY)
+    plot = draw(name, data, sort="frequency")
     assert first(plot) == first(draw(name, data)) == "Ache"
-    for old in ("subjects", "frequency"):
-        assert "Did you mean ts.FREQUENCY?" in stops(
-            lambda old=old: draw(name, data, sort=old)
-        )
-    assert "ts.ROW has no meaning here" in stops(lambda: draw(name, sort=ts.ROW))
 
 
 @pytest.mark.parametrize("name", ["bars", "radar"])
@@ -53,90 +48,95 @@ def test_what_100_percent_is(name: str) -> None:
         found = draw(name, **more).numbers
         return [float(x) for x in found.loc[found["group"] == "B", "percent"]][:1]
 
-    assert percents() == percents(percent_of=ts.N) == [50.0]
-    assert percents(percent_of=ts.WITH_RECORD) == [100.0]
-    for old, word in {"N": "ts.N", "with a record": "ts.WITH_RECORD"}.items():
-        said = stops(lambda old=old: draw(name, percent_of=old))
-        assert f"Did you mean {word}?" in said
-    said = stops(lambda: draw(name, percent_of=ts.ROW))
-    assert "ts.ROW has no meaning here" in said and "ts.N" in said
+    assert percents() == percents(denominator="column_n") == [50.0]
+    assert percents(denominator="with_record") == [100.0]
+    for said, rule in {"N": "column_n", "with a record": "with_record"}.items():
+        text = stops(lambda said=said: draw(name, denominator=said))
+        assert f'Did you mean denominator="{rule}"?' in text
+        text = stops(lambda said=said: draw(name, denominator_by=said))
+        assert f'Write denominator="{rule}" for this rule.' in text
+    for rule in ("row_total", "with_value"):
+        text = stops(lambda rule=rule: draw(name, denominator=rule))
+        assert "has no meaning here" in text and '"column_n", "with_record".' in text
+    assert "row_total" not in stops(lambda: draw(name, denominator_by="row"))
 
 
-def test_a_treatment_or_a_column_with_the_name_of_a_word() -> None:
-    swap = {"B": "subjects"}
-    data, people = EVENTS.replace({"arm": swap}), PEOPLE.replace({"arm": swap})
-    more = pd.DataFrame({"id": [3, 4], "arm": ["subjects"] * 2, "term": ["Rash"] * 2})
-    both = pd.concat([data, more])
-    assert first(draw("bars", both, out_of=people, sort="subjects")) == "Rash"
-    column = EVENTS.assign(frequency=[3, 3, 1, 2, 3])
-    assert first(draw("bars", column, sort="frequency")) == "Rash"
-
-
-# ---- ts.EVENTS, ts.ALPHABET and ts.START
+# ---- the order
 
 SEVERAL = pd.concat([EVENTS, EVENTS.iloc[[2, 2, 2]]])
 """Ache: 3 subjects, 3 events. Rash: 1 subject, 4 events. Itch: 1 and 1."""
 COUNTED = ["bars", "radar", "dots", "butterfly", "heatmap"]
 
 
-def sorted_by(name: str, sort: Any, data: Any = SEVERAL, **more: Any) -> str:
+def sorted_by(name: str, data: Any = SEVERAL, **more: Any) -> str:
     """The first term of this figure."""
-    people = more.pop("out_of", PEOPLE)
+    people = more.pop("subject_data", PEOPLE)
     if name == "heatmap":
         plot = ts.plot.heatmap(
-            data, "term", id="id", by="arm", sort=sort, out_of=people
+            data, "term", id="id", by="arm", subject_data=people, **more
         )
         return str(plot.numbers["row"].iloc[0])
-    return first(draw(name, data, sort=sort, out_of=people, **more))
+    return first(draw(name, data, subject_data=people, **more))
 
 
 @pytest.mark.parametrize("name", COUNTED)
-def test_the_most_events_first(name: str) -> None:
-    assert sorted_by(name, ts.FREQUENCY) == "Ache"
-    assert sorted_by(name, ts.EVENTS) == "Rash"
-    assert sorted_by(name, [ts.EVENTS, ts.ALPHABET]) == "Rash"
-
-
-@pytest.mark.parametrize("name", COUNTED)
-def test_the_alphabet(name: str) -> None:
+def test_the_three_rules(name: str) -> None:
     data = SEVERAL.replace({"term": {"Itch": "Aaa"}})
-    assert sorted_by(name, ts.ALPHABET, data) == "Aaa"
-    assert sorted_by(name, ts.EVENTS, data) == "Rash"
+    assert sorted_by(name, data, sort="frequency") == "Ache"
+    assert sorted_by(name, data, sort="events") == "Rash"
+    assert sorted_by(name, data, sort="alphabetical") == "Aaa"
+    assert sorted_by(name, data, sort=["events", "alphabetical"]) == "Rash"
 
 
 @pytest.mark.parametrize("name", COUNTED)
-def test_the_old_text_of_an_order_shows_the_new_word(name: str) -> None:
-    for old, word in {
-        "events": "ts.EVENTS", "alphabet": "ts.ALPHABET",
-        "alphabetical": "ts.ALPHABET", "ts.EVENTS": "ts.EVENTS",
+def test_another_text_shows_the_right_rule(name: str) -> None:
+    for said, rule in {
+        "subjects": "frequency", "event": "events", "alphabet": "alphabetical",
     }.items():  # fmt: skip
-        for said in (old, ["A", old]):
-            with pytest.raises(InputError, match=f"Did you mean {word}\\?"):
-                sorted_by(name, said)
-    with pytest.raises(InputError, match=r"ts\.START has no meaning here"):
-        sorted_by(name, ts.START)
+        for sort in (said, ["events", said]):
+            text = stops(lambda sort=sort: sorted_by(name, sort=sort))
+            assert f'Did you mean sort="{rule}"?' in text
+        text = stops(lambda said=said: sorted_by(name, sort_by=said))
+        assert f'Write sort="{rule}" for this rule.' in text
+    text = stops(lambda: sorted_by(name, sort="start"))
+    assert "sort='start' has no meaning here" in text
+    text = stops(lambda: sorted_by(name, sort="A"))
+    assert 'write sort_by="A"' in text
+    text = stops(lambda: sorted_by(name, sort="events", sort_by="A"))
+    assert "Write only one of them." in text
 
 
-@pytest.mark.parametrize("old", ["events", "alphabet", "alphabetical"])
-def test_an_order_with_the_name_of_a_word(old: str) -> None:
-    """A treatment and a variable of the user win, and their text is never the word."""
-    swap = {"arm": {"B": old}}
-    more = pd.DataFrame({"id": [3, 4], "arm": [old] * 2, "term": ["Itch"] * 2})
+@pytest.mark.parametrize("name", COUNTED)
+@pytest.mark.parametrize("rule", ["frequency", "events", "alphabetical"])
+def test_a_name_of_the_user_is_never_a_rule(name: str, rule: str) -> None:
+    """2 have the Itch in the arm with this name, 1 the Ache."""
+    swap = {"arm": {"B": rule}}
+    more = pd.DataFrame({"id": [3, 4], "arm": [rule] * 2, "term": ["Itch"] * 2})
     data, people = pd.concat([SEVERAL.replace(swap), more]), PEOPLE.replace(swap)
-    assert sorted_by("bars", old, data, out_of=people) == "Itch"
-    column = SEVERAL.assign(**{old: SEVERAL["term"].map(dict(Itch=1, Ache=2, Rash=3))})
-    assert sorted_by("bars", old, column) == "Itch"
-    assert sorted_by("bars", ts.EVENTS, column) == "Rash"
+    assert sorted_by(name, data, subject_data=people, sort_by=rule) == "Itch"
+    column = SEVERAL.assign(**{rule: SEVERAL["term"].map(dict(Itch=1, Ache=2, Rash=3))})
+    assert sorted_by(name, column, sort_by=rule) == "Itch"
+    want = {"frequency": "Ache", "events": "Rash", "alphabetical": "Ache"}[rule]
+    assert sorted_by(name, column, sort=rule) == want
 
 
-def test_a_rule_for_each_column_shows_the_word() -> None:
-    data = SEVERAL.assign(system="Skin")
-    words: dict[str, Any] = {"sections": "system", "levels": {"term": ["Rash", "Ache"]}}
-    assert "sort={'term': ts.ALPHABET}" in stops(
-        lambda: draw("dots", data, ascending={"term": True}, **words)
+def test_a_variable_with_the_name_effect() -> None:
+    data = EVENTS.assign(effect=[3, 3, 1, 2, 3])
+    assert first(draw("dots", data, sort_by="effect")) == "Rash"
+
+
+def test_a_rule_for_one_variable_and_a_name_for_another() -> None:
+    """The classes by the alphabet, and the terms by arm B, where only Ache occurs."""
+    system = {"Ache": "Whole body", "Rash": "Skin", "Itch": "Whole body"}
+    data = SEVERAL.assign(system=SEVERAL["term"].map(system))
+    words: dict[str, Any] = {"row_groups": "system"}
+    plot = draw(
+        "dots", data, sort={"system": "alphabetical"}, sort_by={"term": "B"}, **words
     )
-    said = stops(lambda: draw("dots", data, sort="nothing"))
-    assert "ts.FREQUENCY, ts.EVENTS, ts.ALPHABET, or a variable" in said
+    assert list(dict.fromkeys(plot.numbers["name"])) == ["Rash", "Ache", "Itch"]
+    both = {"term": "alphabetical"}, {"term": "B"}
+    text = stops(lambda: draw("dots", data, sort=both[0], sort_by=both[1], **words))
+    assert "Write only one of them for 'term'." in text
 
 
 LANES = pd.DataFrame({
@@ -153,20 +153,20 @@ def lanes(name: str, data: Any, **more: Any) -> list[str]:
 def test_the_alphabet_of_the_subjects(name: str) -> None:
     plain = LANES.drop(columns="alphabet")
     assert lanes(name, plain) == ["c", "b", "a"]
-    assert lanes(name, plain, sort=ts.ALPHABET) == ["a", "b", "c"]
-    assert lanes(name, plain, sort=[ts.ALPHABET], ascending=[False]) == [
+    assert lanes(name, plain, sort="alphabetical") == ["a", "b", "c"]
+    assert lanes(name, plain, sort=["alphabetical"], ascending=[False]) == [
         "c",
         "b",
         "a",
     ]
-    assert "Did you mean ts.ALPHABET?" in stops(
-        lambda: lanes(name, plain, sort="alphabet")
+    assert 'Write sort="alphabetical" for this rule.' in stops(
+        lambda: lanes(name, plain, sort_by="alphabet")
     )
-    assert "ts.EVENTS has no meaning here" in stops(
-        lambda: lanes(name, plain, sort=ts.EVENTS)
+    assert "sort='events' has no meaning here" in stops(
+        lambda: lanes(name, plain, sort="events")
     )
-    assert lanes(name, LANES, sort="alphabet") == ["b", "c", "a"]
-    assert lanes(name, LANES, sort=ts.ALPHABET) == ["a", "b", "c"]
+    assert lanes(name, LANES, sort_by="alphabet") == ["b", "c", "a"]
+    assert lanes(name, LANES, sort="alphabetical") == ["a", "b", "c"]
 
 
 PERIODS = pd.DataFrame({
@@ -182,26 +182,28 @@ def periods(data: Any = PERIODS, bars: Any = BARS, **more: Any) -> list[str]:
 
 
 def test_the_first_day_of_a_timeline() -> None:
-    assert periods() == periods(sort=ts.START) == ["Rash", "Ache", "Cough"]
-    assert periods(sort=ts.START, ascending=False) == ["Cough", "Ache", "Rash"]
-    assert periods(sort=ts.ALPHABET) == ["Ache", "Cough", "Rash"]
-    assert periods(bars={"Effects": BARS}, sort={"Effects": ts.ALPHABET})[0] == "Ache"
-    for old, word in {
-        "start": "ts.START", "alphabet": "ts.ALPHABET",
-        "alphabetical": "ts.ALPHABET",
-    }.items():  # fmt: skip
-        for more in ({"sort": old}, {"sort": [old]}):
-            assert f"Did you mean {word}?" in stops(lambda more=more: periods(**more))
-    assert "ts.FREQUENCY has no meaning here" in stops(
-        lambda: periods(sort=ts.FREQUENCY)
+    assert periods() == periods(sort="start") == ["Rash", "Ache", "Cough"]
+    assert periods(sort="start", ascending=False) == ["Cough", "Ache", "Rash"]
+    assert periods(sort="alphabetical") == ["Ache", "Cough", "Rash"]
+    assert (
+        periods(bars={"Effects": BARS}, sort={"Effects": "alphabetical"})[0] == "Ache"
+    )
+    for said, rule in {"begin": "start", "alphabet": "alphabetical"}.items():
+        text = stops(lambda said=said: periods(sort=said))
+        assert f'"{rule}"' in text
+    for name in ("start", "alphabet"):
+        text = stops(lambda name=name: periods(sort_by=name))
+        assert "for this rule." in text
+    assert "sort='frequency' has no meaning here" in stops(
+        lambda: periods(sort="frequency")
     )
 
 
 @pytest.mark.parametrize("old", ["start", "alphabet", "events"])
 def test_a_variable_of_a_timeline_with_the_name_of_a_word(old: str) -> None:
     data = PERIODS.assign(**{old: [3, 1, 2]})
-    assert periods(data, sort=old) == ["Ache", "Cough", "Rash"]
-    assert periods(data, sort=ts.START) == ["Rash", "Ache", "Cough"]
+    assert periods(data, sort_by=old) == ["Ache", "Cough", "Rash"]
+    assert periods(data, sort="start") == ["Rash", "Ache", "Cough"]
 
 
 @pytest.mark.parametrize(
@@ -213,8 +215,7 @@ def test_where_no_variable_can_stand_the_text_stays(
     name: str, args: Any, old: str
 ) -> None:
     call = partial(getattr(ts.plot, name), *args, id="id")
-    assert call(sort=["subjects", old]) is not None
-    for word in (ts.FREQUENCY, ts.EVENTS, ts.ALPHABET, ts.START):
-        for sort in (word, ["subjects", word]):
-            said = stops(partial(call, sort=sort))
-            assert f"write 'subjects' or '{old}', not" in said and str(word) in said
+    assert call(sort=["frequency", old]) is not None
+    for word in ("subjects", "events", "alphabetical", "start", "id"):
+        for sort in (word, ["frequency", word]):
+            assert f"sort=: {word!r} is not known" in stops(partial(call, sort=sort))

@@ -47,8 +47,8 @@ Write a function that takes a table and returns a table:
 def house_style(table):
     return (
         table.precision(percent=".0f")
-        .column_labels(row_labels="Characteristic")
-        .borders("above column labels", "below column labels", "below table")
+        .row_labels(header="Characteristic")
+        .borders("above column headers", "below column headers", "below table")
     )
 
 table.pipe(house_style)

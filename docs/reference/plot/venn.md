@@ -198,10 +198,10 @@ plot.data_labels("n (%)")
 
 ### Your own words
 
-[`texts`](../figure/legend-and-texts.md#texts) replaces a text of the figure:
+[`replace_text`](../figure/legend-and-texts.md#replace_text) replaces a text of the figure:
 
 ```python
-plot.texts({"None of them": "Neither itching nor redness"})
+plot.replace_text({"None of them": "Neither itching nor redness"})
 ```
 
 ### A small figure for a journal

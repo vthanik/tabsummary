@@ -30,7 +30,7 @@ In the calls below, `safety` is `ts.subject_data(adsl, id="USUBJID", by="TRT01A"
 | Demographics, with a total column | `safety.table(total=True).add_summary("AGE").add_count("SEX")` |
 | Several variables of the subjects, or all of them | `safety.table().add_all("AGE", "SEX", "RACE", stats="mean (sd)")` |
 | A column with the number of missing values | `safety.table().add_summary("WEIGHTBL").add_count("SEX").add_missing()` |
-| A column with the number that is 100% | `safety.table(adlb, where={"PARAMCD": "ALT", "AVISIT": "Week 24"}, columns="ANRIND", percent_of="BNRIND").add_count("BNRIND").add_denominator()` |
+| A column with the number that is 100% | `safety.table(adlb, where={"PARAMCD": "ALT", "AVISIT": "Week 24"}, columns="ANRIND", denominator_by="BNRIND").add_count("BNRIND").add_denominator()` |
 | Overview of all variables of a data frame | `ts.describe(adsl)` |
 | Two variables against each other | `safety.table(columns="SEX").add_count("RACE")` |
 | Frequencies with cumulative percentages | `safety.table().add_count("RACE", stats="n (%) cumulative %")` |
@@ -40,10 +40,10 @@ In the calls below, `safety` is `ts.subject_data(adsl, id="USUBJID", by="TRT01A"
 | Adverse events in at least 5% of a treatment | `safety.table(adae).add_count("AEDECOD", at_least="5%")` |
 | Adverse events by highest severity | `safety.table(adae, per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]}).add_count("AESEV", inside="AEDECOD")` |
 | Adverse events for each 100 years on treatment | `safety.table(adae).add_rate("AEDECOD", count="subjects", time="TRTDURD", time_unit="days")` |
-| Laboratory values and their change from baseline | `safety.table(adlb, sections=["PARAM", "AVISIT"]).add_summary("AVAL", "CHG")` |
-| Laboratory shift table | `safety.table(adlb, where={"AVISIT": "Week 24"}, sections="PARAM", columns=["TRT01A", "ANRIND"]).add_count("BNRIND")` |
-| Difference and p-value | `safety.table().add_summary("AGE").add_comparison("difference (ci)", "p-value", to="Placebo")` |
-| Time to an event with the hazard ratio | `safety.table(adtte).add_survival(time="AVAL", time_unit="days", event={"CNSR": 0}).add_comparison("hazard ratio (ci)", to="Placebo")` |
+| Laboratory values and their change from baseline | `safety.table(adlb, row_groups=["PARAM", "AVISIT"]).add_summary("AVAL", "CHG")` |
+| Laboratory shift table | `safety.table(adlb, where={"AVISIT": "Week 24"}, row_groups="PARAM", columns=["TRT01A", "ANRIND"]).add_count("BNRIND")` |
+| Difference and p-value | `safety.table().add_summary("AGE").add_comparison("difference (ci)", "p-value", reference="Placebo")` |
+| Time to an event with the hazard ratio | `safety.table(adtte).add_survival(time="AVAL", time_unit="days", event={"CNSR": 0}).add_comparison("hazard ratio (ci)", reference="Placebo")` |
 | Subgroup analysis | `safety.table(subgroups=["SEX", "AGEGR1"]).add_summary("AGE")` |
 | Correlation of each pair of measurements | `ts.correlations(adsl, ["AGE", "WEIGHTBL", "HEIGHTBL"])` |
 
@@ -51,39 +51,38 @@ In the calls below, `safety` is `ts.subject_data(adsl, id="USUBJID", by="TRT01A"
 
 ## Words of the package
 
-Everything in quotation marks is yours: the name of a variable, a value or a text. A word of the package that stands
-where a variable can stand begins with `ts.`:
+Everything in quotation marks is a text. Some of these texts are words of the package, and each belongs to one parameter:
 
 | Word | Where | Meaning |
 |---|---|---|
-| `ts.STATS` | `columns=` | Each statistic has its own column |
-| `ts.VARIABLES` | `columns=` | Each variable of `add_summary` has its own column |
-| `ts.FREQUENCY` | `sort=` | The most frequent first |
-| `ts.EVENTS` | `sort=` | The most events first, also several of one subject |
-| `ts.ALPHABET` | `sort=` | From A to Z, or in a figure by the id of the subjects |
-| `ts.START` | `sort=` of `timeline` | The earliest first, the default |
-| `ts.ROW` | `id=` | The data have no id, each row is one subject |
-| `ts.ROW` | `percent_of=` | 100% is the total of the printed row |
-| `ts.N` | `percent_of=` | 100% is the N below the treatment, the default |
-| `ts.NON_MISSING` | `percent_of=` | 100% is the subjects whose value is not missing |
-| `ts.WITH_RECORD` | `percent_of=` | 100% is the subjects with a record there, for example at a visit |
+| `"column_n"` | `denominator=` | 100% is the N below the treatment, the default |
+| `"with_value"` | `denominator=` | 100% is the subjects whose value is not missing |
+| `"with_record"` | `denominator=` | 100% is the subjects with a record there, for example at a visit |
+| `"row_total"` | `denominator=` | 100% is the total of the printed row |
+| `"frequency"` | `sort=` | Most subjects first |
+| `"events"` | `sort=` | Most events first, also several of one subject |
+| `"alphabetical"` | `sort=` | From A to Z, or in a figure by the id of the subjects |
+| `"start"` | `sort=` of `timeline` | The earliest first, the default |
+| `"compact"` | `layout=` | The names at the left share one column, the default |
+| `"tabular"` | `layout=` | Each level of the names has a column of its own |
 
-`ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events. Only if the cells of a table show nothing but events,
-`ts.FREQUENCY` counts these events.
+Your own names never stand there. A variable is the 100% with `denominator_by=`, and a treatment or a variable sets the
+order with `sort_by=`. So a variable called `events` is no problem:
 
-There are two ways to write them. The examples use the first:
+| A word of the package | A name of yours |
+|---|---|
+| `denominator="with_value"` | `denominator_by="BNRIND"` |
+| `sort="frequency"` | `sort_by="Placebo"` |
 
-```{.python .skip}
-import tabsummary as ts
+Both together stop with a message. If the cells of a table show nothing but events, `"frequency"` counts these events.
 
-safety.table(adae, columns=["TRT01A", ts.STATS]).add_count("AEDECOD", sort=ts.FREQUENCY)
-```
+### Who a row is
 
-```{.python .skip}
-from tabsummary import FREQUENCY, STATS
-
-safety.table(adae, columns=["TRT01A", STATS]).add_count("AEDECOD", sort=FREQUENCY)
-```
+| You write | Meaning |
+|---|---|
+| `id="USUBJID"` | This variable identifies the subject. A subject counts once in each cell |
+| `one_row_per_subject=True` | No variable says who, and each row is another person |
+| `count_rows=True` | The rows are counted, such as events, and not persons |
 
 ## Python syntax in the examples
 

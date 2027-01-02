@@ -37,14 +37,16 @@ subjects_1 = ts.subject_data(
 table_1 = (
     subjects_1.table(
         diary[diary["DOSE"] == "Dose 1"],
-        sections="REACTION",
+        row_groups="REACTION",
         per_subject={"DAY": "each"},
         levels=rows,
         labels=labels,
+        layout="tabular",
     )
     .add_count("DAY")
-    .add_count(rows="All 7 days", where={"ALLDAYS": True})
-    .section_labels(own_column=True)  # the reactions in a column of their own
+    .add_count(
+        rows="All 7 days", where={"ALLDAYS": True}
+    )  # the reactions in a column of their own
     .page_breaks(keep_together="REACTION")
     .title("Table 14.3.1.28", "Diary entries after dose 1", "Vaccinated subjects")
 )
@@ -60,14 +62,16 @@ subjects_2 = ts.subject_data(
 table_2 = (
     subjects_2.table(
         diary[diary["DOSE"] == "Dose 2"],
-        sections="REACTION",
+        row_groups="REACTION",
         per_subject={"DAY": "each"},
         levels=rows,
         labels=labels,
+        layout="tabular",
     )
     .add_count("DAY")
-    .add_count(rows="All 7 days", where={"ALLDAYS": True})
-    .section_labels(own_column=True)  # the reactions in a column of their own
+    .add_count(
+        rows="All 7 days", where={"ALLDAYS": True}
+    )  # the reactions in a column of their own
     .page_breaks(keep_together="REACTION")
     .title("Table 14.3.1.29", "Diary entries after dose 2", "Vaccinated subjects")
 )

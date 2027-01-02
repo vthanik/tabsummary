@@ -14,13 +14,13 @@ It answers the question of a reviewer: who is counted here, and out of how many?
 `row`
 :   The text of the row, for example `explain("F", "Placebo")`. If several rows have the same text, put the text above
     it in front, with ` > ` between them: `"Sex, n (%) > F"`. In a table with several pages, the page comes first:
-    `"Sex: F > Age (years)"`. A text that you changed with [`.texts()`](look.md#texts) works too. The
+    `"Sex: F > Age (years)"`. A text that you changed with [`.replace_text()`](look.md#replace_text) works too. The
     error message lists the rows you can choose from.
 
 `column`
 :   The label, for example `"Placebo"`. With labels in two levels, write both: `"F > Placebo"`. A comparison is
     `"High Dose minus Placebo"`, or the label that prints, `"Risk ratio High Dose / Placebo"`. After
-    [`.column_labels()`](look.md#column_labels) or `.texts()`, write what prints, or the label from before. Not
+    [`.column_headers()`](look.md#column_headers) or `.replace_text()`, write what prints, or the label from before. Not
     needed in a table with one column.
 
 ## Examples
@@ -42,7 +42,7 @@ table = (
     safety.table()
     .add_summary("AGE", stats=["mean (sd)", "median"])
     .add_count("SEX")
-    .add_comparison("difference (ci)", "p-value", to="Placebo", groups="High Dose")
+    .add_comparison("difference (ci)", "p-value", reference="Placebo", groups="High Dose")
 )
 table
 ```

@@ -26,7 +26,7 @@ AST = "Without an upper limit of normal in the data: 21 of 42 values (AST)."
 
 
 def draw(name="boxplot", **words):
-    said = {"x": "week", "by": "arm", "id": "who", "low": "lower", "high": "upper"}
+    said = {"x": "week", "by": "arm", "id": "who", "lln": "lower", "uln": "upper"}
     return getattr(ts.plot, name)(LAB, "value", panels="test", **said | words)
 
 
@@ -45,7 +45,7 @@ def test_each_picture_has_the_notes_of_its_own_panels(name):
 def test_a_note_on_several_panels_names_those_of_the_picture():
     lab = LAB.assign(lower=np.nan)
     plot = ts.plot.boxplot(lab, "value", x="week", panels="test", per_page=2, id="who",
-                           by="arm", low="lower")  # fmt: skip
+                           by="arm", lln="lower")  # fmt: skip
     head = "No lower limit of normal in the data"
     assert missing(plot) == [[f"{head}: ALP, ALT."], [f"{head}: AST."]]
 

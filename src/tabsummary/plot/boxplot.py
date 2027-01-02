@@ -30,7 +30,7 @@ WHISKERS = {
     "p5, p95": "5th and 95th percentiles",
 }
 OUTLIERS = "outliers"
-"""What ``named=`` knows beside a list of subjects."""
+"""What ``label_points=`` knows beside a list of subjects."""
 FEW = 5
 """With fewer values a box would show more than there is."""
 SHARE = 0.82
@@ -48,17 +48,17 @@ def boxplot(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    low: str | float | None = None,
-    high: str | float | None = None,
+    lln: str | float | None = None,
+    uln: str | float | None = None,
     whiskers: Literal["1.5 iqr", "min, max", "p5, p95"] = "1.5 iqr",
     notches: bool = False,
     horizontal: bool = False,
-    named: str | Sequence[str] | None = None,
-    out_of: Any = None,
+    label_points: str | Sequence[str] | None = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -84,7 +84,7 @@ def boxplot(
             checked that a subject has one value at each place. Without it, each row
             counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value, for example
             ``"SEX"``.
@@ -92,21 +92,21 @@ def boxplot(
             list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: So many plots in one picture. The others are in the next pictures,
             with the same axes.
-        low: Lower limit of normal, a number or a variable, for example ``low="lower"``.
+        lln: Lower limit of normal, a number or a variable, for example ``lln="lower"``.
             Each panel gets a dashed line at its own limit. A panel whose values have
             different limits is an error, because one line would be wrong.
-        high: Upper limit of normal, for example ``high=40``.
+        uln: Upper limit of normal, for example ``uln=40``.
         whiskers: End of the whiskers: ``"1.5 iqr"``, ``"min, max"`` or ``"p5, p95"``.
         notches: If ``True``, the box gets a notch around the median. If the notches of
             two boxes do not overlap, the medians probably differ. This is no test.
         horizontal: If ``True``, the values go from left to right, and the groups or
             visits stand at the y axis, the first one on top. ``y`` and ``x`` name the
             same variables as before. The numbers stand at the right of the boxes.
-        named: Ids beside the points: ``"outliers"``, all values beyond the whiskers, or
-            a list of subjects, for example ``named=["1015", "1022"]``. Requires ``id``.
-            A value within the whiskers has a point, and so a name, only with
-            ``.points()``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        label_points: Ids beside the points: ``"outliers"``, all values beyond the
+            whiskers, or a list of subjects, for example
+            ``label_points=["1015", "1022"]``. Requires ``id``. A value within the
+            whiskers has a point, and so a name, only with ``.points()``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, places and panels, for example
             ``{"AVISIT": ["Baseline", "Week 8"]}``. A variable of numbers that stands
             here becomes names at equal distances.
@@ -127,20 +127,20 @@ def boxplot(
         >>> plot = ts.plot.boxplot(lab, "alt", by="arm")
         >>> [float(v) for v in plot.numbers["median"]]
         [2.0, 7.0]
-        >>> plot = plot.add_comparison("p-value", to="A", tests="wilcoxon")
+        >>> plot = plot.add_comparison("p-value", reference="A", tests="wilcoxon")
         >>> plot = plot.add_bracket("A", "B", text="p = {p-value}")
     """
     one_of(whiskers, tuple(WHISKERS), "whiskers")
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells("boxplot", data, y, x, panels, words, steps=True)
 
     def draw(how: Comparison | None) -> Figure:
         chart = _Boxes(seen, [*notes], x, whiskers, notches, horizontal)
-        chart.normal = limits_of(seen, chart.note, low=low, high=high)
-        chart.name(named)
+        chart.normal = limits_of(seen, chart.note, lln=lln, uln=uln)
+        chart.name(label_points)
         return chart.figure(how)
 
     return comparable_cells(draw, seen, x, ("wilcoxon", "t test"))

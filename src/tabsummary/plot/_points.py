@@ -174,31 +174,31 @@ def one_row_each(asked: Ask, shown: Codes, panel: Codes) -> None:
 # ---- names beside some points
 
 
-NO_NAMES = 'no point has a name. Write the ids in {}(): named=["1015", "1022"].'
+NO_NAMES = 'no point has a name. Write the ids in {}(): label_points=["1015", "1022"].'
 
 
 def named_subjects(
     asked: Ask, said: Any, drawn: Container[str], note: Callable[[str], None],
     also: Sequence[str] = (),
 ) -> list[str] | None:  # fmt: skip
-    """The subjects that ``named=`` lists and that have a point. ``None``: not asked.
+    """The subjects of ``label_points=`` that have a point. ``None``: not asked.
 
     ``drawn``: all that have one. A note says who has none. ``also``: a word that
-    ``named=`` knows beside the ids, for the errors.
+    ``label_points=`` knows beside the ids, for the errors.
     """
     if said is None:
         return None
     if isinstance(said, int | float | np.number) and not isinstance(said, bool):
         raise InputError(
-            "named=: a number is only for volcano(), where it means the smallest "
-            f'p-values. Here write a list of ids: named=["{said}"].'
+            "label_points=: a number is only for volcano(), where it means the "
+            f'smallest p-values. Here write a list of ids: label_points=["{said}"].'
         )
     if isinstance(said, Mapping) or not hasattr(said, "__iter__"):
-        raise InputError(f'named=: write a list of ids, ["1015"], not {said!r}.')
+        raise InputError(f'label_points=: write a list of ids, ["1015"], not {said!r}.')
     if asked.people.id is None:
         raise InputError(
-            "named=: the figure needs to know who is who. Write id=, the variable that "
-            "identifies the subject."
+            "label_points=: the figure needs to know who is who. Write id=, the "
+            "variable that identifies the subject."
         )
     names = _read.subject_names(asked)
     out: list[str] = []
@@ -206,7 +206,7 @@ def named_subjects(
     for one in dict.fromkeys(map(text_of, [said] if isinstance(said, str) else said)):
         if one not in names:
             raise InputError(
-                f"named=: there is no {asked.people.id} {one!r}. "
+                f"label_points=: there is no {asked.people.id} {one!r}. "
                 + nearest(one, [*also, *names], "There are")
             )
         (out if one in drawn else without).append(one)

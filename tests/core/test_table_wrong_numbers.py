@@ -6,8 +6,10 @@ moderate, S06 severe, S07 moderate, S08 mild. S09 has no event.
 
 from __future__ import annotations
 
+from functools import partial
+
 import pandas as pd
-from table_data import EVENTS, SUBJECTS, only_page, row, rows, safety, stops
+from table_data import EVENTS, SUBJECTS, only_page, row, rows, safety, share_of, stops
 
 import tabsummary as ts
 
@@ -16,17 +18,18 @@ ORDER = {"sev": ["MILD", "MODERATE", "SEVERE"]}
 
 def test_a_capital_n_in_front_of_the_percent_stops() -> None:
     table = safety().table(EVENTS)
-    stops(lambda: table.add_count("term", stats="N"), "column label", 'write "n"')
+    stops(lambda: table.add_count("term", stats="N"), "column header", 'write "n"')
     for wrong in ("N (%)", "N (%) (ci)"):
-        stops(lambda w=wrong: table.add_count("term", stats=w), "label", r"n \(%\)")
+        step = partial(table.add_count, "term", stats=wrong)
+        stops(step, "column header", r"n \(%\)")
     page = only_page(table.add_count(rows="Any", stats="n/N (%)"))
     assert row(page, "Any") == ["4/4 (100)", "4/5 (80.0)"]
 
 
 def test_with_the_highest_grade_in_columns_nobody_is_above_100_percent() -> None:
-    for of in (ts.WITH_RECORD, ts.NON_MISSING):
+    for of in ("with_record", "with_value"):
         table = safety().table(
-            EVENTS, columns=["arm", "sev"], per_subject=ORDER, percent_of=of
+            EVENTS, columns=["arm", "sev"], per_subject=ORDER, **share_of(of)
         )
         page = only_page(table.add_count("class", stats="n/N (%)"))
         assert row(page, "Allergy") == [
@@ -39,7 +42,11 @@ def test_with_the_highest_grade_in_columns_nobody_is_above_100_percent() -> None
 
 def test_the_column_of_the_highest_grade_is_no_100_percent() -> None:
     table = safety().table(EVENTS, columns=["arm", "sev"], per_subject=ORDER)
-    stops(lambda: table.add_count("class", percent_of="sev"), "each row", "ts.WITH")
+    stops(
+        lambda: table.add_count("class", denominator_by="sev"),
+        "each row",
+        '"with_record"',
+    )
 
 
 def test_a_class_below_the_highest_severity_is_never_larger_than_it() -> None:
@@ -76,7 +83,7 @@ def test_the_limit_and_the_order_use_the_subjects_at_risk() -> None:
     # Without the man: 1 of 2 and 3 of 3. Rash: S01; S05, S08.
     table = safety().table(EVENTS)
     page = only_page(
-        table.add_count("term", at_risk=risk, stats="n/N (%)", sort="Placebo")
+        table.add_count("term", at_risk=risk, stats="n/N (%)", sort_by="Placebo")
     )
     assert row(page, "Headache") == ["1/2 (50.0)", "3/3 (100)"]
     assert [label for label, _ in page.rows] == [
@@ -88,7 +95,7 @@ def test_the_limit_and_the_order_use_the_subjects_at_risk() -> None:
 
 
 def test_a_section_of_the_subjects_as_100_percent_stays_in_its_treatment() -> None:
-    table = safety().table(EVENTS, sections="sex", percent_of="sex")
+    table = safety().table(EVENTS, row_groups="sex", denominator_by="sex")
     page = only_page(table.add_count(rows="Any", stats="n/N (%)"))
     # Women: 2 on Placebo, 3 on Drug, all with an event. Men: 2 of 2, 1 of 2.
     assert rows(page, "Any") == [
@@ -100,7 +107,7 @@ def test_a_section_of_the_subjects_as_100_percent_stays_in_its_treatment() -> No
 def test_two_different_100_percent_show_both_numbers() -> None:
     table = (
         safety()
-        .table(EVENTS, percent_of=ts.NON_MISSING, count_stats="n/N (%)")
+        .table(EVENTS, denominator="with_value", count_stats="n/N (%)")
         .add_count(rows="Any")
     )
     page = only_page(table.add_count("related"))
@@ -113,8 +120,8 @@ def test_grades_and_visits_get_different_advice() -> None:
 
 
 def test_inputs_that_crashed_have_a_message() -> None:
-    table = safety().table(EVENTS, percent_of="sex")
-    stops(lambda: table.add_count(rows="Any"), "percent_of=", "does not split")
+    table = safety().table(EVENTS, denominator_by="sex")
+    stops(lambda: table.add_count(rows="Any"), "denominator_by=", "does not split")
     people = SUBJECTS.assign(flag=True, text=SUBJECTS["age"].map(str))
     table = ts.table(people, id="id")
     stops(lambda: table.add_summary("flag"), "must be numeric", "add_count")
@@ -161,7 +168,7 @@ def test_a_section_without_rows_has_no_heading() -> None:
     )
     page = only_page(
         safety()
-        .table(data, sections="visit")
+        .table(data, row_groups="visit")
         .add_summary("change", stats=["n", "mean"])
     )
     assert "Baseline" not in [label for label, _ in page.rows]
@@ -171,6 +178,6 @@ def test_no_note_on_missing_records_if_all_subjects_are_the_100_percent() -> Non
     people = pd.DataFrame({"ID": range(6), "ARM": ["A"] * 3 + ["B"] * 3})
     changes = pd.DataFrame({"ID": [0, 1, 3], "CHANGE": ["Low", "High", "Low"]})
     table = ts.subject_data(people, id="ID", by="ARM").table(
-        changes, columns="CHANGE", percent_of="ARM"
+        changes, columns="CHANGE", denominator_by="ARM"
     )
     assert "with a record" not in str(table.add_count("ARM"))

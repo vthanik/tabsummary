@@ -56,7 +56,7 @@ def lines(page: Any) -> list[tuple[str, list[str]]]:
 
 
 def test_the_default_rows() -> None:
-    page = only_page(table(at=[4, 8]))
+    page = only_page(table(times=[4, 8]))
     # the limits by hand: S ** exp(+-1.96 * sqrt(sum of d / (n (n - d))) / -log(S))
     assert lines(page) == [
         ("Events, n (%)", ["3 (75.0)", "2 (40.0)"]),
@@ -76,7 +76,7 @@ def test_the_default_rows() -> None:
 
 def test_after_the_last_follow_up_it_is_ne_or_0() -> None:
     """The last subject of Placebo has the event, at 9. That of Drug has none, at 12."""
-    page = only_page(table(at=[9, 12, 13], stats=["event-free", "at risk"]))
+    page = only_page(table(times=[9, 12, 13], stats=["event-free", "at risk"]))
     found = [cells for label, cells in lines(page) if label == "At 13 months"]
     assert found == [["0.0", "NE"], ["0", "0"]]
     first = [cells for label, cells in lines(page) if label == "At 12 months"]
@@ -85,7 +85,7 @@ def test_after_the_last_follow_up_it_is_ne_or_0() -> None:
 
 def test_an_interval_in_its_own_row_and_another_level() -> None:
     said = ["median", "ci", "q1", "90% ci", "event-free", "ci"]
-    page = only_page(table(at=4, stats=said))
+    page = only_page(table(times=4, stats=said))
     shown = [label for label, _ in lines(page)]
     assert shown == [
         "months", "Median", "95% CI", "Q1", "90% CI", "Event-free, %", "At 4 months",
@@ -98,7 +98,7 @@ def test_an_interval_in_its_own_row_and_another_level() -> None:
 
 def test_range_events_so_far_and_who_is_at_risk() -> None:
     said = ["min, max", "at risk (cumulative events)"]
-    page = only_page(table(at=[4, 6], stats=said))
+    page = only_page(table(times=[4, 6], stats=said))
     assert row(page, "Min, Max") == ["2, 9", "3, 12+"]
     # S02 has the event at 4 and is at risk just before; S06 leaves at 6
     assert row(page, "At 4 months") == ["3 (2)", "4 (1)"]
@@ -119,8 +119,8 @@ def test_one_statistic_stands_beside_the_name() -> None:
 
 
 def test_statistics_beside_each_other() -> None:
-    words = {"columns": ["arm", ts.STATS]}
-    page = only_page(table(words=words, at=[4, 8], stats=["at risk", "event-free"]))
+    words = {"columns": "arm", "stats_in_columns": True}
+    page = only_page(table(words=words, times=[4, 8], stats=["at risk", "event-free"]))
     assert [heading(c) for c in page.columns] == [
         ("Placebo", "At risk"), ("Placebo", "Event-free, %"),
         ("Drug", "At risk"), ("Drug", "Event-free, %"),
@@ -139,8 +139,9 @@ def test_at_12_months_when_the_data_are_in_days() -> None:
     data = DEATH.iloc[:4].assign(months=[61, 365, 366, 500], censored=[0, 0, 0, 1])
     page = only_page(
         ts.table(data, id="id").add_survival(
-            time="months", time_unit="days", show_in="months", event={"censored": 0},
-            at=[2, 12], stats=["event-free", "at risk"],
+            time="months", time_unit="days", display_unit="months",
+            event={"censored": 0},
+            times=[2, 12], stats=["event-free", "at risk"],
         )
     )  # fmt: skip
     # 12 months are 365.25 days: S02 had the event, S03 not yet
@@ -154,8 +155,9 @@ def test_a_time_that_falls_on_the_month_counts() -> None:
     data = DEATH.iloc[:4].assign(months=[1461, 1500, 1500, 1500])  # 48 months
     page = only_page(
         ts.table(data, id="id").add_survival(
-            time="months", time_unit="days", show_in="months", event={"censored": 0},
-            at=48, stats=["event-free"],
+            time="months", time_unit="days", display_unit="months",
+            event={"censored": 0},
+            times=48, stats=["event-free"],
         )
     )  # fmt: skip
     assert row(page, "At 48 months") == ["75.0"]
@@ -163,9 +165,9 @@ def test_a_time_that_falls_on_the_month_counts() -> None:
 
 def test_the_same_numbers_in_days_and_months() -> None:
     days = DEATH.assign(days=DEATH["months"] * MONTH)
-    said = {"at": [4, 8], "stats": ["median", "event-free"]}
+    said = {"times": [4, 8], "stats": ["median", "event-free"]}
     ours = only_page(
-        table(days, time="days", time_unit="days", show_in="months", **said)
+        table(days, time="days", time_unit="days", display_unit="months", **said)
     )
     theirs = only_page(table(**said))
     assert row(ours, "At 4 months") == row(theirs, "At 4 months")
@@ -176,7 +178,7 @@ def test_the_same_numbers_in_days_and_months() -> None:
 
 
 def test_a_section_for_each_endpoint() -> None:
-    words = {"sections": "endpoint", "levels": {"endpoint": ["Relapse", "Death"]}}
+    words = {"row_groups": "endpoint", "levels": {"endpoint": ["Relapse", "Death"]}}
     page = only_page(table(BOTH, words, stats=["events (%)", "median"]))
     assert lines(page) == [
         ("Relapse", ["", ""]),
@@ -191,7 +193,7 @@ def test_a_section_for_each_endpoint() -> None:
 
 
 def test_two_endpoints_in_one_column_stop() -> None:
-    stops(lambda: table(BOTH), "S01", "2 times", "sections=")
+    stops(lambda: table(BOTH), "S01", "2 times", "row_groups=")
 
 
 def test_pages_and_subgroups_count_their_own_subjects() -> None:
@@ -250,7 +252,7 @@ def test_beside_other_rows_it_has_a_heading() -> None:
 
 
 def test_the_total_has_a_curve_of_its_own() -> None:
-    page = only_page(table(words={"total": True}, at=5, stats=["event-free"]))
+    page = only_page(table(words={"total": True}, times=5, stats=["event-free"]))
     # everybody: 2, 3, 4 with the event of 9 subjects
     assert cell(page, "At 5 months", "Total") == "66.7"
 
@@ -279,7 +281,7 @@ def test_an_empty_time_and_an_empty_event_are_left_out() -> None:
 
 
 def test_a_group_without_subjects() -> None:
-    page = only_page(table(DEATH.iloc[4:], at=4))
+    page = only_page(table(DEATH.iloc[4:], times=4))
     assert row(page, "Events")[0] == "0"
     assert row(page, "At 4 months")[0] == "NE"
     assert row(page, "Median (95% CI)")[0] == "NE"
@@ -292,12 +294,12 @@ def test_columns_of_the_subject_data() -> None:
     page = only_page(study.table().add_survival(**said, stats=["events (%)"]))
     assert row(page, "Events") == ["5 (100)", "4 (100)"]
     # the time in the records, the event in the subject data
-    other = study.table(DEATH[["id", "censored"]]).add_survival(**said, at=4)
+    other = study.table(DEATH[["id", "censored"]]).add_survival(**said, times=4)
     assert row(only_page(other), "Events") == ["5 (100)", "4 (100)"]
 
 
 def test_the_source_for_a_comparison() -> None:
-    made = table(at=4, stats=["events (%)", "median", "event-free"])
+    made = table(times=4, stats=["events (%)", "median", "event-free"])
     board = made._result[0].board
     full = [r for r in board.rows if any(r.cells.values())]
     assert [r.source.names for r in full] == [
@@ -314,7 +316,7 @@ def test_the_source_for_a_comparison() -> None:
 
 
 def test_the_source_of_a_section_holds_its_records_only() -> None:
-    words = {"sections": "endpoint"}
+    words = {"row_groups": "endpoint"}
     made = table(BOTH, words, stats="events (%)")
     rows_ = made._result[0].board.rows
     assert [r.label for r in rows_] == ["Death", "Relapse"]
@@ -355,13 +357,13 @@ def test_precision_of_the_rows() -> None:
     [
         ({"time": None}, ['time="days"']),
         ({"time_unit": None}, ['time_unit="days"']),
-        ({"time_unit": "cycles", "show_in": "months"}, ["cycles", "months"]),
+        ({"time_unit": "cycles", "display_unit": "months"}, ["cycles", "months"]),
         ({"event": None}, ["event="]),
         ({"event": "censored"}, ["censored holds 0 and 1", "not the one for"]),
         ({"event": {"gone": 1}}, ["gone"]),
-        ({"at": [-1]}, ["negative"]),
-        ({"at": 4, "stats": "median"}, ["at=", "event-free"]),
-        ({"stats": "event-free"}, [r"at=\[6, 12\]"]),
+        ({"times": [-1]}, ["negative"]),
+        ({"times": 4, "stats": "median"}, ["times=", "event-free"]),
+        ({"stats": "event-free"}, [r"times=\[6, 12\]"]),
         ({"stats": "mean (sd)"}, ["mean", "events"]),
         ({"stats": "median (se)"}, [r"event-free \(se\)"]),
         ({"stats": "events, median"}, ["two rows"]),
@@ -387,7 +389,7 @@ def lung(**said: Any) -> pd.DataFrame:
     words = {"time": "time", "time_unit": "days", "event": {"event": 1}}
     columns = said.pop("columns", False)
     levels = {"sex": {"Men": 1, "Women": 2}}
-    made = ts.table(LUNG, id=ts.ROW, columns=columns, levels=levels)
+    made = ts.table(LUNG, one_row_per_subject=True, columns=columns, levels=levels)
     out: pd.DataFrame = made.add_survival(**words, **said).numbers
     return out.fillna({"level": ""})
 
@@ -407,7 +409,7 @@ def test_the_curve_and_quartiles_of_r(level: float) -> None:
     ci = f"{100 * level:g}% ci"
     cells = [f"{word} ({ci})" for word in ("q1", "median", "q3")]
     found = lung(
-        at=[5, 100, 365, 500, 883],
+        times=[5, 100, 365, 500, 883],
         stats=[*cells, f"event-free ({ci})", "event-free (se)", "at risk"],
     )
     names = {"surv": "event-free", "std.err": "se", "n.risk": "at risk",
@@ -426,7 +428,7 @@ def test_the_curve_and_quartiles_of_r(level: float) -> None:
 
 def test_the_groups_and_the_mean_time_of_r() -> None:
     found = lung(
-        columns="sex", at=[180, 365],
+        columns="sex", times=[180, 365],
         stats=["events (%)", "median (ci)", "q1 (ci)", "q3 (ci)", "mean time to 365",
                "event-free (ci)", "at risk"],
     )  # fmt: skip

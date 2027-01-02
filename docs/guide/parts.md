@@ -11,11 +11,11 @@ part stands.
  title          ->                  Table 1
                          Adverse events by organ system
                     ─────────────────────────────────────────
-                                           Placebo  High Dose  <- column_labels
+                                           Placebo  High Dose  <- column_headers
                                            (N=86)    (N=72)
- column_labels  ->  Preferred term          n (%)     n (%)    <- stat_labels
- (row_labels=)      ─────────────────────────────────────────
- section_labels ->  Nervous system
+ row_labels     ->  Preferred term          n (%)     n (%)    <- stat_labels
+ (header=)          ─────────────────────────────────────────
+ row_groups     ->  Nervous system
  row_labels     ->    Dizziness            2 (2.3)  10 (13.9)  <- cells
                       Headache             3 (3.5)   5 ( 6.9)
                     ─────────────────────────────────────────
@@ -42,11 +42,11 @@ table = (
     safety.table(
         adae,
         where={"TRTEMFL": "Y", "AEBODSYS": "Nervous system disorders"},
-        sections="AEBODSYS",
+        row_groups="AEBODSYS",
         levels={"AEBODSYS": {"Nervous system": "Nervous system disorders"}},
     )
     .add_count("AEDECOD", at_least="5%", label=False)
-    .column_labels(row_labels="Preferred term")
+    .row_labels(header="Preferred term")
     .title("Table 1", "Adverse events by organ system")
     .add_footnote("Safety population.")
 )
@@ -60,19 +60,19 @@ The package adds the other notes below the table by itself.
 | Part | What it is | Step |
 |---|---|---|
 | Title | The lines above the table | [`.title()`](../reference/table/look.md#title) |
-| Column labels | The texts above the numbers, such as `Placebo`, with N below them | [`.column_labels()`](../reference/table/look.md#column_labels) |
-| Label of the row labels | The text above the texts at the left, here `Preferred term` | `.column_labels(row_labels="Preferred term")` |
-| Section labels | The line above a group of rows, here `Nervous system` | [`.section_labels()`](../reference/table/look.md#section_labels) |
+| Column headers | The texts above the numbers, such as `Placebo`, with N below them | [`.column_headers()`](../reference/table/look.md#column_headers) |
+| Header of the row labels | The text above the texts at the left, here `Preferred term` | `.row_labels(header="Preferred term")` |
+| Name of a row group | The line above a group of rows, here `Nervous system` | [`.row_groups()`](../reference/table/look.md#row_groups) |
 | Row labels | The texts at the left, such as `Headache` | [`.row_labels()`](../reference/table/look.md#row_labels) |
 | Names of the statistics | They say what a number is, here `n (%)` | [`.stat_labels()`](#change-the-names-of-the-statistics) |
 | Cells | The numbers | [`.cells()`](../reference/table/look.md#cells) |
 | Footnotes | The lines below the table | [`.add_footnote()`](../reference/table/look.md#add_footnote) |
 
 A step for a part changes how it looks or what it says. It never changes how a number is calculated. This example
-changes the colors of a section and a row:
+changes the colors of a row group and a row:
 
 ```python
-table.section_labels(color="navy").cells(rows="Headache", background="#FFF2CC")
+table.row_groups(color="navy").cells(rows="Headache", background="#FFF2CC")
 ```
 
 All steps for the look: [Change the look](style.md).
@@ -84,9 +84,9 @@ The Python package great_tables and the R package gt use other names for the sam
 | Here | great_tables and gt | Function in great_tables |
 |---|---|---|
 | `title` | Header | `tab_header` |
-| `column_labels` | Column labels. A label above several columns is a spanner | `cols_label`, `tab_spanner` |
-| `column_labels(row_labels=)` | Stubhead | `tab_stubhead` |
-| `section_labels` | Row group labels | `tab_stub(groupname_col=)` |
+| `column_headers` | Column labels. A label above several columns is a spanner | `cols_label`, `tab_spanner` |
+| `row_labels(header=)` | Stubhead | `tab_stubhead` |
+| `row_groups` | Row group labels | `tab_stub(groupname_col=)` |
 | `row_labels` | Stub | `tab_stub` |
 | `cells` | Body | `tab_style` |
 | `add_footnote` | Footnotes and source notes | `tab_footnote`, `tab_source_note` |
@@ -117,11 +117,11 @@ safety.table().add_summary("AGE", stats="mean (sd)").add_count("SEX")
 If all rows of the table have the same statistic, its name stands once, below each treatment. The table at the top of
 this page shows it.
 
-**3. `ts.STATS` in `columns`: each statistic has a column.**
+**3. `stats_in_columns=True`: each statistic has a column.**
 
 ```python
 (
-    safety.table(columns=["TRT01A", ts.STATS])
+    safety.table(columns="TRT01A", stats_in_columns=True)
     .add_summary("AGE", stats=["n", "mean (sd)", "median"])
 )
 ```
@@ -154,19 +154,18 @@ name goes: the one that most rows have. Here two rows have `n (%)` and one row h
 | Where the name stands | With `visible=False` |
 |---|---|
 | 1. In a row of its own | It stays. Without it, nobody knows what the number is |
-| 2. After the name of a variable | It goes. If the table has different statistics, only the one with the most rows goes |
-| 2. Once below each treatment | It goes |
+| 2a. After the name of a variable | It goes. If the table has different statistics, only the one with the most rows goes |
+| 2b. Once below each treatment | It goes |
 | Your own text, `stats="Average: {mean:.1f}"` | It stays |
-| 3. Above a column of its own, with `ts.STATS` | It stays, for the same reason as in 1 |
+| 3. Above a column of its own, with `stats_in_columns=True` | It stays, for the same reason as in 1 |
 
-`own_column=True` prints the names of case 2 in a column of their own, beside the row labels:
+`layout="tabular"` gives the name of the variable a column of its own, and its values or statistics a second one:
 
 ```python
 (
-    safety.table()
+    safety.table(layout="tabular")
     .add_summary("AGE", stats="mean (sd)")
     .add_count("SEX")
-    .stat_labels(own_column=True)
 )
 ```
 

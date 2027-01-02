@@ -53,7 +53,7 @@ def test_the_most_frequent_values_over_all_treatments() -> None:
 
 
 def test_ties_at_the_end_are_all_kept() -> None:
-    made = table().add_count("town", top=3, sort=ts.FREQUENCY)
+    made = table().add_count("town", top=3, sort="frequency")
     assert labels(only_page(made))[-5:] == ["Ulm", "Bonn", "Kiel", "Trier", "Missing"]
     assert "values as frequent as the last are shown too" in notes(made)
 
@@ -100,7 +100,7 @@ def test_the_p_value_looks_at_all_values() -> None:
 
 
 def test_each_section_has_its_own() -> None:
-    made = ts.table(PEOPLE, id="id", sections="arm").add_count("town", top=1)
+    made = ts.table(PEOPLE, id="id", row_groups="arm").add_count("town", top=1)
     found = labels(only_page(made))
     assert "Bonn" in found
     assert "Ulm" in found

@@ -65,7 +65,7 @@ def test_a_note_about_one_page_names_the_page() -> None:
 
 
 def test_a_note_about_one_section_names_the_section() -> None:
-    assert few(only_page(small_counts(sections="sex")).notes) == [
+    assert few(only_page(small_counts(row_groups="sex")).notes) == [
         "answer (sex: F): more than 20% of the cells have an expected count below 5; "
         "an exact test may be more appropriate."
     ]
@@ -91,12 +91,12 @@ def test_a_function_that_cannot_read_a_row_shows_how() -> None:
 def test_rows_of_events_stand_in_the_order_of_their_events() -> None:
     """Ache has more subjects, Rash more events."""
     table = study().table(EVENTS)
-    by_events = table.add_count("term", stats="events", sort=ts.FREQUENCY)
+    by_events = table.add_count("term", stats="events", sort="frequency")
     assert [*rows(by_events)][-2:] == ["Rash", "Ache"]
-    by_subjects = table.add_count("term", sort=ts.FREQUENCY)
+    by_subjects = table.add_count("term", sort="frequency")
     assert [*rows(by_subjects)][-2:] == ["Ache", "Rash"]
     rated = study(PEOPLE.assign(days=100)).table(EVENTS).add_rate(
-        "term", count="events", time="days", time_unit="days", sort=ts.FREQUENCY
+        "term", count="events", time="days", time_unit="days", sort="frequency"
     )  # fmt: skip
     assert [*rows(rated)][-2:] == ["Rash", "Ache"]
 
@@ -110,5 +110,5 @@ def test_many_events_are_fast() -> None:
     }).astype({"term": str})  # fmt: skip
     table = study(people).table(events)
     start = time.process_time()
-    str(table.add_count("term", id=ts.ROW, label="Events"))
+    str(table.add_count("term", count_rows=True, label="Events"))
     assert time.process_time() - start < 2.0

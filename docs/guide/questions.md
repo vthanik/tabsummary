@@ -50,7 +50,7 @@ patients.table().add_summary("weight_loss", stats=["mean (sd)", "missing"])
 together are 100%. To count only the subjects with a value, write so:
 
 ```python
-patients.table().add_count("ecog", percent_of=ts.NON_MISSING)
+patients.table().add_count("ecog", denominator="with_value")
 ```
 
 In a table of adverse events, the percents add up to more than 100, because a subject can have several events.
@@ -104,7 +104,7 @@ Write `False` for the test of this variable:
 ## How do I put the most frequent category first?
 
 ```python
-safety.table().add_count("RACE", sort=ts.FREQUENCY)
+safety.table().add_count("RACE", sort="frequency")
 ```
 
 ## How do I count each subject once for each adverse event?
@@ -149,6 +149,28 @@ import tabreport as tr
 safety.plot.boxplot("BMIBL").y_axis(label=tr.markdown("BMI (kg/m^2^)"))
 ```
 
+## Does the package work with Polars?
+
+Yes. Read the file with Polars instead of pandas. The rest of the program is the same:
+
+```python
+import polars as pl
+
+table = ts.table(pl.read_csv("data/lung.csv"), id="patient", columns="sex").add_summary(
+    "age"
+)
+table
+```
+
+The results have the same type as your data. `.numbers` holds every result without rounding, here as a Polars data
+frame:
+
+```python
+table.numbers.filter(pl.col("statistic") == "mean").select("group", "value")
+```
+
+[What `.numbers` contains](names.md#the-numbers-behind-a-table)
+
 ## Common errors
 
 The package stops with an error when the input can be read in two ways or the table could be wrong. The message says
@@ -173,10 +195,10 @@ patients.table().add_summary("age", stats="mean (stdev)")
 ### An unknown group to compare with
 
 ```{.python .error}
-safety.table().add_summary("AGE").add_comparison("difference", to="placebo")
+safety.table().add_summary("AGE").add_comparison("difference", reference="placebo")
 ```
 
-Write the group exactly as it stands in the label, here `"Placebo"`.
+Write the group exactly as its column header prints it, here `"Placebo"`.
 
 ### Two numbers for one subject
 
@@ -186,7 +208,7 @@ safety.table(adlb, where={"PARAMCD": "ALT"}).add_summary("AVAL")
 ```
 
 The subjects have a value at each visit, and a mean over all of them would count some subjects more often than
-others. Show each visit with `sections="AVISIT"`, or choose one with `where`.
+others. Show each visit with `row_groups="AVISIT"`, or choose one with `where`.
 
 ### Several rows for one subject
 
@@ -220,25 +242,3 @@ stated meaning. Choose the test in advance and write it in the analysis plan.
 **How do I report a problem?** Open an issue on [GitHub](https://github.com/vthanik/tabsummary/issues) with the
 program, the output and the result that you expected. Use a small made-up data frame. Never send data of real
 patients.
-
-### Does the package work with Polars?
-
-Yes. Read the file with Polars instead of pandas. The rest of the program is the same:
-
-```python
-import polars as pl
-
-table = ts.table(pl.read_csv("data/lung.csv"), id="patient", columns="sex").add_summary(
-    "age"
-)
-table
-```
-
-The results have the same type as your data. `.numbers` holds every result without rounding, here as a Polars data
-frame:
-
-```python
-table.numbers.filter(pl.col("statistic") == "mean").select("group", "value")
-```
-
-[What `.numbers` contains](names.md#the-numbers-behind-a-table)

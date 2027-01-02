@@ -39,7 +39,7 @@ def curves(**more):
 
 
 def dots(**more):
-    return ts.plot.dots(EVENTS, "term", **{**SAID, "out_of": PEOPLE, **more})
+    return ts.plot.dots(EVENTS, "term", **{**SAID, "subject_data": PEOPLE, **more})
 
 
 def bars(**more):
@@ -62,9 +62,11 @@ def one_arm(name):
 
 def test_the_p_values_are_those_of_scipy():
     placebo = one_arm("Placebo")
-    plain = values(box().add_comparison("p-value", to="Placebo"))
-    t_test = values(box().add_comparison("p-value", to="Placebo", tests="t test"))
-    ranks = values(curves().add_comparison("p-value", to="Placebo"))
+    plain = values(box().add_comparison("p-value", reference="Placebo"))
+    t_test = values(
+        box().add_comparison("p-value", reference="Placebo", tests="t test")
+    )
+    ranks = values(curves().add_comparison("p-value", reference="Placebo"))
     for arm in ("Low", "High"):
         other, pair = one_arm(arm), ("Placebo", arm)
         want = mannwhitneyu(other["alt"], placebo["alt"], method="asymptotic").pvalue
@@ -77,7 +79,7 @@ def test_the_p_values_are_those_of_scipy():
 
 
 def test_the_difference_with_a_level_and_a_method():
-    plot = dots().add_comparison("difference (90% wald ci)", to="Placebo")
+    plot = dots().add_comparison("difference (90% wald ci)", reference="Placebo")
     has = EVENTS.drop_duplicates().merge(PEOPLE[["id", "arm"]])
     has = has[has["term"] == "Rash"]["arm"].value_counts() / (N / 3)
     d = has["High"] - has["Placebo"]
@@ -90,7 +92,7 @@ def test_the_difference_with_a_level_and_a_method():
 
 
 def test_all_pairs_are_every_two_groups():
-    pairs = values(box().add_comparison("p-value", to="all pairs"))
+    pairs = values(box().add_comparison("p-value", reference="all pairs"))
     assert {*pairs} == {("Placebo", "Low"), ("Placebo", "High"), ("Low", "High")}
 
 
@@ -103,9 +105,9 @@ def test_two_groups_need_no_reference_for_a_p_value():
     both = PEOPLE[PEOPLE["arm"] != "Low"]
     want = chi2_contingency(pd.crosstab(both["arm"], both["answer"]), correction=False)
     assert [*found.values()] == pytest.approx([want.pvalue])
-    with pytest.raises(InputError, match="write to=, the group that the others"):
+    with pytest.raises(InputError, match="write reference=, the group that the others"):
         curves(**two).add_comparison("hazard ratio (ci)")
-    with pytest.raises(InputError, match="write to=, the group that the others"):
+    with pytest.raises(InputError, match="write reference=, the group that the others"):
         box().add_comparison("p-value")
 
 
@@ -116,7 +118,7 @@ def test_two_groups_need_no_reference_for_a_p_value():
 def test_no_group_is_removed(figure):
     plain = figure()
     words = ["difference (ci)"] if figure is dots else ["p-value"]
-    plot = figure().add_comparison(*words, to="Low")
+    plot = figure().add_comparison(*words, reference="Low")
     assert plot._spec.groups == plain._spec.groups
     assert set(plot.numbers["group"]) == set(ARMS)
     assert faults(plot._layout_of()) == []
@@ -127,7 +129,7 @@ def test_steps_before_and_after_give_the_same_figure():
         return plot.title("Figure 1").theme("journal").points(alpha=0.5).layout(width=5)
 
     def tested(plot):
-        return plot.add_comparison("p-value", to="Placebo")
+        return plot.add_comparison("p-value", reference="Placebo")
 
     early, late = tested(look(box())), look(tested(box()))
     assert early._bytes("png", 60) == late._bytes("png", 60)
@@ -139,17 +141,17 @@ def test_steps_before_and_after_give_the_same_figure():
 
 
 def test_a_second_call_adds_to_the_first():
-    both = curves().add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
-    one = curves().add_comparison("hazard ratio (ci)", to="Placebo")
+    both = curves().add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
+    one = curves().add_comparison("hazard ratio (ci)", reference="Placebo")
     assert values(one) == {} and values(one, "hazard ratio")
     assert values(one.add_comparison("p-value")) == values(both)
     with pytest.raises(InputError, match="compared with 'Placebo' already"):
-        one.add_comparison("p-value", to="Low")
+        one.add_comparison("p-value", reference="Low")
 
 
 def test_the_p_values_stand_below_the_axis_until_a_bracket_prints_them():
     plain = box()
-    plot = plain.add_comparison("p-value", to="Placebo")
+    plot = plain.add_comparison("p-value", reference="Placebo")
     assert "p-value vs Placebo" in texts(plot._layout_of(), "axis_table")
     assert "p-value vs Placebo" not in texts(plain._layout_of(), "axis_table")
     shown = plot.add_bracket("Placebo", "High")
@@ -160,13 +162,13 @@ def test_the_p_values_stand_below_the_axis_until_a_bracket_prints_them():
 
 def test_the_texts_at_the_two_sides():
     plot = dots().add_comparison(
-        "difference (ci)", to="Placebo", favors=["Less", "More"]
+        "difference (ci)", reference="Placebo", favors=["Less", "More"]
     )
     assert {"← Less", "More →"} <= {*texts(plot._layout_of())}
     with pytest.raises(InputError, match=r"favors= is for the figure dots\(\)"):
-        box().add_comparison("p-value", to="Placebo", favors=["Less", "More"])
+        box().add_comparison("p-value", reference="Placebo", favors=["Less", "More"])
     with pytest.raises(InputError, match="favors= is two texts"):
-        dots().add_comparison("difference (ci)", to="Placebo", favors="Less")
+        dots().add_comparison("difference (ci)", reference="Placebo", favors="Less")
 
 
 # ---- who takes part
@@ -177,8 +179,8 @@ def test_groups_that_combine_others_take_no_part_in_a_test(figure):
     levels = {"arm": and_joined(ARMS, "Any dose", ARMS[1:])}
     plot = figure(levels=levels, total="All")
     with pytest.raises(InputError, match="'Any dose' combines other groups"):
-        plot.add_comparison("p-value", to="Any dose")
-    tested = plot.add_comparison("p-value", to="Placebo")
+        plot.add_comparison("p-value", reference="Any dose")
+    tested = plot.add_comparison("p-value", reference="Placebo")
     assert {b for _, b in values(tested)} == {"Low", "High"}
     assert {"Any dose", "All"} <= set(tested._spec.groups)
     note = {
@@ -191,22 +193,26 @@ def test_groups_that_combine_others_take_no_part_in_a_test(figure):
 @pytest.mark.parametrize("figure", [box, curves, bars])
 def test_groups_in_panels_of_their_own_are_not_compared(figure):
     with pytest.raises(InputError, match=r"nothing stands side by side.*panels="):
-        figure(panels="arm").add_comparison("p-value", to="Placebo")
+        figure(panels="arm").add_comparison("p-value", reference="Placebo")
     study = ts.subject_data(PEOPLE, id="id", by="arm")
     with pytest.raises(InputError, match=r"nothing stands side by side.*panels="):
-        study.plot.boxplot("alt", panels="arm").add_comparison("p-value", to="Placebo")
-    beside = figure(panels="sex").add_comparison("p-value", to="Placebo")
+        study.plot.boxplot("alt", panels="arm").add_comparison(
+            "p-value", reference="Placebo"
+        )
+    beside = figure(panels="sex").add_comparison("p-value", reference="Placebo")
     assert len(beside.results.query("statistic == 'p-value'")) >= 4
 
 
 def test_a_volcano_plot_is_itself_a_comparison():
-    said = {**SAID, "out_of": PEOPLE}
-    with pytest.raises(InputError, match=r"to=: write the group"):
+    said = {**SAID, "subject_data": PEOPLE}
+    with pytest.raises(InputError, match=r"reference=: write the group"):
         ts.plot.volcano(EVENTS, "term", **said)
     with pytest.raises(InputError, match="nothing stands side by side"):
-        ts.plot.volcano(EVENTS, "term", to="Placebo", panels="arm", **said)
+        ts.plot.volcano(EVENTS, "term", reference="Placebo", panels="arm", **said)
     with pytest.raises(InputError, match="compares no groups"):
-        ts.plot.volcano(EVENTS, "term", to="Placebo", **said).add_comparison("p-value")
+        ts.plot.volcano(EVENTS, "term", reference="Placebo", **said).add_comparison(
+            "p-value"
+        )
 
 
 # ---- what is wrong is said
@@ -216,15 +222,19 @@ def test_a_volcano_plot_is_itself_a_comparison():
     ("call", "says"),
     [
         (lambda: box().add_comparison(), r"say what is compared, .*\"p-value\""),
-        (lambda: box().add_comparison("p", to="Placebo"), "'p' is no comparison"),
-        (lambda: box().add_comparison("p-value (ci)", to="Low"), 'write "p-value"'),
-        (lambda: curves().add_comparison("hazard ratio", to="Low"),
+        (lambda: box().add_comparison("p", reference="Placebo"),
+        "'p' is no comparison"),
+        (lambda: box().add_comparison("p-value (ci)", reference="Low"),
+        'write "p-value"'),
+        (lambda: curves().add_comparison("hazard ratio", reference="Low"),
          r'write "hazard ratio \(ci\)"'),
-        (lambda: box().add_comparison("p-value", to="Plcebo"), "mean 'Placebo'"),
-        (lambda: box().add_comparison("p-value", to="Low", tests="anova"), "tests"),
-        (lambda: curves().add_comparison("hazard ratio (ci)", to="Low",
+        (lambda: box().add_comparison("p-value", reference="Plcebo"), "mean 'Placebo'"),
+        (lambda: box().add_comparison("p-value", reference="Low", tests="anova"),
+        "tests"),
+        (lambda: curves().add_comparison("hazard ratio (ci)", reference="Low",
                                          tests="log-rank"), 'test of the "p-value"'),
-        (lambda: dots().add_comparison("difference (ci)", "risk ratio (ci)", to="Low"),
+        (lambda: dots().add_comparison("difference (ci)", "risk ratio (ci)",
+        reference="Low"),
          "room for one of"),
         (lambda: box(by=None).add_comparison("p-value"), "one group.*by="),
         (lambda: ts.plot.scatter(PEOPLE, "alt", "days").add_comparison("p-value"),
@@ -271,7 +281,9 @@ WITHOUT = {
 @pytest.mark.parametrize("name", WITHOUT)
 @pytest.mark.parametrize("split", ["pages", "panels"])
 def test_without_the_reference_a_p_value_is_not_estimable(name, split):
-    plot = WITHOUT[name](**{split: "sex"}).add_comparison("p-value", to="Placebo")
+    plot = WITHOUT[name](**{split: "sex"}).add_comparison(
+        "p-value", reference="Placebo"
+    )
     last = plot._pages()[-1]
     assert texts(last._layout_of()).count("NE") >= 2
     assert NE in last.notes
@@ -287,7 +299,7 @@ def test_without_the_reference_a_p_value_is_not_estimable(name, split):
 
 def test_a_ratio_without_the_reference_is_not_estimable_too():
     plot = WITHOUT["cumulative_incidence"](pages="sex")
-    plot = plot.add_comparison("hazard ratio (ci)", to="Placebo")
+    plot = plot.add_comparison("hazard ratio (ci)", reference="Placebo")
     rows = plot.results
     rows = rows[(rows["statistic"] == "hazard ratio") & (rows["sex"] == "M")]
     assert [*rows["text"]] == ["NE", "NE"]
@@ -297,8 +309,8 @@ def test_a_test_of_constant_values_is_in_the_results():
     same = PEOPLE.assign(alt=5.0, answer="Yes")
     box = ts.plot.boxplot(same, "alt", **SAID)
     bars = ts.plot.bars(same, "answer", **SAID)
-    for one in (box.add_comparison("p-value", to="Placebo", tests="t test"),
-                bars.add_comparison("p-value", to="Placebo")):  # fmt: skip
+    for one in (box.add_comparison("p-value", reference="Placebo", tests="t test"),
+                bars.add_comparison("p-value", reference="Placebo")):  # fmt: skip
         rows = one.results
         rows = rows[rows["statistic"] == "p-value"]
         assert [*rows["group"]] == ["Low", "High"] and {*rows["text"]} == {"NE"}
@@ -334,8 +346,16 @@ def headings(plot):
 
 @pytest.mark.parametrize("pages", [None, "sex"])
 def test_add_stats_never_removes_what_add_comparison_added(pages):
-    after = curves(pages=pages).add_comparison(*BOTH, to="Placebo").add_stats("median")
-    before = curves(pages=pages).add_stats("median").add_comparison(*BOTH, to="Placebo")
+    after = (
+        curves(pages=pages)
+        .add_comparison(*BOTH, reference="Placebo")
+        .add_stats("median")
+    )
+    before = (
+        curves(pages=pages)
+        .add_stats("median")
+        .add_comparison(*BOTH, reference="Placebo")
+    )
     here = [{"Median (95% CI)", *MADE}] * (2 if pages else 1)
     for plot in (after, before):
         assert [{*headings(p)} for p in plot._pages()] == here
@@ -350,20 +370,24 @@ def test_the_competing_risks_keep_their_comparison_too():
     plot = ts.plot.cumulative_incidence(
         data, time="days", event={"end": 1}, competing={"end": 2}, **SAID
     )
-    made = plot.add_comparison(*BOTH, to="Placebo").add_stats("events")
+    made = plot.add_comparison(*BOTH, reference="Placebo").add_stats("events")
     assert {*headings(made)} == {"Events / N", *MADE}
 
 
 def test_add_stats_can_name_a_comparison_that_comes_later():
     said = {"hazard ratio": "HR"}
-    before = curves().add_stats(said).add_comparison(*BOTH, to="Placebo")
-    after = curves().add_comparison(*BOTH, to="Placebo").add_stats(said)
+    before = curves().add_stats(said).add_comparison(*BOTH, reference="Placebo")
+    after = curves().add_comparison(*BOTH, reference="Placebo").add_stats(said)
     assert headings(before) == headings(after) == ["HR", "p-value"]
     never = curves().add_stats("hazard ratio")
     says = r"'hazard ratio' needs a comparison\. Write \.add_comparison\(\"hazard"
     with pytest.raises(InputError, match=says):
         never.notes  # noqa: B018
-    other = curves().add_comparison("p-value", to="Placebo").add_stats("hazard ratio")
+    other = (
+        curves()
+        .add_comparison("p-value", reference="Placebo")
+        .add_stats("hazard ratio")
+    )
     says = r"was not compared\. Add \.add_comparison\(\"hazard ratio \(ci\)\"\)"
     with pytest.raises(InputError, match=says):
         other.notes  # noqa: B018
@@ -390,26 +414,31 @@ def same(one, other):
 @pytest.mark.parametrize("draw", [curves, competing])
 @pytest.mark.parametrize("pages", [None, "sex"])
 def test_the_level_of_a_ratio_is_the_level_of_the_figure(draw, pages):
-    more = {"pages": pages, "at": 100, "time_unit": "days"}
+    more = {"pages": pages, "times": 100, "time_unit": "days"}
     ratio = "hazard ratio (90% ci)", "p-value"
-    want = draw(confidence=0.9, **more).add_comparison(*BOTH, to="Placebo").bands()
-    same(draw(**more).bands().add_comparison(*ratio, to="Placebo"), want)
+    want = (
+        draw(confidence=0.9, **more).add_comparison(*BOTH, reference="Placebo").bands()
+    )
+    same(draw(**more).bands().add_comparison(*ratio, reference="Placebo"), want)
     same(
-        draw(confidence=0.9, **more).add_comparison(*ratio, to="Placebo").bands(), want
+        draw(confidence=0.9, **more)
+        .add_comparison(*ratio, reference="Placebo")
+        .bands(),
+        want,
     )
     assert "Hazard ratio (90% CI)" in headings(want)
-    usual = draw(**more).add_comparison(*BOTH, to="Placebo").bands()
+    usual = draw(**more).add_comparison(*BOTH, reference="Placebo").bands()
     assert not want.results["value"].equals(usual.results["value"])
 
 
 @pytest.mark.parametrize(("draw", "word"), [(curves, "median"), (competing, "at 100")])
 def test_a_word_of_add_stats_can_have_a_level(draw, word):
-    more = {"at": 100, "time_unit": "days"}
-    want = draw(confidence=0.9, **more).add_comparison(*BOTH, to="Placebo")
+    more = {"times": 100, "time_unit": "days"}
+    want = draw(confidence=0.9, **more).add_comparison(*BOTH, reference="Placebo")
     want = want.add_stats(word, "events")
     one = draw(**more).add_stats(f"{word} (90% ci)", "events")
-    same(one.add_comparison(*BOTH, to="Placebo"), want)
-    other = draw(**more).add_comparison(*BOTH, to="Placebo")
+    same(one.add_comparison(*BOTH, reference="Placebo"), want)
+    other = draw(**more).add_comparison(*BOTH, reference="Placebo")
     same(other.add_stats(f"{word} (90% ci)", "events"), want)
     same(draw(**more).add_stats(f"{word} (ci)"), draw(**more).add_stats(word))
 
@@ -417,14 +446,16 @@ def test_a_word_of_add_stats_can_have_a_level(draw, word):
 def test_two_levels_in_a_figure_stop():
     says = "90% and 95%.*one level"
     with pytest.raises(InputError, match=says):
-        curves(confidence=0.95).add_comparison("hazard ratio (90% ci)", to="Placebo")
+        curves(confidence=0.95).add_comparison(
+            "hazard ratio (90% ci)", reference="Placebo"
+        )
     with pytest.raises(InputError, match=says):
         curves(confidence=0.95).add_stats("median (90% ci)")
-    ninety = curves().add_comparison("hazard ratio (90% ci)", to="Placebo")
+    ninety = curves().add_comparison("hazard ratio (90% ci)", reference="Placebo")
     with pytest.raises(InputError, match=r"95% and 90%.*one level"):
         ninety.add_stats("median (95% ci)")
     with pytest.raises(InputError, match=r"95% and 90%.*one level"):
-        curves(at=3, time_unit="days").add_stats("median (90% ci)", "at 3 (95% ci)")
+        curves(times=3, time_unit="days").add_stats("median (90% ci)", "at 3 (95% ci)")
     with pytest.raises(InputError, match="95% and 90%"):
         curves(confidence=0.9).add_stats("median (95% ci)")
 
@@ -433,7 +464,7 @@ def test_an_interval_that_is_not_there_has_no_level():
     with pytest.raises(InputError, match=r"'events' has no interval\. Write"):
         curves().add_stats("events (90% ci)")
     with pytest.raises(InputError, match=r'one method.*"hazard ratio \(90% ci\)"'):
-        curves().add_comparison("hazard ratio (90% wald ci)", to="Placebo")
+        curves().add_comparison("hazard ratio (90% wald ci)", reference="Placebo")
     with pytest.raises(InputError, match="one method"):
         curves().add_stats("median (90% log ci)")
     roc = ts.plot.roc(PEOPLE.assign(ill=PEOPLE["died"]), "alt", event={"ill": 1})
@@ -446,32 +477,34 @@ def test_an_interval_that_is_not_there_has_no_level():
 
 
 def test_a_second_call_keeps_the_test_of_the_first():
-    first = box().add_comparison("p-value", to="Placebo", tests="t test")
+    first = box().add_comparison("p-value", reference="Placebo", tests="t test")
     second = first.add_comparison("p-value")
     assert values(second) == values(first)
-    assert values(second) != values(box().add_comparison("p-value", to="Placebo"))
+    assert values(second) != values(
+        box().add_comparison("p-value", reference="Placebo")
+    )
     assert any("t test" in note for note in second.notes)
 
 
 def test_a_second_call_keeps_the_level_and_the_method_of_the_first():
     names, sides = ("difference (80% newcombe ci)", "difference (ci)"), ("Less", "More")
-    first = dots().add_comparison(names[0], to="Placebo")
+    first = dots().add_comparison(names[0], reference="Placebo")
     twice = first.add_comparison(names[1], favors=sides)
-    usual = dots().add_comparison(names[1], to="Placebo", favors=sides)
+    usual = dots().add_comparison(names[1], reference="Placebo", favors=sides)
     assert twice.results.equals(first.results) and twice.notes == first.notes
     assert not twice.results.equals(usual.results)
     assert "80% CI" in " ".join(texts(twice._layout_of()))
-    first = curves().add_comparison("hazard ratio (80% ci)", to="Placebo")
+    first = curves().add_comparison("hazard ratio (80% ci)", reference="Placebo")
     end = "hazard ratio ci low"
     twice = values(first.add_comparison("p-value"), end)
-    usual = curves().add_comparison("hazard ratio (ci)", to="Placebo")
+    usual = curves().add_comparison("hazard ratio (ci)", reference="Placebo")
     assert twice == values(first, end) != values(usual, end)
 
 
 def test_two_p_values_are_said_to_be_not_adjusted():
     said = "The p-values are not adjusted for multiple comparisons."
-    plot = box().add_comparison("p-value", to="Placebo")
+    plot = box().add_comparison("p-value", reference="Placebo")
     assert len(values(plot)) == 2 and said in plot.notes
     two = box(where={"arm": ["Placebo", "High"]}, levels=None)
-    one = two.add_comparison("p-value", to="Placebo")
+    one = two.add_comparison("p-value", reference="Placebo")
     assert len(values(one)) == 1 and said not in one.notes

@@ -4,7 +4,7 @@
 
 Timeline of Subject 01-718-1427, High Dose: 12 bars, 7.2 x 2.8 inches
 Arrow at the end of a bar = no end recorded.
-subject | section | part | text | group | start | end
+subject | row_group | part | text | group | start | end
 01-718-1427 | Adverse events | bar | Back pain | MILD | 1 | 2
 01-718-1427 | Adverse events | bar | Nausea | MODERATE | 9 | 10
 01-718-1427 | Adverse events | bar | Nausea | MODERATE | 17 | 24

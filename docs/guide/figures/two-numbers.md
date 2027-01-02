@@ -105,7 +105,7 @@ ts.plot.roc(
 )
 ```
 
-If **low** values indicate the event, as with albumin, use `event_when="low"`. `best_cut=True` marks the
+If **low** values indicate the event, as with albumin, use `event_when="low"`. `youden=True` marks the
 cut-off that performs best in these data. It usually performs less well in new data.
 
 ## Normality: Q-Q plot

@@ -25,14 +25,14 @@ categories = {
     safety.table(
         adlb,
         columns="ANRIND",
-        sections=["PARAM", "AVISIT"],
+        row_groups=["PARAM", "AVISIT"],
         pages="TRT01A",
         where={
             "PARAMCD": ["ALT", "BILI", "CREAT"],
             "AVISITN": ">1",
             "ANRIND": "not missing",
         },
-        percent_of="AVISIT",
+        denominator_by="AVISIT",
         levels={
             "AVISIT": "AVISITN",
             "BNRIND": categories,
@@ -46,9 +46,9 @@ categories = {
             "ANRIND": "At the visit",
         },
         count_stats="n/N (%)",
+        layout="tabular",
     )
     .add_count("BNRIND")
-    .section_labels(own_column=True)
     .page_breaks(keep_together="PARAM")
     .title(
         "Table 14.3.4.12",

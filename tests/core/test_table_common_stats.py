@@ -50,9 +50,9 @@ def test_all_summaries_have_it() -> None:
 
 def test_it_prints_what_the_same_words_in_each_step_print() -> None:
     said = events().add_count(rows=ANY, stats=OFTEN)
-    said = said.add_count("term", inside="class", stats=OFTEN, sort=ts.FREQUENCY)
+    said = said.add_count("term", inside="class", stats=OFTEN, sort="frequency")
     once = events(count_stats=OFTEN).add_count(rows=ANY)
-    once = once.add_count("term", inside="class", sort=ts.FREQUENCY)
+    once = once.add_count("term", inside="class", sort="frequency")
     assert str(once) == str(said)
 
 
@@ -169,9 +169,9 @@ def test_wrong_patterns_stop() -> None:
     )  # fmt: skip
     stops(lambda: study().table(summary_stats={"a*": "n (%)"}), "count_stats=")
     stops(
-        lambda: study().table(columns=["arm", ts.VARIABLES],
+        lambda: study().table(columns="arm", variables_in_columns=True,
                               summary_stats={"a*": "median"}).add_summary("age"),
-        "ts.VARIABLES", "a pattern",
+        "variables_in_columns=True", "a pattern",
     )  # fmt: skip
 
 

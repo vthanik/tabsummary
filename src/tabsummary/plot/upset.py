@@ -37,15 +37,16 @@ def upset(
     data: IntoDataFrame | None = None,
     sets: str | Sequence[str] | Mapping[str, Any] | None = None,
     *,
-    most: int = 20,
+    top: int = 20,
     sort: str | Sequence[str] | None = None,
     ascending: bool | Sequence[bool] | None = None,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -64,21 +65,23 @@ def upset(
         sets: The sets, from 2 to 40: a variable whose values are the sets, for example
             ``sets="symptom"``, a list of variables with yes and no, or a condition for
             each set, for example ``sets={"Smokers": {"smoker": "yes"}}``.
-        most: Number of combinations to show, from 1 to 60, the largest first, for
-            example ``most=6``. A note counts the others and their subjects.
-        sort: Order of the combinations from left to right: ``"subjects"``, the largest
+        top: Number of combinations to show, from 1 to 60, the largest first, for
+            example ``top=6``. A note counts the others and their subjects.
+        sort: Order of the combinations from left to right: ``"frequency"``, the largest
             first, or ``"sets"``, by the number of their sets, those with one set first.
-            A list such as ``["sets", "subjects"]`` has both. Default: ``"subjects"``.
+            A list such as ``["sets", "frequency"]`` has both. Default: ``"frequency"``.
         ascending: Direction of ``sort``. ``True``: smallest number first. It does not
-            change which combinations ``most`` chooses.
+            change which combinations ``top`` chooses.
         id: Variable that identifies the subject, for example ``id="patient"``.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         by: Variable with the groups, for example ``by="arm"``.
         where: Selects rows, for example ``where={"country": "France"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Selection, order and names of the sets and groups, for example
             ``levels={"symptom": ["Rash", "Cough"]}``.
         labels: Labels for your variables, for example ``labels={"arm": "Treatment"}``.
@@ -100,14 +103,15 @@ def upset(
         [2, 1, 1]
     """
     data, sets = _read.split_first(data, sets)
-    if isinstance(most, bool) or not isinstance(most, int) or not 1 <= most <= 60:
-        raise InputError(f"most=: write a number from 1 to 60, not {most!r}.")
-    order = _rows.rules(sort, ascending, "subjects", ("subjects", "sets"))
+    if isinstance(top, bool) or not isinstance(top, int) or not 1 <= top <= 60:
+        raise InputError(f"top=: write a number from 1 to 60, not {top!r}.")
+    order = _rows.rules(sort, ascending, "frequency", ("frequency", "sets"))
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
-    asked = _read.question("upset", data, words)
+    asked = _read.question("upset", data, words, counts=True)
     notes = [*asked.people.notes]
     found = read_sets(asked, sets, notes)
     if len(found.names) > 40:
@@ -119,7 +123,7 @@ def upset(
     if not groups:
         raise InputError("upset(): there is no group in by=.")
     chart = _Chart(_by_size(found, groups), groups, order)
-    chart.count(most, notes)
+    chart.count(top, notes)
     names = [name for name, _ in groups if name]
     split = _read.group_split(asked)
     title = split.label if split else ""
@@ -175,7 +179,7 @@ class _Chart:
 
         def place(kind: Kind) -> list[Any]:
             return [
-                turned(found[kind], up is True) if word == "subjects"
+                turned(found[kind], up is True) if word == "frequency"
                 else turned(sum(kind), up is not False) for word, up in self.order
             ]  # fmt: skip
 
@@ -228,7 +232,7 @@ class _Chart:
         pairs = zip(self.kinds[:5], whole, strict=False)
         first = "; ".join(f"{self.sets.text(k)}: {int(n)}" for k, n in pairs)
         rule, up = self.order[0]
-        usual = ", the largest first" * (rule == "subjects" and up is not True)
+        usual = ", the largest first" * (rule == "frequency" and up is not True)
         what = f"Combinations of {len(self.sets.names)} sets{usual}. "
         return what + (first or "No values")
 
@@ -260,7 +264,7 @@ class _Chart:
         if slot < least:
             raise TooSmall(
                 f"{many(len(self.kinds), 'combination')} have no room beside each "
-                "other; most= shows fewer", (least - slot) * len(self.kinds) * 1.2,
+                "other; top= shows fewer", (least - slot) * len(self.kinds) * 1.2,
             )  # fmt: skip
 
         # From top to bottom.

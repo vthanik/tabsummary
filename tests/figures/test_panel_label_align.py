@@ -16,7 +16,7 @@ PEOPLE = pd.DataFrame({
 
 
 def bars(**words):
-    return ts.plot.bars(PEOPLE, "sex", panels="arm", **words)
+    return ts.plot.bars(PEOPLE, "sex", id="id", panels="arm", **words)
 
 
 def places(figure):
@@ -53,7 +53,9 @@ def test_the_label_stands_where_the_user_says(figure, end):
 def test_a_word_wider_than_its_panel_begins_at_the_panel(align):
     """It cannot be broken. A figure takes it if only a few points are missing."""
     data = PEOPLE.replace({"arm": {"Placebo": "Hydroxychloroquine"}})
-    figure = ts.plot.bars(data, "sex", panels="arm").panel_labels(align=align)
+    figure = ts.plot.bars(
+        data, "sex", one_row_per_subject=True, panels="arm"
+    ).panel_labels(align=align)
     page = figure.layout(width=1.6)._layout_of()
     plots = {plot.panel.name: plot for plot in page.plots}
     wide = [
@@ -113,7 +115,12 @@ def test_the_lines_of_a_name_wider_than_its_plot_stand_to_each_other_as_said(
         "hr": 0.8, "low": 0.6, "high": 1.1,
     })  # fmt: skip
     figure = ts.plot.forest(
-        rows, label="who", estimate="hr", low="low", high="high", panels="place"
+        rows,
+        label="who",
+        estimate="hr",
+        conf_low="low",
+        conf_high="high",
+        panels="place",
     ).panel_labels(align=align)
     page = figure._layout_of()
     plot = next(p for p in page.plots if p.panel.name == long)

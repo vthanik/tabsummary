@@ -36,7 +36,7 @@ def test_a_value_n_in_the_columns_stands_beside_the_100_percent() -> None:
         "id": range(1, 7), "base": ["N", "N", "N", "N", "H", "H"],
         "worst": ["N", "N", "H", "H", "H", "N"],
     })  # fmt: skip
-    table = six().table(shift, columns="worst", percent_of="base").add_count("base")
+    table = six().table(shift, columns="worst", denominator_by="base").add_count("base")
     table = table.add_denominator()
     page = only_page(table)
     assert row(page, "H") == ["2", "1 (50.0)", "1 (50.0)"]
@@ -50,7 +50,7 @@ def test_a_section_where_nobody_has_a_value_prints_missing() -> None:
     events = pd.DataFrame(
         {"id": [1, 2, 3, 4], "ser": ["N", "N", "Y", "Y"], "rel": ["YES", "NO", "", ""]}
     )
-    page = only_page(six().table(events, sections="ser").add_count("rel"))
+    page = only_page(six().table(events, row_groups="ser").add_count("rel"))
     assert row(page, "Missing") == ["2 (33.3)"]
     assert "Y" in labels(page)
 
@@ -62,7 +62,7 @@ def test_a_page_column_of_the_records_alone_says_that_n_stays() -> None:
         "N is not split by sex: the subject data have no such variable, so nobody "
         "knows the value of subjects without a record."
     )
-    for word in ("pages", "sections"):
+    for word in ("pages", "row_groups"):
         table = few.table(events, **{word: "sex"}).add_count("term")
         assert said in table.pages[0].notes, word
     own = six().table(events, pages="sex").add_count("term")
@@ -95,7 +95,7 @@ def test_a_listed_level_prints_beside_other_columns() -> None:
         "value": [70, 80, 60],
     })  # fmt: skip
     listed = {"visit": ["Week 2", "Week 10"]}
-    table = six().table(values, sections=["test", "visit"], levels=listed)
+    table = six().table(values, row_groups=["test", "visit"], levels=listed)
     page = only_page(table.add_summary("value", stats="n"))
     assert labels(page).count("Week 10") == 2
     pages = six().table(values, pages=["test", "visit"], levels=listed)
@@ -103,7 +103,7 @@ def test_a_listed_level_prints_beside_other_columns() -> None:
         "test: Pulse, visit: Week 2", "test: Pulse, visit: Week 10",
         "test: Weight, visit: Week 2", "test: Weight, visit: Week 10",
     ]  # fmt: skip
-    stage = safety().table(sections=["sex", "stage"], levels={"stage": ["III", "V"]})
+    stage = safety().table(row_groups=["sex", "stage"], levels={"stage": ["III", "V"]})
     assert labels(only_page(stage.add_count(rows="All"))).count("V") == 2
 
 
@@ -142,9 +142,12 @@ def test_a_table_does_not_keep_all_records_for_each_row() -> None:
 
 def test_the_advice_for_one_row_for_each_person_works() -> None:
     people = SIX.drop(columns="id")
-    stops(lambda: ts.table(people, id=ts.ROW, columns="arm", where={"sex": "F"}),
-          "subject_data", "id=ts.ROW")  # fmt: skip
-    women = ts.subject_data(people, id=ts.ROW, by="arm", where={"sex": "F"})
+    said = {"columns": "arm", "where": {"sex": "F"}}
+    stops(lambda: ts.table(people, one_row_per_subject=True, **said),
+          "subject_data", "one_row_per_subject=True")  # fmt: skip
+    women = ts.subject_data(
+        people, one_row_per_subject=True, by="arm", where={"sex": "F"}
+    )
     assert row(only_page(women.table().add_count("sex")), "F") == ["3 (100)"]
     stops(lambda: women.table(EVENTS), "row", 'id="id"')
 
@@ -171,9 +174,12 @@ def test_a_wrong_form_of_a_word_says_what_to_write() -> None:
     stops(lambda: counted.add_count("term", at_risk=["Rash"]), "at_risk=", "{")
     table = counted.add_count("term")
     stops(lambda: table.precision(avg=".1f"), "precision", "avg", "mean")
-    stops(lambda: table.explain("Rash", ["A"]), "explain", "column label")
+    stops(lambda: table.explain("Rash", ["A"]), "explain", "column header")
     same = study.table(
-        events, columns=[ts.VARIABLES, "arm"], labels={"w": "Size", "v": "Size"}
+        events,
+        columns="arm",
+        variables_in_columns=True,
+        labels={"w": "Size", "v": "Size"},
     )
     stops(lambda: same.add_summary("w", "v", stats="n"), "Size", "labels=")
 
@@ -207,15 +213,15 @@ def test_a_cumulative_count_needs_its_cumulative_percent() -> None:
 
 def test_a_heading_that_stands_below_two_treatments_is_not_clear() -> None:
     table = safety().table(EVENTS, columns=["arm", "sex"])
-    counted = table.add_count("term", sort="M")
-    stops(lambda: counted, "sort=", "Placebo | M", "Drug | M")
+    counted = table.add_count("term", sort_by="M")
+    stops(lambda: counted, "sort_by=", "Placebo | M", "Drug | M")
     events = pd.DataFrame({"id": [1, 4, 5], "term": ["Ache", "Rash", "Rash"]})
-    one = six().table(events, columns=["arm", "sex"]).add_count("term", sort="M")
+    one = six().table(events, columns=["arm", "sex"]).add_count("term", sort_by="M")
     assert labels(only_page(one)) == ["Rash", "Ache"]
 
 
 def test_the_note_names_the_section_of_the_100_percent() -> None:
-    table = safety().table(EVENTS, sections="sex", percent_of="arm")
+    table = safety().table(EVENTS, row_groups="sex", denominator_by="arm")
     page = only_page(table.add_count(rows="Any"))
     said = "Percentages: 100 % is the subjects with the same sex and arm."
     assert said in page.notes
@@ -254,14 +260,14 @@ def test_events_of_subjects_who_are_not_at_risk_do_not_count() -> None:
 
 
 def test_the_treatment_of_the_page_as_100_percent() -> None:
-    table = safety().table(EVENTS, pages="arm", columns="sex", percent_of="arm")
+    table = safety().table(EVENTS, pages="arm", columns="sex", denominator_by="arm")
     first = table.add_count("term", stats="n/N (%)").pages[0]
     assert row(first, "Itching") == ["1/4 (25.0)", "1/4 (25.0)"]  # S02 | S03
 
 
 def test_missing_stands_last_also_if_it_is_the_most_frequent() -> None:
     events = pd.DataFrame({"id": [1, 2, 3], "rel": ["YES", "", ""]})
-    page = only_page(six().table(events).add_count("rel", sort=ts.FREQUENCY))
+    page = only_page(six().table(events).add_count("rel", sort="frequency"))
     assert labels(page) == ["YES", "Missing"]
 
 
@@ -271,7 +277,7 @@ def test_a_missing_value_of_the_subjects_has_a_row_on_each_page() -> None:
 
 
 def test_the_n_of_a_section_is_that_of_the_page() -> None:
-    pages = safety().table(pages="sex", sections="stage").add_count(rows="All").pages
+    pages = safety().table(pages="sex", row_groups="stage").add_count(rows="All").pages
     assert [row(page, "IV")[:2] for page in pages] == [
         ["(N=0)", "(N=2)"], ["(N=0)", "(N=1)"],
     ]  # fmt: skip

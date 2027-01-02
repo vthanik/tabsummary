@@ -34,7 +34,7 @@ means = (
     .x_axis(**weeks)
     .y_axis(label="Mean (95% CI)")
 )
-figure = ts.plot.combine([[boxes], [means]], heights=[3, 2]).layout(height=7)
+figure = ts.plot.combine([[boxes], [means]], height_ratios=[3, 2]).layout(height=7)
 
 (
     tr.Report(figure)

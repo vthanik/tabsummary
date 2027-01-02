@@ -3,7 +3,7 @@
 Tables are given as a list, one for each stratum, one row for each group:
 ``cmh([[[16, 11], [5, 20]], [[12, 16], [7, 19]]])``. For yes and no you can write
 the events and the group sizes instead, one row for each stratum:
-``cmh([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])``.
+``cmh([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])``.
 
 Formulas: SAS/STAT 15.4, "The FREQ Procedure", Statistical Computations, and
 the papers named at each function.
@@ -63,14 +63,14 @@ __all__ = [
 # ---- input ---------------------------------------------------------------
 
 
-def _layers(tables: Any, out_of: Any) -> list[Floats]:
+def _layers(tables: Any, denominator: Any) -> list[Floats]:
     """Checked tables of one size, one for each stratum."""
-    if out_of is not None:
-        x, n = _wide(tables, "events"), _wide(out_of, "out_of")
+    if denominator is not None:
+        x, n = _wide(tables, "events"), _wide(denominator, "denominator")
         if x.shape != n.shape:
             raise InputError(
                 f"events has {x.shape[0]} strata with {x.shape[1]} groups, "
-                f"out_of= has {n.shape[0]} with {n.shape[1]}."
+                f"denominator= has {n.shape[0]} with {n.shape[1]}."
             )
         return [_table(a, b) for a, b in zip(x, n, strict=True)]
     try:
@@ -114,8 +114,8 @@ class _Two:
     note: str | None
 
     @classmethod
-    def read(cls, tables: Any, out_of: Any) -> _Two:
-        layers = _layers(tables, out_of)
+    def read(cls, tables: Any, denominator: Any) -> _Two:
+        layers = _layers(tables, denominator)
         if layers[0].shape != (2, 2):
             rows, columns = layers[0].shape
             raise InputError(
@@ -200,7 +200,7 @@ def _own(values: Any, size: int, name: str) -> Floats | None:
 
 def cmh(
     tables: ArrayLike,
-    out_of: ArrayLike | None = None,
+    denominator: ArrayLike | None = None,
     kind: str = "any difference",
     scores: str = "table",
     *,
@@ -210,7 +210,7 @@ def cmh(
     """Compare groups within strata with the Cochran-Mantel-Haenszel test.
 
     ``cmh(tables)``: a list of tables, one for each stratum, any size. One row for
-    each group. Or ``cmh(events, out_of)`` for yes and no.
+    each group. Or ``cmh(events, denominator)`` for yes and no.
 
     ``kind`` is the question, as the three lines of SAS ``TABLES s*g*r / CMH``:
 
@@ -253,7 +253,7 @@ def cmh(
             'kind="row means" has no scores for the groups. Write '
             'kind="correlation" for them, or column_scores= for the categories.'
         )
-    layers = _layers(tables, out_of)
+    layers = _layers(tables, denominator)
     r, c = layers[0].shape
     own_rows = _own(row_scores, r, "row_scores")
     own_columns = _own(column_scores, c, "column_scores")
@@ -306,7 +306,7 @@ _COMMON_ODDS = {"mantel-haenszel": "Mantel-Haenszel", "exact": "exact conditiona
 
 def common_odds_ratio(
     tables: ArrayLike,
-    out_of: ArrayLike | None = None,
+    denominator: ArrayLike | None = None,
     method: str = "mantel-haenszel",
     confidence: float = 0.95,
 ) -> Answer:
@@ -324,7 +324,7 @@ def common_odds_ratio(
     """
     name = _COMMON_ODDS[one_of(method, _COMMON_ODDS, "method")]
     level = confidence_level(confidence)
-    s = _Two.read(tables, out_of)
+    s = _Two.read(tables, denominator)
     y1, y2, n = s.n1 - s.x1, s.n2 - s.x2, s.n
     r, q = s.x1 * y2 / n, s.x2 * y1 / n
     ratio = float(r.sum() / q.sum()) if q.sum() > 0 else nan
@@ -385,7 +385,7 @@ def _log_limits(out: Answer, ratio: float, v: float, z: float) -> Answer:
 
 
 def common_risk_ratio(
-    tables: ArrayLike, out_of: ArrayLike | None = None, confidence: float = 0.95
+    tables: ArrayLike, denominator: ArrayLike | None = None, confidence: float = 0.95
 ) -> Answer:
     """Estimate one risk ratio for all strata, first group divided by second.
 
@@ -393,7 +393,7 @@ def common_risk_ratio(
     41:55. The p-value is the CMH test. SAS: ``TABLES / CMH``, relative risk.
     """
     level = confidence_level(confidence)
-    s = _Two.read(tables, out_of)
+    s = _Two.read(tables, denominator)
     r, q = s.x1 * s.n2 / s.n, s.x2 * s.n1 / s.n
     ratio = float(r.sum() / q.sum()) if q.sum() > 0 else nan
     out = Answer(
@@ -449,7 +449,7 @@ _COMMON = {
 
 def common_risk_difference(
     tables: ArrayLike,
-    out_of: ArrayLike | None = None,
+    denominator: ArrayLike | None = None,
     method: str = "mantel-haenszel",
     confidence: float | None = None,
     *,
@@ -461,7 +461,7 @@ def common_risk_difference(
 
     First group minus second.
 
-    ``common_risk_difference([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])``.
+    ``common_risk_difference([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])``.
 
     ``method``, with n1 and n2 the group sizes of a stratum:
 
@@ -497,7 +497,7 @@ def common_risk_difference(
         if confidence is None
         else confidence
     )
-    s = _Two.read(tables, out_of)
+    s = _Two.read(tables, denominator)
     name, test = _COMMON[method]
     out = Answer(
         "common risk difference", nan, nan, nan, nan, level, name, n=s.all, note=s.note
@@ -693,13 +693,13 @@ _HOW_COMMON: dict[str, Callable[[_Two, float], _Common | None]] = {
 
 def stratified_proportion(
     events: ArrayLike,
-    out_of: ArrayLike,
+    denominator: ArrayLike,
     weights: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Answer:
     """Estimate one proportion over strata, with a stratified Wilson interval.
 
-    ``stratified_proportion([20, 35, 12], out_of=[50, 60, 20])``, one number for
+    ``stratified_proportion([20, 35, 12], denominator=[50, 60, 20])``, one number for
     each stratum. Without ``weights`` they are those of Yan and Su 2010, Stat
     Biopharm Res 2:329, that make the interval narrow: proportional to
     (1 + z^2/n)^2 / (p (1 - p) / n + z^2 / (4 n^2)), where z is the quantile of
@@ -707,7 +707,7 @@ def stratified_proportion(
     sum. The estimate is the weighted mean; ``more["weights"]`` holds the weights.
     """
     level = confidence_level(confidence)
-    x, n = counts(events, out_of)
+    x, n = counts(events, denominator)
     own = None
     if weights is not None:
         own = numbers(weights, "weights")
@@ -757,7 +757,7 @@ def _yan_su(p: Floats, n: Floats, z: float) -> Floats:
 
 
 def breslow_day(
-    tables: ArrayLike, out_of: ArrayLike | None = None, tarone: bool = True
+    tables: ArrayLike, denominator: ArrayLike | None = None, tarone: bool = True
 ) -> Answer:
     """Test whether the odds ratio is the same in all strata (Breslow-Day).
 
@@ -767,7 +767,7 @@ def breslow_day(
     it and does not count for the degrees of freedom.
     Breslow and Day 1980, page 142; Tarone 1985, Biometrika 72:91.
     """
-    s = _Two.read(tables, out_of)
+    s = _Two.read(tables, denominator)
     m = s.x1 + s.x2
     ok = (m > 0) & (m < s.n)
     name = "Breslow-Day test" + (" with Tarone's adjustment" if tarone else "")
@@ -802,7 +802,7 @@ def breslow_day(
 
 
 def zelen(
-    tables: ArrayLike, out_of: ArrayLike | None = None, limit: int = 30_000_000
+    tables: ArrayLike, denominator: ArrayLike | None = None, limit: int = 30_000_000
 ) -> Answer:
     """Test exactly whether the odds ratio is the same in all strata (Zelen).
 
@@ -810,7 +810,7 @@ def zelen(
     margins and the total number of events in the first group fixed. SAS: ``EXACT
     EQOR``. Zelen 1971, Biometrika 58:129. ``limit`` stops a set that is too large.
     """
-    s = _Two.read(tables, out_of)
+    s = _Two.read(tables, denominator)
     out = Answer(
         "equal odds ratios",
         p_value=nan,
@@ -852,7 +852,7 @@ def zelen(
 
 def gail_simon(
     tables: ArrayLike | None = None,
-    out_of: ArrayLike | None = None,
+    denominator: ArrayLike | None = None,
     *,
     estimates: ArrayLike | None = None,
     std_errors: ArrayLike | None = None,
@@ -871,7 +871,7 @@ def gail_simon(
     if tables is not None:
         if estimates is not None or std_errors is not None:
             raise InputError("Give tables, or estimates= and std_errors=, not both.")
-        s = _Two.read(tables, out_of)
+        s = _Two.read(tables, denominator)
         d, var, n, note = s.d, s.var, s.all, s.note
     else:
         if estimates is None or std_errors is None:
@@ -914,7 +914,7 @@ def gail_simon(
     return out.with_(statistic=q, p_value=p(q, k - 1) if q else 1.0, more=more)
 
 
-def mantel_fleiss(tables: ArrayLike, out_of: ArrayLike | None = None) -> Answer:
+def mantel_fleiss(tables: ArrayLike, denominator: ArrayLike | None = None) -> Answer:
     """Check whether the counts are large enough for the CMH test (Mantel-Fleiss).
 
     The statistic is the criterion of Mantel and Fleiss 1980, Am J Epidemiol
@@ -923,7 +923,7 @@ def mantel_fleiss(tables: ArrayLike, out_of: ArrayLike | None = None) -> Answer:
     so. If not, use ``common_odds_ratio(method="exact")``.
     SAS: ``TABLES / CMH(MANTELFLEISS)``.
     """
-    s = _Two.read(tables, out_of)
+    s = _Two.read(tables, denominator)
     m = s.x1 + s.x2
     out = Answer("Mantel-Fleiss criterion", statistic=nan, n=s.all, note=s.note)
     if len(m) == 0:
@@ -1011,7 +1011,7 @@ def van_elteren(
 
 # ---- catalogue -----------------------------------------------------------
 
-_T = "[[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]]"
+_T = "[[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]]"
 
 CATALOGUE: tuple[Entry, ...] = (
     Entry(
@@ -1027,7 +1027,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "common_odds_ratio",
         "What is the odds ratio over all strata?",
         f"ts.stat.common_odds_ratio({_T})",
-        '.add_comparison("odds ratio (ci)", to="Placebo", strata=["center"])',
+        '.add_comparison("odds ratio (ci)", reference="Placebo", strata=["center"])',
         "PROC FREQ; TABLES s*g*r / CMH; EXACT COMOR;",
         "mantelhaen.test",
         ("Mantel-Haenszel", "Robins-Breslow-Greenland", "stratified"),
@@ -1036,7 +1036,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "common_risk_ratio",
         "What is the risk ratio over all strata?",
         f"ts.stat.common_risk_ratio({_T})",
-        '.add_comparison("risk ratio (ci)", to="Placebo", strata=["center"])',
+        '.add_comparison("risk ratio (ci)", reference="Placebo", strata=["center"])',
         "PROC FREQ; TABLES s*g*r / CMH;",
         "",
         ("relative risk", "Mantel-Haenszel", "Greenland-Robins", "stratified"),
@@ -1045,7 +1045,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "common_risk_difference",
         "What is the difference between two percentages over all strata?",
         f"ts.stat.common_risk_difference({_T})",
-        '.add_comparison("difference (ci)", to="Placebo", strata=["center"])',
+        '.add_comparison("difference (ci)", reference="Placebo", strata=["center"])',
         "PROC FREQ; TABLES s*g*r / COMMONRISKDIFF(CL=MH);",
         "ratesci::scoreci(stratified = TRUE)",
         (
@@ -1059,7 +1059,7 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "stratified_proportion",
         "What is the percentage over all strata?",
-        "ts.stat.stratified_proportion([20, 35, 12], out_of=[50, 60, 20])",
+        "ts.stat.stratified_proportion([20, 35, 12], denominator=[50, 60, 20])",
         "",
         "",
         "cardx::proportion_ci_strat_wilson",

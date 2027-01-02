@@ -22,7 +22,7 @@ def table(terms, only=(1, 2, 3, 4, 5), **words):
         }
     )
     study = ts.subject_data(PEOPLE, id="id", by="arm")
-    made = study.table(events[events["id"].isin(only)], sections="severity", **words)
+    made = study.table(events[events["id"].isin(only)], row_groups="severity", **words)
     return repr(made.add_count("term"))
 
 

@@ -34,16 +34,16 @@ def concentration(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     stats: str = "mean (sd)",
-    limit: float | None = None,
-    below: Literal["zero", "half", "limit", "exclude"] | None = None,
-    below_where: Mapping[str, Any] | None = None,
-    intervals: Literal["both", "upper"] = "both",
-    out_of: Any = None,
+    lloq: float | None = None,
+    below_lloq: Literal["zero", "half", "limit", "exclude"] | None = None,
+    below_lloq_where: Mapping[str, Any] | None = None,
+    error_bars: Literal["both", "upper"] = "both",
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -58,7 +58,7 @@ def concentration(
             analytes, choose one with ``where``.
         y: Variable with the concentration, for example ``"AVAL"``. It holds numbers.
             Leave the cell of a text such as ``<BLQ`` empty, and name the text in
-            ``below_where``.
+            ``below_lloq_where``.
         x: Variable with the planned time after the dose, for example 0.5, 1 and 2
             hours. The actual time of a sample differs between the subjects, so it gives
             no means.
@@ -67,7 +67,7 @@ def concentration(
             checked that a subject has one value at each time. Without it, each row
             counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "XAN"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
@@ -77,15 +77,15 @@ def concentration(
         stats: Estimate and error bar: ``"mean (sd)"``, ``"mean (se)"``,
             ``"mean (ci)"``, ``"geometric mean (ci)"``, ``"median (q1, q3)"``, or
             without a bar ``"mean"``, ``"median"`` or ``"geometric mean"``.
-        limit: Lower limit of quantification, in the unit of the data, for example
-            ``limit=0.5``. A value equal to the limit is not below it.
-        below: What a value below the limit counts: ``"zero"``, ``"half"`` of the limit,
-            the ``"limit"``, or ``"exclude"``. Required if there are such values,
+        lloq: Lower limit of quantification, in the unit of the data, for example
+            ``lloq=0.5``. A value equal to the limit is not below it.
+        below_lloq: What a value below the limit counts: ``"zero"``, ``"half"`` of the
+            limit, the ``"limit"``, or ``"exclude"``. Required if there are such values,
             because it changes the means. A note says how many there are.
-        below_where: Rows that are below the limit, if a text says so, for example
-            ``below_where={"AVALC": "<BLQ"}``. It can be combined with ``limit``.
-        intervals: ``"upper"`` draws only the upper half of each error bar.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        below_lloq_where: Rows that are below the limit, if a text says so, for example
+            ``below_lloq_where={"AVALC": "<BLQ"}``. It can be combined with ``lloq``.
+        error_bars: ``"upper"`` draws only the upper half of each error bar.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"TRT01A": ["Low Dose", "High Dose"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
@@ -97,7 +97,7 @@ def concentration(
 
     Raises:
         InputError: A variable, a group or a value does not exist, a subject has two
-            values at one time, or values lie below the limit and ``below`` is not
+            values at one time, or values lie below the limit and ``below_lloq`` is not
             given.
 
     Examples:
@@ -106,7 +106,7 @@ def concentration(
         ...     {"id": [1, 1, 2, 2], "hour": [1, 8, 1, 8], "level": [9, 0.0, 7, 0.4]}
         ... )
         >>> plot = ts.plot.concentration(
-        ...     drug, "level", x="hour", id="id", limit=0.1, below="half"
+        ...     drug, "level", x="hour", id="id", lloq=0.1, below_lloq="half"
         ... ).y_axis(scale="log")
         >>> plot.numbers["value"].round(3).tolist()
         [8.0, 0.225]
@@ -115,19 +115,19 @@ def concentration(
         raise InputError(
             "concentration(): name the variable with the time after the dose, x=."
         )
-    upper = one_of(intervals, ("both", "upper"), "intervals") == "upper"
+    upper = one_of(error_bars, ("both", "upper"), "error_bars") == "upper"
     show = replace(read_show(stats), up=upper)
-    rule = _Rule(limit, below, below_where)
+    rule = _Rule(lloq, below_lloq, below_lloq_where)
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells(
         "concentration", data, y, x, panels, words, change=rule,
         confidence=show.pattern.level or 0.95,
     )  # fmt: skip
     out = _Concentration(seen, notes, x, show, None)
-    out.limit = limit
+    out.limit = lloq
     out.note(rule.note())
     return out.figure()
 
@@ -140,13 +140,15 @@ class _Rule:
     ) -> None:
         good = isinstance(limit, int | float) and not isinstance(limit, bool)
         if limit is not None and not (good and np.isfinite(limit) and limit > 0):
-            raise InputError(f"limit=: write a number above 0, not {limit!r}.")
+            raise InputError(f"lloq=: write a number above 0, not {limit!r}.")
         if below is not None:
-            one_of(below, tuple(RULES), "below")
+            one_of(below, tuple(RULES), "below_lloq")
             if limit is None and where is None:
-                raise InputError("below= needs limit=, the lower limit, such as 0.01.")
+                raise InputError(
+                    "below_lloq= needs lloq=, the lower limit, such as 0.01."
+                )
             if limit is None and below in ("half", "limit"):
-                raise InputError(f"below={below!r} needs limit=, the lower limit.")
+                raise InputError(f"below_lloq={below!r} needs lloq=, the lower limit.")
         self.limit, self.below, self.where = limit, below, where
         self.count = 0
 
@@ -155,14 +157,14 @@ class _Rule:
         if self.limit is not None:
             low |= y < self.limit
         if self.where is not None:
-            low |= asked.data.where(self.where, "below_where=")
+            low |= asked.data.where(self.where, "below_lloq_where=")
         low &= np.logical_or.reduce([*asked.rows.groups, np.zeros(len(y), bool)])
         self.count = int(low.sum())
         if self.count and self.below is None:
             values = "1 value lies" if self.count == 1 else f"{self.count} values lie"
             raise InputError(
-                f"below=: {values} below the limit. Say what they count: "
-                'below="zero", "half", "limit" or "exclude".'
+                f"below_lloq=: {values} below the limit. Say what they count: "
+                'below_lloq="zero", "half", "limit" or "exclude".'
             )
         half = (self.limit or 0.0) / 2
         value = {"zero": 0.0, "half": half, "limit": 2 * half}

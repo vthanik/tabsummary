@@ -185,7 +185,7 @@ def test_the_logarithm_with_a_number_gives_a_slope() -> None:
 
 
 def test_columns_statistics_is_the_same_table() -> None:
-    page = only_page(plain(columns=ts.STATS).add_model("linear", **SAID))
+    page = only_page(plain(stats_in_columns=True).add_model("linear", **SAID))
     assert shown(page) == shown(only_page(linear()))
 
 
@@ -274,7 +274,7 @@ def test_one_model_for_each_page_and_section() -> None:
     pages = plain(pages="region").add_model("linear", **SAID, stats=["n", "estimate"])
     asia, europe = pages.pages
     assert (row(asia, "Drug"), row(europe, "Drug")) == (["2", "3.5"], ["3", "4.2"])
-    own: Any = {**SAID, "sections": "region", "stats": ["n", "estimate"]}
+    own: Any = {**SAID, "row_groups": "region", "stats": ["n", "estimate"]}
     page = only_page(plain().add_model("linear", label="Region", **own))
     assert [c for name, c in shown(page) if name == "Drug"] == [
         ["2", "3.5"], ["3", "4.2"],
@@ -291,7 +291,7 @@ def test_one_model_for_each_subgroup() -> None:
 
 
 def test_a_section_without_records_has_no_rows() -> None:
-    own: Any = {"predictors": "age", "classes": [], "sections": "country"}
+    own: Any = {"predictors": "age", "classes": [], "row_groups": "country"}
     made = plain(pages="region").add_model(
         "linear", value="score", label="Country", **own
     )
@@ -423,7 +423,7 @@ def test_explain_gives_the_records() -> None:
 
 
 def test_explain_in_a_section() -> None:
-    made = plain().add_model("linear", **SAID, sections="region", label="Region")
+    made = plain().add_model("linear", **SAID, row_groups="region", label="Region")
     found = made.explain("Region > Asia > arm > Drug", "n")
     assert list(found.records["id"]) == ["S06", "S09"]
     assert "A linear model of 4 subjects with arm.\nOnly region: Asia." in str(found)
@@ -448,7 +448,7 @@ def test_only_models_stand_in_a_table_with_a_model() -> None:
 
 def test_a_model_has_no_treatment_columns() -> None:
     stops(lambda: plain(columns="arm").add_model("linear", **SAID),
-          "columns=", "sections='arm'")  # fmt: skip
+          "columns=", "row_groups='arm'")  # fmt: skip
     stops(lambda: safety().table(total="Total").add_model("linear", **SAID | {
         "value": "weight"}), "total=")  # fmt: skip
 
@@ -571,7 +571,9 @@ def test_several_records_of_a_subject_stop() -> None:
 
 def test_each_row_can_be_a_person() -> None:
     data = SCORES.drop(columns="id")
-    page = only_page(ts.table(data, id=ts.ROW).add_model("linear", **SAID))
+    page = only_page(
+        ts.table(data, one_row_per_subject=True).add_model("linear", **SAID)
+    )
     assert row(page, "Drug") == row(only_page(linear()), "Drug")
 
 
@@ -581,7 +583,7 @@ def test_robust_errors_join_the_records_of_a_subject() -> None:
     page = only_page(plain(twice).add_model("cox", **said))
     assert row(page, "Drug")[0] == "10"
     assert "18 records from 9 subjects." in page.notes
-    stops(lambda: ts.table(twice, id=ts.ROW).add_model("cox", **said),
+    stops(lambda: ts.table(twice, one_row_per_subject=True).add_model("cox", **said),
           "robust", "variable with the subject")  # fmt: skip
 
 
@@ -601,7 +603,7 @@ def test_the_visits_of_a_model_are_classes() -> None:
 def test_the_visits_of_a_model_need_the_subject() -> None:
     said = {"value": "change", "time": "visit", "predictors": ["arm*visit"],
             "classes": ["arm"], "reference": {"arm": "Placebo"}}  # fmt: skip
-    stops(lambda: ts.table(VISITS, id=ts.ROW).add_model("mmrm", **said),
+    stops(lambda: ts.table(VISITS, one_row_per_subject=True).add_model("mmrm", **said),
           "variable with the subject")  # fmt: skip
 
 
@@ -670,7 +672,9 @@ BIRTH_BY_5 = BIRTH.assign(age=BIRTH["age"] / 5)
 
 
 def birth(data: Any = BIRTH_BY_5, **said: Any) -> Any:
-    return ts.table(data, id=ts.ROW).add_model("logistic", **{**LOW, **said})
+    return ts.table(data, one_row_per_subject=True).add_model(
+        "logistic", **{**LOW, **said}
+    )
 
 
 def test_logistic_of_r() -> None:
@@ -690,7 +694,7 @@ def test_logistic_of_r() -> None:
         )
         check(alone, "model_tables", f"birth alone {name}", column, level)
     assert only_page(missing).notes[0] == (
-        "Model: 170 of 189 records. Missing values: age (19)."
+        "Model: 170 of 189 subjects. Missing values: age (19)."
     )
 
 
@@ -719,13 +723,17 @@ def test_interaction_of_r() -> None:
 
 def test_cox_of_r() -> None:
     lung = LUNG.assign(age=LUNG["age"] / 10)  # the hazard ratio of 10 years
-    people = ts.table(lung, id=ts.ROW, levels={"sex": {"Men": 1, "Women": 2}})
+    people = ts.table(
+        lung, one_row_per_subject=True, levels={"sex": {"Men": 1, "Women": 2}}
+    )
     said: dict[str, Any] = {
         "time": "time", "event": {"event": 1}, "predictors": ["sex", "age"],
         "classes": ["sex"], "reference": {"sex": "Men"},
     }  # fmt: skip
     made = people.add_model("cox", **said)
-    years = ts.table(LUNG, id=ts.ROW, levels={"sex": {"Men": 1, "Women": 2}})
+    years = ts.table(
+        LUNG, one_row_per_subject=True, levels={"sex": {"Men": 1, "Women": 2}}
+    )
     strata = years.add_model("cox", **said, options={"strata": "ecog"})
     for column, level in (("sex", "Women"), ("age", None)):
         name = f"{column} {level or ''}".strip()
@@ -736,7 +744,7 @@ def test_cox_of_r() -> None:
 
 def test_the_ties_of_r() -> None:
     want = expected("models_r", "cox exact 0.95")
-    made = ts.table(LUNG, id=ts.ROW).add_model(
+    made = ts.table(LUNG, one_row_per_subject=True).add_model(
         "cox", time="time", event={"event": 1}, predictors=["sex*age", "ecog"],
         classes=["sex", "ecog"], reference={"sex": 1, "ecog": 0}, show="ecog",
         options={"ties": "discrete"},  # the word of SAS for "exact" in R
@@ -748,7 +756,9 @@ def test_the_ties_of_r() -> None:
 
 
 def test_poisson_of_r() -> None:
-    cars = ts.table(INSURE, id=ts.ROW, levels={"car": ["small", "medium", "large"]})
+    cars = ts.table(
+        INSURE, one_row_per_subject=True, levels={"car": ["small", "medium", "large"]}
+    )
     made = cars.add_model(
         "poisson", value="c", predictors=["car", "age"], classes=["car"],
         reference={"car": "small"}, options={"exposure": "n"},
@@ -764,7 +774,7 @@ def test_poisson_of_r() -> None:
 
 def test_negative_binomial_of_r() -> None:
     data = pd.read_csv(HOME / "data/models_random_counts.csv")
-    made = ts.table(data, id=ts.ROW).add_model(
+    made = ts.table(data, one_row_per_subject=True).add_model(
         "negative binomial", value="n", **{**ARM, "reference": {"arm": "A"}}
     )
     want = expected("models_random", "weak overdispersion")
@@ -773,7 +783,7 @@ def test_negative_binomial_of_r() -> None:
 
 
 def test_ordinal_of_r() -> None:
-    made = ts.table(WINE, id=ts.ROW).add_model(
+    made = ts.table(WINE, one_row_per_subject=True).add_model(
         "ordinal", value="rating", predictors=["temp", "contact"],
         classes=["temp", "contact"], reference={"temp": "cold", "contact": "no"},
     )  # fmt: skip
@@ -784,7 +794,7 @@ def test_ordinal_of_r() -> None:
 
 def test_linear_of_r() -> None:
     said = {"value": "change", **ARM, "predictors": ["arm", "base"]}
-    made = ts.table(ADAS, id=ts.ROW, levels={"arm": ARMS}).add_model(
+    made = ts.table(ADAS, one_row_per_subject=True, levels={"arm": ARMS}).add_model(
         "linear", **said, stats=["mean (ci)", "estimate (ci)", "p-value"]
     )
     for column, level in (("arm", "Low"), ("arm", "High"), ("base", None)):
@@ -907,7 +917,7 @@ def test_a_crossover_of_r() -> None:
 
 def test_covariance_analysis_of_sas() -> None:
     data = pd.read_csv(HOME / "data/models_drug_test.csv")
-    made = ts.table(data, id=ts.ROW).add_model(
+    made = ts.table(data, one_row_per_subject=True).add_model(
         "linear", value="post", predictors=["drug", "pre"], classes=["drug"],
         reference={"drug": "F"}, stats=["mean (se)", "estimate (se)", "p-value"],
     )  # fmt: skip
@@ -926,7 +936,7 @@ def test_covariance_analysis_of_sas() -> None:
 
 def test_logistic_of_sas() -> None:
     data = pd.read_csv(HOME / "data/models_neuralgia.csv")
-    made = ts.table(data, id=ts.ROW).add_model(
+    made = ts.table(data, one_row_per_subject=True).add_model(
         "logistic", event={"pain": "No"}, predictors=["treatment", "sex", "age"],
         classes=["treatment", "sex"], reference={"treatment": "P", "sex": "M"},
     )  # fmt: skip
@@ -986,7 +996,7 @@ def test_a_likelihood_ratio_test_compares_two_models(kind: str) -> None:
         "logistic": {"event": {"event": 1}}, "poisson": {"value": "age"},
         "cox": {"time": "time", "event": {"event": 1}},
     }[kind]  # fmt: skip
-    made = ts.table(data, id=ts.ROW).add_model(
+    made = ts.table(data, one_row_per_subject=True).add_model(
         kind, predictors=["race", "smoke", "lwt"], classes=["race", "smoke"],
         reference={"race": "white", "smoke": "no"},
         options={"test": "likelihood ratio"}, **said,
@@ -1010,7 +1020,7 @@ def test_a_note_names_the_weights_of_adjusted_means() -> None:
         "value": "bwt", "predictors": ["race", "smoke"], "classes": ["race", "smoke"],
         "show": ["race"], "stats": ["mean (ci)"],
     }  # fmt: skip
-    table = ts.table(BIRTH, id=ts.ROW)
+    table = ts.table(BIRTH, one_row_per_subject=True)
     note = "Adjusted means: categories are weighted by their observed frequencies."
     made = table.add_model("linear", options={"weights": "observed"}, **said)
     assert note in only_page(made).notes
@@ -1029,7 +1039,7 @@ def test_a_class_without_events_has_a_likelihood_ratio_test() -> None:
     data = pd.DataFrame(
         {"arm": ["A"] * 6 + ["B"] * 8, "event": [0] * 6 + [1, 1, 1, 1, 0, 0, 0, 0]}
     )
-    table = ts.table(data, id=ts.ROW).add_model(
+    table = ts.table(data, one_row_per_subject=True).add_model(
         "logistic", event={"event": 1}, predictors=["arm"], classes=["arm"],
         reference={"arm": "B"}, options={"test": "likelihood ratio"},
         stats=["estimate (ci)", "statistic", "p-value"],
@@ -1061,13 +1071,13 @@ def test_the_p_value_of_a_linear_model_is_a_t_test() -> None:
 
 @pytest.mark.parametrize("estimates", [None, ["crude", "adjusted"]])
 def test_the_same_empty_lines_below_each_kind_of_heading(estimates: Any) -> None:
-    """``label=``, ``sections=``, ``ts.concat()`` and the name of an outcome."""
+    """``label=``, ``row_groups=``, ``ts.concat()`` and the name of an outcome."""
     said = {**SAID, "predictors": ["arm", "weight"], "estimates": estimates}
     asia = SCORES[SCORES["region"] == "Asia"]
     want = ["Asia", "  arm", "    Placebo", "    Drug", "", "  weight"]
     for table in (
         plain().add_model("linear", **said, label="Asia"),
-        plain(asia, sections="region").add_model("linear", **said),
+        plain(asia, row_groups="region").add_model("linear", **said),
         ts.concat({"Asia": plain().add_model("linear", **said)}),
         plain(labels={"score": "Asia"}).add_model(
             "linear", **{**said, "value": ["score"]}

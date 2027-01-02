@@ -12,7 +12,8 @@ adae = adae.with_columns(
 (
     safety.table(
         adae,
-        columns=["TRT01P", ts.STATS],
+        columns="TRT01P",
+        stats_in_columns=True,
         where={"CATEGORY": ["Immune-mediated", "Low blood count"]},
         labels={
             "CATEGORY": "Category",
@@ -22,7 +23,7 @@ adae = adae.with_columns(
         count_stats=["n (%)", "exact ci"],
     )
     .add_count(rows="Any event of special interest")
-    .add_count("AEDECOD", inside=["CATEGORY", "AEBODSYS"], sort=ts.FREQUENCY)
+    .add_count("AEDECOD", inside=["CATEGORY", "AEBODSYS"], sort="frequency")
     .title("Table 14.3.1.16", "Adverse events of special interest", "Safety population")
     .save(
         "adverse-events-special-interest.pdf",

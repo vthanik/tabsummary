@@ -72,7 +72,8 @@ def on_top(study: Any, theme: Any, where: str = "theme()") -> tuple[Say, ...]:
     if isinstance(theme, str):
         theme = theme.casefold()
     elif not isinstance(theme, Theme):  # an object with lists of colors
-        words = [step for step in study.steps if step[0] in ("texts", "add_footnote")]
+        kept = ("replace_text", "formats", "add_footnote")
+        words = [step for step in study.steps if step[0] in kept]
         return (*_of_steps(tuple(words)), *says)
     base, steps = theme_of([Step("theme", (), {"theme": x}) for x in (study, theme)])
     return (*NAMED[base], *_of_steps(tuple(steps)))
@@ -132,7 +133,8 @@ def _of_steps(steps: tuple[Any, ...]) -> list[Say]:
             # A dictionary explains short forms, which a figure does by itself.
             last = [x for x in args if isinstance(x, str)] if name != "title" else []
             out.append(Say(name, look | ({"last": (*last,)} if last else {})))
-        elif name == "texts":
-            said = {"texts": words.get("changes"), "decimal_mark": words.get(DECIMAL)}
-            out.append(Say(name, {w: value for w, value in said.items() if value}))
+        elif name == "replace_text":
+            out.append(Say(name, {"changes": words["changes"]}))
+        elif name == "formats" and DECIMAL in words:
+            out.append(Say(name, {DECIMAL: words[DECIMAL]}))
     return [one for one in out if one.words]

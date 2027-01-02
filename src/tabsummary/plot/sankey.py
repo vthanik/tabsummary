@@ -38,11 +38,12 @@ def sankey(
     *,
     x: str | None = None,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str | None = None,
     labels: Mapping[str, str] | None = None,
@@ -65,15 +66,17 @@ def sankey(
         x: Variable with the visit, for example ``x="month"``. Required if ``value`` is
             one variable. The figure shows 2 to 8 visits; select them in ``levels``.
         id: Variable that identifies the subject, for example ``id="patient"``.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         by: Variable with the groups, for example ``by="arm"``. Each group has its own
             plot.
         where: Selects rows, for example ``where={"country": "France"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``. Those without
-            any row are then shown as "Missing".
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``. Those
+            without any row are then shown as "Missing".
         levels: Selection, order and names of the visits, categories and groups, for
             example ``levels={"month": {"Month 2": 2, "Month 6": 6}}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
@@ -94,16 +97,17 @@ def sankey(
         ...     "start": ["Low", "Low", "High", "High"],
         ...     "end": ["Low", "High", "Low", None],
         ... })
-        >>> plot = ts.plot.sankey(grades, ["start", "end"])
+        >>> plot = ts.plot.sankey(grades, ["start", "end"], one_row_per_subject=True)
         >>> plot.numbers.query("part == 'band' and subjects > 0")["to"].tolist()
         ['Low', 'Missing', 'High', 'Low']
     """
     data, value = _read.split_first(data, value)
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
-    asked = _read.question("sankey", data, words)
+    asked = _read.question("sankey", data, words, counts=True)
     notes = [*asked.people.notes]
     steps = _steps(asked, value, x, notes)
     groups = groups_of(asked)

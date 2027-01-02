@@ -82,7 +82,7 @@ def title_of(asked: Ask, subject: int) -> str:
 
 
 def codes_of(asked: Ask, subject: int) -> list[str]:
-    """The note on ``missing=``, for the picture of one subject."""
+    """The note on ``na_values=``, for the picture of one subject."""
     return note_on_codes(asked.data.keep(asked.rows.subject == subject))
 
 
@@ -102,7 +102,7 @@ def check_keys(said: Any, known: Sequence[str], word: str) -> None:
     for key in said:
         if key not in known:
             raise InputError(
-                f"{word}: {key!r} is not known. {nearest(key, known, 'Words are')}"
+                f"{word}: {key!r} is not known. {nearest(key, known)}"
             )
 
 

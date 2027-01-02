@@ -32,8 +32,8 @@ FAVORS = ("Drug better", "Placebo better")
 
 def draw(data=ROWS, **more):
     said = {
-        "label": "name", "estimate": "hr", "low": "from", "high": "to",
-        "sections": "part", "measure": "Hazard ratio",
+        "label": "name", "estimate": "hr", "conf_low": "from", "conf_high": "to",
+        "row_groups": "part", "measure": "Hazard ratio",
     }  # fmt: skip
     return ts.plot.forest(data, **{**said, **more})
 
@@ -54,7 +54,7 @@ def rows(page, part="text_columns", panel=None):
 
 
 def same(new, old):
-    for word in ("estimate", "low", "high"):
+    for word in ("estimate", "conf_low", "conf_high"):
         np.testing.assert_allclose(new[word], old[word], rtol=1e-12)
 
 
@@ -65,11 +65,12 @@ def same(new, old):
 def test_the_estimates_of_a_frame_are_drawn_as_they_are(engine):
     data = ROWS if engine == "pandas" else pl.from_pandas(ROWS)
     plot = draw(data, weight="n")
-    same(plot.numbers, ROWS.set_axis(["part", "label", "estimate", "low", "high", "n",
+    same(plot.numbers, ROWS.set_axis(["part", "label", "estimate", "conf_low",
+    "conf_high", "n",
                                       "p"], axis=1))  # fmt: skip
     assert [*plot.numbers["label"]] == [*ROWS["name"]]
-    assert [*plot.numbers["section"]] == ["", "Sex", "Sex", "Region", "Region"]
-    lines, points = marks(plot, "intervals"), marks(plot, "points")
+    assert [*plot.numbers["row_group"]] == ["", "Sex", "Sex", "Region", "Region"]
+    lines, points = marks(plot, "error_bars"), marks(plot, "points")
     assert [float(m.x[0]) for m in points] == [0.71, 0.65, 0.78, 0.7]
     assert [(float(m.x[0]), float(m.x2[0])) for m in lines] == [
         (0.55, 0.92), (0.45, 0.94), (0.55, 1.1), (0.5, 0.98)
@@ -80,9 +81,9 @@ def test_the_estimates_of_a_frame_are_drawn_as_they_are(engine):
 
 
 def test_every_row_has_its_line_and_headings_are_bold():
-    page = draw(overall="All patients", p="p", columns={"n": "Patients"})._layout_of(
-        7.2
-    )
+    page = draw(
+        overall="All patients", p_value="p", columns={"n": "Patients"}
+    )._layout_of(7.2)
     said = rows(page)
     assert ["All patients", "400", "0.71 (0.55, 0.92)", "0.009"] in said
     assert ["Women", "190", "0.65 (0.45, 0.94)", "0.020"] in said
@@ -106,7 +107,7 @@ def test_a_mark_stands_beside_its_row():
 
 
 def test_text_columns_choose_order_rename_move_and_hide():
-    plot = draw(p="p", columns="n")
+    plot = draw(p_value="p", columns="n")
     assert "p-value" in texts(plot._layout_of(7.2))
     head = " ".join(
         w for r in rows(plot.text_columns("estimate")._layout_of(7.2)) for w in r
@@ -242,7 +243,8 @@ def test_a_weight_makes_the_squares_larger_and_says_so():
 
 
 def test_words_of_a_frame():
-    plot = draw(decimals=1, confidence=0.9, columns=["n"], labels={"n": "Patients"})
+    plot = draw(confidence=0.9, columns=["n"], labels={"n": "Patients"})
+    plot = plot.precision(estimate=".1f")
     page = plot._layout_of(7.2)
     said = texts(page)
     assert {"(90% CI)", "Patients", "0.7 (0.5, 0.9)"} <= {*said}
@@ -251,6 +253,37 @@ def test_words_of_a_frame():
     short = ROWS.rename(columns={"name": "label", "hr": "estimate", "from": "conf_low",
                                  "to": "conf_high"})  # fmt: skip
     assert len(ts.plot.forest(short).numbers) == 5
+
+
+@pytest.mark.parametrize(
+    ("words", "says"),
+    [
+        ({"estimate": 1}, r'For 1 decimal write \.precision\(estimate="\.1f"\)'),
+        ({"estimate": "q"}, r'no format\. .* \.precision\(estimate="\.1f"\)'),
+        ({"estimate": "data+1"}, "looks at the decimals of your data"),
+        ({"estimate": True}, "no format"),
+    ],
+)
+def test_a_format_that_is_none(words, says):
+    with pytest.raises(InputError, match=says):
+        draw().precision(**words)
+
+
+def test_the_estimates_of_other_figures_have_no_format():
+    bars = ts.plot.bars(pd.DataFrame({"id": [1, 2], "x": ["a", "b"]}), "x", id="id")
+    with pytest.raises(InputError, match="estimate= is for the numbers that a forest"):
+        bars.precision(estimate=".1f")
+
+
+@pytest.mark.parametrize("word", ["decimals", "digits"])
+def test_the_word_of_other_tools_for_decimals(word):
+    with pytest.raises(InputError, match=r'Write \.precision\(estimate="\.1f"\) after'):
+        draw(**{word: 1})
+
+
+def test_a_value_too_many_names_the_words():
+    with pytest.raises(InputError, match=r"forest.*in front of 'hr'"):
+        ts.plot.forest(ROWS, "hr")
 
 
 def test_the_level_of_the_limits_stands_in_the_measure():
@@ -267,7 +300,7 @@ def test_the_level_of_the_limits_stands_in_the_measure():
     table = ts.table(people, id="id", columns="arm").add_count(
         where={"x": ">9"}, rows="Old"
     )
-    table = table.add_comparison("risk ratio (ci)", to="A")
+    table = table.add_comparison("risk ratio (ci)", reference="A")
     same = ts.plot.forest(table, measure="HR (95% ci)")
     assert same._bytes("svg") == ts.plot.forest(table, measure="HR")._bytes("svg")
     with pytest.raises(InputError, match="of this table are no 90% CI"):
@@ -276,8 +309,8 @@ def test_the_level_of_the_limits_stands_in_the_measure():
 
 def test_a_decimal_comma_leaves_other_texts_alone():
     data = ROWS.assign(dose=["v1.2", "2.5 mg", "1.5", "", ""])
-    said = texts(draw(data, columns="dose", p="p", confidence=0.975)
-                 .texts(decimal_mark=",")._layout_of(7.2))  # fmt: skip
+    said = texts(draw(data, columns="dose", p_value="p", confidence=0.975)
+                 .formats(decimal_mark=",")._layout_of(7.2))  # fmt: skip
     assert {"v1.2", "2.5 mg", "1,5", "0,020", "<0,001", "(97,5% CI)",
             "0,65 (0,45; 0,94)"} <= {*said}  # fmt: skip
 
@@ -290,7 +323,7 @@ def test_a_decimal_comma_leaves_other_texts_alone():
         ({"favors": "Drug"}, "favors=: write two texts"),
         ({"overall": "All"}, "overall=: no row has the name 'All'"),
         (
-            {"sections": None, "data": pd.concat([ROWS, ROWS])},
+            {"row_groups": None, "data": pd.concat([ROWS, ROWS])},
             "two rows 'All patients'",
         ),
         ({"data": ROWS.iloc[[1, 3, 2]]}, "Sort the data by part first"),
@@ -310,7 +343,9 @@ def test_errors_say_what_to_write(more, message):
 @pytest.mark.parametrize("fontsize", SIZES)
 @pytest.mark.parametrize("width", WIDTHS)
 def test_the_usual_figure_fits(width, fontsize):
-    plot = draw(overall="All patients", p="p", columns={"n": "Patients"}, favors=FAVORS)
+    plot = draw(
+        overall="All patients", p_value="p", columns={"n": "Patients"}, favors=FAVORS
+    )
     plot = plot.font(fontsize=fontsize).layout(width=width)
     if (width == 3.5 and fontsize > 5) or (width, fontsize) == (4.7, 12):
         try:
@@ -345,3 +380,15 @@ def test_random_forest_plots_have_whole_texts(part):
     found = [faults_of(random_forest, s) for s in range(1000 * part, 1000 * part + 20)]
     assert [f for _, bad in found for f in bad] == []
     assert sum(whole for whole, _ in found) >= 8
+
+
+def test_a_format_of_p_and_one_of_the_estimates_in_two_steps():
+    plot = draw(ROWS.assign(prob=0.01234), p_value="prob")
+    steps = plot.precision(p=".4f").precision(estimate=".1f")
+    both = plot.precision(p=".4f", estimate=".1f")
+    assert steps._bytes("svg") == both._bytes("svg") != plot._bytes("svg")
+
+
+def test_true_is_no_number_of_decimals():
+    with pytest.raises(InputError, match=r'p=True is no format. Write for example \.p'):
+        draw().precision(p=True)

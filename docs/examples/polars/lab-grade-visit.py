@@ -26,10 +26,10 @@ grades = {f"Grade {i}": i for i in range(5)}
     safety.table(
         adlb,
         columns="GRADE",
-        sections=["PARAMCD", "AVISIT"],
+        row_groups=["PARAMCD", "AVISIT"],
         pages="TRT01A",
         where={"PARAMCD": [*times_uln], "AVISITN": ">1"},
-        percent_of="START",
+        denominator_by="START",
         levels={
             "TRT01A": ["Placebo", "Low Dose", "High Dose"],
             "AVISIT": "AVISITN",
@@ -43,10 +43,10 @@ grades = {f"Grade {i}": i for i in range(5)}
             "START": "Baseline grade",
             "GRADE": "Grade at the visit",
         },
+        layout="tabular",
     )
     .add_count("START")
     .add_denominator()
-    .section_labels(own_column=True)
     .add_footnote("ALT = alanine aminotransferase. BILI = total bilirubin.")
     .title("Table 14.3.4.7", "Liver function: grade at each visit", "Safety population")
     .save(

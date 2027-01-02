@@ -18,7 +18,7 @@ evaluable = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"EVALUABLE":
 (
     evaluable.table(toxic, labels={"AEDECOD": "Toxicity"})
     .add_count(rows="Subjects with a dose-limiting toxicity")
-    .add_count("AEDECOD", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", sort="frequency")
     .title("Table 14.3.1.14", "Dose-limiting toxicities", "Evaluable subjects")
     .save(
         "dose-limiting-toxicity.pdf",

@@ -55,7 +55,7 @@ def repeated(data: Data, name: str) -> tuple[Data, dict[str, Seen]]:
             )  # fmt: skip
     note = (
         f"The data are counted already: {many(data.count, 'row')} stand for "
-        f"{many(len(rows), 'record')} ({data.label(name)})."
+        f"{many(len(rows), 'subject')} ({data.label(name)})."
     )
     out.weighed = name, note, gone
     return out, levels

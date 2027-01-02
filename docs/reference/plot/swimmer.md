@@ -75,22 +75,24 @@
     - A dictionary with each variable and its label, for example `columns={"AGE": "Age"}`.
 
 `sort`
-:   Order of the lanes. Default: the longest lane at the top.
+:   `"alphabetical"`: the lanes in the order of the ids. Default: the longest lane at the top.
 
-    - A variable of the subjects or of `data`, for example `sort="BOR"`, the best response. It needs one value
+`sort_by`
+:   Variable that sets the order of the lanes. Write it in place of `sort`, not beside it.
+
+    - A variable of the subjects or of `data`, for example `sort_by="BOR"`, the best response. It needs one value
       for each subject. The responses are in their order CR, PR, SD, PD, and `levels` can set another one.
       Subjects with the same value stay in the default order. Subjects without a value are last, and a
       note counts them.
-    - `ts.ALPHABET`: by the id of the subjects.
-    - A list, for example `sort=["BOR", "BESTCHG"]`: by the first variable, and within its values by the next.
+    - A list, for example `sort_by=["BOR", "BESTCHG"]`: by the first variable, and within its values by the next.
 
     For an order of your own, list the subjects in `levels`, for example `levels={"USUBJID": ["C-024",
     "C-010"]}`. Only these are then shown.
 
 `ascending`
-:   Direction of `sort`. `True`, the default for a variable: the smallest value or the first category is at the
-    top. `False`: the largest. With a list in `sort`, one for each variable, for example `ascending=[True,
-    False]`. Without `sort`, `ascending=True` puts the shortest lane at the top.
+:   Direction of `sort` or `sort_by`. `True`, the default for a variable: the smallest value or the first category is at
+    the top. `False`: the largest. With a list in `sort_by`, one for each variable, for example `ascending=[True,
+    False]`. Without `sort` and `sort_by`, `ascending=True` puts the shortest lane at the top.
 
 `per_page`
 :   Number of lanes in each plot of a picture, for example `per_page=30`. The other subjects are in
@@ -104,8 +106,8 @@
     With `"days"` and a `"start"`, a bar includes its last day: day 5 to day 7 are three days, drawn from
     4 to 7. [Where a day is drawn](timeline.md#time_unit-where-a-day-is-drawn).
 
-`show_in`
-:   Unit to convert all times to, for example `time_unit="days", show_in="months"`. Requires
+`display_unit`
+:   Unit to convert all times to, for example `time_unit="days", display_unit="months"`. Requires
     `time_unit`. A month has 30.4375 days, a year 365.25 days. Numbers in methods, such as
     `.add_refline(x=6)`, are then in the converted unit. For dates, neither is needed.
 
@@ -277,12 +279,18 @@ patients.plot.swimmer(
 )
 ```
 
-### `sort=`: the order of the lanes
+### `sort=` and `sort_by=`: the order of the lanes
 
 The best response first, and within each response the longest treatment first:
 
 ```python
-patients.plot.swimmer("TRTDURM", color="BOR", sort="BOR")
+patients.plot.swimmer("TRTDURM", color="BOR", sort_by="BOR")
+```
+
+`sort="alphabetical"` puts the lanes in the order of the ids:
+
+```python
+patients.plot.swimmer("TRTDURM", color="BOR", sort="alphabetical")
 ```
 
 ### `ascending=`: turn the order around
@@ -298,7 +306,7 @@ response the longest treatment:
 
 ```python
 patients.plot.swimmer(
-    "TRTDURM", color="BOR", sort=["BOR", "TRTDURM"], ascending=[False, False]
+    "TRTDURM", color="BOR", sort_by=["BOR", "TRTDURM"], ascending=[False, False]
 )
 ```
 
@@ -472,16 +480,16 @@ trial = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
 trial.plot.swimmer("TRTDURM", per_page=160, marks={"Death": "DTHMONTH"})
 ```
 
-### `time_unit=` and `show_in=`: another unit of time
+### `time_unit=` and `display_unit=`: another unit of time
 
-`time_unit` is the unit in the data, and `show_in` the one in the figure. All times are converted, also
+`time_unit` is the unit in the data, and `display_unit` the one in the figure. All times are converted, also
 those in `marks`:
 
 ```python
 patients.plot.swimmer(
     "TRTDURM",
     time_unit="months",
-    show_in="weeks",
+    display_unit="weeks",
     marks={"Death": "DTHMONTH"},
     labels={"TRTDURM": "Time on treatment"},
 )
@@ -552,7 +560,7 @@ Two orders for the same lanes:
 
 ```{.python .error}
 patients.plot.swimmer(
-    "TRTDURM", sort="AGE", levels={"USUBJID": ["C-024", "C-010", "C-094"]}
+    "TRTDURM", sort_by="AGE", levels={"USUBJID": ["C-024", "C-010", "C-094"]}
 )
 ```
 

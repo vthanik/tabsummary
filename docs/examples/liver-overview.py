@@ -40,8 +40,8 @@ safety = ts.subject_data(
             "Both an adverse event and a test": {"EVENT": "Y", "TEST": "Y"},
         }
     )
-    .add_comparison("difference (ci)", to="Placebo")
-    .add_comparison("difference (ci)", to="Low Dose", groups="High Dose")
+    .add_comparison("difference (ci)", reference="Placebo")
+    .add_comparison("difference (ci)", reference="Low Dose", groups="High Dose")
     .add_footnote(
         "Limits: ALT and AST above 3 x ULN, bilirubin and alkaline phosphatase above 2 x ULN."
     )

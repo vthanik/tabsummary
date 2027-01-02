@@ -42,7 +42,7 @@ def test_laboratory_values_of_the_report(engine: str) -> None:
         pilot("adsl", engine), id="USUBJID", by="TRT01A", where={"SAFFL": "Y"}
     )
     made = study.table(
-        pilot("adlbc", engine), sections="AVISITN",
+        pilot("adlbc", engine), row_groups="AVISITN",
         where={"PARAMCD": "ALT", "AVISITN": [*want]},
     )  # fmt: skip
     made = made.add_summary("AVAL", "CHG", stats=["n", "mean", "sd"])
@@ -65,9 +65,9 @@ def test_blood_pressure_needs_the_position() -> None:
     place = {"where": {"PARAMCD": "SYSBP", "AVISIT": "Week 24"}}
     stops(
         lambda: study.table(pilot("advs"), **place).add_summary("AVAL"),
-        "has 3 values of AVAL", "sections=",
+        "has 3 values of AVAL", "row_groups=",
     )  # fmt: skip
-    table = study.table(pilot("advs"), sections="ATPT", **place)
+    table = study.table(pilot("advs"), row_groups="ATPT", **place)
     table = table.add_summary("AVAL", stats="n, mean, sd, median, min, max")
     table = table.precision(mean=".1f", sd=".2f", median=".1f", min=".1f", max=".1f")
     lying = row(only_page(table), "AFTER LYING DOWN FOR 5 MINUTES")
@@ -88,14 +88,14 @@ LAB = pd.DataFrame(
 
 
 def visits(data: Any = LAB, **words: Any) -> Any:
-    said = {"id": "who", "columns": "arm", "sections": "week"}
+    said = {"id": "who", "columns": "arm", "row_groups": "week"}
     return ts.table(data, **(said | words))
 
 
 def test_a_difference_at_a_visit_and_one_value_at_the_next() -> None:
     """R: t.test(c(5, 8), c(5, 6)). At week 4 group B has one value."""
     table = visits().add_summary("x", stats="mean")
-    page = only_page(table.add_comparison("difference (ci)", "p-value", to="A"))
+    page = only_page(table.add_comparison("difference (ci)", "p-value", reference="A"))
     assert full_rows(page) == [
         ["5.5", "6.5", "1.0 (-12.3, 14.3)", "0.625"], ["8.0", "6.0", "NE", "NE"],
     ]  # fmt: skip
@@ -105,7 +105,7 @@ def test_an_answer_has_the_subjects_with_an_answer_at_that_visit_as_100_percent(
     None
 ):
     page = only_page(
-        visits(percent_of=ts.NON_MISSING).add_count("answer", stats="n/N (%)")
+        visits(denominator="with_value").add_count("answer", stats="n/N (%)")
     )
     assert [cells for _, cells in page.rows if any(cells)] == [
         ["1/2 (50.0)", "1/2 (50.0)"], ["1/2 (50.0)", "1/2 (50.0)"],
@@ -126,7 +126,7 @@ START = pd.DataFrame(
 
 def adjusted(data: pd.DataFrame, **words: Any) -> Any:
     table = visits(data, **words).add_summary("change", stats="mean")
-    return table.add_comparison("difference (ci)", to="A", covariates="base")
+    return table.add_comparison("difference (ci)", reference="A", covariates="base")
 
 
 @pytest.mark.parametrize("gone", [None, "B"])
@@ -163,7 +163,7 @@ def test_a_visit_where_all_changes_are_equal_has_no_interval() -> None:
     early = START.iloc[:12].assign(change=0.0)
     data = pd.concat([early, START.iloc[12:], late])
     table = visits(data).add_summary("change", stats="mean")
-    table = table.add_comparison("difference (ci)", to="A", covariates="base")
+    table = table.add_comparison("difference (ci)", reference="A", covariates="base")
     shown = full_rows(only_page(table))
     assert shown[0][3:] == ["0.0 (NE)", "0.0 (NE)"]
     assert "NE" not in shown[1][3:] + shown[2][3:]
@@ -177,10 +177,10 @@ def test_two_values_at_a_visit_stop() -> None:
     for data in (twice, pd.concat([LAB, LAB])):
         stops(
             lambda data=data: visits(data).add_summary("x"),
-            "subject 1 has 2 values of x", "week = 0", "sections=",
+            "subject 1 has 2 values of x", "week = 0", "row_groups=",
         )  # fmt: skip
     page = only_page(
-        visits(twice, sections=["week", "hour"]).add_summary("x", stats="n")
+        visits(twice, row_groups=["week", "hour"]).add_summary("x", stats="n")
     )
     assert full_rows(page) == [["2", "2"], ["2", "2"], ["2", "1"], ["2", "1"]]
 
@@ -202,7 +202,7 @@ def test_a_visit_without_a_time_point_keeps_its_records(empty: str | None) -> No
             "x": [1.0, 3, 2, 4, 3, 5, 4, 6],
         }
     )
-    table = ts.table(data, id="id", sections=["visit", "hour"])
+    table = ts.table(data, id="id", row_groups=["visit", "hour"])
     page = only_page(table.add_summary("x", stats="mean"))
     assert sorted(c for (c,) in full_rows(page)) == ["2.0", "3.0", "4.0", "5.0"]
 

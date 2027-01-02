@@ -38,7 +38,7 @@ def below(name: str, levels: Any) -> Any:
 
 
 def sections(name: str, levels: Any) -> Any:
-    made = ts.table(DOSES, id="id", sections=name, levels={name: levels})
+    made = ts.table(DOSES, id="id", row_groups=name, levels={name: levels})
     return made.add_count(rows="All")
 
 

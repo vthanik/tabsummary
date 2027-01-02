@@ -110,7 +110,7 @@ def test_a_group_keeps_its_color_in_a_line_that_is_put_in() -> None:
 def test_new_words_for_a_group_leave_the_numbers_alone() -> None:
     data = PEOPLE.assign(ecog=[str(i % 3) for i in range(len(PEOPLE))])
     plot = ts.plot.survival(data, **TIME, by="ecog", id="id")
-    new = plot.texts({"0": "Fully active"})
+    new = plot.replace_text({"0": "Fully active"})
     assert ticks(new, "x")[0] == ticks(new, "y")[0] == "0"
 
 
@@ -124,7 +124,7 @@ def test_new_words_for_a_group_leave_the_numbers_alone() -> None:
         (lambda: EVERY["states"]().legend("lines"), "no lines"),
         (lambda: EVERY["lines"]().data_labels(), "highlight="),
         (lambda: EVERY["spider"]().data_labels(), "highlight="),
-        (lambda: EVERY["roc"](best_cut=1.5), "best_cut= is True or False, not 1.5"),
+        (lambda: EVERY["roc"](youden=1.5), "youden= is True or False, not 1.5"),
         (lambda: EVERY["butterfly"]().x_axis(limits=(-9, 9)), r"\(0, 9\)"),
         (lambda: EVERY["waterfall"]().tick_labels(axis="x"), "the x axis"),
         (
@@ -177,7 +177,7 @@ def test_small_words() -> None:
     with pytest.raises(InputError, match="an upset plot"):
         EVERY["upset"]().add_stats()
     plot = ts.plot.boxplot(PEOPLE, "y", by="arm", id="id").add_comparison(
-        "p-value", to="Arm A"
+        "p-value", reference="Arm A"
     )
     with pytest.raises(InputError, match=r"\{stars\} is not known.*\{p-value\}"):
         plot.add_bracket("Arm A", "Arm B", text="{stars}")
@@ -193,7 +193,7 @@ def test_letters_that_the_font_does_not_have_name_the_method() -> None:
 def test_a_group_that_is_not_in_a_panel_has_no_row_of_zeros_there(name: str) -> None:
     """``by=`` and ``panels=`` with the same column: each plot has one group."""
     if name == "shift":
-        plot = ts.plot.shift(PEOPLE, "y", baseline="x", id="id", by="arm", high=35,
+        plot = ts.plot.shift(PEOPLE, "y", baseline="x", id="id", by="arm", uln=35,
                              panels="arm")  # fmt: skip
     else:
         plot = FIGURES[name](panels="arm")

@@ -50,13 +50,15 @@ def hazard(**more: Any) -> Any:
 
 def test_the_error_of_percent_of_proposes_only_words_that_work() -> None:
     bars = {"data": PEOPLE, "column": "sex", "id": "id", "by": "arm"}
-    with pytest.raises(InputError, match="percent_of=: 'body' is not known") as error:
-        ts.plot.bars(**bars, percent_of="body")
-    advice = str(error.value).split("is not known.")[1]
-    words = [getattr(ts, name) for name in re.findall(r"ts\.([A-Z_]+)", advice)]
-    assert words
-    for word in words:
-        assert len(ts.plot.bars(**bars, percent_of=word).numbers)
+    for said in ("N", "record", "column_n"):
+        with pytest.raises(InputError, match=f"is no variable '{said}'") as error:
+            ts.plot.bars(**bars, denominator_by=said)
+        (rule,) = re.findall(r'denominator="(\w+)"', str(error.value))
+        assert len(ts.plot.bars(**bars, denominator=rule).numbers)
+    with pytest.raises(InputError, match="is no variable 'qq'") as error:
+        ts.plot.bars(**bars, denominator_by="qq")
+    names = re.findall(r"'(\w+)'", str(error.value).split("There are")[1])
+    assert len(names) == len({*names}) and {*names} == {*PEOPLE.columns}
 
 
 @pytest.mark.parametrize(
@@ -91,32 +93,32 @@ AXES = ("x_axis", "y_axis")
 # ---- a time after the last one
 
 
-@pytest.mark.parametrize("unit", [{}, {"show_in": "months"}])
+@pytest.mark.parametrize("unit", [{}, {"display_unit": "months"}])
 @pytest.mark.parametrize("draw", [survival, incidence])
 def test_a_time_after_the_last_one_is_not_estimable_in_every_unit(
     draw: Any, unit: Any
 ) -> None:
-    plot = draw(at=5000, time_unit="days", **unit)
+    plot = draw(times=5000, time_unit="days", **unit)
     texts = plot._spec.results.texts
     assert {group: t["at 5000"] for (_, group), t in texts.items()} == {
         "Drug": "NE", "Placebo": "NE",
     }  # fmt: skip
 
 
-@pytest.mark.parametrize("unit", [{}, {"show_in": "months"}])
+@pytest.mark.parametrize("unit", [{}, {"display_unit": "months"}])
 def test_it_is_0_if_everybody_had_the_event(unit: Any) -> None:
     data = PEOPLE.assign(status=1)
-    words = {**DIED, "at": 5000, "time_unit": "days", **unit}
+    words = {**DIED, "times": 5000, "time_unit": "days", **unit}
     texts = ts.plot.survival(data, **words)._spec.results.texts
     assert {t["at 5000"].split()[0] for t in texts.values()} == {"0.0"}
-    texts = ts.plot.survival(data, **words, one_minus=True)._spec.results.texts
+    texts = ts.plot.survival(data, **words, curve="events")._spec.results.texts
     assert {t["at 5000"].split()[0] for t in texts.values()} == {"100.0"}
 
 
-@pytest.mark.parametrize("unit", [{}, {"show_in": "months"}])
+@pytest.mark.parametrize("unit", [{}, {"display_unit": "months"}])
 def test_the_table_says_the_same(unit: Any) -> None:
     table = ts.table(PEOPLE, columns="arm", id="id").add_survival(
-        time="days", event={"status": 1}, at=5000, time_unit="days", **unit
+        time="days", event={"status": 1}, times=5000, time_unit="days", **unit
     )
     assert "NE" in next(s for s in str(table).split("\n") if "5000" in s)
 
@@ -125,7 +127,7 @@ def test_the_table_says_the_same(unit: Any) -> None:
 
 
 def test_the_description_names_the_time_the_groups_and_the_medians() -> None:
-    plot = survival(time_unit="days", show_in="months")
+    plot = survival(time_unit="days", display_unit="months")
     medians = [plot._spec.results.texts["", g]["median"] for g in ("Drug", "Placebo")]
     assert plot.alt == (
         "Kaplan-Meier curves, Time (months), 2 groups: Drug, Placebo. "
@@ -160,7 +162,7 @@ def test_one_group_has_no_name() -> None:
 
 
 def test_the_other_figures_of_a_time_name_their_groups_too() -> None:
-    unit = {"time_unit": "days", "show_in": "months"}
+    unit = {"time_unit": "days", "display_unit": "months"}
     assert hazard(**unit).alt == "Hazard rate, Time (months), 2 groups: Drug, Placebo"
     assert incidence(**unit).alt == (
         "Cumulative incidence of the event, Time (months), 2 groups: Drug, Placebo"
@@ -176,7 +178,7 @@ def test_the_other_figures_of_a_time_name_their_groups_too() -> None:
         ({}, "Hazard rate"),
         ({"time_unit": "days"}, "Hazard rate (events per subject-day)"),
         (
-            {"time_unit": "days", "show_in": "months"},
+            {"time_unit": "days", "display_unit": "months"},
             "Hazard rate (events per subject-month)",
         ),
     ],

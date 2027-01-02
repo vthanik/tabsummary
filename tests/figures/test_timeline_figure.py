@@ -195,7 +195,7 @@ def test_the_time_before_day_1_on_request() -> None:
 
 
 def test_other_units() -> None:
-    plot = draw(show_in="weeks")
+    plot = draw(display_unit="weeks")
     assert texts(plot._layout_of(), "axis_labels") == ["Weeks since the start"]
     (rash, _) = [b for b in bars(plot) if b[0] == "Rash"]
     assert rash[2:] == pytest.approx((2 / 7, 5 / 7), abs=1e-5)
@@ -378,7 +378,7 @@ def test_what_does_not_fit_stops_with_help(more: Any, says: str) -> None:
     [
         ({"bars": {"start": "text"}}, r"pd\.to_datetime\(.*str\.to_date\(\)"),
         ({"marks": {"X": {"day": "day"}}}, "Use dates every"),
-        ({"show_in": "months"}, "show_in=: the data hold"),
+        ({"display_unit": "months"}, "display_unit=: the data hold"),
         ({"start": 5}, "the axis shows dates"),
     ],
 )

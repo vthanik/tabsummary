@@ -29,12 +29,14 @@ MODELS = pd.DataFrame(
         "p": [0.001, 0.026, 0.015, 0.02, 0.14, 0.13],
     }
 )
-WORDS = {"label": "who", "estimate": "hr", "low": "lo", "high": "hi",
+WORDS = {"label": "who", "estimate": "hr", "conf_low": "lo", "conf_high": "hi",
          "measure": "Hazard ratio"}  # fmt: skip
 
 
 def draw(data: Any = MODELS, **more: Any) -> Any:
-    return ts.plot.forest(data, **{**WORDS, "by": "model", "sections": "part", **more})
+    return ts.plot.forest(
+        data, **{**WORDS, "by": "model", "row_groups": "part", **more}
+    )
 
 
 def heights(page: Any) -> dict[str, list[float]]:
@@ -58,7 +60,7 @@ def symbols(page: Any, plot: int = 0) -> dict[str, list[float]]:
 
 
 def test_each_result_has_a_line_and_the_row_has_one_name() -> None:
-    page = draw(columns="n", p="p")._layout_of()
+    page = draw(columns="n", p_value="p")._layout_of()
     high, at = heights(page), symbols(page)
     assert len(high["Women"]) == len(high["84"]) == 1
     adjusted, crude = at["Adjusted"][1], at["Crude"][1]
@@ -79,7 +81,7 @@ def test_the_groups_have_colors_symbols_and_a_legend() -> None:
     assert [*own] == ["Adjusted", "Crude"]
     assert len({c for c, _ in own.values()}) == len({s for _, s in own.values()}) == 2
     for m in plot._spec.panels[0].marks:
-        if m.part == "intervals":
+        if m.part == "error_bars":
             assert m.own["color"] == own[m.group][0]
     page = plot._layout_of()
     assert texts(page, "legend") == ["Adjusted", "Crude"]
@@ -105,7 +107,7 @@ def test_any_number_of_groups_has_room(many: int) -> None:
             for who in ("Women", "Men", "All")]  # fmt: skip
     data = pd.DataFrame(rows, columns=["who", "model", "hr"])
     data = data.assign(lo=data["hr"] - 0.2, hi=data["hr"] + 0.3)
-    plot = draw(data, sections=None)
+    plot = draw(data, row_groups=None)
     for wide, size in ((3.5, 5), (7, 12)):
         page = plot.layout(width=wide).font(fontsize=size)._layout_of()
         assert not faults(page)
@@ -118,7 +120,7 @@ def test_any_number_of_groups_has_room(many: int) -> None:
 
 
 def test_the_stripe_is_behind_the_whole_row() -> None:
-    page = draw(sections=None)._layout_of()
+    page = draw(row_groups=None)._layout_of()
     at = symbols(page)
     (stripe,) = [b for b in page.boxes if b.part == "stripes"]
     for group in ("Crude", "Adjusted"):
@@ -145,7 +147,7 @@ def test_a_missing_result_leaves_its_line_empty_and_a_note_names_it() -> None:
     apart = np.diff(high["0.41 (0.20, 0.84)"] + at["Crude"][-2:-1])  # Women, Men
     full = symbols(draw(columns="n")._layout_of())["Crude"]
     assert apart == pytest.approx([full[-2] - full[-1]], abs=0.5)  # keeps its room
-    few = draw(MODELS.iloc[[0, 1, 2, 3]], sections=None)
+    few = draw(MODELS.iloc[[0, 1, 2, 3]], row_groups=None)
     assert "No result: Women, Adjusted; Men, Adjusted." in few.notes
 
 
@@ -153,7 +155,7 @@ def test_many_missing_results_are_counted() -> None:
     rows = [(f"Site {i}", "Crude", 0.5, 0.4, 0.6) for i in range(9)]
     rows.append(("Site 0", "Adjusted", 0.5, 0.4, 0.6))
     data = pd.DataFrame(rows, columns=["who", "model", "hr", "lo", "hi"])
-    (note,) = [n for n in draw(data, sections=None).notes if "No result" in n]
+    (note,) = [n for n in draw(data, row_groups=None).notes if "No result" in n]
     assert note.endswith("Site 4, Adjusted; and 4 more.")
 
 
@@ -171,7 +173,7 @@ def test_an_empty_estimate_is_not_estimable() -> None:
 def test_a_group_that_is_missing_in_a_panel() -> None:
     crude = MODELS[MODELS["model"] == "Crude"]
     two = pd.concat([MODELS.assign(end="Death"), crude.assign(end="Relapse")])
-    plot = draw(two, panels="end", sections=None)
+    plot = draw(two, panels="end", row_groups=None)
     page = plot._layout_of()
     assert [*symbols(page, 1)] == ["Crude"]
     (note,) = [n for n in plot.notes if "No result" in n]
@@ -182,7 +184,7 @@ def test_a_group_that_is_missing_in_a_panel() -> None:
 
 def test_the_axis_cuts_an_interval_with_an_arrow() -> None:
     page = draw().x_axis(limits=(0.25, 1))._layout_of()
-    heads = {m.group for m in page.marks if m.part == "intervals"}
+    heads = {m.group for m in page.marks if m.part == "error_bars"}
     assert heads == {"Crude", "Adjusted"}
 
 
@@ -211,7 +213,7 @@ def test_a_hidden_group_takes_its_texts_along() -> None:
 
 
 def test_the_numbers_say_which_result_they_are() -> None:
-    plot = draw(p="p")
+    plot = draw(p_value="p")
     numbers, results = plot.numbers, plot.results
     assert {*numbers["group"]} == {*results["group"]} == {"Crude", "Adjusted"}
     one = results[(results["label"] == "Men") & (results["group"] == "Crude")]
@@ -237,8 +239,8 @@ def test_a_row_keeps_its_name_for_texts_and_shades() -> None:
     ("words", "says"),
     [
         ({"data": pd.concat([MODELS, MODELS[:1]])},
-         "two rows 'All patients' for 'Crude'.*sections= or panels="),
-        ({"by": None}, "two rows 'All patients'.*sections=, by= or panels="),
+         "two rows 'All patients' for 'Crude'.*row_groups= or panels="),
+        ({"by": None}, "two rows 'All patients'.*row_groups=, by= or panels="),
         ({"by": "modl"}, "by=.*modl"),
         ({"data": MODELS.assign(model=["Crude"] * 5 + [None])}, "by=: .*'Men'"),
         ({"by": "who"}, "by= and label= .*same variable"),
@@ -263,7 +265,7 @@ def test_a_table_has_its_rows_already() -> None:
          "days": range(1, 81)}
     )  # fmt: skip
     table = ts.table(people, id="id", columns="arm", subgroups="sex")
-    table = table.add_summary("days").add_comparison("difference (ci)", to="A")
+    table = table.add_summary("days").add_comparison("difference (ci)", reference="A")
     for words in ({"by": "sex"}, {"levels": {"sex": ["F", "M"]}}):
         with pytest.raises(InputError, match="one data frame"):
             ts.plot.forest(table, **words)

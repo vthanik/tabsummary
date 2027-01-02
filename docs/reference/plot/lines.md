@@ -32,13 +32,13 @@
 
     [Order and distance of the visits](means.md#order-and-distance-of-the-visits).
 
-`low`
-:   Lower limit of normal: a variable of `data`, or a number for all values, for example `low=3.5`. Each panel
+`lln`
+:   Lower limit of normal: a variable of `data`, or a number for all values, for example `lln=3.5`. Each panel
     gets a dashed line at its own limit, and a note explains it. Values that are not shown do not count.
     If some of the values have no limit, a note says how many.
 
-`high`
-:   Upper limit of normal, written as in `low`, for example `high="ANRHI"`.
+`uln`
+:   Upper limit of normal, written as in `lln`, for example `uln="ANRHI"`.
 
     A panel can show only one lower and one upper limit. If its values have several, for example by sex, this
     is an error: a single line would be wrong for some of them.
@@ -289,27 +289,27 @@ few.plot.lines(
 )
 ```
 
-### `low=` and `high=`: the limits of normal
+### `lln=` and `uln=`: the limits of normal
 
 Each test gets the upper limit that stands in its rows:
 
 ```python
 limits = {"where": {"PARAMCD": ["BILI", "CA", "K"]}, "panels": "PARAM"}
-few.plot.lines(adlb, "AVAL", x="AVISIT", high="ANRHI", labels={"AVAL": "Value"}, **limits)
+few.plot.lines(adlb, "AVAL", x="AVISIT", uln="ANRHI", labels={"AVAL": "Value"}, **limits)
 ```
 
 Numbers are limits too, if there is one test:
 
 ```python
 potassium = {"where": {"PARAMCD": "K"}, "labels": {"AVAL": "Potassium (mmol/L)"}}
-few.plot.lines(adlb, "AVAL", x="AVISIT", low=3.5, high=5.4, **potassium)
+few.plot.lines(adlb, "AVAL", x="AVISIT", lln=3.5, uln=5.4, **potassium)
 ```
 
 The laboratory has four limits for ALT, by age and sex. One line for all would be wrong, so this is an error. `where`
 chooses subjects with the same limit, and `panels` or `pages` can separate them:
 
 ```{.python .error}
-few.plot.lines(adlb, "AVAL", x="AVISIT", where={"PARAMCD": "ALT"}, high="ANRHI")
+few.plot.lines(adlb, "AVAL", x="AVISIT", where={"PARAMCD": "ALT"}, uln="ANRHI")
 ```
 
 ### `apart=`: a visit that is no point in time

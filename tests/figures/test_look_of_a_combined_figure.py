@@ -282,12 +282,12 @@ def test_the_legend_of_all_has_the_colors_of_the_groups_and_the_font_of_all() ->
 def test_a_comparison_keeps_the_theme_of_the_study_and_the_own_one() -> None:
     study = STUDY.theme(tr.Theme("journal"))
     plot = study.plot.boxplot("age")
-    compared = plot.add_comparison("p-value", to="Placebo")
+    compared = plot.add_comparison("p-value", reference="Placebo")
     assert [s[2] for s in compared.__tabreport__()["steps"]] == [
         s[2] for s in plot.__tabreport__()["steps"]
     ]
     found, below = around(ts.plot.combine([compared, compared], letters=True))
     assert (names(found), below) == ({SERIF}, True)
-    own = plot.theme("clinical").add_comparison("p-value", to="Placebo")
+    own = plot.theme("clinical").add_comparison("p-value", reference="Placebo")
     usual = STUDY.plot.boxplot("age")._looks().base().names[0]
     assert fonts(ts.plot.combine([own, plot]).theme("journal"))[0][0] == usual

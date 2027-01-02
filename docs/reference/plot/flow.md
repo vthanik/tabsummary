@@ -46,7 +46,7 @@
     as treated. With both, the two must agree.
 
 `stopped`
-:   Subjects who discontinued, and why. `excluded`, `not_received`, `lost` and `left_out` accept the
+:   Subjects who discontinued, and why. `excluded`, `not_received`, `lost` and `excluded_from_analysis` accept the
     same forms.
 
     - A variable with the reason, empty for all others, for example `stopped="DCSREAS"`, where
@@ -76,9 +76,9 @@
     - Several analyses, each with a name, for example `analyzed={"Efficacy": {"EFFFL": "Y"}, "Safety":
       {"SAFFL": "Y"}}`.
 
-    If you leave out `analyzed` and `left_out`, there is no such box.
+    If you leave out `analyzed` and `excluded_from_analysis`, there is no such box.
 
-`left_out`
+`excluded_from_analysis`
 :   Why subjects are not in the analysis, written in the forms of `stopped`. Only for a single
     analysis. Without `analyzed`, all other subjects count as analyzed.
 
@@ -276,13 +276,13 @@ Several analyses, each with its name:
 trial.plot.flow(analyzed={"Efficacy": {"EFFFL": "Y"}, "Safety": {"SAFFL": "Y"}})
 ```
 
-### `left_out=`: why subjects are not in the analysis
+### `excluded_from_analysis=`: why subjects are not in the analysis
 
 Here, the reasons are in a data frame of their own. All subjects without a reason count as analyzed:
 
 ```python
 adexcl = pd.read_csv("data/adexcl.csv")
-trial.plot.flow(left_out={"data": adexcl, "value": "REASON"})
+trial.plot.flow(excluded_from_analysis={"data": adexcl, "value": "REASON"})
 ```
 
 ### Change the texts
@@ -291,14 +291,12 @@ The keys are the texts of the figure, and the values are your own. A text of the
 `Allocated to`, changes in all boxes at once:
 
 ```python
-complete.texts(
-    {
+complete.replace_text({
         "Randomized": "Randomised",
         "Allocated to": "Planned for",
         "Received it": "Got at least one dose",
         "Did not receive it": "Got no dose",
-    }
-)
+    })
 ```
 
 For the names of the groups, use `levels`. The key is the name in the figure:

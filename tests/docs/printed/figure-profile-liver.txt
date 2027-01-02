@@ -4,7 +4,7 @@
 
 Profile of subject 01-708-1286, Placebo. Panels: Liver tests (x ULN), Treatment, Adverse events, 7.2 x 4.05 inches
 Arrow at the end of a bar = no end recorded.
-subject | panel | part | text | group | start | end | value | low | high | range
+subject | panel | part | text | group | start | end | value | lln | uln | range
 01-708-1286 | Liver tests (x ULN) | value |  | ALP | 14 | 14 | 0.6087 | nan | 1 | 
 01-708-1286 | Liver tests (x ULN) | value |  | ALT | 14 | 14 | 0.375 | nan | 1 | 
 01-708-1286 | Liver tests (x ULN) | value |  | AST | 14 | 14 | 0.70588 | nan | 1 | 

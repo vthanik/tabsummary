@@ -45,7 +45,7 @@ def p_note(made: Any) -> str:
 
 @pytest.mark.parametrize("to", [None, "A"])
 def test_each_row_gets_its_test(to: str | None) -> None:
-    made = table().add_comparison("p-value", tests=EITHER, to=to)
+    made = table().add_comparison("p-value", tests=EITHER, reference=to)
     for term, p in P.items():
         assert row(only_page(made), term)[-1] == p, term
 
@@ -128,7 +128,7 @@ def test_a_row_with_two_tests_names_the_pair() -> None:
     people = pd.concat([PEOPLE, third], ignore_index=True)
     data = pd.concat([events({"Rash": (1, 6), "Cough": (9, 9)}), more])
     made = ts.subject_data(people, id="id", by="arm").table(data).add_count("term")
-    made = made.add_comparison("p-value", tests=EITHER, to="A")
+    made = made.add_comparison("p-value", tests=EITHER, reference="A")
     assert p_note(made) == (
         "p-value: Fisher exact test for Cough (C with A) and Rash (B with A), because "
         "an expected count is below 5; chi-square test for the other percentages."
@@ -140,7 +140,7 @@ def test_sections_are_named() -> None:
     data = pd.concat([events({"Rash": (1, 6)}).assign(visit=1),
                       events({"Rash": (3, 9)}).assign(visit=2)])  # fmt: skip
     people = ts.subject_data(PEOPLE, id="id", by="arm")
-    made = people.table(data, sections="visit").add_count("term")
+    made = people.table(data, row_groups="visit").add_count("term")
     made = made.add_comparison("p-value", tests=EITHER)
     assert "Fisher exact test for Rash (visit: 1)" in p_note(made)
 
@@ -191,7 +191,7 @@ def test_a_subgroup_names_the_pair_only_if_it_has_both_tests() -> None:
         data = pd.concat([events({"Rash": (5, 5)}), more])
         study = ts.subject_data(people, id="id", by="arm")
         made = study.table(data, subgroups="sex").add_count("term")
-        made = made.add_comparison("p-value", tests=EITHER, to="A")
+        made = made.add_comparison("p-value", tests=EITHER, reference="A")
         assert f"chi-square test for Rash ({place});" in p_note(made)
 
 

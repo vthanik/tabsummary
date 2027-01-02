@@ -23,8 +23,8 @@ safety = ts.subject_data(
 (
     safety.table(adae)
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", at_least="5%", sort="New drug")
-    .add_comparison("difference (ci)", to="Chemotherapy", strata=["STAGE"])
+    .add_count("AEDECOD", at_least="5%", sort_by="New drug")
+    .add_comparison("difference (ci)", reference="Chemotherapy", strata=["STAGE"])
     .title(
         "Table 14.3.1.56",
         "Common adverse events, with a stratified risk difference",

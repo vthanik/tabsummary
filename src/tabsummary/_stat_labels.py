@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from copy import copy
 from dataclasses import replace
 from typing import Any
@@ -20,20 +20,28 @@ from ._errors import InputError, nearest
 from ._words import StatName, read
 
 Said = Mapping[str, Any]
-"""``{"names": {...}, "visible": True, "own_column": False, "must": [...]}``."""
+"""``{"names": {...}, "visible": True, "must": [...]}``."""
 WHERE = "{} where no other statistic is named."
 """The note, if the rows that could lose their name have different statistics."""
+
+CONFUSED = (
+    {"mean", "median", "geometric mean", "trimmed mean"},
+    {"sd", "se", "geometric sd", "geometric se"},
+    {"min", "max", "q1", "q3"},
+)
+"""Statistics that a reader cannot tell apart by their numbers."""
 
 
 def with_names(pages: Sequence[Page], said: Said) -> list[Page]:
     """The pages as the steps want the names. ``said``: see ``tabreport``."""
-    if not said["names"] and said["visible"] and not said["own_column"]:
+    if not said["names"] and said["visible"]:
         return [*pages]
     new = _names_by_label(said["names"])
     own = {name: text for name, text in said["names"].items() if name in said["must"]}
     _check([*_labels(own)], pages)
     often = [] if said["visible"] else _can_go(pages, new)
     goes = often[0] if often else None
+    _check_apart(pages, new)
     out = [_page(one, new, said, goes) for one in pages]
     for one in out if len(often) > 1 else []:
         one.board.notes = [*one.board.notes, WHERE.format(goes)]
@@ -105,8 +113,60 @@ def _check(names: Sequence[tuple[str, str]], pages: Sequence[Page]) -> None:
         raise InputError(
             f"stat_labels(): the rows of this table have no statistic {name!r}. "
             + nearest(name, shown, "The names are")
-            + " For the columns of a comparison write .column_labels()." * compared
+            + " For the columns of a comparison write .column_headers()." * compared
         )
+
+
+def _check_apart(pages: Sequence[Page], new: Mapping[str, str]) -> None:
+    """Stop if a mean is called "Median", or if two statistics get one name."""
+    known = dict.fromkeys(one for page in pages for one in _stats_of(page))
+    lower = {one.lower() for one in known}
+    for one in known:
+        text = _renamed(one, new)
+        if text.lower() != one.lower() and text.lower() in lower:
+            raise InputError(
+                f"stat_labels(): {one!r} would print as {text!r}, and {text!r} is the "
+                "name of another statistic in this table. Write another text."
+            )
+        if _confused(one, text):
+            raise InputError(
+                f"stat_labels(): {one!r} would print as {text!r}, but {text!r} is the "
+                "name of another statistic. Write another text."
+            )
+    names = _Names(new, True)
+    for board in [page.board for page in pages]:
+        rows = [board.rows[i].label for i in _alike(board.rows, names)]
+        _check_pairs({str(one): names(one) for one in rows})
+        columns: dict[tuple[str, ...], dict[str, str]] = {}
+        for path in map(_path, board.columns):
+            if isinstance(path[-1], StatName):
+                columns.setdefault(path[:-1], {})[path[-1]] = names(path[-1])
+        for beside in columns.values():
+            _check_pairs(beside)
+
+
+def _check_pairs(new: Mapping[str, str]) -> None:
+    """Stop if two names that stand side by side would be one."""
+    first: dict[str, str] = {}
+    for old, text in new.items():
+        other = first.setdefault(text.strip().lower(), old)
+        if other != old:
+            raise InputError(
+                f"stat_labels(): {other!r} and {old!r} would both print as {text!r}. "
+                "Give each statistic a text of its own."
+            )
+
+
+def _confused(old: str, new: str) -> bool:
+    """A mean called "Median". "Range" for "Min, Max" is another name of the same."""
+    try:
+        pairs = zip(read(old).slots, read(new).slots, strict=False)
+    except InputError:  # an own text, such as "Average"
+        return False
+    return any(
+        a.base != b.base and {a.base, b.base} <= alike
+        for a, b in pairs for alike in CONFUSED
+    )  # fmt: skip
 
 
 def _stats_of(page: Page) -> Iterable[str]:
@@ -142,7 +202,7 @@ def _page(page: Page, new: Mapping[str, str], said: Said, goes: str | None) -> P
     """``goes``: the one statistic whose name does not print."""
     names = _Names(new, said["visible"], goes)
     # The line above a block gives its name to the column, if there is one.
-    above = _Names(new, said["visible"] and not said["own_column"], goes)
+    above = _Names(new, said["visible"], goes)
     board = copy(page.board)
     alike = _alike(board.rows, _Names(new, said["visible"]))
     board.rows = [
@@ -191,7 +251,7 @@ def _alike(rows: Sequence[Row], names: _Names) -> set[int]:
 
 
 def _column(old: Column, new: Mapping[str, str]) -> Column:
-    """Only ``ts.STATS`` has such names: a comparison is for ``.column_labels()``."""
+    """Names of statistics. A comparison is for ``.column_headers()``."""
 
     def text(one: str) -> str:
         return _renamed(one, new) if isinstance(one, StatName) else one
@@ -200,70 +260,3 @@ def _column(old: Column, new: Mapping[str, str]) -> Column:
         old, label=text(old.label), spanners=tuple(map(text, old.spanners)),
         path=tuple(map(text, old.path)),
     )  # fmt: skip
-
-
-# ---- a column for the names
-
-Placed = tuple[Page, Row]
-
-
-def in_own_column(
-    rows: Sequence[Placed], indent: Callable[[Row], int]
-) -> tuple[list[Placed], dict[int, list[int]]]:
-    """Each row with its statistic in ``Row.stat``, and the places of each old row.
-
-    The first statistic below a variable stands on the line of the variable. Without
-    any other name in the first column the statistics stay there.
-    """
-    out: list[Placed] = []
-    places: dict[int, list[int]] = {}
-    head: Row | None = None  # a line without numbers, whose first row comes next
-    for page, old in rows:
-        row = _parted(old)
-        if head is not None and out[-1][0] is page and indent(row) > indent(head):
-            if one := _on_one_line(head, row):
-                row = one
-                out.pop()
-        places[id(old)] = [len(out)]
-        out.append((page, row))
-        head = None if any(row.cells.values()) else row
-    if not any(row.label for _, row in out):
-        return [*rows], {id(row): [i] for i, (_, row) in enumerate(rows)}
-    return _said_above(out), places
-
-
-def _parted(row: Row) -> Row:
-    text = row.label
-    return replace(row, label=text.name, stat=text.stat) if isinstance(
-        text, StatName) else row  # fmt: skip
-
-
-def _on_one_line(head: Row, row: Row) -> Row | None:
-    """``head`` and its first row as one line, or None if each needs its own.
-
-    The name of ``head`` stands beside the first statistic, or its statistic beside the
-    first name.
-    """
-    if not row.label and not head.stat:
-        gap = row.gap if head.gap is None else head.gap
-        return replace(row, label=head.label, indent=head.indent, gap=gap, old=head.old)
-    if not head.label and not row.stat:
-        return replace(row, stat=head.stat)
-    return None
-
-
-def _said_above(rows: Sequence[Placed]) -> list[Placed]:
-    """A name that stood above the rows, beside the first one that it is for."""
-    out: list[Placed] = []
-    said: set[Any] = set()
-    for page, row in rows:
-        stub = [text for _, text in page.stub.names]
-        above = [*row.at.values(), page.board.cell_text, *stub]
-        here = [one for one in above if isinstance(one, StatName) and one.stat]
-        if row.stat or any(row.cells.values()):
-            for one in here:
-                if (id(page), one) not in said and not row.stat:
-                    row = replace(row, stat=one.stat)
-                said.add((id(page), one))
-        out.append((page, row))
-    return out

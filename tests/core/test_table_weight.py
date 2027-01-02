@@ -27,7 +27,9 @@ LONG = LONG.reset_index(drop=True)
 
 
 def made(data: Any, **words: Any) -> Any:
-    return ts.table(data, id=ts.ROW, columns="arm", **words)
+    if "weight" not in words:
+        words["one_row_per_subject"] = True
+    return ts.table(data, columns="arm", **words)
 
 
 def steps(table: Any) -> Any:
@@ -35,7 +37,7 @@ def steps(table: Any) -> Any:
         table.add_count("answer", "sex", stats="n/N (%)")
         .add_summary("age", stats=["n", "mean (sd)", "median", "mean (ci)"])
         .add_count(rows={"Old women": {"sex": "F", "age": ">60"}}, stats="% (ci)")
-        .add_comparison("difference (ci)", "p-value", to="A")
+        .add_comparison("difference (ci)", "p-value", reference="A")
     )
 
 
@@ -80,7 +82,7 @@ def test_a_value_with_a_count_of_0_keeps_its_row_and_column() -> None:
         ("Yes", ["5", "4", "0"]),
     ]
     by_size = made(data, weight="count").add_count(
-        "answer", stats="n", sort=ts.FREQUENCY
+        "answer", stats="n", sort="frequency"
     )
     assert [label for label, _ in rows(by_size)] == ["Yes", "No", "Perhaps"]
 
@@ -95,7 +97,7 @@ def test_sorting_goes_on_below_a_class() -> None:
         }
     )
     table = made(data, weight="count").add_count(
-        "term", inside="class", sort=ts.FREQUENCY, stats="n"
+        "term", inside="class", sort="frequency", stats="n"
     )
     shown = [label.strip() for label, _ in rows(table)]
     assert shown == ["Skin", "Rash", "Wart", "Acne"]
@@ -109,7 +111,7 @@ def test_a_term_with_a_count_of_0_below_a_class_stands_in_the_note() -> None:
             "count": [1, 0, 7, 3],
         }
     )
-    table = ts.table(data, id=ts.ROW, weight="count")
+    table = ts.table(data, weight="count")
     shown = rows(table.add_count("term", inside="class", stats="n"))
     assert [(label.strip(), *cells) for label, cells in shown] == [
         ("Heart", "10"), ("Block", "7"), ("Flutter", "3"),
@@ -128,7 +130,7 @@ def test_the_note_is_there_in_joined_tables_and_on_each_page() -> None:
 
 def test_a_number_with_a_count_of_0_keeps_its_row_and_column_too() -> None:
     data = pd.DataFrame({"grade": [1, 2, 3], "age": [41, 52, 63], "count": [4, 2, 0]})
-    table = ts.table(data, id=ts.ROW, weight="count")
+    table = ts.table(data, weight="count")
     page = only_page(table.add_count("grade"))
     assert page.rows == [("1", ["4 (66.7)"]), ("2", ["2 (33.3)"]), ("3", ["0"])]
     assert any("Only rows with a count of 0 have grade 3." in x for x in page.notes)
@@ -137,7 +139,7 @@ def test_a_number_with_a_count_of_0_keeps_its_row_and_column_too() -> None:
     assert page.rows == [("All", ["4", "2", "0"])]
     # It is still a number: .add_all() calculates with the age, and counts no value.
     ages = pd.DataFrame({"age": [41, 52, 63, 70], "count": [4, 2, 1, 0]})
-    assert "Mean (SD)" in str(ts.table(ages, id=ts.ROW, weight="count").add_all())
+    assert "Mean (SD)" in str(ts.table(ages, weight="count").add_all())
 
 
 def test_the_note_names_no_values_of_a_measurement() -> None:
@@ -149,9 +151,9 @@ def test_the_note_names_no_values_of_a_measurement() -> None:
             "x": [1, 2, 3],
         }
     )
-    table = ts.table(data, id=ts.ROW, weight="count")
+    table = ts.table(data, weight="count")
     page = only_page(table.add_count("sex").add_summary("age"))
-    assert page.notes[0].endswith("3 rows stand for 6 records (count).")
+    assert page.notes[0].endswith("3 rows stand for 6 subjects (count).")
     page = only_page(table.add_count("sex").add_summary("age").add_count("x"))
     assert page.notes[0].endswith("Only rows with a count of 0 have x 3.")
 
@@ -210,12 +212,12 @@ def test_the_note() -> None:
     table = made(COUNTS, weight="count", labels={"count": "Patients"})
     total = COUNTS["count"].sum()
     assert (
-        f"The data are counted already: 16 rows stand for {total} records (Patients)."
+        f"The data are counted already: 16 rows stand for {total} subjects (Patients)."
     ) in only_page(table.add_count("sex")).notes[0]
 
 
 def test_codes_for_missing_come_first() -> None:
-    short = made(COUNTS, weight="count", missing={"sex": ["M"]}).add_count("sex")
+    short = made(COUNTS, weight="count", na_values={"sex": ["M"]}).add_count("sex")
     clean = LONG.assign(sex=LONG.sex.replace("M", None))
     assert rows(short) == rows(made(clean).add_count("sex"))
     gone = int((LONG.sex == "M").sum())
@@ -241,7 +243,7 @@ def test_it_needs_rows_that_are_no_subjects() -> None:
     data = COUNTS.assign(id=range(len(COUNTS)))
     stops(
         lambda: ts.table(data, id="id", columns="arm", weight="count"),
-        "weight=", "id=ts.ROW",
+        "weight=", "id=",
     )  # fmt: skip
     stops(lambda: made(COUNTS, weight="counts"), "weight=", "Did you mean 'count'")
     stops(lambda: ts.table(weight="count"), "weight=")

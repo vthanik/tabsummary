@@ -84,7 +84,7 @@ both the difference and the ratio:
 (
     trial.table()
     .add_count(rows="Response", where={"BOR": ["CR", "PR"]}, stats="n/N (%)")
-    .add_comparison("difference (ci)", "risk ratio (ci)", to="Chemotherapy")
+    .add_comparison("difference (ci)", "risk ratio (ci)", reference="Chemotherapy")
     .theme("journal")
     .title("Table 2", "Response to treatment")
     .add_footnote("Response: complete or partial response.")
@@ -101,7 +101,7 @@ Count patients, not only events, and print the number of patients at risk. It st
 (
     trial.table(events, labels={"AEDECOD": "Event"})
     .add_count(rows={"Any adverse event": {}, "Any serious event": {"AESER": "Y"}})
-    .add_count("AEDECOD", at_least="10%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", at_least="10%", sort="frequency")
     .theme("journal")
     .title("Table 3", "Adverse events")
 )
@@ -116,7 +116,7 @@ differs. A small p-value in one subgroup alone does not:
 (
     trial.table(subgroups=["SEX", "STAGE"], levels={"SEX": {"Women": "F", "Men": "M"}})
     .add_count(rows="Response", where={"BOR": ["CR", "PR"]}, stats="n/N (%)")
-    .add_comparison("odds ratio (ci)", "interaction p-value", to="Chemotherapy")
+    .add_comparison("odds ratio (ci)", "interaction p-value", reference="Chemotherapy")
     .theme("journal")
     .title("Table 4", "Response in subgroups")
 )

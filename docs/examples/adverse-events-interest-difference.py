@@ -39,7 +39,7 @@ safety = ts.subject_data(
         label="Effect on the treatment",
         rows={"Drug withdrawn": {"AEACN": "Drug withdrawn"}},
     )
-    .add_comparison("difference (ci)", to="Chemotherapy")
+    .add_comparison("difference (ci)", reference="Chemotherapy")
     .title(
         "Table 14.3.1.44",
         "Immune-mediated adverse events with risk differences",

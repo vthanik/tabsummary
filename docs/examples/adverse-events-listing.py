@@ -1,6 +1,6 @@
 """Listing of adverse events with several variables in one column
 
-All adverse events of the patients who had a serious one. A list inside `columns` or `sections` is one column: its
+All adverse events of the patients who had a serious one. A list inside `columns` or `row_groups` is one column: its
 variables stand below each other, in the cells and in the label. So 14 variables have room in six columns. The patient
 prints once, and again at the top of each new page. A slash shows where a value ends, also on two lines. Each variable
 is still one of its own for the later steps: `.cells(columns="AENDY", ...)` changes only the last day.
@@ -18,7 +18,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
 (
     safety.listing(
         adae[adae["USUBJID"].isin(serious)],
-        sections=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
+        row_groups=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
         columns=[
             ["AEBODSYS", "AEDECOD"],
             ["ASTDY", "AENDY", "DURATION"],

@@ -77,10 +77,10 @@ def rank_test_by_hand(data, strata, weight, time="months"):
 
 @pytest.mark.parametrize("strata", [["stage"], ["stage", "sex"]])
 def test_the_hazard_ratio_in_strata_solves_the_equation_of_cox(strata):
-    here = found(curves().add_comparison(*BOTH, to="Placebo", strata=strata))
+    here = found(curves().add_comparison(*BOTH, reference="Placebo", strata=strata))
     got = [here[f"hazard ratio{k}"] for k in ("", " ci low", " ci high")]
     assert got == pytest.approx([*cox_by_hand(PEOPLE, strata)], rel=1e-5)
-    without = found(curves().add_comparison(*BOTH, to="Placebo"))
+    without = found(curves().add_comparison(*BOTH, reference="Placebo"))
     assert abs(without["hazard ratio"] - got[0]) > 0.001
 
 
@@ -92,18 +92,18 @@ def test_the_hazard_ratio_in_strata_solves_the_equation_of_cox(strata):
 def test_the_tests_in_strata_are_those_of_the_formula(test, weight, whole):
     data = PEOPLE.assign(months=np.ceil(PEOPLE["months"])) if whole else PEOPLE
     plot = curves(data).add_comparison(
-        "p-value", to="Placebo", strata="stage", tests=test
+        "p-value", reference="Placebo", strata="stage", tests=test
     )
     want = rank_test_by_hand(data, ["stage"], weight)
     assert found(plot)["p-value"] == pytest.approx(want)
 
 
 def test_the_wilcoxon_test_without_strata():
-    plot = curves().add_comparison("p-value", to="Placebo", tests="wilcoxon")
+    plot = curves().add_comparison("p-value", reference="Placebo", tests="wilcoxon")
     want = rank_test_by_hand(PEOPLE.assign(all="x"), ["all"], lambda n: n)
     assert found(plot)["p-value"] == pytest.approx(want)
     assert "p-value: Gehan-Breslow-Wilcoxon test." in plot.notes
-    usual = curves().add_comparison("p-value", to="Placebo")
+    usual = curves().add_comparison("p-value", reference="Placebo")
     assert found(usual)["p-value"] != pytest.approx(want)
 
 
@@ -112,7 +112,7 @@ def test_the_figure_prints_what_the_table_prints(tests):
     """The stage stands only in the data of the subjects."""
     study = ts.subject_data(PEOPLE, id="id", by="arm", labels={"stage": "Stage"})
     records = PEOPLE[["id", "months", "died"]]
-    said = {"to": "Placebo", "strata": ["stage", "sex"], "tests": tests}
+    said = {"reference": "Placebo", "strata": ["stage", "sex"], "tests": tests}
     table = (
         study.table(records)
         .add_survival(time="months", time_unit="months", event={"died": 1})
@@ -133,7 +133,7 @@ def test_a_subject_without_a_stratum_is_in_no_comparison_and_a_note_says_so():
     data = PEOPLE.copy()
     gone = [0, 1, 2, 7]
     data.loc[gone, "stage"] = None
-    plot = curves(data).add_comparison(*BOTH, to="Placebo", strata=["stage"])
+    plot = curves(data).add_comparison(*BOTH, reference="Placebo", strata=["stage"])
     note = "Excluded from the comparison: 4 subjects with a missing stratum."
     assert note in plot.notes
     rest = data.drop(index=gone)
@@ -147,14 +147,18 @@ def test_a_subject_without_a_stratum_is_in_no_comparison_and_a_note_says_so():
     # They stay in the curves.
     assert sum(plot.numbers.groupby("group")["at_risk"].max()) == SIZE
     assert note not in curves().add_comparison(
-        *BOTH, to="Placebo", strata=["stage"]
+        *BOTH, reference="Placebo", strata=["stage"]
     ).notes  # fmt: skip
     assert note not in plot.add_stats(visible=False).notes
 
 
 def test_each_panel_and_each_page_has_its_own_comparison():
-    beside = curves(panels="sex").add_comparison(*BOTH, to="Placebo", strata="stage")
-    pages = curves(pages="sex").add_comparison(*BOTH, to="Placebo", strata="stage")
+    beside = curves(panels="sex").add_comparison(
+        *BOTH, reference="Placebo", strata="stage"
+    )
+    pages = curves(pages="sex").add_comparison(
+        *BOTH, reference="Placebo", strata="stage"
+    )
     for sex in ("F", "M"):
         want = cox_by_hand(PEOPLE[PEOPLE["sex"] == sex], ["stage"])[0]
         assert found(beside, sex)["hazard ratio"] == pytest.approx(want, rel=1e-5)
@@ -165,8 +169,8 @@ def test_each_panel_and_each_page_has_its_own_comparison():
 
 
 def test_a_second_call_keeps_the_strata():
-    first = curves().add_comparison(BOTH[0], to="Placebo", strata=["stage"])
-    both = curves().add_comparison(*BOTH, to="Placebo", strata=["stage"])
+    first = curves().add_comparison(BOTH[0], reference="Placebo", strata=["stage"])
+    both = curves().add_comparison(*BOTH, reference="Placebo", strata=["stage"])
     pd.testing.assert_frame_equal(first.add_comparison("p-value").results, both.results)
 
 
@@ -185,7 +189,7 @@ def test_other_figures_have_no_strata(figure):
         ),
     }[figure]()
     with pytest.raises(InputError, match=r"strata= is for survival\(\)"):
-        plot.add_comparison(word, to="Placebo", strata=["stage"])
+        plot.add_comparison(word, reference="Placebo", strata=["stage"])
 
 
 @pytest.mark.parametrize(
@@ -195,4 +199,4 @@ def test_other_figures_have_no_strata(figure):
 )  # fmt: skip
 def test_wrong_strata(strata, says):
     with pytest.raises(InputError, match=says):
-        curves().add_comparison(*BOTH, to="Placebo", strata=strata)
+        curves().add_comparison(*BOTH, reference="Placebo", strata=strata)

@@ -49,7 +49,7 @@ PEOPLE = pd.DataFrame({"id": ["S1", "S2"], "arm": ["Drug", "Placebo"]})
 SPAN = {"start": "from", "end": "to"}
 ALT: dict[str, Any] = {
     "data": LABS, "value": "value", "day": "day", "where": {"test": "ALT"},
-    "low": 10, "high": "limit",
+    "lln": 10, "uln": "limit",
 }  # fmt: skip
 PANELS: dict[str, Any] = {
     "Dose (mg)": {"data": DOSES, **SPAN, "value": "mg"},
@@ -95,7 +95,7 @@ def test_the_numbers_are_those_of_the_data() -> None:
     alt = table[table["panel"] == "ALT (U/L)"]
     # 45 is not above 45. 5 is below 10.
     assert list(alt["range"]) == ["", "", "above", "below", ""]
-    assert set(alt["low"]) == {10} and set(alt["high"]) == {45}
+    assert set(alt["lln"]) == {10} and set(alt["uln"]) == {45}
 
 
 def test_results_count_each_panel() -> None:
@@ -180,7 +180,7 @@ def test_a_normal_range_with_one_limit_or_none() -> None:
         points = marks(plot._layout_of().plots[0], "points")
         return {m.own["marker"]: list(m.x) for m in points}
 
-    one, none = alone(low=None), alone(low=None, high=None)
+    one, none = alone(lln=None), alone(lln=None, uln=None)
     (area,) = marks(one._spec.panels[0], "shading")
     assert area.y2 is not None and (area.y[0], area.y2[0]) == (-np.inf, 45)
     assert signs(one) == {"o": [-14, 1, 29, 57], "^": [8]}
@@ -246,7 +246,7 @@ def test_a_subject_without_data_has_empty_panels() -> None:
 
 
 def test_units_start_and_levels() -> None:
-    weeks = draw(show_in="weeks")
+    weeks = draw(display_unit="weeks")
     assert texts(weeks._layout_of(), "axis_labels") == ["Weeks since the start"]
     alt = weeks.numbers[weeks.numbers["panel"] == "ALT (U/L)"]
     assert list(alt["start"]) == pytest.approx([d / 7 for d in (-14, 1, 8, 29, 57)])
@@ -302,7 +302,7 @@ def test_many_long_names_and_one_name_twice() -> None:
     long = [f"A side effect with quite a long name, number {i}" for i in range(12)]
     data = pd.DataFrame({"id": "S1", "what": long, "from": range(1, 121, 10)})
     twice = pd.DataFrame({"id": "S1", "what": "Twice", "from": [5, 9], "to": [50, 20]})
-    data = pd.concat([data.assign(to=data["from"] + 3), twice])
+    data = pd.concat([data.assign(reference=data["from"] + 3), twice])
     page = draw(panels={"P": {"data": data, **SPAN, "text": "what"}})._layout_of()
     assert faults(page) == []
     names = page.plots[0].panel.y.names
@@ -324,7 +324,7 @@ def test_text_at_the_symbols_and_in_the_numbers() -> None:
 
 def test_labels_and_subject_data() -> None:
     subjects = ts.subject_data(PEOPLE, id="id", by="arm")
-    plot = profile(out_of=subjects, subject="S1", panels=PANELS,
+    plot = profile(subject_data=subjects, subject="S1", panels=PANELS,
                    labels={"grade": "Severity"})  # fmt: skip
     page = plot._layout_of()
     assert "Severity" in texts(page, "legend")
@@ -478,13 +478,13 @@ def test_a_file_for_each_subject(tmp_path: Path) -> None:
 
 def test_a_text_of_one_subject_can_be_changed_among_several() -> None:
     both = draw(["S1", "S2"])
-    named = both.texts({"Subject S1, Drug": "Patient 1", "Response": "Tumor"})
+    named = both.replace_text({"Subject S1, Drug": "Patient 1", "Response": "Tumor"})
     first, second = (texts(p._layout_of()) for p in named._pages())
     assert "Patient 1" in first and "Subject S2, Placebo" in second
     assert "Tumor" in first and "Tumor" in second
     assert named.notes == both.notes
     with pytest.raises(InputError, match="Did you mean 'Subject S1, Drug'"):
-        both.texts({"Subject S1, Drugs": "Patient 1"}).notes  # noqa: B018
+        both.replace_text({"Subject S1, Drugs": "Patient 1"}).notes  # noqa: B018
 
 
 def test_a_report_gets_a_page_for_each_subject() -> None:
@@ -537,7 +537,7 @@ def test_a_real_subject() -> None:
     subjects, labs, effects = (
         pd.read_csv(DATA / f"{n}.csv") for n in ("adsl", "adlb", "adae")
     )
-    lab = {"data": labs, "value": "AVAL", "day": "ADY", "high": "ANRHI"}
+    lab = {"data": labs, "value": "AVAL", "day": "ADY", "uln": "ANRHI"}
     plot = profile(
         subjects, "01-714-1195", id="USUBJID", by="TRT01A",
         panels={

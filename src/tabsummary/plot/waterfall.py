@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._errors import InputError
-from .._package_words import SubjectRule
+from .._order import sort_of
+from .._package_words import SortNames, Word
 from .._print import rounded
 from . import _events, _read, _rows
 from ._colors import EDGE, HATCHES, INK, UNKNOWN, Style, styles
@@ -42,13 +43,14 @@ def waterfall(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    sort: SubjectRule | None = None,
+    sort: Literal["alphabetical"] | None = None,
+    sort_by: SortNames | None = None,
     ascending: bool | Sequence[bool] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -80,21 +82,21 @@ def waterfall(
         id: Variable that identifies the subject, for example ``"USUBJID"``.
         by: Variable with the groups, for example ``"TRT01A"``. Each has its own color.
         where: Selects rows, for example ``where={"PARAMCD": "SUMDIAM"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: So many plots in one picture. The others are in the next pictures,
             with the same axes.
-        sort: Order of the bars from left to right: a variable of the subjects, for
-            example ``sort="BOR"``, a list such as ``sort=["BOR", "BESTCHG"]``, or
-            ``ts.ALPHABET`` for the ids. Default: the highest bar first, and this
-            also decides between equal values.
-        ascending: Direction of ``sort``. ``True``: smallest value first, or the first
-            level. A list has a value for each variable. Without ``sort``,
+        sort: ``"alphabetical"``: the bars in the order of the ids. Default: the highest
+            bar first, and this also decides between equal values of ``sort_by``.
+        sort_by: In place of ``sort``: a variable of the subjects, for example
+            ``sort_by="BOR"``, or a list such as ``sort_by=["BOR", "BESTCHG"]``.
+        ascending: The direction. ``True``: smallest value first, or the first level. A
+            list has a value for each variable. Without ``sort`` and ``sort_by``,
             ``ascending=True`` puts the lowest bar first.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, colors and panels, for example
             ``{"BOR": ["CR", "PR", "SD", "PD"]}``. A list for the variable in ``id``
             chooses the subjects and their order.
@@ -115,8 +117,8 @@ def waterfall(
     """
     data, y = _read.split_first(data, y)
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels, "marks": marks,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels, "marks": marks,
     }  # fmt: skip
     asked = _read.question("waterfall", data, words, color)
     if y is None:
@@ -126,7 +128,8 @@ def waterfall(
     y = asked.data.need(y, "y=")
     split = _read.group_split(asked)
     split = split if color is None else _read.split_by(asked, color, "color=")
-    return _Waterfall(asked, y, pair, split, panels, marks, sort, ascending).figure()
+    order = sort_of(sort, sort_by, (Word.ALPHABETICAL,))
+    return _Waterfall(asked, y, pair, split, panels, marks, order, ascending).figure()
 
 
 @dataclass(frozen=True)

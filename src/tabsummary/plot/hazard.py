@@ -33,16 +33,16 @@ def hazard(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     width: float | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
-    show_in: Literal["days", "weeks", "months", "years"] | None = None,
+    display_unit: Literal["days", "weeks", "months", "years"] | None = None,
     empty: Literal["no"] | None = None,
     confidence: float | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -52,7 +52,7 @@ def hazard(
     The hazard is the number of events per subject and unit of time, among the subjects
     who are still at risk. It shows when an event is most likely, while `survival`
     shows how many subjects are still without it. To change a part, call the method
-    with its name: ``.intervals()`` adds the confidence intervals,
+    with its name: ``.error_bars()`` adds the confidence intervals,
     ``.axis_table("at risk", "events")`` chooses the numbers below the axis.
 
     Args:
@@ -64,7 +64,7 @@ def hazard(
         by: Variable with the groups. Each gets a line.
         id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"PARAMCD": "OS"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
@@ -75,13 +75,13 @@ def hazard(
             ``width=10``. In a short interval, few events decide the hazard. Default:
             about 10 intervals.
         time_unit: Unit of the time in the data.
-        show_in: Unit to convert the times to. Requires ``time_unit``. The hazard is
-            then the number of events per subject and this unit.
+        display_unit: Unit to convert the times to. Requires ``time_unit``. The hazard
+            is then the number of events per subject and this unit.
         empty: Meaning of an empty cell in the variable of ``event``. ``"no"``: the
             event did not occur.
-        confidence: Confidence level of ``.intervals()``, between 0 and 1. Default:
+        confidence: Confidence level of ``.error_bars()``, between 0 and 1. Default:
             0.95.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a line for all subjects.
@@ -103,9 +103,10 @@ def hazard(
     """
     said = {
         "time": time, "event": event, "by": by, "id": id, "where": where,
-        "panels": panels, "empty": empty, "time_unit": time_unit, "show_in": show_in,
-        "confidence": confidence, "out_of": out_of, "levels": levels,
-        "total": total or None, "labels": labels,
+        "panels": panels, "empty": empty, "time_unit": time_unit,
+        "display_unit": display_unit, "confidence": confidence,
+        "subject_data": subject_data, "levels": levels, "total": total or None,
+        "labels": labels,
     }  # fmt: skip
     return Figure._of(_spec(_times.asked("hazard", data, said), width))
 
@@ -216,7 +217,7 @@ def _spec(ask: Ask, width: Any) -> Spec:
         below=Below(_times.AT_RISK, count, groups, ("at risk",)),
         notes=_times.in_order(notes),
         part_notes=(
-            PartNote("intervals", f"{{Bars}} = {level} for the hazard rate (normal "
+            PartNote("error_bars", f"{{Bars}} = {level} for the hazard rate (normal "
                      "approximation)."),
         ),
         alt=f"Hazard rate, {x.label}, {_read.groups_text(groups)}"
@@ -234,7 +235,7 @@ def _y_axis(lines: Sequence[_Line], label: str) -> Axis:
     least = float(rates[rates > 0].min(initial=top)) / 1.5
     return Axis(
         label, low=0.0, high=1.04 * top, exact=True, most=6, grid=True, least=least,
-        reach={"bands": most, "intervals": most},
+        reach={"bands": most, "error_bars": most},
     )  # fmt: skip
 
 
@@ -249,7 +250,7 @@ def _marks(line: _Line, look: Style, groups: Sequence[str]) -> list[Mark]:
     return [
         Mark("bands", "area", both, np.repeat(line.low, 2),
              y2=np.repeat(line.high, 2), group=line.group, own={"color": look.line}),
-        Mark("intervals", "segments", at, line.low[some], at, line.high[some],
+        Mark("error_bars", "segments", at, line.low[some], at, line.high[some],
              group=line.group, own={"color": look.line}, caps=4.5),
         Mark("lines", "line", line.edges, ends, group=line.group, steps=True,
              tip=line.group, own=_times.line_look(look)),

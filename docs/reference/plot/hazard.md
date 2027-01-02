@@ -44,13 +44,13 @@
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels both axes and
     sets suitable ticks. Default: the axis shows the label of the variable.
 
-`show_in`
-:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
+`display_unit`
+:   Unit to convert the times to, for example `time_unit="days", display_unit="months"`. Requires
     `time_unit`. The hazard is then the number of events per subject and month.
 
 `confidence`
 :   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to the method
-    `.intervals()` and `.bands()`. Default: 0.95.
+    `.error_bars()` and `.bands()`. Default: 0.95.
 
 ## Examples
 
@@ -75,21 +75,21 @@ interval. A hazard of 0.002 per day means about 2 deaths for 1000 subjects obser
 ts.plot.hazard(lung, time="days", event={"died": 1})
 ```
 
-### `time_unit=` and `show_in=`: another unit of time
+### `time_unit=` and `display_unit=`: another unit of time
 
-`time_unit` is the unit in the data, and `show_in` the one in the figure. The hazard is then also per month:
+`time_unit` is the unit in the data, and `display_unit` the one in the figure. The hazard is then also per month:
 0.05 means about 5 deaths for 100 subjects observed for a month.
 
 ```python
 ts.plot.hazard(
-    lung, time="days", event={"died": 1}, time_unit="days", show_in="months"
+    lung, time="days", event={"died": 1}, time_unit="days", display_unit="months"
 )
 ```
 
 The next examples use the same words, so they stand in a dictionary once:
 
 ```python
-died = {"time": "days", "event": {"died": 1}, "time_unit": "days", "show_in": "months"}
+died = {"time": "days", "event": {"died": 1}, "time_unit": "days", "display_unit": "months"}
 ```
 
 ### `by=`: one line for each group
@@ -109,13 +109,13 @@ sexes = ts.plot.hazard(lung, by="sex", width=6, **died)
 sexes
 ```
 
-### `.intervals()`: the confidence intervals
+### `.error_bars()`: the confidence intervals
 
 The interval is a normal approximation, and it is cut at 0. An interval of time without an event has a
 hazard of 0 and no confidence interval. It also has none if all subjects at risk had the event:
 
 ```python
-sexes.intervals()
+sexes.error_bars()
 ```
 
 ### `.bands()`: the confidence intervals as shaded areas
@@ -129,7 +129,7 @@ sexes.bands()
 ### `confidence=`: the confidence level
 
 ```python
-ts.plot.hazard(lung, width=6, confidence=0.90, **died).intervals()
+ts.plot.hazard(lung, width=6, confidence=0.90, **died).error_bars()
 ```
 
 ### With `ts.subject_data`

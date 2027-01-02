@@ -69,7 +69,7 @@ PARTS: Mapping[str, Part] = {
         {"bold": True}, True, more=("align",)),
     "stripes": Part("fill",
         {"color": "#F3F4F6"}, True, less=NO_EDGE),
-    "color_bar": Part("text", {}, True),
+    "colorbar": Part("text", {}, True),
     # the data
     "lines": Part("line", {"linewidth": 1.6}),
     "fit_lines": Part("line", {"linewidth": 1.6}),
@@ -90,7 +90,7 @@ PARTS: Mapping[str, Part] = {
         more=("linewidth", "linestyle")),
     "outliers": Part("point",
         {"marker": "o", "markersize": 3.2}),
-    "intervals": Part("line", {"linewidth": 1.1}),
+    "error_bars": Part("line", {"linewidth": 1.1}),
     "censored": Part("point",
         {"marker": "P", "markersize": 6.0}),
     "marks": Part("point", {"markersize": 5.0}),
@@ -115,19 +115,19 @@ NOT_AROUND = ("label", "minor_ticks", "scale", "reverse")
 FIGURES: Mapping[str, Mapping[str, bool]] = {
     "survival": {
         "lines": True, "bands": False, "censored": True, "medians": True,
-        "intervals": False, "add_stats": True, "axis_table": True,
+        "error_bars": False, "add_stats": True, "axis_table": True,
         "legend": True, "panel_labels": True, "reflines": True,
     },
     "cumulative_incidence": {
-        "lines": True, "bands": False, "censored": False, "intervals": False,
+        "lines": True, "bands": False, "censored": False, "error_bars": False,
         "add_stats": True, "axis_table": True, "legend": True, "panel_labels": True,
     },
     "forest": {
-        "points": True, "intervals": True, "text_columns": True, "stripes": True,
+        "points": True, "error_bars": True, "text_columns": True, "stripes": True,
         "legend": True, "panel_labels": True, "reflines": True,
     },
     "dots": {
-        "points": True, "intervals": True, "text_columns": True, "data_labels": False,
+        "points": True, "error_bars": True, "text_columns": True, "data_labels": False,
         "legend": True, "stripes": True, "reflines": True,
     },
     "volcano": {
@@ -135,7 +135,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "panel_labels": True,
     },
     "hazard": {
-        "lines": True, "bands": False, "intervals": False, "axis_table": True,
+        "lines": True, "bands": False, "error_bars": False, "axis_table": True,
         "legend": True,
         "panel_labels": True,
     },
@@ -145,11 +145,11 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "legend": True, "panel_labels": True,
     },
     "means": {
-        "lines": True, "points": True, "bands": False, "intervals": True,
+        "lines": True, "points": True, "bands": False, "error_bars": True,
         "axis_table": True, "legend": True, "panel_labels": True,
     },
     "concentration": {
-        "lines": True, "points": True, "bands": False, "intervals": True,
+        "lines": True, "points": True, "bands": False, "error_bars": True,
         "axis_table": True, "legend": True, "panel_labels": True, "reflines": True,
     },
     "hys_law": {
@@ -174,7 +174,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "bars": True, "lines": True, "legend": True, "panel_labels": True,
     },
     "bars": {
-        "bars": True, "data_labels": True, "intervals": False, "axis_table": False,
+        "bars": True, "data_labels": True, "error_bars": False, "axis_table": False,
         "legend": True, "panel_labels": True,
     },
     "butterfly": {
@@ -220,7 +220,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "legend": True, "panel_labels": True,
     },
     "dose_response": {
-        "lines": True, "points": True, "intervals": True, "fit_lines": True,
+        "lines": True, "points": True, "error_bars": True, "fit_lines": True,
         "bands": True, "reflines": True, "add_stats": True, "axis_table": True,
         "legend": True, "panel_labels": True,
     },
@@ -249,7 +249,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
         "data_labels": True, "legend": True, "panel_labels": True,
     },
     "heatmap": {
-        "cells": True, "data_labels": True, "color_bar": True, "panel_labels": True,
+        "cells": True, "data_labels": True, "colorbar": True, "panel_labels": True,
         "grid": False, "axis_lines": False,
     },
     "missing": {
@@ -265,7 +265,7 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     },
     "figure": {
         "lines": True, "points": True, "bars": True, "bands": True,
-        "intervals": True, "axis_table": True, "legend": True,
+        "error_bars": True, "axis_table": True, "legend": True,
         "panel_labels": True,
     },
 }  # fmt: skip
@@ -333,8 +333,8 @@ SAYS = {
     **{(f"{one}()", word): f"Write the text first: .{one}({text})."
        for one, text in (("title", '"Figure 1"'), ("add_footnote", '"Interim data."'))
        for word in ("label", "text", "title", "note", "lines")},
-    ("group()", "label"): 'Another name: .texts({"Old name": "New name"}).',
-    ("group()", "name"): 'Another name: .texts({"Old name": "New name"}).',
+    ("group()", "label"): 'Another name: .replace_text({"Old name": "New name"}).',
+    ("group()", "name"): 'Another name: .replace_text({"Old name": "New name"}).',
     ("group()", "order"): "The order is that of levels=, where the figure is made.",
     **{("groups()", one): f'Write .groups({word}={some}) for all groups, or '
        f'.group("Placebo", {one}={one_of}) for one.'
@@ -348,10 +348,10 @@ SAYS = {
                           "width of their lines.",
     ("bars()", "width"): "The bars share the room that there is. linewidth= is the "
                          "width of their lines.",
-    ("intervals()", "capsize"): "The ends of the intervals have one fixed width.",
+    ("error_bars()", "capsize"): "The ends of the intervals have one fixed width.",
     ("whiskers()", "capsize"): "The ends of the whiskers have one fixed width.",
-    ("points()", "labels"): "The names beside some points are named= in the function.",
-    ("points()", "label"): "The names beside some points are named= in the function.",
+    ("points()", "labels"): "The names of some points are label_points= in the call.",
+    ("points()", "label"): "The names of some points are label_points= in the call.",
     ("data_labels()", "rotation"): "The numbers turn by themselves if they have no "
                                    "room.",
 }  # fmt: skip
@@ -377,7 +377,7 @@ def not_known(where: str, word: str, known: Sequence[str]) -> InputError:
     if word.endswith("attrs"):
         some = [w for w in known if w in {w for words in WORDS.values() for w in words}]
         return InputError(
-            f"{where}: {word}= is not known. Write its words one by one: "
+            f"{where}: {word}= is not known. Write its parameters one by one: "
             f"{', '.join(f'{w}=' for w in some)}."
         )
     ours = FOREIGN.get(word)
@@ -388,7 +388,7 @@ def not_known(where: str, word: str, known: Sequence[str]) -> InputError:
     if ours in known:
         return InputError(f"{where}: {word}= is not known. Write {ours}=.")
     return InputError(
-        f"{where}: {word}= is not known. {nearest(word, known, 'Words are')}"
+        f"{where}: {word}= is not known. {nearest(word, known)}"
     )
 
 
@@ -698,7 +698,7 @@ class Looks:
         for say in self.says:
             if say.meant(part, group, panel, axis, key):
                 takes = of_group if say.part == "group" else words
-                if say.part == "group" and part == "intervals" and own.get(
+                if say.part == "group" and part == "error_bars" and own.get(
                     "color") == INK:  # fmt: skip
                     takes = {*takes} - {"color"}  # black on a bar of any color
                 new = {k: v for k, v in say.words.items() if k in takes}

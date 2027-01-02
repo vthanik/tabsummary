@@ -55,7 +55,7 @@ def _read(ask: Ask) -> Times:
     one_of(said["method"], CONF_TYPES, "method")
     column, label = _column(said["time"], data)
     time = data.times(column)
-    unit, factor = _units(said["time_unit"], said["show_in"])
+    unit, factor = _units(said["time_unit"], said["display_unit"])
     happened, known, _ = event_of(data, said["event"], said["empty"])
     known &= ~np.isnan(time)
     time = np.where(known, time / factor, np.nan)
@@ -64,7 +64,7 @@ def _read(ask: Ask) -> Times:
     last = float(np.nanmax(time)) if known.any() else 0.0
     own = _print.places(time[known])
     return Times(
-        column, label, time, happened & known, known, _moments(said["at"], last),
+        column, label, time, happened & known, known, _moments(said["times"], last),
         unit, _print.Places(own.same, own.same, own.same),
     )  # fmt: skip
 
@@ -87,16 +87,16 @@ def _units(have: str | None, want: str | None) -> tuple[str, float]:
     if want is None:
         return have or "", 1.0
     if have is None:
-        raise InputError('show_in= needs the unit of the data: time_unit="days".')
+        raise InputError('display_unit= needs the unit of the data: time_unit="days".')
     one_of(have, DAYS, "time_unit")
-    one_of(want, DAYS, "show_in")
+    one_of(want, DAYS, "display_unit")
     return want, DAYS[want] / DAYS[have]
 
 
 def _moments(at: Any, last: float) -> tuple[float, ...]:
     out = () if at is None else read_times(at, last)
     if any(not t >= 0 for t in out):
-        raise InputError("at=: a time is negative. Times start at 0.")
+        raise InputError("times=: a time is negative. Times start at 0.")
     return tuple(dict.fromkeys(out))
 
 

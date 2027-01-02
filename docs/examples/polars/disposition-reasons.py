@@ -24,7 +24,7 @@ withdrawn = {"STATUS": "Withdrawn"}
         inside="REASON",
         label="Primary reason for withdrawal",
         where=withdrawn,
-        sort=ts.FREQUENCY,
+        sort="frequency",
     )
     .add_count(
         "REASON",

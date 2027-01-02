@@ -43,7 +43,8 @@ GAP = 10.0
 @known_words
 def combine(
     figures: Sequence[Any], *, letters: bool | str = False,
-    widths: Sequence[float] | None = None, heights: Sequence[float] | None = None,
+    width_ratios: Sequence[float] | None = None,
+    height_ratios: Sequence[float] | None = None,
 ) -> Combined:  # fmt: skip
     """Put several figures into one, beside and below each other.
 
@@ -57,11 +58,12 @@ def combine(
             one row.
         letters: ``True`` writes A, B, C at the upper left of the figures, ``"a"``
             writes a, b, c.
-        widths: How wide the figures of a row are, compared with each other:
+        width_ratios: How wide the figures of a row are, compared with each other:
             ``[2, 1]`` makes the first one twice as wide. A row with another number of
             figures has equal widths.
-        heights: The same for the rows: ``[2, 1]`` makes the first one twice as high.
-            The whole figure stays as high as it was; ``.layout(height=)`` changes that.
+        height_ratios: The same for the rows: ``[2, 1]`` makes the first one twice as
+            high. The whole figure stays as high as it was; ``.layout(height=)`` changes
+            that.
             Default: each row is as high as its figures need.
 
     Returns:
@@ -112,15 +114,17 @@ def combine(
             "and write ts.plot.combine(...).theme(ours)."
         )
     most = max(map(len, rows))
-    wide = _numbers("widths", widths, {*map(len, rows)}, "figure of a row", most)
-    high = _numbers("heights", heights, {len(rows)}, "row", len(rows))
+    wide = _numbers(
+        "width_ratios", width_ratios, {*map(len, rows)}, "figure of a row", most
+    )
+    high = _numbers("height_ratios", height_ratios, {len(rows)}, "row", len(rows))
     if letters not in (True, False, "A", "a"):
         raise InputError(f'combine(): letters= is True or "a", not {letters!r}.')
     if any(one._size != (None, None) for row in rows for one in row):
         warn(
             "combine(): the .layout(width=, height=) of a single figure is not used. "
-            "widths= and heights= share the room between the figures, and .layout() of "
-            "the combined figure sets the size of the whole.",
+            "width_ratios= and height_ratios= share the room between the figures, and "
+            ".layout() of the combined figure sets the size of the whole.",
         )  # fmt: skip
     parts = tuple(tuple(map(_title_above, row)) for row in rows)
     return Combined(parts, letters, wide, high)

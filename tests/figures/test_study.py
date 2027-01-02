@@ -83,7 +83,7 @@ def test_a_table_of_the_study_does_not_mind_its_theme():
 def test_the_forest_figure_of_a_table_has_the_theme_of_the_study():
     def forest(of):
         table = of.table(subgroups="sex").add_survival(**TIMES, time_unit="months")
-        table = table.add_comparison("hazard ratio (ci)", to="Placebo")
+        table = table.add_comparison("hazard ratio (ci)", reference="Placebo")
         return ts.plot.forest(table)
 
     assert forest(study().plot_theme(THEME))._looks().base().size == 7
@@ -97,13 +97,13 @@ def test_only_a_theme_is_a_theme(wrong):
 
 
 def test_a_text_that_is_not_there_is_an_error():
-    """``.texts({"Numbr at risk": ...})`` did nothing, and nobody was told."""
+    """``.replace_text({"Numbr at risk": ...})`` did nothing, and nobody was told."""
     plot = study().plot.survival(**TIMES).axis_table("at risk")
-    wrong = plot.texts({"Numbr at risk": "Patients at risk"})
-    with pytest.raises(InputError, match=r"texts\(\): .*'Number at risk'"):
+    wrong = plot.replace_text({"Numbr at risk": "Patients at risk"})
+    with pytest.raises(InputError, match=r"replace_text\(\): .*'Number at risk'"):
         wrong._layout_of()
     # What comes later in the chain counts.
-    late = study().plot.survival(**TIMES).texts({"Number at risk": "Patients"})
+    late = study().plot.survival(**TIMES).replace_text({"Number at risk": "Patients"})
     assert "Patients" in texts(late.axis_table("at risk")._layout_of())
 
 

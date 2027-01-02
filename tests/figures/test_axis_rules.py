@@ -114,7 +114,7 @@ def test_a_narrow_axis_keeps_january():
 
 
 def test_the_words_of_the_user_for_a_tick_stay():
-    plot = ecdf().x_axis(ticks="every 3 months").texts({"Jul": "July"})
+    plot = ecdf().x_axis(ticks="every 3 months").replace_text({"Jul": "July"})
     assert "July" in labels(plot)
 
 
@@ -273,7 +273,7 @@ def test_words_for_dates_on_an_axis_of_numbers(change, says):
 
 
 def test_own_texts_change_the_second_axis_too():
-    plot = spots().y2_axis(label="Glucose").texts({"Glucose": "Glukose"})
+    plot = spots().y2_axis(label="Glucose").replace_text({"Glucose": "Glukose"})
     assert "Glukose" in texts_of(plot._layout_of(), "axis_labels")
 
 

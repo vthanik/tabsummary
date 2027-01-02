@@ -52,7 +52,7 @@ def test_random_figures_have_whole_texts_or_name_a_size_that_does(part):
 def test_the_usual_figure_fits_every_size(width, fontsize):
     plot = (
         ts.plot.survival(PEOPLE, time="months", event={"died": 1}, by="arm")
-        .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+        .add_comparison("hazard ratio (ci)", "p-value", reference="Chemotherapy")
         .add_refline(x=12, label="Primary analysis")
     )
     plot = plot.font(fontsize=fontsize).layout(width=width)
@@ -238,7 +238,7 @@ def test_a_table_too_wide_for_the_side_stands_below():
     data = PEOPLE.assign(arm=PEOPLE["arm"].map(names))
     plot = ts.plot.survival(
         data, time="months", event={"died": 1}, by="arm"
-    ).add_comparison("hazard ratio (ci)", "p-value", to="New drugs")
+    ).add_comparison("hazard ratio (ci)", "p-value", reference="New drugs")
     with pytest.warns(SummaryWarning, match="the legend stands below it"):
         page = plot.legend("right").layout(width=5)._layout_of()
     assert faults(page) == [] and "New drugs" in texts(page, "legend")

@@ -52,7 +52,7 @@ def found(plot, panel=0):
     for m in marks(plot, "points", panel):
         for x, y in zip(m.x, m.y, strict=True):
             out[m.group, float(x)] = [float(y), np.nan, np.nan]
-    for m in marks(plot, "intervals", panel):
+    for m in marks(plot, "error_bars", panel):
         for x, a, b in zip(m.x, m.y, m.y2, strict=True):
             out[m.group, float(x)][1:] = [float(a), float(b)]
     return out
@@ -109,7 +109,7 @@ def test_sd_and_se_go_down_and_up(spread):
 
 
 def test_relative_to_a_group_is_the_welch_interval():
-    plot = draw(value="change", relative_to="Placebo")
+    plot = draw(value="change", reference="Placebo")
     here = found(plot)
     assert {g for g, _ in here} == {"Low dose", "High dose"}
     assert len(here) == 18
@@ -127,13 +127,13 @@ def test_relative_to_a_group_is_the_welch_interval():
     assert set(p["versus"]) == {"Placebo"} and set(p["method"]) == {"Welch t test"}
     week = alt()[lambda d: d.week == 8]
     table = ts.table(week, id="id", columns="group").add_summary("change", stats="mean")
-    said = str(table.add_comparison("p-value", to="Placebo"))
+    said = str(table.add_comparison("p-value", reference="Placebo"))
     for text in p["text"]:
         assert text in said
 
 
 def test_a_geometric_mean_gives_a_ratio_with_a_line_at_one():
-    plot = draw(stats="geometric mean (ci)", relative_to="Placebo")
+    plot = draw(stats="geometric mean (ci)", reference="Placebo")
     assert "geometric mean ratio to Placebo" in " ".join(shown(plot, "axis_labels"))
     p = plot._layout_of().plots[0]
     (line,) = [s for s in plot._layout_of().strokes if s.part == "reflines"]
@@ -142,20 +142,20 @@ def test_a_geometric_mean_gives_a_ratio_with_a_line_at_one():
 
 
 def test_compare_words_and_unknown_groups_are_errors():
-    with pytest.raises(InputError, match=r"relative_to=.*Placebo"):
-        draw(relative_to="Placbo")
-    with pytest.raises(InputError, match=r"relative_to=.*by="):
-        draw(by=None, levels=None, relative_to="Placebo")
-    first = draw(value="change", relative_to=ARMS[0])
-    assert found(first) == found(draw(value="change", relative_to="Placebo"))
+    with pytest.raises(InputError, match=r"reference=.*Placebo"):
+        draw(reference="Placbo")
+    with pytest.raises(InputError, match=r"reference=.*by="):
+        draw(by=None, levels=None, reference="Placebo")
+    first = draw(value="change", reference=ARMS[0])
+    assert found(first) == found(draw(value="change", reference="Placebo"))
 
 
 def test_the_groups_may_come_from_the_subjects():
     people = alt().drop_duplicates("id")[["id", "group"]]
     study = ts.subject_data(people, id="id", by="group", levels={"group": ARMS})
     values = alt().drop(columns="group")
-    plot = study.plot.means(values, "change", x="week", relative_to="Placebo")
-    assert found(plot) == found(draw(value="change", relative_to="Placebo"))
+    plot = study.plot.means(values, "change", x="week", reference="Placebo")
+    assert found(plot) == found(draw(value="change", reference="Placebo"))
 
 
 def test_added_values_of_the_subjects_stand_beside_the_interval():
@@ -163,19 +163,19 @@ def test_added_values_of_the_subjects_stand_beside_the_interval():
     for size in ((7, 4.5), (3.5, 4)):
         some = plot.layout(width=size[0], height=size[1]).y_axis(label="U/L")
         own = {m.group: m.aside for m in marks(some, "points") if m.key}
-        bar = {m.group: m.aside for m in marks(some, "intervals")}
+        bar = {m.group: m.aside for m in marks(some, "error_bars")}
         one = [v for g in ARMS for v in (own[g], bar[g])]
         assert one == sorted(one) and len(set(one)) == 6
-    bare = plot.intervals(visible=False)
+    bare = plot.error_bars(visible=False)
     assert {m.aside for m in marks(bare, "points")} == {0}
 
 
 def test_a_group_with_subjects_of_the_reference_is_noted():
-    plot = draw(relative_to=ARMS[0], total="Everybody")
+    plot = draw(reference=ARMS[0], total="Everybody")
     said = f"Not compared with {ARMS[0]}, because of common subjects: Everybody."
     assert said in plot.notes
     assert "Everybody" not in set(plot.numbers["group"])
-    assert "common subjects" not in notes(draw(relative_to=ARMS[0]))
+    assert "common subjects" not in notes(draw(reference=ARMS[0]))
 
 
 def test_numbers_and_results_have_every_place():
@@ -191,7 +191,7 @@ def test_numbers_and_results_have_every_place():
         assert mine[row.group, row.x, "mean ci low"] == row.low
         assert mine[row.group, row.x, "n"] == row.n
     # A look never changes them.
-    other = plot.intervals(visible=False).x_axis(limits=(0, 8)).lines(visible=False)
+    other = plot.error_bars(visible=False).x_axis(limits=(0, 8)).lines(visible=False)
     assert other.numbers.equals(rows) and other.results.equals(plot.results)
 
 
@@ -476,10 +476,10 @@ def test_groups_stand_beside_each_other_only_for_their_intervals():
     gaps = np.diff([at[g] for g in ARMS], axis=0)
     assert gaps.min() > 4
     assert gaps.max() < 9
-    for part in ("intervals", "lines"):
+    for part in ("error_bars", "lines"):
         for g, there in places(plot, part).items():
             assert there == pytest.approx(at[g])
-    for other in (plot.intervals(visible=False), draw(stats="mean")):
+    for other in (plot.error_bars(visible=False), draw(stats="mean")):
         at = places(other)
         assert at[ARMS[0]] == at[ARMS[1]] == at[ARMS[2]]
     # Also on a log axis.
@@ -498,8 +498,8 @@ def beyond_the_ends(plot):
     for p in plot._layout_of().plots:
         near = []
         for m in p.marks:
-            if m.part in ("points", "intervals"):
-                half = m.caps / 2 if m.part == "intervals" else 4.5 / 2
+            if m.part in ("points", "error_bars"):
+                half = m.caps / 2 if m.part == "error_bars" else 4.5 / 2
                 at = p.x.scale(m.x) * p.wide + m.aside
                 near += [at.min() - half, p.wide - at.max() - half]
         out.append(min(near))
@@ -563,15 +563,15 @@ def test_the_legend_shows_line_and_symbol():
 
 
 def test_only_the_upper_half_of_the_intervals():
-    plot = draw(stats="mean (sd)", intervals="upper")
+    plot = draw(stats="mean (sd)", error_bars="upper")
     for middle, low, _ in found(plot).values():
         assert low == middle
-    (first, *_) = marks(plot, "intervals")
+    (first, *_) = marks(plot, "error_bars")
     assert first.caps_at == "end"
     assert "Error bars = mean + SD." in plot.notes
     assert plot.numbers["low"].equals(draw(stats="mean (sd)").numbers["low"])
-    with pytest.raises(InputError, match="intervals="):
-        draw(intervals="up")
+    with pytest.raises(InputError, match="error_bars="):
+        draw(error_bars="up")
 
 
 def test_an_interval_beyond_the_limits_goes_on_with_an_arrow():
@@ -583,15 +583,15 @@ def test_an_interval_beyond_the_limits_goes_on_with_an_arrow():
 def test_notes_say_what_the_intervals_are():
     assert "Error bars = 95% CI for the mean" in notes(draw())
     assert "Error bars = 90% CI for the mean" in notes(draw(stats="mean (90% ci)"))
-    assert "Error bars" not in notes(draw().intervals(visible=False))
+    assert "Error bars" not in notes(draw().error_bars(visible=False))
     assert "Error bars" not in notes(draw(stats="mean"))
-    said = notes(draw(relative_to="Placebo"))
+    said = notes(draw(reference="Placebo"))
     assert "Error bars = 95% CI for the comparison (" in said
     one = pd.DataFrame({"id": [1, 1], "week": [0, 2], "value": [3.0, 5.0]})
     plot = ts.plot.means(one, "value", x="week", id="id")
     note = "2 points have no error bar because of too few distinct values."
     assert note in plot.notes
-    assert not marks(plot, "intervals")
+    assert not marks(plot, "error_bars")
 
 
 @pytest.mark.parametrize("centre", ["mean", "median", "geometric mean"])
@@ -609,11 +609,11 @@ def test_the_level_stands_in_the_word_as_in_a_table(centre):
 
 
 def test_the_level_of_a_difference_that_no_word_names():
-    plot = draw(stats="mean", relative_to="Placebo", confidence=0.9)
+    plot = draw(stats="mean", reference="Placebo", confidence=0.9)
     assert "Error bars = 90% CI for the comparison (" in notes(plot)
-    same = draw(stats="mean (90% ci)", relative_to="Placebo")
+    same = draw(stats="mean (90% ci)", reference="Placebo")
     assert found(plot) == found(same)
-    assert found(draw(relative_to="Placebo", confidence=0.9)) == found(same)
+    assert found(draw(reference="Placebo", confidence=0.9)) == found(same)
 
 
 @pytest.mark.parametrize(
@@ -683,7 +683,7 @@ def test_a_geometric_mean_of_zero_is_not_drawn_and_the_note_says_why():
     said = "value: 1 value is 0 and 1 is negative; the logarithm is not defined. "
     note = said + "No geometric mean is shown there."
     for ref, count in ((None, 3), ("B", 1)):
-        plot = ts.plot.means(table, "value", relative_to=ref, **more)
+        plot = ts.plot.means(table, "value", reference=ref, **more)
         assert note in plot.notes
         assert len(plot.numbers) == count
     assert "(t interval on the log scale, unequal variances)" in notes(plot)
@@ -704,7 +704,7 @@ def test_a_multiple_of_the_bar_is_refused(wrong):
     [
         ({"stats": "sd"}, "must begin with"),
         ({"stats": "mean (q1)"}, "gives no bar"),
-        ({"relative_to": "Nobody"}, "Nobody"),
+        ({"reference": "Nobody"}, "Nobody"),
         ({"x": "day"}, "different values"),
         ({"x": "wek"}, "week"),
         ({"apart": "Week 2", "x": None}, "apart=.*x="),
@@ -757,7 +757,7 @@ def test_an_arrow_stands_at_its_interval_also_if_groups_stand_close():
     p = page.plots[0]
     lines = {
         round(float(x), 6)
-        for m in p.marks if m.part == "intervals"
+        for m in p.marks if m.part == "error_bars"
         for x in p.left + p.x.scale(m.x) * p.wide + m.aside
     }  # fmt: skip
     heads = {round(float(m.x[0]), 6) for m in page.marks if m.caps}

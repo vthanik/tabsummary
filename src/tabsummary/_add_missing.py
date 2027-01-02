@@ -50,8 +50,8 @@ class _Missing(Beside):
         """The conditions of a step without those on its own variable."""
         if VARIABLES in table.asked.columns:
             raise InputError(
-                f"{STEP}: with columns=ts.VARIABLES the variables stand beside each "
-                "other, and the column has one number for each of them. Write "
+                f"{STEP}: with variables_in_columns=True the variables stand beside "
+                "each other, and the column has one number for each of them. Write "
                 'stats=["missing", ...] in add_summary().'
             )
         for part in table.parts:
@@ -80,11 +80,13 @@ class _Missing(Beside):
             )
         for name in names:
             if not records.is_one_each(name):
+                numeric = records.data.is_number(name)
                 raise InputError(
                     f"{STEP}: {name} can have several values for one subject, or none "
                     "at all, such as an adverse event or a visit, so nobody knows "
-                    "which value is missing. Leave this step out. For measurements "
-                    f'write .add_summary({name!r}, stats=["n", "missing"]).'
+                    "which value is missing. Leave this step out."
+                    + f' Write .add_summary({name!r}, stats=["n", "missing"]).'
+                    * numeric
                 )
 
     def page(self, board: Board, page: Pairs) -> None:

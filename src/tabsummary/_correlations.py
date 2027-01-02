@@ -13,7 +13,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from ._arrange import Arranged, Body, Leaf, Line, Pairs, RowStep, level_of
 from ._board import Have
 from ._data import Data, Floats, Mask, text_of
-from ._errors import InputError, need_dictionary, one_of
+from ._errors import InputError, one_of, with_labels
 from ._explain import Behind
 from ._groups import many
 from ._table import LABELS, Table, table
@@ -44,7 +44,7 @@ def correlations(
 ) -> Table:
     """Show the correlation of each pair of numeric variables.
 
-    The rows have the names of the variables, each with a number, and the column labels
+    The rows have the names of the variables, each with a number, and the column headers
     have only the numbers. A correlation is between -1 and 1; 0 means no relation. Each
     pair uses the rows that have both values.
 
@@ -98,7 +98,7 @@ def correlations(
     names = [columns] if isinstance(columns, str) else [*dict.fromkeys(columns)]
     if len(names) < 2:
         raise InputError("columns: write two or more different variables of numbers.")
-    need_dictionary(labels, "labels=", LABELS)
+    with_labels(labels, LABELS)
     asked = Data(data, labels)
     for name in names:
         asked.need(name, "columns")
@@ -147,7 +147,8 @@ def _numbers(data: Data, name: str) -> Floats:
         raise InputError(
             f"columns: a correlation needs numbers, and {name} holds "
             f"{text_of(text)!r}. Leave it out. To compare its groups, write "
-            f"ts.table(data, id=ts.ROW, columns={name!r}).add_summary(...)."
+            "ts.table(data, one_row_per_subject=True, "
+            f"columns={name!r}).add_summary(...)."
         ) from None
 
 

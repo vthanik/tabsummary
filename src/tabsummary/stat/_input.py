@@ -60,15 +60,19 @@ def confidence_level(value: Any) -> float:
     return float(value)
 
 
-def counts(events: Any, out_of: Any, name: str = "events") -> tuple[Floats, Floats]:
+def counts(
+    events: Any, denominator: Any, name: str = "events"
+) -> tuple[Floats, Floats]:
     """Numbers of events and of subjects, checked: ``[28, 12], [75, 75]``."""
     x = numbers([events] if np.isscalar(events) else events, name)
-    n = numbers([out_of] if np.isscalar(out_of) else out_of, "out_of")
+    n = numbers(
+        [denominator] if np.isscalar(denominator) else denominator, "denominator"
+    )
     if len(x) != len(n):
-        raise InputError(f"{name} has {len(x)} numbers and out_of= has {len(n)}.")
+        raise InputError(f"{name} has {len(x)} numbers and denominator= has {len(n)}.")
     if (x < 0).any() or (x > n).any() or (x % 1 != 0).any() or (n % 1 != 0).any():
         raise InputError(
-            f"{name} must be whole numbers from 0 to out_of=. "
+            f"{name} must be whole numbers from 0 to denominator=. "
             f"Got {x.tolist()} out of {n.tolist()}."
         )
     return x, n

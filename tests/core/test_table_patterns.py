@@ -261,4 +261,4 @@ def test_levels_of_the_subject_data_stop_only_the_tables_that_use_the_variable()
     records = WRONG[["id", "ALTIND", "AREA"]]
     assert rows(people.table(records).add_count("ALTIND"))
     stops(lambda: people.table(records).add_count("AREA"), *SAID)
-    stops(lambda: people.table(records, sections="AREA").add_count("ALTIND"), *SAID)
+    stops(lambda: people.table(records, row_groups="AREA").add_count("ALTIND"), *SAID)

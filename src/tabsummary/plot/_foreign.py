@@ -12,7 +12,8 @@ OURS = {
     '.axis_table("n", "p-value")': "p_values p_value pvalue pvalues add_pvalue "
                               "stat_compare_means",
     '.axis_table("n")': "counts n_table count_table xaxistable numbers_below",
-    '.add_comparison("p-value", to="Placebo")': "compare p_test test tests add_test",
+    '.add_comparison("p-value", reference="Placebo")': "compare p_test test tests "
+                                                       "add_test",
     ".add_stats()": "stats statistics table inset stats_table results_text "
                     "annotate_stats",
     '.add_table(data, text="...")': "data_table",
@@ -65,40 +66,42 @@ _OF = {word: ours for ours, words in OURS.items() for word in words.split()}
 
 CALLS = {
     "by=": "hue group groups color colour group_by arm treatment",
-    "sections=": "heading headings",
+    "row_groups=": "heading headings",
     "panels=": "facet facets col row panel facet_wrap",
     "binwidth=": "bins nbins breaks",
-    "widths=": "width_ratios",
-    "heights=": "height_ratios",
+    "width_ratios=": "widths",
+    "height_ratios=": "heights",
     "horizontal=True": "orientation orient coord_flip vert vertical flip",
     "correlation=": "method corr",
     "event=": "status censor cnsr",
-    "at=": "times timepoints time_points landmark landmarks milestones survival_at",
-    "sort=": "order order_by sort_by arrange fct_reorder",
+    "parameter=": "test param paramcd",
+    "times=": "at timepoints time_points landmark landmarks milestones survival_at",
+    "sort_by=": "order_by",
+    "sort=": "order arrange fct_reorder",
     "ascending=False": "descending decreasing",
     'levels={"ARM": {"Low": "Low", "Any": ["Low", "High"]}}': "pool pooled combine",
-    "named=": "name names point_labels label_points highlight label_outliers",
+    "label_points=": "name names point_labels highlight label_outliers",
     "confidence=0.95": "alpha conf_level level ci_level",
 }
 """Words of a call that other tools use, and ours."""
 LEVEL = ("confidence", "alpha", "conf_level", "level", "ci_level")
 _ASKED = {word: ours for ours, words in CALLS.items() for word in words.split()}
 COMPARED = (
-    "compare", "test", "tests", "to", "reference", "ref", "control", "versus", "vs",
+    "compare", "test", "tests", "reference", "ref", "control", "versus", "vs",
     "favors", "measure", "p_value",
 )  # fmt: skip
 """Words that belong to a comparison."""
-_CURVES = '"hazard ratio (ci)", "p-value", to="Placebo"'
+_CURVES = '"hazard ratio (ci)", "p-value", reference="Placebo"'
 COMPARABLE = {
-    **dict.fromkeys(("bars", "boxplot", "means"), '"p-value", to="Placebo"'),
+    **dict.fromkeys(("bars", "boxplot", "means"), '"p-value", reference="Placebo"'),
     **dict.fromkeys(("survival", "cumulative_incidence"), _CURVES),
-    "dots": '"difference (ci)", to="Placebo"',
+    "dots": '"difference (ci)", reference="Placebo"',
 }
 """By figure: what to write in ``.add_comparison()``."""
 STRATA = (
     "Strata belong to the comparison. Write "
-    '.add_comparison("hazard ratio (ci)", "p-value", to="Placebo", strata=["stage"]) '
-    "after survival(...)."
+    '.add_comparison("hazard ratio (ci)", "p-value", reference="Placebo", '
+    'strata=["stage"]) after survival(...).'
 )
 
 LYING = {
@@ -119,28 +122,38 @@ def not_asked(
     ours = _ASKED.get(word, "")
     if word in COMPARED and name in COMPARABLE:
         says = f"Write .add_comparison({COMPARABLE[name]}) after {name}(...)."
-    elif word in COMPARED and "to" in known:
-        says = 'Write to="Placebo".' if "test" not in word else 'Write tests="fisher".'
+    elif word in COMPARED and "reference" in known:
+        says = (
+            'Write reference="Placebo".'
+            if "test" not in word
+            else 'Write tests="fisher".'
+        )
     elif word in LEVEL and name in ("means", "concentration"):
         says = 'The level stands in the word: stats="mean (90% ci)".'
     elif name == "survival" and word in ("strata", "stratify", "strat"):
         says = STRATA
     elif name in LYING and "horizontal" in (word, ours.partition("=")[0]):
         says = LYING[name]
+    elif name == "forest" and word in ("decimals", "digits", "precision", "fmt"):
+        says = 'Write .precision(estimate=".1f") after forest(...).'
     elif ours.partition("=")[0] in known:
         says = f"Write {ours}."
     elif word in ("stats", "labels") and name in COUNTED:
         says = 'For percents in the labels write .data_labels("n (%)").'
     elif word in ("size", "sizes", "s") and name in ("scatter", "volcano"):
         says = "Call the method with its name: .points(markersize=8)."
-    elif word in _OF and _OF[word][1:].partition("(")[0] in methods:
+    elif (
+        word in _OF
+        and _OF[word][1:].partition("(")[0] in methods
+        and (word not in COMPARED or name in COMPARABLE)
+    ):
         says = f"Call the method with its name: {_OF[word]}."
     elif word in methods:
         says = f"Call the method with its name: .{word}(...)."
     elif word in ("ax", "fig", "axes"):
         says = "Put several figures into one with ts.plot.combine([a, b])."
     else:
-        says = nearest(word, known, "Words are")
+        says = nearest(word, known)
     return InputError(f"{name}(): {word}= is not known. {says}")
 
 

@@ -18,9 +18,9 @@
 
 - **Percentages stay as they are.** 100% is still N, with the subjects who have no value. The row "Missing" below the
   values of a counted variable is left out, because its number stands in the variable now, so the percentages of the
-  rows can add up to less than 100. For percentages of the subjects with a value write `percent_of=ts.NON_MISSING` in
-  the [table](../table.md#percent_of-what-100-is). An empty value that you name yourself in `levels` keeps its row.
-- **Each page, section and subgroup has its own number**, for the subjects that stand there. So has each block of
+  rows can add up to less than 100. For percentages of the subjects with a value write `denominator="with_value"` in
+  the [table](../table.md#denominator-and-denominator_by-what-100-is). An empty value that you name yourself in `levels` keeps its row.
+- **Each page, row group and subgroup has its own number**, for the subjects that stand there. So has each block of
   [`ts.concat`](../concat.md).
 - `where` in the step of a row chooses whose values are looked at.
 - A row with a text and a condition, `add_count(rows={"Women": {"SEX": "F"}})`, has the empty values of the variable
@@ -49,7 +49,7 @@ Here, 100 % is also the subjects with a value, so the percentages of the rows ad
 
 ```python
 (
-    ts.table(lung, id="patient", columns="sex", percent_of=ts.NON_MISSING)
+    ts.table(lung, id="patient", columns="sex", denominator="with_value")
     .add_count("ecog", stats="n (%)")
     .add_missing(label="Number missing")
 )

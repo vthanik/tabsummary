@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import pytest
-from table_data import only_page, row
+from table_data import only_page, row, share_of
 
 import tabsummary as ts
 
@@ -77,7 +77,7 @@ def study(people: pd.DataFrame, events: pd.DataFrame, **words: Any) -> Any:
     return data.table(events, levels={"age": AGES}, **words)
 
 
-# ---- percent_of= a column of the subjects
+# ---- denominator_by= a column of the subjects
 
 
 @pytest.mark.parametrize("seed", range(4))
@@ -97,7 +97,7 @@ def test_rows_within_several_rows(
 ) -> None:
     """All subjects of the outer rows are in the 100 %, also those without events."""
     people, events, full = trial(seed)
-    table = study(people, events, percent_of=base, sections=place, total="All")
+    table = study(people, events, **share_of(base), row_groups=place, total="All")
     seen = 0
     for places, one in cells(table.add_count("term", inside=inside), "arm"):
         own, mine = at(people, arm=places["arm"]), at(full, **places)
@@ -113,7 +113,7 @@ def test_rows_within_several_rows(
             whole = at(full, **near) if "body" in places else whole
         if base not in places:
             continue  # the row above: its 100 % is the column
-        assert (one["count"], one["out_of"]) == (who(mine), who(whole)), places
+        assert (one["count"], one["denominator"]) == (who(mine), who(whole)), places
         seen += 1
     assert seen > 20
 
@@ -122,7 +122,7 @@ def test_rows_within_several_rows(
 @pytest.mark.parametrize("words", [{"pages": "land"}, {"subgroups": "land"}])
 def test_pages_and_subgroups_split_the_100_percent(seed: int, words: Any) -> None:
     people, events, full = trial(seed)
-    table = study(people, events, percent_of="sex", **words)
+    table = study(people, events, denominator_by="sex", **words)
     made = table.add_count("term", inside="sex")
     seen = 0
     for places, one in cells(made, "arm"):
@@ -130,7 +130,7 @@ def test_pages_and_subgroups_split_the_100_percent(seed: int, words: Any) -> Non
             places = {**places, "land": one["page"].removeprefix("land: ")}
         own = {k: v for k, v in places.items() if k != "term"}
         want = who(at(full, **places)), who(at(people, **own))
-        assert (one["count"], one["out_of"]) == want, places
+        assert (one["count"], one["denominator"]) == want, places
         seen += 1
     assert seen > 15
 
@@ -140,7 +140,7 @@ def test_the_highest_grade_within_a_sex() -> None:
     people = pd.DataFrame({"id": [1, 2, 3, 4], "sex": [*"FFFM"]})
     events = pd.DataFrame({"id": [1, 1, 2], "grade": [1, 3, 2]})
     table = ts.subject_data(people, id="id").table(
-        events, percent_of="sex", per_subject={"grade": "highest"}
+        events, denominator_by="sex", per_subject={"grade": "highest"}
     )
     page = only_page(table.add_count("grade", inside="sex", stats="n/N"))
     assert row(page, "F") == ["2/3"]
@@ -151,7 +151,7 @@ def test_the_sex_itself_counts_the_women_with_an_event() -> None:
     """Two of four women and one of two men have an event."""
     people = pd.DataFrame({"id": range(6), "sex": ["F", "M", "F", "F", "M", "F"]})
     events = pd.DataFrame({"id": [0, 1, 3], "term": "Rash"})
-    table = ts.subject_data(people, id="id").table(events, percent_of="sex")
+    table = ts.subject_data(people, id="id").table(events, denominator_by="sex")
     page = only_page(table.add_count("sex", stats="n/N (%)"))
     assert [row(page, sex) for sex in "FM"] == [["2/4 (50.0)"], ["1/2 (50.0)"]]
 
@@ -162,8 +162,8 @@ def test_a_comparison_within_a_sex_takes_all_its_subjects() -> None:
                            "sex": [*"FFFFFFFFMM"]})  # fmt: skip
     events = pd.DataFrame({"id": [0, 4, 5, 6, 8], "term": "Rash"})
     data = ts.subject_data(people, id="id", by="arm")
-    table = data.table(events, percent_of="sex").add_count("term", inside="sex")
-    found = table.add_comparison("difference", "odds ratio", to="A").numbers
+    table = data.table(events, denominator_by="sex").add_count("term", inside="sex")
+    found = table.add_comparison("difference", "odds ratio", reference="A").numbers
     rash = found[(found["level"] == "Rash") & (found["within"] == "sex = F")]
     values = rash.set_index("statistic")["value"]
     assert values["difference"] == pytest.approx(50)
@@ -174,7 +174,7 @@ def test_a_limit_looks_at_the_new_100_percent() -> None:
     """1 of 4 women is 25 %, although she is the only one with an event."""
     people = pd.DataFrame({"id": range(5), "sex": [*"FFFFM"]})
     events = pd.DataFrame({"id": [0, 4], "term": ["Rash", "Itch"]})
-    table = ts.subject_data(people, id="id").table(events, percent_of="sex")
+    table = ts.subject_data(people, id="id").table(events, denominator_by="sex")
     page = only_page(table.add_count("term", inside="sex", at_least="50%"))
     assert [label.strip() for label, _ in page.rows if label.strip()] == ["M", "Itch"]
 
@@ -222,16 +222,17 @@ def test_at_risk_stays_inside_another_100_percent() -> None:
     """Men with a record: 1 in A, 4 and 6 in B. All men with Itch: 1, 4, 6."""
     men = {"Skin": {"sex": "M"}}
     for base, want in {
-        ts.WITH_RECORD: ["1/1", "2/2"], ts.ROW: ["1/3", "2/3"], "body": ["1/1", "2/2"]
+        "with_record": ["1/1", "2/2"], "row_total": ["1/3", "2/3"],
+        "body": ["1/1", "2/2"]
     }.items():  # fmt: skip
-        page = only_page(risky(men, percent_of=base))
+        page = only_page(risky(men, **share_of(base)))
         assert row(page, "Itch") == want, base
         assert "Skin: 100 % holds only subjects at risk (sex: M)." in page.notes
 
 
 def test_a_comparison_below_takes_only_those_at_risk() -> None:
     """Men with Itch: 1 of 2 in A, 2 of 2 in B."""
-    table = risky({"Skin": {"sex": "M"}}).add_comparison("difference", to="A")
+    table = risky({"Skin": {"sex": "M"}}).add_comparison("difference", reference="A")
     found = table.numbers
     found = found[(found["level"] == "Itch") & (found["statistic"] == "difference")]
     assert [*found["value"]] == [pytest.approx(50)]
@@ -249,7 +250,7 @@ def test_a_rate_of_the_women_has_the_time_of_the_women(
     seed: int, place: str | None
 ) -> None:
     people, events, full = trial(seed)
-    table = study(people, events, sections=place)
+    table = study(people, events, row_groups=place)
     found = table.add_rate("term", inside=["sex", "age"], stats="rate", **RATE).numbers
     seen = 0
     for _, one in found[found["statistic"] == "rate"].iterrows():
@@ -271,7 +272,7 @@ def test_a_rate_ratio_within_a_sex() -> None:
     events = pd.DataFrame({"id": [0, 1, 1, 1, 2], "term": "Rash"})
     table = ts.subject_data(people, id="id", by="arm").table(events)
     table = table.add_rate("term", inside="sex", stats="rate (ci)", **RATE)
-    found = table.add_comparison("rate difference", to="A").numbers
+    found = table.add_comparison("rate difference", reference="A").numbers
     here = (found["within"] == "sex = F") & (found["statistic"] == "rate difference")
     assert [*found[here]["value"]] == [pytest.approx(0.2)]
 

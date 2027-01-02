@@ -88,7 +88,7 @@ def test_strata_and_pairs_of_treatments() -> None:
     table = counted().add_comparison("p-value", tests="row means", strata="site")
     want = row_means(BOTH, "site")
     assert p_values(table)["value"].tolist() == [pytest.approx(want)]
-    table = counted().add_comparison("p-value", to="Placebo", tests="wilcoxon")
+    table = counted().add_comparison("p-value", reference="Placebo", tests="wilcoxon")
     placebo, *others = samples()
     assert p_values(table)["value"].tolist() == [
         pytest.approx(stats.mannwhitneyu(one, placebo, method="asymptotic").pvalue)
@@ -97,7 +97,7 @@ def test_strata_and_pairs_of_treatments() -> None:
 
 
 def test_each_section_has_its_own_test() -> None:
-    table = counted(where=None, sections="visit")
+    table = counted(where=None, row_groups="visit")
     table = table.add_comparison("p-value", tests="row means")
     every = SCORES.merge(PEOPLE, on="id")
     want = [row_means(own) for _, own in every.groupby("visit")]

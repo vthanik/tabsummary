@@ -50,8 +50,8 @@ TABLES = {
     "terms": events,
     "terms in classes": lambda: events(rows={"inside": "class", **RARE}),
     "no records": lambda: events(rows={}, data=EVENTS[:0]),
-    "sections": lambda: events(sections="sex"),
-    "sections of records": lambda: events(sections="class"),
+    "row_groups": lambda: events(row_groups="sex"),
+    "sections of records": lambda: events(row_groups="class"),
     "pages": lambda: events(pages="class"),
     "a column of the subjects": lambda: STUDY.table().add_count("sex", **RARE),
     "two blocks": lambda: ts.concat({
@@ -61,11 +61,14 @@ TABLES = {
     "subgroups": lambda: events(subgroups=["sex"]),
 }  # fmt: skip
 COMPARISONS: dict[str, tuple[tuple[str, ...], dict[str, Any]]] = {
-    "difference": ((DIFF,), {"to": "Placebo"}),
+    "difference": ((DIFF,), {"reference": "Placebo"}),
     "p": ((P,), {}),
-    "all": ((DIFF, "odds ratio (ci)", P), {"to": "Placebo", "correct_for": "holm"}),
-    "one pair": ((DIFF, P), {"to": "Placebo", "groups": "High", "tests": "fisher"}),
-    "strata": (("risk ratio (ci)", P), {"to": "Placebo", "strata": "sex"}),
+    "all": ((DIFF, "odds ratio (ci)", P), {"reference": "Placebo", "p_adjust": "holm"}),
+    "one pair": (
+        (DIFF, P),
+        {"reference": "Placebo", "groups": "High", "tests": "fisher"},
+    ),
+    "strata": (("risk ratio (ci)", P), {"reference": "Placebo", "strata": "sex"}),
     "own test": ((P,), {"tests": lambda values: 0.5}),
 }
 
@@ -81,13 +84,13 @@ def test_the_table_prints_as_without_the_comparison(name: str, words: str) -> No
 @pytest.mark.parametrize(
     ("table", "asked", "more"),
     [
-        (rates, ("rate ratio (ci)", P), {"to": "Placebo"}),
-        (rates, (DIFF,), {"to": "Placebo"}),
+        (rates, ("rate ratio (ci)", P), {"reference": "Placebo"}),
+        (rates, (DIFF,), {"reference": "Placebo"}),
         (events, (P,), {"tests": {"term": "fisher"}}),
         (events, (P,), {"tests": {"Rash": "fisher"}}),
         (events, (P,), {"tests": "wilcoxon"}),
         (events, (P,), {"each": "row"}),
-        (TABLES["subgroups"], (DIFF, "interaction p-value"), {"to": "Placebo"}),
+        (TABLES["subgroups"], (DIFF, "interaction p-value"), {"reference": "Placebo"}),
     ],
 )
 def test_other_words_wait_for_their_rows_too(table: Any, asked: Any, more: Any) -> None:
@@ -97,7 +100,7 @@ def test_other_words_wait_for_their_rows_too(table: Any, asked: Any, more: Any) 
 @pytest.mark.parametrize(
     ("asked", "more", "said"),
     [
-        (("hazard ratio (ci)",), {"to": "Placebo"}, "does not fit this table"),
+        (("hazard ratio (ci)",), {"reference": "Placebo"}, "does not fit this table"),
         ((P,), {"tests": "log-rank"}, "'log-rank' fits no row"),
         ((P,), {"tests": {"trem": "fisher"}}, "tests= names 'trem'"),
         (("adjusted mean",), {"covariates": "age"}, "this table shows no mean"),
@@ -110,7 +113,9 @@ def test_a_word_that_never_fits_still_stops(asked: Any, more: Any, said: str) ->
 def test_the_rows_that_are_there_are_compared() -> None:
     """The ratio waits for an adverse event, and the age has its difference."""
     table = events().add_summary("age", stats="mean")
-    table = table.add_comparison("odds ratio (ci)", DIFF, to="Placebo", groups="High")
+    table = table.add_comparison(
+        "odds ratio (ci)", DIFF, reference="Placebo", groups="High"
+    )
     found = table.numbers
     found = found[found["kind"] == "comparison"]
     own = PEOPLE[PEOPLE["id"].isin(EVENTS["id"])].groupby("arm")["age"].mean()
@@ -121,10 +126,10 @@ def test_the_rows_that_are_there_are_compared() -> None:
     assert "Odds ratio" not in str(table)
 
 
-@pytest.mark.parametrize("words", [{"pages": "class"}, {"sections": "class"}])
+@pytest.mark.parametrize("words", [{"pages": "class"}, {"row_groups": "class"}])
 def test_an_empty_page_has_the_columns_of_the_others(words: dict[str, str]) -> None:
     table = events(rows={"at_least": "40%"}, **words)
-    table = table.add_comparison(DIFF, P, to="Placebo")
+    table = table.add_comparison(DIFF, P, reference="Placebo")
     found = table.numbers
     found = found[found["kind"] == "p-value"]
     counts = [[10, 10], [10, 10]]

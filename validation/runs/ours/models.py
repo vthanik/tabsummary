@@ -78,14 +78,14 @@ def covariance(d: pd.DataFrame) -> dict[str, float]:
     long = visits(d)
     levels = {"arm": list(ARMS), "site": sorted(d.site.dropna().unique())}
     subjects = ts.subject_data(d, id="id", by="arm", levels=levels)
-    table = subjects.table(long, sections="visit").add_summary("change")
-    how: dict[str, Any] = {"to": "Placebo", "covariates": ["base", "site"]}
+    table = subjects.table(long, row_groups="visit").add_summary("change")
+    how: dict[str, Any] = {"reference": "Placebo", "covariates": ["base", "site"]}
     plain = table.add_comparison(
         "adjusted mean (ci)", "adjusted mean (se)", "difference (ci)",
         "difference (se)", "p-value", **how,
     )  # fmt: skip
     dunnett = table.add_comparison(
-        "adjusted mean (se)", "difference (ci)", "p-value", **how, correct_for="dunnett"
+        "adjusted mean (se)", "difference (ci)", "p-value", **how, p_adjust="dunnett"
     )
     for start, found in (("ancova", plain.numbers), ("dunnett", dunnett.numbers)):
         for r in found[found["kind"] != "summary"].itertuples():

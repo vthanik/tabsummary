@@ -28,7 +28,7 @@ NOTES = "Source: study A.\nCut-off: 1 March 2024.\nOne subject had no visit."
 def plot():
     return (
         ts.plot.survival(PEOPLE, time="months", event={"died": 1}, by="arm")
-        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
         .title("Overall survival")
     )
 

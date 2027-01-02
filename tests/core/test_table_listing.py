@@ -58,11 +58,13 @@ def test_pages_come_in_the_order_of_the_levels() -> None:
 
 
 def test_sections_have_a_column_each() -> None:
-    report = listed(columns=["term", "sev"], sections=["arm", "id"], where=None)
+    report = listed(columns=["term", "sev"], row_groups=["arm", "id"], where=None)
     found = cells(report)
     assert found[0] == ["Placebo", "S01", "Rash", "MILD"]
     assert found[1] == ["", "", "Rash", "SEVERE"]
-    above = report.section_labels(own_column=False)
+    above = listed(
+        columns=["term", "sev"], row_groups=["arm", "id"], where=None, layout="compact"
+    )
     assert len(cells(above)) > len(found)
 
 
@@ -79,7 +81,7 @@ def test_the_words_of_levels_print() -> None:
 def test_numbers_and_dates_stay_what_they_are() -> None:
     days = EVENTS.assign(day=pd.Timestamp("2024-01-03"), dose=1.25)
     report = safety().listing(days, columns=["id", "day", "dose"])
-    ours = tr.Theme().texts(dates="%d%b%Y").precision(".1f")
+    ours = tr.Theme().formats(dates="%d%b%Y").precision(".1f")
     assert cells(report.theme(ours))[0] == ["S01", "03Jan2024", "1.3"]
 
 
@@ -121,16 +123,6 @@ def test_the_theme_of_the_study_is_in_it() -> None:
     report = study.listing(EVENTS, columns=["id", "term"])
     assert "Source: the trial." in str(report)
     assert "Source: the trial." in str(report.theme("journal"))
-
-
-def test_the_theme_says_where_the_sections_stand() -> None:
-    ours = tr.Theme().section_labels(own_column=False)
-    words = {"columns": ["id", "term"], "sections": "arm"}
-    above = safety().theme(ours).listing(EVENTS, **words)
-    assert cells(above) == cells(
-        safety().listing(EVENTS, **words).section_labels(own_column=False)
-    )
-    assert cells(above) != cells(safety().listing(EVENTS, **words))
 
 
 def test_polars() -> None:
@@ -175,7 +167,7 @@ def test_sections_stand_in_order_within_each_page() -> None:
     """The youngest is S08 with 55, on Drug. The page of Placebo comes first all the
     same. S10 is no safety subject."""
     for data in (EVENTS, EVENTS.iloc[::-1]):
-        report = safety().listing(data, pages="arm", sections="age", columns=["id"])
+        report = safety().listing(data, pages="arm", row_groups="age", columns=["id"])
         found = re.findall(r"Placebo|Drug|\b[5-8]\d\b", str(report))
         ages = ["60", "65", "70", "81"], ["55", "62", "68", "71"]
         assert found == ["Placebo", *ages[0], "Drug", *ages[1]]
@@ -184,7 +176,7 @@ def test_sections_stand_in_order_within_each_page() -> None:
 def test_a_record_without_a_section_value_comes_last() -> None:
     """The race of S04 is empty. He has one event."""
     for data in (EVENTS, EVENTS.iloc[::-1]):
-        found = cells(safety().listing(data, sections="race", columns=["id"]))
+        found = cells(safety().listing(data, row_groups="race", columns=["id"]))
         assert found[-1][1] == "S04"
 
 
@@ -199,11 +191,11 @@ def test_who_wants_another_order_reads_to_sort_the_data(word: str) -> None:
         ({"columns": None}, ["columns=", "id"]),
         ({"columns": ["id", "trem"]}, ["trem", "term"]),
         ({"columns": ["id", "id"]}, ["twice"]),
-        ({"sections": "id"}, ["id", "columns=", "sections="]),
+        ({"row_groups": "id"}, ["id", "columns=", "row_groups="]),
         ({"pages": "amr"}, ["amr", "arm"]),
         ({"where": {"serius": "Y"}}, ["serius", "serious"]),
         ({"columns": {"id": "Patient"}}, ["labels="]),
-        ({"columns": ["id", ts.STATS]}, ["name of a variable"]),
+        ({"columns": ["id", 3]}, ["name of a variable"]),
         ({"stats": "n"}, ["stats"]),
     ],
 )
@@ -214,8 +206,8 @@ def test_likely_mistakes_stop(said: Any, words: list[str]) -> None:
 
 
 def test_it_needs_to_know_whose_record_it_is() -> None:
-    people = ts.subject_data(SUBJECTS, id=ts.ROW)
-    stops(lambda: people.listing(EVENTS, columns=["term"]), "id=ts.ROW")
+    people = ts.subject_data(SUBJECTS, one_row_per_subject=True)
+    stops(lambda: people.listing(EVENTS, columns=["term"]), "one_row_per_subject=True")
 
 
 # ---- several variables in one column -------------------------------------------
@@ -230,7 +222,7 @@ def test_a_list_in_a_list_is_one_column() -> None:
 
 def test_sections_of_several_variables() -> None:
     report = listed(
-        columns=["term"], sections=[["arm", "id"], ["age", "sex"]], where=None
+        columns=["term"], row_groups=[["arm", "id"], ["age", "sex"]], where=None
     )
     found = cells(report)
     assert found[0] == ["Placebo/ S01", "60/ F", "Rash"]
@@ -247,7 +239,7 @@ def test_an_empty_line_between_records_of_several_lines() -> None:
     report = listed(columns=["id", ["term", "sev"]], where=where)
     assert gaps(report) == 2 and gaps(report.blank_lines(visible=False)) == 0
     # One line for each record needs no gap.
-    assert gaps(listed(columns=["term"], sections=[["arm", "id"]], where=where)) == 0
+    assert gaps(listed(columns=["term"], row_groups=[["arm", "id"]], where=where)) == 0
 
 
 def test_the_words_of_levels_and_dates_in_one_column() -> None:
@@ -258,7 +250,7 @@ def test_the_words_of_levels_and_dates_in_one_column() -> None:
         levels={"sex": {"Women": "F", "Men": "M"}},
         where={"id": "S03"},
     )
-    found = cells(report.texts(dates="%d%b%Y"))
+    found = cells(report.formats(dates="%d%b%Y"))
     assert found[0] == ["S03/ Men", "03Jan2024/"]
     assert found[1] == ["S03/ Men", "03Jan2024/ NOT RELATED"]
 
@@ -290,5 +282,7 @@ def test_a_section_without_any_value_is_named_if_records_have_several_lines() ->
     events = pd.DataFrame({"id": ids, "term": ["Rash", "Itch"], "day": [3, 9]})
     study = ts.subject_data(people, id="id")
     for first in (["age", "arm"], "arm"):
-        made = study.listing(events, columns=[["term", "day"]], sections=[first, "id"])
+        made = study.listing(
+            events, columns=[["term", "day"]], row_groups=[first, "id"]
+        )
         assert "\nMissing  A4  Itch/" in str(made)

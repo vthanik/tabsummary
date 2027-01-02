@@ -1,7 +1,7 @@
 {{signature}}
 
 Use it for a web page, or for a format that only `great_tables` has, such as a color scale. It keeps the printed
-values, the labels, the sections, the titles and the footnotes. The result has only the methods of `great_tables`, so
+values, the labels, the row groups, the titles and the footnotes. The result has only the methods of `great_tables`, so
 call the steps of this package first.
 
 The package [great_tables](https://posit-dev.github.io/great-tables/) must be installed:
@@ -53,5 +53,5 @@ Page headers, page breaks and the lines of `.borders()` have no place in a `grea
 table.page_header(left="Study 1").to_gt()
 ```
 
-If a table has several pages, they stand below each other as sections. The numbers of subjects in the labels are left
+If a table has several pages, they stand below each other as row groups. The numbers of subjects in the labels are left
 out if they differ between the pages, also with a warning.

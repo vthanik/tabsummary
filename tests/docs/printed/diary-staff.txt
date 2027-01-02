@@ -16,6 +16,7 @@ Reason for an entry by the staff
   Reaction became worse later    22/ 205 (10.7)    22/ 208 (10.6)
   Other                          41/ 205 (20.0)    51/ 208 (24.5)
 ─────────────────────────────────────────────────────────────────
+Counts are records, not persons.
 Entries made by: 100 % is the records of this column.
 Reason for an entry by the staff: 100 % is the records of this column
 (Entries made by: Staff).

@@ -86,7 +86,7 @@ To count records from another data frame, give that data frame first:
 | You write | What it does | N |
 |---|---|---|
 | `where=` in `ts.subject_data()` | Chooses the subjects | Changes |
-| `columns=`, `sections=`, `subgroups=` or `pages=` with a variable of the subjects, such as `SEX` | Splits the subjects | Counted again for each value |
+| `columns=`, `row_groups=`, `subgroups=` or `pages=` with a variable of the subjects, such as `SEX` | Splits the subjects | Counted again for each value |
 | The same with a variable of the records, such as `AVISIT` | Splits the records | Stays |
 | `where=` in `.table()` | Filters the records | Stays |
 | `where=` in a step such as `.add_count()` | Chooses who is counted in this row | Stays |
@@ -104,7 +104,7 @@ make a second object as above, or give each sex a page as below.
 safety.table(adae, columns="SEX").add_count("AEDECOD", at_least="20%")
 ```
 
-**Two levels of labels.** Name two variables. The first one stands on top:
+**Two levels of column headers.** Name two variables. The first one stands on top:
 
 ```python
 safety.table(columns=["TRT01A", "SEX"]).add_summary("AGE", stats="mean (sd)")
@@ -116,7 +116,7 @@ safety.table(columns=["TRT01A", "SEX"]).add_summary("AGE", stats="mean (sd)")
 safety.table(columns=False).add_count("SEX")
 ```
 
-**A column "Total".** `True` prints the word "Total", and a text prints your own label:
+**A column "Total".** `True` prints the word "Total", and a text prints your own header:
 
 ```python
 safety.table(total="All patients").add_count("SEX")
@@ -177,7 +177,7 @@ together. A variable of the records works too, for example one page for each lab
     safety.table(
         adlb,
         pages="PARAMCD",
-        sections="AVISIT",
+        row_groups="AVISIT",
         where={"PARAMCD": ["ALT", "K"]},
         labels={"PARAMCD": "Test", "AVISIT": "Visit", "AVAL": "Value"},
     )
@@ -199,9 +199,9 @@ together. A variable of the records works too, for example one page for each lab
 | The treatment in `pages` and in `columns` | An error |
 | `add_comparison` with the treatment in `pages` | An error. A comparison needs the treatments side by side |
 | `at_least="20%"` | Decided on each page alone |
-| Pages with `sections` and `subgroups` | First the page, then the section, then the subgroup |
+| Pages with `row_groups` and `subgroups` | First the page, then the row group, then the subgroup |
 | `.title("Table 1", "Events, {SEX}")` | The title of each page names its own value, and the line above the table no longer repeats it |
-| A page that is too long for one sheet | The column labels and the page label are printed again |
+| A page that is too long for one sheet | The column headers and the page label are printed again |
 | Excel and HTML | One sheet for each page, and one table below the other |
 | `.save("ae_{SEX}.docx")` | One file for each value |
 
@@ -231,13 +231,14 @@ Where is the group that you want?
 |---|---|---|
 | Both data frames, with two names | `TRT01A` in `adsl`, `TRTA` in the adverse events | Name the variable of the subjects. No merge |
 | The records only, one value for each subject | Kidney function at baseline, in the laboratory data | Merge it to the subjects |
-| The records only, several values for each subject | The visit or the grade of an event | Use it in `sections` or `columns` of the table. N stays |
+| The records only, several values for each subject | The visit or the grade of an event | Use it in `row_groups` or `columns` of the table. N stays |
 | The records only, because each subject gets several treatments | A crossover trial | Use [`crossover=True`](#crossover-trials) |
 
 ### The same group has two names
 
 In CDISC data, the treatment is `TRT01A` in the subject data and `TRTA` in the adverse events. Write the name in
-the subject data. The package finds the treatment of each event by `USUBJID` and does not use `TRTA`:
+the subject data. The package finds the treatment of each event by `USUBJID` and does not use `TRTA`. The example
+data have no `TRTA`, so the next lines add one, only to show that it does no harm:
 
 === "pandas"
 
@@ -332,7 +333,7 @@ small.table(effects).add_count("effect")
 ```
 
 Patient 4 had two headaches and is counted once: 2 of 3 patients. Patients 2, 3 and 6 had no event and still count
-in N. To count the events themselves, see [Adverse events and medications](events.md).
+in N. To count the events themselves, see [Adverse events and other events](events.md).
 
 ## Planned or actual treatment
 
@@ -383,7 +384,7 @@ crossed.table(events, total=True).add_count("effect")
   event started.
 - N counts the subjects who received each treatment. "Total" counts each subject once.
 - The columns hold the same people, so a comparison needs a test for pairs, for example
-  `.add_comparison("p-value", to="Placebo", tests="mcnemar")`. A test for separate groups stops with an error.
+  `.add_comparison("p-value", reference="Placebo", tests="mcnemar")`. A test for separate groups stops with an error.
 
 The example [Crossover trial](../examples/crossover.md) compares two forms of a drug with a model.
 
@@ -420,11 +421,11 @@ finished = pd.DataFrame({
 })
 (
     tr.Report(finished, row_labels="row", pages="SEX")
-    .column_labels({"pbo": "Placebo", "high": "High Dose"}, n=safety)
+    .column_headers({"pbo": "Placebo", "high": "High Dose"}, n=safety)
 )
 ```
 
-The labels must be the names of the treatments, and each page variable must be a variable of the subject data.
+Each column header must be the name of a treatment in the subject data, such as `"Placebo"`, and each page variable must be a variable of the subject data.
 
 | Case | What you write |
 |---|---|
@@ -445,7 +446,7 @@ mistake.
 | Parameter | Value | Without it |
 |---|---|---|
 | `id` | The variable that names the subject | Required |
-| `by` | The variable with the groups. A list of two gives two levels of labels | One column with all subjects |
+| `by` | The variable with the groups. A list of two gives two levels of column headers | One column with all subjects |
 | `where` | The subjects to count, for example `{"SAFFL": "Y"}` | All subjects |
 | `levels` | [Order, names and combinations of the values](order.md) | The order in the data, otherwise the alphabet |
 | `labels` | The text to print for a variable name | The variable name |

@@ -1,4 +1,4 @@
-"""`at=` and the marks of an axis are written the same way."""
+"""`times=` and the marks of an axis are written the same way."""
 
 import pytest
 
@@ -27,5 +27,5 @@ def test_all_ways_to_write_times(at, times):
 
 @pytest.mark.parametrize("at", ["every 0", "0 to 5 by -1", "every -3", "3", ["x"], []])
 def test_what_is_not_clear_stops_with_an_example(at):
-    with pytest.raises(InputError, match=r"at="):
+    with pytest.raises(InputError, match=r"times="):
         read_times(at, 10)

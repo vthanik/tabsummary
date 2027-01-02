@@ -38,7 +38,7 @@
 
 `competing`
 :   Condition that defines the competing events, after which the event of interest can no longer
-    occur. Required. If there are none, use [`ts.plot.survival`](survival.md) with `one_minus=True`.
+    occur. Required. If there are none, use [`ts.plot.survival`](survival.md) with `curve="events"`.
     Subjects with neither event are censored.
 
     - One value, for example `competing={"outcome": "transplant"}`.
@@ -47,10 +47,10 @@
     - The same with your own name, for example `competing={"Transplant": {"outcome": "transplant"}}`. A
       note then names the competing event. Give each event its own name if they are in different variables.
 
-`at`
+`times`
 :   Time, or list of times, at which the figure prints the cumulative incidence with its interval, for
-    example `at=12` or `at=[12, 24]`. The times are in the unit of the axis, so in months with
-    `show_in="months"`. `at` needs `time_unit`. A group in which nobody was followed for that long shows
+    example `times=12` or `times=[12, 24]`. The times are in the unit of the axis, so in months with
+    `display_unit="months"`. `times` needs `time_unit`. A group in which nobody was followed for that long shows
     `NE`. More than four times have no room beside the names: a warning says how to choose some of them.
 
 `competing_curves`
@@ -67,13 +67,13 @@
     and sets suitable ticks, such as every 6 months. Default: the axis shows the label of the
     variable.
 
-`show_in`
-:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
+`display_unit`
+:   Unit to convert the times to, for example `time_unit="days", display_unit="months"`. Requires
     `time_unit`. A month has 30.4375 days, a year 365.25 days.
 
 `confidence`
-:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to `at`, to
-    `.add_comparison()`, and to the methods `.bands()` and `.intervals()`. Default: 0.95. The level can also
+:   Confidence level, between 0 and 1: `confidence=0.90` gives 90% intervals. It applies to `times`, to
+    `.add_comparison()`, and to the methods `.bands()` and `.error_bars()`. Default: 0.95. The level can also
     stand in a word: `.add_stats("at 12 (90% ci)")`. A figure has one level, so two different ones raise an
     error.
 
@@ -116,9 +116,9 @@ transplant = {"Transplant": {"outcome": "transplant"}}
 ts.plot.cumulative_incidence(liver, time="days", event=death, competing=transplant)
 ```
 
-### `time_unit=` and `show_in=`: another unit of time
+### `time_unit=` and `display_unit=`: another unit of time
 
-`time_unit` is the unit in the data, and `show_in` the one in the figure:
+`time_unit` is the unit in the data, and `display_unit` the one in the figure:
 
 ```python
 ts.plot.cumulative_incidence(
@@ -127,7 +127,7 @@ ts.plot.cumulative_incidence(
     event=death,
     competing=transplant,
     time_unit="days",
-    show_in="years",
+    display_unit="years",
 )
 ```
 
@@ -139,7 +139,7 @@ waiting = {
     "event": death,
     "competing": transplant,
     "time_unit": "days",
-    "show_in": "years",
+    "display_unit": "years",
 }
 ts.plot.cumulative_incidence(liver, **waiting)
 ```
@@ -152,12 +152,12 @@ Gray's test compares the groups. It corresponds to the log-rank test for surviva
 ts.plot.cumulative_incidence(liver, by="treatment", **waiting)
 ```
 
-### `at=`: the incidence at a fixed time
+### `times=`: the incidence at a fixed time
 
 The percent of subjects with the event until 2 and 5 years:
 
 ```python
-ts.plot.cumulative_incidence(liver, by="treatment", at=[2, 5], **waiting)
+ts.plot.cumulative_incidence(liver, by="treatment", times=[2, 5], **waiting)
 ```
 
 ### `.add_comparison()`: hazard ratio and p-value
@@ -165,14 +165,14 @@ ts.plot.cumulative_incidence(liver, by="treatment", at=[2, 5], **waiting)
 Without it, the figure prints one [Gray's test](../stat/survival.md#gray_test) of all groups together. A
 group that contains others, and that of `total`, are not in this test.
 
-`to` is the reference group. The figure then prints the subdistribution hazard ratio of the
+`reference` is the reference group. The figure then prints the subdistribution hazard ratio of the
 [Fine-Gray model](../stat/survival.md#fine_gray). A ratio above 1 means that the curve of the other group
 rises higher:
 
 ```python
 stages = ts.plot.cumulative_incidence(
     liver, by="stage", where={"stage": [2, 3, 4]}, **waiting
-).add_comparison("hazard ratio (ci)", "p-value", to="2")
+).add_comparison("hazard ratio (ci)", "p-value", reference="2")
 stages
 ```
 
@@ -216,7 +216,7 @@ stopped.x_axis(ticks="every 28", limits=(0, 196))
 
 `limits` only shortens the picture. All results still use all data.
 
-### `.bands()` and `.intervals()`: the confidence intervals
+### `.bands()` and `.error_bars()`: the confidence intervals
 
 A band for each curve. The axis becomes longer if a band needs it:
 
@@ -229,13 +229,13 @@ With more than two groups, vertical lines at a few times are easier to read. The
 beside each other:
 
 ```python
-stages.intervals(at=[2, 5, 8])
+stages.error_bars(times=[2, 5, 8])
 ```
 
 ### `confidence=`: the confidence level
 
 ```python
-ts.plot.cumulative_incidence(liver, at=5, confidence=0.90, **waiting).bands()
+ts.plot.cumulative_incidence(liver, times=5, confidence=0.90, **waiting).bands()
 ```
 
 ### `competing_curves=`: draw the competing event
@@ -264,7 +264,7 @@ arms.axis_table("at risk (events)")
 ### `.add_stats()`: which results are printed
 
 Possible names are `"events"`, `"competing"` and `"p-value"`, after a comparison also `"hazard ratio"`, and with
-`at=[2, 5]` also `"at 2"` and `"at 5"`, in the order that you want. A dictionary sets your own labels:
+`times=[2, 5]` also `"at 2"` and `"at 5"`, in the order that you want. A dictionary sets your own labels:
 
 ```python
 stopped.add_stats({"events": "Adverse event / N", "competing": "Other reason"})

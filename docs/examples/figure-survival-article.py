@@ -18,9 +18,9 @@ figure = (
         event={"died": 1},
         by="sex",
         time_unit="days",
-        show_in="months",
+        display_unit="months",
     )
-    .add_comparison("hazard ratio (ci)", "p-value", to="Men")
+    .add_comparison("hazard ratio (ci)", "p-value", reference="Men")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )

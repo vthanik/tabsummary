@@ -148,7 +148,7 @@ def test_what_stands_beside_the_names_is_chosen_with_stats():
     assert texts(plot.add_stats(visible=False)._layout_of(), "add_stats") == []
     blank = plot.add_stats({"at or below -5": ""})
     assert "≤ −5" not in texts(blank._layout_of(), "add_stats")
-    comma = draw(at=2.5).texts(decimal_mark=",")._layout_of()
+    comma = draw(at=2.5).formats(decimal_mark=",")._layout_of()
     assert "≤ 2,5" in texts(comma, "add_stats")
     with pytest.raises(InputError, match="at="):
         draw().add_stats("at or below")

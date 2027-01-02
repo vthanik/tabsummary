@@ -18,10 +18,11 @@ events = {
 # What stands where
 table = vaccinated.table(
     doses,
-    columns=["TRT01A", ts.STATS],
-    sections="DOSE",
+    columns="TRT01A",
+    stats_in_columns=True,
+    row_groups="DOSE",
     total=True,
-    percent_of=ts.WITH_RECORD,  # the subjects who got this dose
+    denominator="with_record",  # the subjects who got this dose
     labels={"DOSE": "Dose"},
     count_stats=["n/N (%)", "exact ci"],
 )
@@ -30,10 +31,10 @@ table = vaccinated.table(
 table = table.add_count(rows=events)
 
 # Each subject once, over both doses
-table = table.add_count(label="Per subject", rows=events, sections=[])
+table = table.add_count(label="Per subject", rows=events, row_groups=[])
 
 # Doses: the number of the dose takes the place of the subject
-table = table.add_count(label="Per dose", rows=events, id="DOSEID", sections=[])
+table = table.add_count(label="Per dose", rows=events, id="DOSEID", row_groups=[])
 
 table = table.title(
     "Table 14.3.1.13",

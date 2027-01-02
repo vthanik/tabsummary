@@ -115,7 +115,7 @@ def test_a_figure_whose_colors_mean_something_else_keeps_them() -> None:
 
     def forest(of: Any) -> Any:
         table = of.table(subgroups="sex").add_survival(**TIMES, time_unit="months")
-        table = table.add_comparison("hazard ratio (ci)", to="Placebo")
+        table = table.add_comparison("hazard ratio (ci)", reference="Placebo")
         return ts.plot.forest(table)
 
     assert forest(themed)._repr_png_() == forest(plain)._repr_png_()

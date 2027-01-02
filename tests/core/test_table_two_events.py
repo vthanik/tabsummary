@@ -71,7 +71,7 @@ def test_the_note_has_the_labels_and_every_condition(step: Any) -> None:
 
 @pytest.mark.parametrize("step", STEPS)
 def test_sections_have_the_note_once(step: Any) -> None:
-    text = " ".join(only_page(step(BOTH, sections="sex")).notes)
+    text = " ".join(only_page(step(BOTH, row_groups="sex")).notes)
     assert text.count("needs death = 1 and stroke = 1") == 1
 
 

@@ -137,7 +137,7 @@ def test_a_group_keeps_its_look_when_another_is_left_out(name):
 @every
 @pytest.mark.parametrize("more", [{}, {"by": None}, {"panels": "sex"}])
 def test_the_usual_figure_can_be_read(name, more):
-    plot = draw(name, time_unit="days", show_in="months", **more)
+    plot = draw(name, time_unit="days", display_unit="months", **more)
     assert faults(plot._layout_of()) == []
     assert "Time (months)" in said(plot)
     last = [n for n in plot.notes if not n.startswith("Abbreviation")][-1]
@@ -158,7 +158,11 @@ def test_a_unit_of_the_user(name):
 @every
 def test_no_estimate_changes_with_the_look(name):
     first = draw(name)
-    new = first.x_axis(limits=(0, 50)).texts({"A": "Control"}).group("B", visible=False)
+    new = (
+        first.x_axis(limits=(0, 50))
+        .replace_text({"A": "Control"})
+        .group("B", visible=False)
+    )
     pd.testing.assert_frame_equal(first.numbers, new.numbers)
     assert "Control" in said(new) and "A" not in said(new)
 
@@ -180,8 +184,8 @@ def test_only_the_values_have_light_lines(name):
         ({"time": "arm"}, "must be numeric"),
         ({"data": None}, "give your data first"),
         ({"event": None}, "event="),
-        ({"time_unit": "dais", "show_in": "weeks"}, "time_unit"),
-        ({"show_in": "months"}, "time_unit="),
+        ({"time_unit": "dais", "display_unit": "weeks"}, "time_unit"),
+        ({"display_unit": "months"}, "time_unit="),
         ({"confidence": 95}, "confidence"),
     ],
 )

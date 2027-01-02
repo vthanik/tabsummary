@@ -17,7 +17,7 @@ safety = ts.subject_data(
 result = ["Normal", "Abnormal"]
 table = safety.table(
     adliver,
-    percent_of=ts.NON_MISSING,
+    denominator="with_value",
     levels={
         "DIAGNOS": result,
         "SCANRES": result,
@@ -37,7 +37,7 @@ table = safety.table(
             "Biopsy": table.add_count(
                 rows="Subjects with a liver biopsy",
                 where={"DIAGNOS": "not missing"},
-                percent_of=ts.N,
+                denominator="column_n",
             ),
             "Of the subjects with a biopsy": table.add_summary("BIOPSY").add_count(
                 "DIAGNOS"
@@ -45,7 +45,7 @@ table = safety.table(
             "Imaging": table.add_count(
                 rows="Subjects with a scan of the liver",
                 where={"SCANRES": "not missing"},
-                percent_of=ts.N,
+                denominator="column_n",
             ),
             "Of the subjects with a scan": table.add_count("SCAN", "SCANRES"),
         }

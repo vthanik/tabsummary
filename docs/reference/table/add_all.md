@@ -52,7 +52,7 @@ Without `categorical` and `continuous`, the values of a variable decide:
 A warning names the variables that are left out. A variable that you name yourself is always printed. If you write
 `categorical` yourself, the texts that are not in it are left out without a warning.
 
-These variables are not repeated in the rows, and need no warning: the id, those in `columns`, `pages`, `sections` and
+These variables are not repeated in the rows, and need no warning: the id, those in `columns`, `pages`, `row_groups` and
 `subgroups`, those with rows of an earlier step, and numbers that only hold the order of another variable, such as
 `RACEN` for `RACE`.
 

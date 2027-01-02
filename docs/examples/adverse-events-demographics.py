@@ -29,7 +29,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         },
     )
     .add_count(rows="Any adverse event", stats="n/N (%)")
-    .column_labels(row_labels="Characteristic")
+    .row_labels(header="Characteristic")
     .title(
         "Table 14.3.1.45",
         "Patients with an adverse event, by demographic subgroup",

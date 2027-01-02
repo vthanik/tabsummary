@@ -12,7 +12,7 @@ penguins = pd.read_csv("data/penguins.csv")
 (
     ts.table(
         penguins,
-        id=ts.ROW,
+        one_row_per_subject=True,
         columns="species",
         labels={
             "bill_length": "Bill length (mm)",

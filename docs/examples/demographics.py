@@ -28,7 +28,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
     )
     .add_summary("AGE")
     .add_count("AGEGR1", "SEX")
-    .add_count("RACE", sort=ts.FREQUENCY)
+    .add_count("RACE", sort="frequency")
     .add_summary("BMIBL")
     .title(
         "Table 14.1.5", "Demographics and baseline characteristics", "Safety population"

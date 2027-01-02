@@ -14,7 +14,7 @@ from ._words import _CI, Pattern, read, read_cell
 STEP = "add_comparison()"
 DIFFERENCE = "difference"
 """Alone it fits means, medians, percentages and rates: each row has its own."""
-EXAMPLE = '.add_comparison("difference (ci)", "p-value", to="Placebo")'
+EXAMPLE = '.add_comparison("difference (ci)", "p-value", reference="Placebo")'
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ class Effect:
 
 @dataclass(frozen=True)
 class Asked:
-    """All words in front of ``to=``."""
+    """All words in front of ``reference=``."""
 
     effects: tuple[Effect, ...] = ()
     p: bool = False

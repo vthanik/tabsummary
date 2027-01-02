@@ -9,16 +9,16 @@ The numbers stand beside rows that are calculated here, or alone in a table that
 |---|---|
 | [`table`](../table.md) | Start a table |
 | [`Table.numbers`](numbers.md) | Which numbers were calculated outside |
-| [`Table.column_labels`](look.md#column_labels) | Write N below the labels of finished numbers |
+| [`Table.column_headers`](look.md#column_headers) | Write N below the labels of finished numbers |
 | [Tables from finished numbers](../../guide/numbers.md) | User guide |
 
 ## Parameters
 
-`frame`
+`data`
 :   Data frame with one row for each cell of the table, and a variable for each number. A cell that has no row stays
     empty, and a missing number prints NE.
 
-    If the table has `sections`, `pages` or `subgroups`, the frame needs their variables too, with the same names.
+    If the table has `row_groups`, `pages` or `subgroups`, the frame needs their variables too, with the same names.
     For subgroups, the rows for all subjects have an empty cell in this variable.
 
 `rows`
@@ -40,11 +40,11 @@ The numbers stand beside rows that are calculated here, or alone in a table that
     - A list gives one row for each text.
     - A dictionary has your labels, for example `{"Mean (SD)": "{mean:.1f} ({sd:.2f})"}`.
 
-    With `ts.table(columns=ts.STATS)` each entry becomes a column.
+    With `ts.table(stats_in_columns=True)` each entry becomes a column.
 
-`sections`
-:   Variables with a label for each value inside this step, for example `sections="AVISIT"`. `[]` is a step without the
-    sections of the table. Default: the sections of the table.
+`row_groups`
+:   Variables with a name for each value inside this step, for example `row_groups="AVISIT"`. `[]` is a step without the
+    row groups of the table. Default: the row groups of the table.
 
 `label`
 :   A line without numbers above the rows of this step, for example `label="Exposure"`. Default: no line.
@@ -75,7 +75,7 @@ results = pd.DataFrame({
         columns="arm",
         stats="{estimate:.1f} ({low:.1f}, {high:.1f})",
     )
-    .column_labels(n={"Drug": 96, "Placebo": 86})
+    .column_headers(n={"Drug": 96, "Placebo": 86})
     .title("Months to relapse, with 95% confidence interval")
 )
 ```
@@ -125,7 +125,7 @@ ts.table().add_numbers(
 
 ### One column for each statistic
 
-Without `columns`, each row of the frame is a row of the table. `ts.table(columns=ts.STATS)` puts the entries of
+Without `columns`, each row of the frame is a row of the table. `ts.table(stats_in_columns=True)` puts the entries of
 `stats` beside each other:
 
 ```python
@@ -135,7 +135,7 @@ model = pd.DataFrame({
     "se": [0.041, 0.612, 0.022],
     "p": [0.0041, 0.0029, 0.0243],
 })
-ts.table(columns=ts.STATS).add_numbers(
+ts.table(stats_in_columns=True).add_numbers(
     model,
     rows="term",
     stats={"Estimate (SE)": "{estimate:.2f} ({se:.3f})", "p-value": "{p:.3f}"},
@@ -178,9 +178,9 @@ The note below the table names the rows that were brought in.
 )
 ```
 
-### `sections=`: a label for each value
+### `row_groups=`: a name for each value
 
-The first step has one block for all visits. The finished numbers have a label for each visit. Both the data of the
+The first step has one block for all visits. The finished numbers have a name for each visit. Both the data of the
 table and the frame need this variable, here `AVISIT`:
 
 ```python
@@ -195,12 +195,12 @@ at_visits = pd.DataFrame({
     safety.table(adlb, where={"PARAMCD": "ALT"}, labels={"AVAL": "Highest ALT (U/L)"})
     .add_summary("AVAL", stats="mean (sd)", per_subject={"AVAL": "highest"})
     .add_numbers(
-        at_visits, rows="label", columns="arm", stats="{auc:.1f}", sections="AVISIT"
+        at_visits, rows="label", columns="arm", stats="{auc:.1f}", row_groups="AVISIT"
     )
 )
 ```
 
-If the table has sections and these numbers need none, write `sections=[]`.
+If the table has row groups and these numbers need none, write `row_groups=[]`.
 
 ### Errors
 

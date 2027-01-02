@@ -1251,7 +1251,7 @@ def mean_events(
     start: ArrayLike,
     stop: ArrayLike,
     event: ArrayLike,
-    subject: ArrayLike,
+    id: ArrayLike,
     *,
     confidence: float = 0.95,
 ) -> MeanCurve:
@@ -1266,7 +1266,7 @@ def mean_events(
     ``COVS(AGGREGATE)``.
     """
     level = confidence_level(confidence)
-    s, t, d, who, _, _ = _intervals(start, stop, event, subject)
+    s, t, d, who, _, _ = _intervals(start, stop, event, id)
     times = np.unique(np.append(t, 0.0)) if len(t) else np.zeros(1)
     k = int(who.max()) + 1 if len(who) else 0
     risk = (
@@ -1309,7 +1309,7 @@ def recurrent_ratio(
     stop: ArrayLike,
     event: ArrayLike,
     treated: ArrayLike,
-    subject: ArrayLike,
+    id: ArrayLike,
     *,
     covariates: ArrayLike | Mapping[str, ArrayLike] | None = None,
     strata: ArrayLike | None = None,
@@ -1337,7 +1337,7 @@ def recurrent_ratio(
     code, compared = two_groups(treated, reference, "treated")
     block = np.zeros(len(code), dtype=np.int64) if strata is None else labels(strata)[0]
     s, t, d, who, (code, block), extra = _intervals(
-        start, stop, event, subject, code, block, others=matrix(covariates)
+        start, stop, event, id, code, block, others=matrix(covariates)
     )
     x = np.column_stack([code.astype(float), *extra])
     robust = method == "lwyy"
@@ -1532,7 +1532,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "What percentage of the subjects is event-free at each time?",
         "ts.stat.kaplan_meier(time, event).at([6, 12])",
         '.add_survival(time="months", time_unit="months", event={"died": 1}, '
-        "at=[6, 12])",
+        "times=[6, 12])",
         "PROC LIFETEST TIMELIST=",
         "survival::survfit(conf.type = 'log-log')",
         ("KM", "survival rate", "event-free", "product-limit"),
@@ -1593,7 +1593,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "Hazard ratio",
         "What is the ratio of the hazards in two groups?",
         "ts.stat.hazard_ratio(time, event, treated)",
-        '.add_comparison("hazard ratio (ci)", to="Placebo")',
+        '.add_comparison("hazard ratio (ci)", reference="Placebo")',
         "PROC PHREG TIES=EFRON",
         "survival::coxph()",
         ("HR", "Cox", "proportional hazards model"),
@@ -1612,7 +1612,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "Difference of survival at a time",
         "How do the event-free percentages of two groups differ at a given time?",
         "ts.stat.survival_difference(time, event, treated, at=365)",
-        '.add_comparison("difference at 12 (ci)", to="Placebo")',
+        '.add_comparison("difference at 12 (ci)", reference="Placebo")',
         "",
         "summary(survival::survfit(), times = 365)",
         ("landmark", "milestone"),
@@ -1621,7 +1621,7 @@ CATALOGUE: tuple[Entry, ...] = (
         "Difference of median times",
         "How do the median times of two groups differ, or their quartiles?",
         "ts.stat.survival_quantile_difference(time, event, treated, p=0.5)",
-        '.add_comparison("median difference (ci)", to="Placebo")',
+        '.add_comparison("median difference (ci)", reference="Placebo")',
         "",
         "",
         ("median survival", "quantile", "quartiles", "Kosorok"),

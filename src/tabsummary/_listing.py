@@ -12,7 +12,7 @@ import tabreport as tr
 
 from ._cells import Records
 from ._data import Data, text_of
-from ._errors import InputError, need_dictionary
+from ._errors import InputError, need_dictionary, with_labels
 from ._explain import in_words
 from ._groups import many
 
@@ -22,22 +22,21 @@ if TYPE_CHECKING:
 
 def listing(
     study: SubjectData, data: Any, places: Mapping[str, Any], where: Any,
-    levels: Any, labels: Any,
+    levels: Any, labels: Any, layout: Any,
 ) -> tr.Report:  # fmt: skip
-    """``places``: ``columns=``, ``sections=`` and ``pages=`` with their names."""
+    """``places``: ``columns=``, ``row_groups=`` and ``pages=`` with their names."""
     own = study._options
     need_dictionary(levels, "levels=", '{"sex": {"Women": "F", "Men": "M"}}')
-    need_dictionary(labels, "labels=", '{"age": "Age (years)"}')
     records = Records(
         study._people, None if data is None else Data(data), also=where,
         levels=levels, usual=own["levels"], crossover=bool(own.get("crossover")),
-        labels={**(own["labels"] or {}), **(labels or {})},
+        labels=with_labels(labels, usual=own["labels"]),
     )  # fmt: skip
-    columns, sections, pages = (_places(places, word) for word in places)
+    columns, row_groups, pages = (_places(places, word) for word in places)
     _check_places(places)
-    first = [name for one in (*pages, *sections) for name in one]
+    first = [name for one in (*pages, *row_groups) for name in one]
     names = [*first, *(name for one in columns for name in one)]
-    together = {"/".join(one): one for one in (*sections, *columns) if len(one) > 1}
+    together = {"/".join(one): one for one in (*row_groups, *columns) if len(one) > 1}
     tall = any(len(one) > 1 for one in columns)
     for name in names:
         records.codes(name, next(f"{w}=" for w in places if name in _names(places, w)))
@@ -45,12 +44,12 @@ def listing(
     theme = study._study_theme
     return tr.Report(_Listing({
         "data": data, "joined": together,
-        "sections": ["/".join(one) for one in sections],
+        "row_groups": ["/".join(one) for one in row_groups],
         "pages": ["/".join(one) for one in pages],
-        # Records of several lines stand apart, as the sections do.
+        # Records of several lines stand apart, as the row groups do.
         "empty_lines": dict.fromkeys(range(1, len(data)), True) if tall else {},
         "labels": {name: records.label(name) for name in names},
-        "own_steps": [("section_labels", (), {"own_column": True})] * bool(sections),
+        "layout": layout if row_groups else "compact",
         "steps": [("theme", (), {"theme": theme})] * (theme is not None)
         + [("add_footnote", (one,), {}) for one in _left_out(records, where)],
     }))  # fmt: skip
@@ -135,8 +134,8 @@ def _check_places(places: Mapping[str, Any]) -> None:
                 raise InputError(f"{word}=: {name!r} is listed twice.")
             if name in seen:
                 raise InputError(
-                    f"{word}=: {name!r} stands in {seen[name]}= already. A section has "
-                    "a column of its own, so write the name in one place."
+                    f"{word}=: {name!r} stands in {seen[name]}= already. A row group "
+                    "prints by itself, so write the name in one place."
                 )
             seen[name] = word
 

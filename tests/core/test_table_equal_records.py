@@ -39,7 +39,7 @@ def linear(made: Any, *more: str, **words: Any) -> Any:
 
 def survival(made: Any, event: str = "died", **words: Any) -> Any:
     return made.add_survival(
-        time="pain", time_unit="days", event={event: 1}, at=[11, 12], **words
+        time="pain", time_unit="days", event={event: 1}, times=[11, 12], **words
     )
 
 
@@ -62,7 +62,7 @@ def test_one_of_the_equal_records_counts(step: Any) -> None:
 
 def test_a_comparison_counts_each_subject_once() -> None:
     made = [
-        survival(one).add_comparison("hazard ratio (ci)", "p-value", to="A")
+        survival(one).add_comparison("hazard ratio (ci)", "p-value", reference="A")
         for one in (table(BEST), table(ALL, per_subject=HIGHEST))
     ]
     assert only_page(made[1]).rows == only_page(made[0]).rows

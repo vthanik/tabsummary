@@ -31,8 +31,8 @@ safety = ts.subject_data(
             "Any narrow or broad term": {},
         }
     )
-    .add_count("AEDECOD", sections="SCOPE", sort=ts.FREQUENCY)
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_count("AEDECOD", row_groups="SCOPE", sort="frequency")
+    .add_comparison("difference (ci)", reference="Placebo")
     .title("Table 14.3.1.48", "Adverse events of the skin query", "Safety population")
     .save(
         "adverse-events-query.pdf",

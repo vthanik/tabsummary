@@ -37,8 +37,11 @@ def stdrate_school(d: Any) -> dict[str, float]:
     a, b = d[d.smoking == "No"], d[d.smoking == "Yes"]
     x = list(zip(a.cases, b.cases, strict=True))
     n = list(zip(a.children, b.children, strict=True))
-    for k, (events, out_of) in enumerate(zip(x, n, strict=True), 1):
-        r, name = s.risk_difference(events, out_of, "wald"), f"stratum{k} difference"
+    for k, (events, denominator) in enumerate(zip(x, n, strict=True), 1):
+        r, name = (
+            s.risk_difference(events, denominator, "wald"),
+            f"stratum{k} difference",
+        )
         out |= {name: r.estimate, f"{name} se": r.std_error, **limits(r, name)}
     return out | {
         "common difference": s.common_risk_difference(x, n).estimate,
@@ -80,7 +83,7 @@ def multtest_pvalues(d: Any) -> dict[str, float]:
         ("hochberg", "Hochberg"),
         ("fdr", "false discovery"),
     ):
-        adjusted = ts.stat.adjust_p(d.p, method)
+        adjusted = ts.stat.p_adjust(d.p, method)
         out |= {f"test {t} {name}": v for t, v in zip(d.test, adjusted, strict=True)}
     return out
 

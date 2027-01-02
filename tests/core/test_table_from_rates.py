@@ -98,7 +98,7 @@ RECORDS = pd.DataFrame({
 
 def crossed(where: str | None = None, **words: Any) -> Any:
     people = ts.subject_data(PERIODS, id="id", by="arm", crossover=True)
-    table = people.table(RECORDS, sections=where)
+    table = people.table(RECORDS, row_groups=where)
     said = {"time": "days", "time_unit": "days", "count": "events"} | words
     return table.add_rate("term", stats="{rate:.3f} {years:.4f}", **said)
 

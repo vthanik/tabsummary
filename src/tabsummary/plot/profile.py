@@ -22,7 +22,7 @@ from .figure import Figure, of_study
 
 COMMON = ("data", "where", "id", "color", "text")
 WORDS = {
-    "value": (*COMMON, "value", "day", "low", "high"),
+    "value": (*COMMON, "value", "day", "lln", "uln"),
     "amount": ("data", "where", "id", "color", "value", "start", "end"),
     "bar": (*COMMON, "start", "end"),
     "event": (*COMMON, "day"),
@@ -46,11 +46,11 @@ def profile(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = "days",
-    show_in: Literal["days", "weeks", "months", "years"] | None = None,
+    display_unit: Literal["days", "weeks", "months", "years"] | None = None,
     start: float | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -73,25 +73,25 @@ def profile(
             example ``panels={"ALT (U/L)": {"value": "alt", "day": "day"}}``.
             ``"value"`` and ``"day"`` draw a line, ``"start"`` and ``"end"`` draw bars,
             all three draw bars as high as the value, for example a dose. ``"day"``
-            alone draws a symbol. ``"low"`` and ``"high"``, each a variable or a number,
-            are the normal range. ``"text"`` names the rows of the bars, or stands
+            alone draws a symbol. ``"lln"`` and ``"uln"``, each a variable or a number,
+            are the limits of normal. ``"text"`` names the rows of the bars, or stands
             beside the points. ``"color"`` is a variable that sets the color.
             ``"data"``, ``"where"`` and ``"id"`` choose the rows of this panel.
         id: Variable that identifies the subject, for example ``id="patient"``.
         by: Variable with the group of the subject, for example ``by="arm"``. The group
             stands beside the id.
         where: Selects rows, for example ``where={"visit": ["Week 2", "Week 4"]}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         time_unit: Unit of the time in the data, for example ``time_unit="weeks"``. With
             days, a bar includes its last day, and there is no day 0. ``None``: the unit
             is not known.
-        show_in: Unit to convert the times to, for example ``show_in="months"``. A month
-            has 30.4375 days.
+        display_unit: Unit to convert the times to, for example
+            ``display_unit="months"``. A month has 30.4375 days.
         start: Where the time axis begins, in the unit that is shown, for example
             ``start=-30``. Default: 0, or the first value if it is earlier. A period
             that ended before is counted in a note.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the values of a variable, for example
             ``levels={"severity": ["Mild", "Severe"]}``.
         labels: Labels for your variables, for example ``labels={"sev": "Severity"}``.
@@ -107,7 +107,7 @@ def profile(
         >>> import pandas as pd, tabsummary as ts
         >>> labs = pd.DataFrame({"id": 7, "day": [1, 8, 15], "alt": [22, 90, 41]})
         >>> plot = ts.plot.profile(labs, 7, id="id", panels={
-        ...     "ALT (U/L)": {"value": "alt", "day": "day", "low": 0, "high": 45},
+        ...     "ALT (U/L)": {"value": "alt", "day": "day", "lln": 0, "uln": 45},
         ... })
         >>> list(plot.numbers["range"])
         ['', 'above', '']
@@ -119,12 +119,12 @@ def profile(
             '"value": "weight", "day": "day"}}.'
         )
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
     }  # fmt: skip
     asked = _read.question("profile", data, words, *panels.values())
     who = one.subjects_of(asked, subject)
-    time = _read.time_of(time_unit, show_in)
+    time = _read.time_of(time_unit, display_unit)
 
     def read(subjects: Sequence[int]) -> tuple[list[_Part], _Notes]:
         notes = _Notes(one.codes_of(asked, subjects[0]))
@@ -198,7 +198,7 @@ def _read_part(
         if key not in WORDS[kind]:
             raise InputError(
                 f"{word}: {key!r} has no meaning in this panel. "
-                + nearest(key, WORDS[kind], "Its words are")
+                + nearest(key, WORDS[kind])
             )
     draft: Any = notes
     if kind in ("amount", "bar"):
@@ -249,7 +249,7 @@ def _read_points(
         own = table.values(table.need(said["text"], f"{word}: text"))
         text = ["" if v is None else text_of(v) for v in own]
     ends = []
-    for key, none in (("low", -np.inf), ("high", np.inf)):
+    for key, none in (("lln", -np.inf), ("uln", np.inf)):
         at = said.get(key)
         limit = np.full(table.count, none)
         if isinstance(at, int | float) and not isinstance(at, bool):
@@ -522,7 +522,7 @@ class _Page:
             {
                 "subject": self.id, "panel": part.name, "part": kind, "text": text,
                 "group": self._group(part, level), "start": known[0], "end": known[1],
-                "value": value, "low": known[2], "high": known[3], "range": side,
+                "value": value, "lln": known[2], "uln": known[3], "range": side,
             }
         )  # fmt: skip
 

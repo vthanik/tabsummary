@@ -99,7 +99,7 @@ def test_one_subject_is_enough_for_the_p_value_of_the_model() -> None:
     data["chg"] = (change + r.normal(0, 7, 26)).round(2)
     table = of(data).table().add_summary("chg", stats="mean")
     table = table.add_comparison(
-        "difference (ci)", "p-value", to="Placebo", covariates="base"
+        "difference (ci)", "p-value", reference="Placebo", covariates="base"
     )
     model = smf.ols("chg ~ C(arm, Treatment('Placebo')) + base", data).fit()
     cells = row(only_page(table), "chg")[3:]
@@ -117,7 +117,7 @@ def test_one_subject_is_enough_for_the_p_value_inside_strata() -> None:
     first = data["id"] == data[data["arm"] == "Low"]["id"].iloc[0]
     data = data[(data["arm"] != "Low") | first]
     table = of(data).table().add_summary("chg", stats="mean")
-    table = table.add_comparison("p-value", to="Placebo", strata="sex")
+    table = table.add_comparison("p-value", reference="Placebo", strata="sex")
     model = smf.ols("chg ~ C(arm, Treatment('Placebo')) + sex", data).fit()
     p = model.pvalues["C(arm, Treatment('Placebo'))[T.Low]"]
     assert row(only_page(table), "chg")[3] == f"{p:.3f}"
@@ -130,10 +130,10 @@ def test_a_section_that_is_too_small_for_the_model_prints_ne() -> None:
     """In site C nobody has a value of base."""
     data = trial()
     data.loc[data["site"] == "C", "base"] = np.nan
-    for words in ({"sections": "site"}, {"pages": "site"}):
+    for words in ({"row_groups": "site"}, {"pages": "site"}):
         table = of(data).table(**words).add_summary("chg", stats="mean")
         table = table.add_comparison(
-            "difference (ci)", "p-value", to="Placebo", covariates="base"
+            "difference (ci)", "p-value", reference="Placebo", covariates="base"
         )
         found = [c[3:] for page in table.pages for c in rows(page, "chg")]
         assert found[2] == ["NE"] * 4
@@ -148,7 +148,7 @@ def test_a_model_that_works_on_no_page_stops() -> None:
     for words in ({"pages": "sex"}, {}):
         table = of(data).table(**words).add_summary("chg", stats="mean")
         for what in ("difference (ci)", "p-value", "adjusted mean"):
-            made = table.add_comparison(what, to="Placebo", covariates="base")
+            made = table.add_comparison(what, reference="Placebo", covariates="base")
             stops(lambda made=made: made, "chg", "base", "covariates=")
 
 
@@ -157,18 +157,18 @@ def test_a_model_that_works_on_no_page_stops() -> None:
 
 def test_one_name_in_a_list_is_the_name() -> None:
     table = of(trial()).table().add_summary("chg", stats="mean")
-    one = table.add_comparison("difference (ci)", "p-value", to=["Placebo"])
-    text = table.add_comparison("difference (ci)", "p-value", to="Placebo")
+    one = table.add_comparison("difference (ci)", "p-value", reference=["Placebo"])
+    text = table.add_comparison("difference (ci)", "p-value", reference="Placebo")
     assert str(one) == str(text)
 
 
 @pytest.mark.parametrize(
     ("said", "word"),
     [
-        ({"to": ["Placebo", 3]}, "to="),
-        ({"to": []}, "to="),
-        ({"to": {"arm": "Placebo"}}, "to="),
-        ({"to": 3}, "to="),
+        ({"reference": ["Placebo", 3]}, "reference="),
+        ({"reference": []}, "reference="),
+        ({"reference": {"arm": "Placebo"}}, "reference="),
+        ({"reference": 3}, "reference="),
         ({"groups": 3}, "groups="),
         ({"groups": {"arm": "High"}}, "groups="),
         ({"groups": [["High"]]}, "groups="),
@@ -218,7 +218,9 @@ def test_one_p_value_for_a_variable_with_two_values_inside_the_subjects() -> Non
     pairs = [("N", "Y")] * 7 + [("Y", "N")] * 2 + [("Y", "Y")] * 3
     table = crossover(answers(*pairs)).add_count("resp")
     page = only_page(
-        table.add_comparison("p-value", to="Placebo", tests="mcnemar", each="variable")
+        table.add_comparison(
+            "p-value", reference="Placebo", tests="mcnemar", each="variable"
+        )
     )
     p = stats.chi2.sf((7 - 2) ** 2 / (7 + 2), 1)
     assert row(page, "resp")[-1] == f"{p:.3f}"
@@ -231,7 +233,9 @@ def test_more_values_inside_the_subjects_have_the_test_of_bowker() -> None:
     pairs += [("B", "C")] * 4 + [("C", "B")] * 3 + [("C", "C")] * 2
     table = crossover(answers(*pairs)).add_count("resp")
     page = only_page(
-        table.add_comparison("p-value", to="Placebo", tests="mcnemar", each="variable")
+        table.add_comparison(
+            "p-value", reference="Placebo", tests="mcnemar", each="variable"
+        )
     )
     p = stats.chi2.sf(5**2 / 7 + 3**2 / 7 + 1 / 7, 3)
     assert row(page, "resp")[-1] == f"{p:.3f}"
@@ -269,7 +273,7 @@ def spread(effects: list[float], variances: list[float]) -> float:
 def interaction(what: str, data: pd.DataFrame = FOUR_SITES, **said: Any) -> Any:
     table = of(data).table(subgroups="site").add_count("resp", where={"resp": "Y"})
     return only_page(
-        table.add_comparison(what, "interaction p-value", to="Placebo", **said)
+        table.add_comparison(what, "interaction p-value", reference="Placebo", **said)
     )
 
 
@@ -316,7 +320,10 @@ def test_a_model_names_the_subgroups_that_it_cannot_use_and_its_covariates() -> 
     table = of(data).table(subgroups="site").add_summary("chg", stats="mean")
     page = only_page(
         table.add_comparison(
-            "difference (ci)", "interaction p-value", to="Placebo", covariates="base"
+            "difference (ci)",
+            "interaction p-value",
+            reference="Placebo",
+            covariates="base",
         )
     )
     data["both"] = ((data["site"] == "B") & (data["arm"] == "High")).astype(int)
@@ -334,7 +341,7 @@ def test_two_kinds_of_subgroups_have_a_note_each() -> None:
     """Inside the interaction with sex, sex is no covariate but a part of the test."""
     table = of(two_arms()).table(subgroups=["sex", "site"])
     table = table.add_summary("chg", stats="mean").add_comparison(
-        "difference (ci)", "interaction p-value", to="Placebo",
+        "difference (ci)", "interaction p-value", reference="Placebo",
         covariates=["sex", "base"],
     )  # fmt: skip
     said = " ".join(notes(table))
@@ -345,7 +352,9 @@ def test_two_kinds_of_subgroups_have_a_note_each() -> None:
 
 def test_medians_have_no_interaction_test_and_the_message_offers_the_mean() -> None:
     table = of(trial()).table(subgroups="sex").add_summary("chg", stats="median")
-    made = table.add_comparison("difference (ci)", "interaction p-value", to="Placebo")
+    made = table.add_comparison(
+        "difference (ci)", "interaction p-value", reference="Placebo"
+    )
     stops(
         lambda: made, "interaction p-value", "median", "chg",
         r'\.add_summary\("chg", stats="mean"\)',
@@ -361,7 +370,7 @@ def test_each_effect_stands_in_the_rows_that_can_have_it() -> None:
     table = table.add_count("resp", where={"resp": "Y"})
     page = only_page(
         table.add_comparison(
-            "difference (ci)", "odds ratio (ci)", "p-value", to="Placebo",
+            "difference (ci)", "odds ratio (ci)", "p-value", reference="Placebo",
             covariates="base",
         )
     )  # fmt: skip
@@ -384,7 +393,7 @@ def test_each_effect_stands_in_the_rows_that_can_have_it() -> None:
 def test_a_row_without_any_comparison_is_named() -> None:
     table = of(two_arms()).table().add_summary("chg", stats="mean")
     table = table.add_count("resp", where={"resp": "Y"})
-    said = {"to": "Placebo", "covariates": "base"}
+    said = {"reference": "Placebo", "covariates": "base"}
     found = table.add_comparison("difference (ci)", **said)
     assert (
         "resp: not compared. With covariates a percentage has an odds ratio only."
@@ -396,14 +405,16 @@ def test_a_row_without_any_comparison_is_named() -> None:
 def test_a_row_with_only_a_number_has_no_note_on_percentages() -> None:
     table = of(two_arms()).table().add_summary("chg", stats="mean")
     table = table.add_count("resp", where={"resp": "Y"}, stats="n")
-    found = table.add_comparison("difference (ci)", to="Placebo", covariates="base")
+    found = table.add_comparison(
+        "difference (ci)", reference="Placebo", covariates="base"
+    )
     assert not any("not compared" in note for note in notes(found))
 
 
 def test_only_percentages_with_a_difference_and_covariates_stop() -> None:
     table = of(two_arms()).table().add_count("resp", where={"resp": "Y"})
     for what in ("difference (ci)", "risk ratio (ci)"):
-        made = table.add_comparison(what, to="Placebo", covariates="base")
+        made = table.add_comparison(what, reference="Placebo", covariates="base")
         stops(lambda made=made: made, "covariates=", '"odds ratio \\(ci\\)"', "strata=")
 
 
@@ -415,9 +426,11 @@ def test_a_test_of_ranks_for_terms_names_a_test_that_fits() -> None:
     terms = ["Rash", "Headache", "Nausea"] * 30
     events = pd.DataFrame({"id": range(90), "term": terms})
     table = of(data).table(events).add_count("term")
-    made = table.add_comparison("p-value", to="Placebo", tests="wilcoxon")
+    made = table.add_comparison("p-value", reference="Placebo", tests="wilcoxon")
     stops(lambda: made, "ranks the categories of term", 'write tests="chi-square"')
-    named = table.add_comparison("p-value", to="Placebo", tests={"Rash": "wilcoxon"})
+    named = table.add_comparison(
+        "p-value", reference="Placebo", tests={"Rash": "wilcoxon"}
+    )
     stops(lambda: named, "'wilcoxon' does not fit Rash", "'fisher'")
 
 
@@ -426,7 +439,7 @@ def test_a_column_without_values_stops_and_is_named(word: str) -> None:
     data = two_arms().assign(empty=np.nan)
     table = of(data).table().add_count("resp", where={"resp": "Y"})
     with pytest.raises(InputError, match=f"{word}=: empty has no values. Leave it out"):
-        table.add_comparison("p-value", to="Placebo", **{word: "empty"})
+        table.add_comparison("p-value", reference="Placebo", **{word: "empty"})
 
 
 def test_strata_that_nobody_on_a_page_has_print_ne() -> None:
@@ -434,7 +447,7 @@ def test_strata_that_nobody_on_a_page_has_print_ne() -> None:
     data["group"] = np.where(data["site"] == "C", None, data["sex"])
     table = of(data).table(pages="site").add_count("resp", where={"resp": "Y"})
     table = table.add_comparison(
-        "odds ratio (ci)", "p-value", to="Placebo", strata="group"
+        "odds ratio (ci)", "p-value", reference="Placebo", strata="group"
     )
     found = [row(page, "Y")[2:] for page in table.pages]
     assert found[2] == ["NE", "NE"] and "NE" not in found[0] + found[1]
@@ -452,7 +465,7 @@ def test_a_trend_test_of_more_than_yes_or_no_names_the_column() -> None:
 
 def test_a_standardized_difference_with_covariates_says_what_to_write() -> None:
     table = of(two_arms()).table().add_summary("chg", stats="mean")
-    said = {"to": "Placebo", "covariates": "base"}
+    said = {"reference": "Placebo", "covariates": "base"}
     made = table.add_comparison("standardized difference", **said)
     stops(lambda: made, "standardized difference", "covariates=", r"\.add_comparison\(")
 
@@ -466,7 +479,9 @@ def test_a_confidence_interval_below_a_percentage_is_not_compared_again() -> Non
     table = table.add_count(rows="Yes", where={"resp": "Y"}, stats=["n (%)", "ci"])
     table = table.add_summary("chg", stats=["mean", "ci"])
     page = only_page(
-        table.add_comparison("difference (ci)", "p-value", to="Placebo", each="row")
+        table.add_comparison(
+            "difference (ci)", "p-value", reference="Placebo", each="row"
+        )
     )
     assert [own[2:] for own in rows(page, "95% CI")] == [["", ""]] * 4
     assert all(all(own[2:]) for own in rows(page, "n (%)"))
@@ -485,10 +500,10 @@ def test_a_difference_of_rates_prints_the_real_limits() -> None:
         "term", count="events", time="days", time_unit="days", per="1000 days",
         stats="rate",
     )  # fmt: skip
-    made = table.add_comparison("rate difference (ci)", to="Placebo")
+    made = table.add_comparison("rate difference (ci)", reference="Placebo")
     shown = row(only_page(made), "Fall")[2]
     assert shown.startswith("1666.67 (") and ">" not in shown  # 12 / 6 - 3 / 9
-    wide = table.add_comparison("rate ratio (ci)", to="Placebo")
+    wide = table.add_comparison("rate ratio (ci)", reference="Placebo")
     assert row(only_page(wide), "Fall")[2].startswith("6.00 (")
 
 
@@ -498,7 +513,7 @@ def test_a_difference_of_rates_prints_the_real_limits() -> None:
 def test_a_covariate_with_few_whole_numbers_is_named_in_a_note() -> None:
     data = two_arms()
     data["place"] = data["site"].map({"A": 701, "B": 702, "C": 703})
-    said = {"to": "Placebo", "covariates": ["base", "place"]}
+    said = {"reference": "Placebo", "covariates": ["base", "place"]}
     table = of(data).table().add_summary("chg", stats="mean")
     found = [n for n in notes(table.add_comparison("p-value", **said)) if "number" in n]
     assert found == ["place is used as a number. For classes name it in levels=."]
@@ -517,7 +532,7 @@ def test_the_note_of_a_cox_model_with_covariates_names_ties_and_interval() -> No
     table = (
         of(data).table().add_survival(time="time", event={"event": 1}, time_unit="days")
     )
-    said = {"to": "Placebo", "covariates": "chg"}
+    said = {"reference": "Placebo", "covariates": "chg"}
     text = "Hazard ratio: Cox model with chg, Efron method for ties, "
     made = table.add_comparison("hazard ratio (ci)", **said)
     assert text + "Wald interval." in notes(made)
@@ -531,7 +546,7 @@ def test_the_note_of_a_cox_model_with_covariates_names_ties_and_interval() -> No
 def test_explain_names_the_row_of_a_comparison() -> None:
     table = of(two_arms()).table().add_count("grade").add_summary("chg", stats="mean")
     table = table.add_count(rows="Yes", where={"resp": "Y"})
-    table = table.add_comparison("difference (ci)", to="Placebo")
+    table = table.add_comparison("difference (ci)", reference="Placebo")
     for name, said in {"2": "grade: 2", "chg": "chg", "Yes": "Yes"}.items():
         text = table.explain(name, "High minus Placebo").text
         assert f"Compares High with Placebo: {said}." in text, text
@@ -539,13 +554,13 @@ def test_explain_names_the_row_of_a_comparison() -> None:
 
 def test_explain_takes_the_words_of_the_printed_heading() -> None:
     table = of(two_arms()).table().add_count("resp", where={"resp": "Y"})
-    table = table.add_comparison("risk ratio (ci)", "p-value", to="Placebo")
+    table = table.add_comparison("risk ratio (ci)", "p-value", reference="Placebo")
     found = table.explain("Y", "High against Placebo > risk ratio (ci)").text
     for name in ("Risk ratio High / Placebo (95% CI)", "Risk ratio High / Placebo"):
         assert table.explain("Y", name).text == found
     stops(lambda: table.explain("Y", "Risk ratio"), "no column 'Risk ratio'")
     three = of(trial()).table().add_count("resp", where={"resp": "Y"})
-    three = three.add_comparison("difference (ci)", "p-value", to="Placebo")
+    three = three.add_comparison("difference (ci)", "p-value", reference="Placebo")
     low = three.explain("Y", "Low against Placebo > p-value").text
     assert "Compares Low with Placebo" in low
     stops(lambda: three.explain("Y", "p-value"), "several columns 'p-value'")
@@ -571,7 +586,7 @@ def events_of(*counts: tuple[str, int, int]) -> Any:
 
 def test_the_note_of_an_exact_test_of_rates_says_how_the_tails_are_counted() -> None:
     table = events_of(("Placebo", 3, 100), ("High", 12, 50))
-    table = table.add_comparison("p-value", to="Placebo")
+    table = table.add_comparison("p-value", reference="Placebo")
     # High has 200 of the 600 days, so a third of the 15 events are expected there.
     want = 2 * stats.binom.sf(11, 15, 200 / 600)
     assert values(table)["value"].item() == pytest.approx(want)
@@ -581,7 +596,7 @@ def test_the_note_of_an_exact_test_of_rates_says_how_the_tails_are_counted() -> 
 
 def test_a_treatment_without_events_is_named() -> None:
     table = events_of(("Placebo", 0, 100), ("High", 12, 50))
-    table = table.add_comparison("rate ratio (exact ci)", to="Placebo")
+    table = table.add_comparison("rate ratio (exact ci)", reference="Placebo")
     said = " ".join(notes(table))
     assert "term, Fall: no events with Placebo." in said and "group" not in said
 
@@ -600,10 +615,10 @@ def test_each_column_has_the_interval_of_its_heading() -> None:
     table = of(data).table().add_summary("chg", stats="mean")
     want = [t_limits(data, level) for level in (0.90, 0.95, 0.99)]
     words = ["difference (90% ci)", "difference (ci)", "difference (99% ci)"]
-    beside = table.add_comparison(*words, to="Placebo")
+    beside = table.add_comparison(*words, reference="Placebo")
     behind = table
     for word in words:
-        behind = behind.add_comparison(word, to="Placebo")
+        behind = behind.add_comparison(word, reference="Placebo")
     for made, before in ((beside, "Difference "), (behind, "")):
         cells = row(only_page(made), "chg")[2:]
         assert [one[one.index("(") :] for one in cells] == want
@@ -615,7 +630,7 @@ def test_two_methods_of_a_percentage_have_two_intervals() -> None:
     data = two_arms()
     table = of(data).table().add_count("resp", where={"resp": "Y"})
     made = table.add_comparison(
-        "difference (90% wald ci)", "difference (95% newcombe ci)", to="Placebo"
+        "difference (90% wald ci)", "difference (95% newcombe ci)", reference="Placebo"
     )
     wald, newcombe = row(only_page(made), "Y")[2:]
     n, x = data["arm"].value_counts(), data[data["resp"] == "Y"]["arm"].value_counts()
@@ -631,7 +646,7 @@ def test_two_methods_of_a_percentage_have_two_intervals() -> None:
 def test_a_standard_error_names_how_it_is_made() -> None:
     table = of(two_arms()).table().add_summary("chg", stats="mean")
     table = table.add_count("resp", where={"resp": "Y"})
-    found = notes(table.add_comparison("difference (se)", to="Placebo"))
+    found = notes(table.add_comparison("difference (se)", reference="Placebo"))
     assert found == [
         "Difference in means: standard error with unequal variances.",
         "Difference in proportions (percentage points): unpooled standard error.",
@@ -641,7 +656,7 @@ def test_a_standard_error_names_how_it_is_made() -> None:
 def test_an_exact_interval_by_likelihood_has_the_p_value_of_poisson_test() -> None:
     table = events_of(("Placebo", 3, 100), ("High", 12, 50))
     made = table.add_comparison(
-        "rate ratio (exact by likelihood ci)", "p-value", to="Placebo"
+        "rate ratio (exact by likelihood ci)", "p-value", reference="Placebo"
     )
     # All results of 15 events that are not more likely than 12 with High.
     each = stats.binom.pmf(np.arange(16), 15, 200 / 600)
@@ -675,7 +690,7 @@ def test_the_note_of_a_test_names_the_term_of_tests() -> None:
     events = pd.DataFrame({"id": data["id"][:120].to_numpy(), "term": terms})
     table = of(data).table(events).add_count("term")
     found = notes(
-        table.add_comparison("p-value", to="Placebo", tests={"Rash": "fisher"})
+        table.add_comparison("p-value", reference="Placebo", tests={"Rash": "fisher"})
     )
     assert "p-value: Fisher exact test for Rash." in found
     assert "p-value: chi-square test for the other rows of term." in found
@@ -692,7 +707,9 @@ def test_a_missing_value_is_not_a_missing_treatment() -> None:
     )  # fmt: skip
     table = crossover(data).add_summary("value", stats="mean")
     found = notes(
-        table.add_comparison("difference (ci)", to="Placebo", tests="paired t test")
+        table.add_comparison(
+            "difference (ci)", reference="Placebo", tests="paired t test"
+        )
     )
     assert (
         "Excluded from the comparison: 2 subjects without a value in one of the two "
@@ -708,7 +725,9 @@ def test_excluded_subjects_name_the_row_and_the_treatments() -> None:
     data["one"], data["two"] = r.normal(size=(2, len(data))).round(2)
     table = crossover(data).add_summary("one", "two", stats="mean")
     found = notes(
-        table.add_comparison("difference (ci)", to="Placebo", tests="paired t test")
+        table.add_comparison(
+            "difference (ci)", reference="Placebo", tests="paired t test"
+        )
     )
     end = "with one of the two treatments only."
     assert [one for one in found if one.startswith("Excluded")] == [
@@ -718,7 +737,9 @@ def test_excluded_subjects_name_the_row_and_the_treatments() -> None:
     data.loc[data["id"].eq(0) & data["arm"].eq("Drug"), "one"] = np.nan
     table = crossover(data).add_summary("one", "two", stats="mean")
     found = notes(
-        table.add_comparison("difference (ci)", to="Placebo", tests="paired t test")
+        table.add_comparison(
+            "difference (ci)", reference="Placebo", tests="paired t test"
+        )
     )
     lost = "1 subject without a value in one of the two treatments and"
     assert [one for one in found if one.startswith("Excluded")] == [
@@ -735,7 +756,10 @@ def test_notes_tell_all_subjects_from_the_subgroups() -> None:
     table = of(data).table(subgroups="sex").add_summary("chg", stats="mean")
     found = notes(
         table.add_comparison(
-            "difference (ci)", "p-value", to="Placebo", covariates=["base", "sex"]
+            "difference (ci)",
+            "p-value",
+            reference="Placebo",
+            covariates=["base", "sex"],
         )
     )
     way = "analysis of covariance"
@@ -756,7 +780,9 @@ def test_two_intervals_of_one_measure_have_two_notes() -> None:
     table = of(two_arms()).table().add_count("resp", where={"resp": "Y"})
     found = notes(
         table.add_comparison(
-            "difference (90% wald ci)", "difference (95% newcombe ci)", to="Placebo"
+            "difference (90% wald ci)",
+            "difference (95% newcombe ci)",
+            reference="Placebo",
         )
     )
     what = "Difference in proportions (percentage points)"
@@ -769,7 +795,9 @@ def test_a_p_value_alone_names_who_is_not_in_the_model() -> None:
     data = two_arms()
     data.loc[:4, "base"] = np.nan
     table = of(data).table().add_summary("chg", stats="mean")
-    found = notes(table.add_comparison("p-value", to="Placebo", covariates="base"))
+    found = notes(
+        table.add_comparison("p-value", reference="Placebo", covariates="base")
+    )
     assert "Excluded from the model: 5 subjects with missing values." in found
 
 
@@ -781,7 +809,7 @@ def test_a_subgroup_without_an_answer_is_named_without_advice() -> None:
         .table(subgroups="site")
         .add_survival(time="time", event={"event": 1}, time_unit="days", stats="events")
     )
-    said = {"to": "Placebo"}
+    said = {"reference": "Placebo"}
     found = " ".join(notes(table.add_comparison("hazard ratio (ci)", **said)))
     assert "Hazard ratio not estimable: no events in Placebo (site: B)." in found
     made = table.add_comparison("hazard ratio (ci)", covariates="base", **said)
@@ -829,7 +857,7 @@ def test_subjects_without_a_stratum_are_excluded_for_all_treatments() -> None:
     table = table.add_count("grade")
     note = "Excluded from the comparison: 4 subjects with a missing stratum."
     for words in (["difference (ci)"], ["p-value"], ["difference (ci)", "p-value"]):
-        made = table.add_comparison(*words, to="Placebo", strata="sex")
+        made = table.add_comparison(*words, reference="Placebo", strata="sex")
         assert [one for one in notes(made) if "stratum" in one] == [note], words
     only = of(data).table(pages="site").add_count("resp", where={"resp": "Y"})
     only = only.add_comparison("p-value", strata="sex")

@@ -34,7 +34,7 @@ severity = ["MILD", "MODERATE", "SEVERE"]
         },
     )
     .add_count(rows="Any event")
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort="frequency")
     .title(
         "Table 14.3.1.5",
         "Adverse events by class, term and maximum severity",

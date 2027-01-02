@@ -22,8 +22,6 @@ from table_data import (
     stops,
 )
 
-import tabsummary as ts
-
 ANY = "Any event"
 SERIOUS: dict[str, Any] = {"Any serious event": {}, "Related": {"related": "RELATED"}}
 DAYS = {"count": "events", "time": "age", "time_unit": "days"}
@@ -133,18 +131,18 @@ def test_a_label_has_no_numbers() -> None:
 
 def test_a_row_that_is_its_own_100_percent_stops() -> None:
     """Who is counted here is also who is 100 %."""
-    words: Any = {"where": {"serious": "Y"}, "percent_of": ts.WITH_RECORD}
+    words: Any = {"where": {"serious": "Y"}, "denominator": "with_record"}
     stops(
         lambda: events().add_count(rows="Serious", **words),
         "always be 100 %", re.escape('rows={"Serious": {"serious": "Y"}}'),
     )  # fmt: skip
-    whole = events(percent_of=ts.WITH_RECORD)
+    whole = events(denominator="with_record")
     stops(lambda: whole.add_count(rows="Serious", where={"serious": "Y"}), "always")
 
 
 def test_100_percent_with_a_record_looks_at_the_filter_of_the_step() -> None:
     """The mild events: S01 S02 S03 | S05 S08. Related ones: S01 | S08."""
-    table = events(percent_of=ts.WITH_RECORD).add_count(
+    table = events(denominator="with_record").add_count(
         where={"sev": "MILD"},
         stats="n/N (%)",
         rows={"Mild": {}, "Related": {"related": "RELATED"}},
@@ -155,7 +153,7 @@ def test_100_percent_with_a_record_looks_at_the_filter_of_the_step() -> None:
     assert page.notes == [
         "Percentages: 100 % is the subjects with a record (sev: MILD)."
     ]
-    chosen = events(percent_of=ts.WITH_RECORD, per_subject={"sev": SEVERITY})
+    chosen = events(denominator="with_record", per_subject={"sev": SEVERITY})
     page = only_page(chosen.add_count("sev", where={"sev": "MILD"}))
     assert "with a record (sev: MILD)" in " ".join(page.notes)
 
@@ -214,7 +212,7 @@ def test_above_statistics_and_in_the_row_of_one_mean() -> None:
 
 
 def test_in_a_table_with_the_statistics_in_columns() -> None:
-    table = safety().table(columns=["arm", ts.STATS], labels={"age": "Age"})
+    table = safety().table(columns="arm", stats_in_columns=True, labels={"age": "Age"})
     page = only_page(table.add_summary("age", label="Start", stats=["n", "mean"]))
     assert page.rows == [("Start", ["4", "69.0", "5", "66.0"])]
 

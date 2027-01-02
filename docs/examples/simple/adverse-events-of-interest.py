@@ -67,29 +67,31 @@ table = (
     table.add_count(
         label="Event characteristics (% of subjects with the event)",
         rows=characteristics,
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
     )
     .add_count(
         "AEOUT",
         label="Worst outcome (% of subjects with the event)",
         per_subject={"AEOUT": outcomes},
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
     )
     .add_count(
         "AETOXGR",
         label="Highest grade (% of subjects with the event)",
         per_subject={"AETOXGR": "highest"},
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
     )
     .add_count(
         "AEACN",
         label="Action taken (% of subjects with the event)",
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
     )
 )
 
 # The labels of the blocks say what 100% is, so the note about it is removed.
-table = table.texts({"Where 100 % is not N, it is the subjects with a record.": ""})
+table = table.replace_text(
+    {"Where 100 % is not N, it is the subjects with a record.": ""}
+)
 
 table = table.title(
     "Table 14.3.1.12", "Immune-mediated adverse events", "Safety population"

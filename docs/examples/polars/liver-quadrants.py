@@ -12,7 +12,7 @@ highest = adlbhy.pivot(
 highest = highest.with_columns(ALT_AST=pl.max_horizontal("ALT", "AST")).drop_nulls()
 
 (
-    safety.table(highest, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    safety.table(highest, denominator="with_record", count_stats="n/N (%)")
     .add_count(
         label="ALT or AST at least 3 x ULN, bilirubin at least 2 x ULN",
         rows={

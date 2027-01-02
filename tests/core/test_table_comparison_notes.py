@@ -69,7 +69,7 @@ def test_subjects_that_are_excluded_from_most_rows() -> None:
     data["late"] = data["lab 1"].where(data["id"] > 20)
     study = ts.subject_data(data, id="id", by="arm", levels={"arm": ARMS})
     table = study.table().add_summary(*NAMES, "late", stats="mean (sd)")
-    words = {"to": "Placebo", "covariates": "base"}
+    words = {"reference": "Placebo", "covariates": "base"}
     told = only_page(table.add_comparison("difference (ci)", **words)).notes
     assert (
         "Excluded from the model (all rows except late): 3 subjects with missing "
@@ -80,7 +80,7 @@ def test_subjects_that_are_excluded_from_most_rows() -> None:
 # ---- rows without a p-value
 
 
-@pytest.mark.parametrize("to", [{}, {"to": "Placebo"}])
+@pytest.mark.parametrize("to", [{}, {"reference": "Placebo"}])
 def test_a_note_names_exactly_the_rows_without_a_p_value(to: dict[str, str]) -> None:
     table = STUDY.table(events("t2")).add_count(rows="Any").add_count("term")
     assert p_notes(table.add_comparison("p-value", **to)) == [
@@ -91,7 +91,7 @@ def test_a_note_names_exactly_the_rows_without_a_p_value(to: dict[str, str]) -> 
 
 def test_a_row_with_a_p_value_in_another_place_is_not_named() -> None:
     """Its cell says NE, and the abbreviation explains it."""
-    table = means("not high", "lab 1").add_comparison("p-value", to="Placebo")
+    table = means("not high", "lab 1").add_comparison("p-value", reference="Placebo")
     assert p_notes(table) == ["p-value: Welch t test."]
     assert "NE, not estimable" in str(table)
 
@@ -115,8 +115,8 @@ def test_many_rows_without_a_p_value() -> None:
 
 
 def test_a_correction_needs_several_treatments() -> None:
-    said = {"to": "Placebo", "correct_for": "holm"}
-    words = ("only 'High' is compared with 'Placebo'", "Leave correct_for= out")
+    said = {"reference": "Placebo", "p_adjust": "holm"}
+    words = ("only 'High' is compared with 'Placebo'", "Leave p_adjust= out")
     stops(lambda: means("lab 1").add_comparison("p-value", groups="High", **said),
           *words)  # fmt: skip
     two = ts.subject_data(PEOPLE, id="id", by="arm", where={"arm": ["Placebo", "High"]})
@@ -128,6 +128,6 @@ def test_a_correction_needs_several_treatments() -> None:
 
 def test_no_correction_is_claimed_if_nothing_was_tested() -> None:
     table = STUDY.table().add_count(rows="All")
-    table = table.add_comparison("p-value", to="Placebo", correct_for="holm")
+    table = table.add_comparison("p-value", reference="Placebo", p_adjust="holm")
     assert only_page(table).notes[0] == "p-value: not estimable for All."
     assert not any("adjusted" in note for note in only_page(table).notes)

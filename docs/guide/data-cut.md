@@ -87,7 +87,7 @@ the numbers without rounding, one in each row, and this is the file to compare.
 
 - The first two lines read all numbers as text. So two numbers are equal only if every digit is.
 - `names` are the columns that say which number it is: the row, the column and the statistic, and the page and the
-  section if the table has them.
+  row group if the table has them.
 - `merge`, in Polars `join`, puts the old and the new value beside each other. In Polars, the old one keeps the name `value`.
   `validate="1:1"` stops the program if a number stands twice in a file.
 - The last line keeps the rows where they differ.
@@ -127,7 +127,7 @@ sorted(set(after["USUBJID"]) - set(before["USUBJID"]))
 
 ## What the list does not show
 
-- **A new N.** N stands in the column labels and not in the file with the numbers. If N changes, the percentages change
+- **A new N.** N stands in the column headers and not in the file with the numbers. If N changes, the percentages change
   with it and are in the list, but the list does not say why.
 - **Two changes that cancel each other.** If one subject is added to a row and another one leaves it, the number stays
   the same.

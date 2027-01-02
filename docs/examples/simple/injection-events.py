@@ -60,7 +60,7 @@ each_event = (
 )
 (
     ts.concat({"Injections and highest grade": highest, "Events": each_event})
-    .texts({note: "Each injection is counted at the highest level."})
+    .replace_text({note: "Each injection is counted at the highest level."})
     .title(
         "Table 14.3.1.31",
         "Injection site events: injections and events",

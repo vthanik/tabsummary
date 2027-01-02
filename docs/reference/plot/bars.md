@@ -20,7 +20,7 @@
 :   Data frame with one row for each subject, such as the best response, or one row for each event,
     such as an adverse event. A subject with the same event several times is counted once. For
     events, the figure also needs all subjects, from [`ts.subject_data`](../subject_data.md) or with
-    `id` and `out_of`.
+    `id` and `subject_data`.
 
     After `ts.subject_data`, you can leave it out if the variable is in the data frame of the
     subjects, for example `safety.plot.bars("AGEGR1")` for the age groups.
@@ -58,25 +58,38 @@
     `at_least="5%"`, or a number of subjects, `at_least=10`. Default: all. A note states the limit.
     Not available with `stack=True`.
 
+`top`
+:   Shows only the most frequent categories over all groups, for example `top=8` for eight of them. Those
+    as frequent as the last one are shown too, and a note says so.
+    Not available with `stack=True`.
+
 `sort`
-:   Order of the bars. If you list the values of the variable in `levels`, that order is used and
-    `sort` has no effect. Default: a known order, or most subjects first. Known are the responses CR,
-    PR, SD, PD and NE, the severities, the stages I to V, and values with numbers such as `Week 8`.
+:   Order of the bars, by a rule.
 
-    - `ts.FREQUENCY`: most subjects first.
-    - `ts.EVENTS`: most rows first. A subject can count several times.
-    - `ts.ALPHABET`: alphabetical.
+    - `"frequency"`: most subjects first.
+    - `"events"`: most rows first. A subject can count several times.
+    - `"alphabetical"`: from A to Z.
+    - A list of these, for example `["frequency", "alphabetical"]`: the second rule decides where the first one
+      finds no difference.
+
+    If you list the values of the variable in `levels`, that order is used. Default: a known order, or else most
+    subjects first. Known are the responses CR, PR, SD, PD and NE, the severities, the stages I to V, and values
+    with numbers such as `Week 8`.
+
+`sort_by`
+:   Order of the bars, by something that you name. Write it in place of `sort`, not beside it.
+
     - The name of a group, for example `"High Dose"`: the highest percent in this group first.
-    - The name of a numeric variable of your data: the smallest value first.
-    - A list of these, for example `["High Dose", ts.ALPHABET]`: the second rule decides where the
-      first one finds no difference.
-
-    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events.
+    - The name of a variable of your data: the smallest value first, and texts by the alphabet.
+    - A list of these, for example `["High Dose", "AEDECOD"]`: first by the group, and equal bars by their name.
 
 `ascending`
-:   Direction of `sort`, as in pandas. `True`: smallest number first, or A to Z. `False`: largest
-    number first, or Z to A. If `sort` is a list, give one value for each rule. Default: the direction
-    named in `sort`.
+:   Direction of `sort` or `sort_by`, as in pandas. Without it, each rule has the direction described above.
+
+    - `True`: smallest number first, or A to Z.
+    - `False`: largest number first, or Z to A.
+    - A list with one value for each name, if `sort_by` is a list: `sort_by=["Placebo", "High Dose"],
+      ascending=[False, True]`.
 
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
@@ -84,23 +97,25 @@
     percent of this event is then calculated only for the men. If another subject has the event, it is
     not counted, and a warning says so. All other events do not change.
 
-`percent_of`
+`denominator`
 :   What 100% is.
 
-    - `ts.N`: all subjects of the group, also those without an event. This is the default.
-    - `ts.WITH_RECORD`: the subjects of the group with at least one row in the data.
-    - A variable of the subjects, for example `"STAGE"`, the stage of the disease: the subjects of the
-      group with the same value in it, so that each bar has its own 100%. All subjects of a bar must
-      have the same value. Otherwise use `panels`.
+    - `"column_n"`: all subjects of the group, also those without an event. This is the default.
+    - `"with_record"`: the subjects of the group with at least one row in the data.
+
+`denominator_by`
+:   A variable of the subjects in place of `denominator`, for example `"STAGE"`, the stage of the disease. 100% is then
+    the subjects of the group with the same value in it, so that each bar has its own 100%. All subjects of a bar must
+    have the same value. Otherwise use `panels`.
 
 `percent_ci`
-:   Method of the confidence interval that [`.intervals()`](#intervals-confidence-intervals) draws, with
+:   Method of the confidence interval that [`.error_bars()`](#error_bars-confidence-intervals) draws, with
     the same choices as in the tables: `"wilson"` (default), `"wilson corrected"`, `"exact"`,
     `"jeffreys"`, `"agresti-coull"`, `"wald"`, `"wald corrected"`, `"mid-p"` or `"blaker"`.
     [About these methods](../table/add_count.md#an-interval-for-the-percentage).
 
 `confidence`
-:   Confidence level of [`.intervals()`](#intervals-confidence-intervals), between 0 and 1, if `stats` names no
+:   Confidence level of [`.error_bars()`](#error_bars-confidence-intervals), between 0 and 1, if `stats` names no
     interval. Default: 0.95.
 
 ## Examples
@@ -125,7 +140,7 @@ adae = adae[adae["TRTEMFL"] == "Y"]
 in the two treatments.
 
 ```python
-ts.plot.bars(cancer, column="BOR", by="TRT01P")
+ts.plot.bars(cancer, column="BOR", id="USUBJID", by="TRT01P")
 ```
 
 The number of subjects in each group is in the legend. It is the 100% of the group. `column` is the second
@@ -136,6 +151,7 @@ births = pd.read_csv("data/births.csv")
 ts.plot.bars(
     births,
     "low_weight",
+    id="mother",
     by="smokes",
     levels={"low_weight": {"Below 2500 g": "yes", "2500 g or more": "no"}},
     labels={"low_weight": "Birth weight", "smokes": "Mother smokes"},
@@ -237,17 +253,19 @@ The categories of a group form one bar that adds up to 100%:
 
 ```python
 doses = pd.read_csv("data/dose_adsl.csv")
-ts.plot.bars(doses, "BOR", by="DOSE", stack=True, labels={"BOR": "Best response"})
+ts.plot.bars(
+    doses, "BOR", id="USUBJID", by="DOSE", stack=True, labels={"BOR": "Best response"}
+)
 ```
 
 ```python
 trial.plot.bars("BOR", stack=True, horizontal=True)
 ```
 
-### `.intervals()`: confidence intervals
+### `.error_bars()`: confidence intervals
 
 ```python
-trial.plot.bars("BOR").intervals()
+trial.plot.bars("BOR").error_bars()
 ```
 
 The note below the figure names the method and the confidence level.
@@ -258,25 +276,25 @@ Use the method in your analysis plan. `"exact"` (Clopper-Pearson) is common for 
 wider than the others:
 
 ```python
-trial.plot.bars("BOR", percent_ci="exact").intervals()
+trial.plot.bars("BOR", percent_ci="exact").error_bars()
 ```
 
 ### `confidence=`: the confidence level
 
 ```python
-trial.plot.bars("BOR", confidence=0.9).intervals()
+trial.plot.bars("BOR", confidence=0.9).error_bars()
 ```
 
 `stats="percent (90% ci)"` gives the same figure. It can also name the method: `"percent (90% exact ci)"`.
 
 ### `.add_comparison()`: p-values
 
-`to` is the reference group. Each category has its own p-value, not adjusted for the number of tests. They
+`reference` is the reference group. Each category has its own p-value, not adjusted for the number of tests. They
 stand below the axis:
 
 ```python
 bars = trial.plot.bars("BOR")
-bars.add_comparison("p-value", to="Chemotherapy")
+bars.add_comparison("p-value", reference="Chemotherapy")
 ```
 
 `tests` chooses the test: `"chi-square"`, the default, without continuity correction, or `"fisher"`, Fisher's
@@ -286,7 +304,7 @@ only approximate.
 `.add_bracket()` prints the p-value above two bars instead. `x` is the category where it stands:
 
 ```python
-tested = bars.add_comparison("p-value", to="Chemotherapy", tests="fisher")
+tested = bars.add_comparison("p-value", reference="Chemotherapy", tests="fisher")
 tested.add_bracket("Chemotherapy", "New drug", x="Complete response")
 ```
 
@@ -312,7 +330,7 @@ ts.plot.bars(
     injuries,
     "body_part",
     id="player",
-    out_of=players,
+    subject_data=players,
     stats="n",
     labels={"body_part": "Body part"},
 ).y_axis(label="Number of players")
@@ -369,7 +387,7 @@ With horizontal bars, the category of a bracket stands at the y axis, so its pla
 ```python
 (
     trial.plot.bars("BOR", horizontal=True)
-    .add_comparison("p-value", to="Chemotherapy")
+    .add_comparison("p-value", reference="Chemotherapy")
     .add_bracket("Chemotherapy", "New drug", y="Complete response")
 )
 ```
@@ -388,25 +406,33 @@ An integer is a number of subjects:
 safety.plot.bars(adae, "AEDECOD", at_least=15)
 ```
 
-### `sort=`: sort the bars
+### `top=`: the most frequent categories
 
-`ts.EVENTS` counts all events, so a subject with three headaches is counted three times. Here, application site
+The eight terms that the most subjects have, all groups together:
+
+```python
+safety.plot.bars(adae, "AEDECOD", top=8)
+```
+
+### `sort=` and `sort_by=`: sort the bars
+
+`"events"` counts all events, so a subject with three headaches is counted three times. Here, application site
 irritation moves above rash: fewer subjects had it, but more often.
 
 ```python
-safety.plot.bars(adae, "AEDECOD", at_least="10%", sort=ts.EVENTS)
+safety.plot.bars(adae, "AEDECOD", at_least="10%", sort="events")
 ```
 
 By name:
 
 ```python
-safety.plot.bars(adae, "AEDECOD", at_least="15%", sort=ts.ALPHABET)
+safety.plot.bars(adae, "AEDECOD", at_least="15%", sort="alphabetical")
 ```
 
 By the percent in one group, the highest first:
 
 ```python
-safety.plot.bars(adae, "AEDECOD", at_least="10%", sort="Placebo")
+safety.plot.bars(adae, "AEDECOD", at_least="10%", sort_by="Placebo")
 ```
 
 ### `ascending=`: turn the order around
@@ -414,7 +440,7 @@ safety.plot.bars(adae, "AEDECOD", at_least="10%", sort="Placebo")
 `ascending=True` puts the smallest first:
 
 ```python
-safety.plot.bars(adae, "AEDECOD", at_least="15%", sort="High Dose", ascending=True)
+safety.plot.bars(adae, "AEDECOD", at_least="15%", sort_by="High Dose", ascending=True)
 ```
 
 ### `.group()` and `.bars()`: colors and patterns
@@ -474,9 +500,9 @@ safety.plot.bars(
 )
 ```
 
-### `percent_of=`: what 100% is
+### `denominator=` and `denominator_by=`: what 100% is
 
-With `ts.WITH_RECORD`, 100% are the subjects with at least one row in the data frame of events. Here: which
+With `"with_record"`, 100% are the subjects with at least one row in the data frame of events. Here: which
 medications were taken by those who took any.
 
 ```python
@@ -484,19 +510,19 @@ adcm = pd.read_csv("data/adcm.csv")
 safety.plot.bars(
     adcm,
     "CMCLAS",
-    percent_of=ts.WITH_RECORD,
+    denominator="with_record",
     at_least="10%",
     labels={"CMCLAS": "Type of medication"},
 )
 ```
 
 With a variable, each bar has its own 100%. Here: the response rate in each stage of the disease. The data are
-the subjects with a response, and `percent_of="STAGE"` divides them by all subjects of the group in this
+the subjects with a response, and `denominator_by="STAGE"` divides them by all subjects of the group in this
 stage:
 
 ```python
 response = cancer[cancer["BOR"].isin(["CR", "PR"])]
-trial.plot.bars(response, "STAGE", percent_of="STAGE").y_axis(label="Response rate (%)")
+trial.plot.bars(response, "STAGE", denominator_by="STAGE").y_axis(label="Response rate (%)")
 ```
 
 ### Missing values
@@ -506,7 +532,7 @@ frame about penguins, the sex of 11 animals is unknown:
 
 ```python
 penguins = pd.read_csv("data/penguins.csv")
-ts.plot.bars(penguins, "sex", by="species")
+ts.plot.bars(penguins, "sex", one_row_per_subject=True, by="species")
 ```
 
 | Setting | Bar for empty cells | Counted in the 100% |
@@ -519,7 +545,13 @@ ts.plot.bars(penguins, "sex", by="species")
 `where` leaves them out completely, so the percentages of the others increase:
 
 ```python
-ts.plot.bars(penguins, "sex", by="species", where={"sex": ["Male", "Female"]})
+ts.plot.bars(
+    penguins,
+    "sex",
+    one_row_per_subject=True,
+    by="species",
+    where={"sex": ["Male", "Female"]},
+)
 ```
 
 A value that you leave out of `levels` has no bar, but it stays in the 100%. A note counts it.
@@ -555,7 +587,7 @@ safety.plot.bars(adae, "AEDECOD", stack=True)
 An interval belongs to a whole bar:
 
 ```{.python .error}
-trial.plot.bars("BOR", stack=True).intervals()
+trial.plot.bars("BOR", stack=True).error_bars()
 ```
 
 The axis cannot begin above 0:

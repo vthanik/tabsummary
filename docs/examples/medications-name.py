@@ -28,7 +28,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         labels={"CMDECOD": "Medication"},
     )
     .add_count(rows="Any concomitant medication")
-    .add_count("CMDECOD", at_least=2, sort="Any dose")
+    .add_count("CMDECOD", at_least=2, sort_by="Any dose")
     .title(
         "Table 14.1.7.1",
         "Concomitant medications of at least 2 patients in a group",

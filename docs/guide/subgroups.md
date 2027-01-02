@@ -29,7 +29,7 @@ variable `BOR`, is complete (`CR`) or partial (`PR`).
 | You want | Write |
 |---|---|
 | All subjects, then each subgroup | `subgroups=["SEX", "STAGE"]` |
-| Only the subgroups, one below the other | `sections="SEX"` |
+| Only the subgroups, one below the other | `row_groups="SEX"` |
 | The subgroups side by side | `columns=["TRT01P", "SEX"]` |
 | A page for each subgroup | `pages="SEX"` |
 | One subgroup alone | `where={"SEX": "F"}` in `ts.subject_data()` |
@@ -61,7 +61,7 @@ efficacy.table(
 
 ```python
 efficacy.table(subgroups=["SEX", "STAGE"]).add_count(**response).add_comparison(
-    "difference (ci)", "interaction p-value", to="Chemotherapy"
+    "difference (ci)", "interaction p-value", reference="Chemotherapy"
 )
 ```
 
@@ -86,24 +86,24 @@ The same steps work for times to an event, and `stats="events/n"` keeps each sub
         labels={"AVAL": "Progression-free survival"},
     )
     .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, stats="events/n")
-    .add_comparison("hazard ratio (ci)", "interaction p-value", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", "interaction p-value", reference="Chemotherapy")
 )
 ```
 
 [The complete example](../examples/subgroups.md) shows overall survival.
 
-## Add a section for each subgroup
+## Add a row group for each subgroup
 
-`sections` shows the subgroups without the row for all subjects:
+`row_groups` shows the subgroups without the row for all subjects:
 
 ```python
-efficacy.table(sections="SEX").add_count(**response)
+efficacy.table(row_groups="SEX").add_count(**response)
 ```
 
-Two variables make sections within sections, for every combination of stage and sex:
+Two variables make row groups within row groups, for every combination of stage and sex:
 
 ```python
-efficacy.table(sections=["STAGE", "SEX"]).add_count(**response)
+efficacy.table(row_groups=["STAGE", "SEX"]).add_count(**response)
 ```
 
 Combinations quickly become small. In the table above, the smallest group has 13 subjects.
@@ -120,13 +120,13 @@ To compare the treatments within each sex, put the sex on top:
 
 ```python
 efficacy.table(columns=["SEX", "TRT01P"]).add_count(**response).add_comparison(
-    "difference (ci)", to="Chemotherapy"
+    "difference (ci)", reference="Chemotherapy"
 )
 ```
 
 ## Make a table for each subgroup
 
-In a study report, each subgroup often has its own page. `pages` divides the table, and N in the column labels is that
+In a study report, each subgroup often has its own page. `pages` divides the table, and N in the column headers is that
 of the subgroup:
 
 ```python
@@ -135,7 +135,7 @@ by_stage = efficacy.table(
     where={"PARAMCD": "PFS"},
     pages="STAGE",
     labels={"AVAL": "Progression-free survival"},
-).add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, at=[6, 9, 12])
+).add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, times=[6, 9, 12])
 by_stage
 ```
 

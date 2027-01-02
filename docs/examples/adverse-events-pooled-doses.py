@@ -30,9 +30,9 @@ safety = ts.subject_data(
 (
     safety.table(adae, where={"TRTEMFL": "Y"})
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort="Any dose")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort_by="Any dose")
     .add_comparison(
-        "difference (ci)", to="Placebo", groups=["Low Dose", "High Dose", "Any dose"]
+        "difference (ci)", reference="Placebo", groups=["Low Dose", "High Dose", "Any dose"]
     )
     .page(fontsize=8, margins=0.75)
     .row_labels(width=1.9)

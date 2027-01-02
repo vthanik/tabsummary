@@ -153,14 +153,14 @@ def test_an_event_that_nobody_had_in_a_panel_is_0():
         {"id": range(8), "sex": list("FFFFMMMM"), "arm": ["A", "A", "B", "B"] * 2}
     )
     events = pd.DataFrame({"id": [0, 2, 4], "what": ["x", "x", "y"]})
-    said = {"id": "id", "by": "arm", "out_of": people, "panels": "sex"}
+    said = {"id": "id", "by": "arm", "subject_data": people, "panels": "sex"}
     plot = ts.plot.heatmap(events, "what", **said)
     have = plot.numbers.set_index(["panel", "row", "column"])["value"]
     assert have["F", "y", "A"] == have["M", "x", "B"] == 0
     assert have["F", "x", "A"] == have["M", "y", "A"] == 50
     # Without a subject there is no percent.
     only = people[(people["sex"] == "F") | (people["arm"] == "A")]
-    plot = ts.plot.heatmap(events, "what", **{**said, "out_of": only})
+    plot = ts.plot.heatmap(events, "what", **{**said, "subject_data": only})
     have = plot.numbers.set_index(["panel", "row", "column"])["value"]
     assert np.isnan(have["M", "y", "B"]) and have["M", "x", "A"] == 0
 
@@ -175,7 +175,9 @@ def test_correlations(method):
     data["b"] += data["a"]
     data["c"] -= 2 * data["a"]
     data.loc[3, "a"] = np.nan
-    plot = ts.plot.heatmap(data, list("abcd"), correlation=method)
+    plot = ts.plot.heatmap(
+        data, list("abcd"), one_row_per_subject=True, correlation=method
+    )
     want = data.corr(method).to_numpy()
     seen = printed(good(plot)[0])
     assert set(seen) == {(i, j) for i in range(4) for j in range(i + 1)}
@@ -191,7 +193,9 @@ P = ["p_value", "conf_low", "conf_high"]
 
 def test_correlations_have_a_p_value_and_an_interval_as_in_r():
     names = [*MEN.columns]
-    drawn = ts.plot.heatmap(MEN, names).numbers.set_index(["column", "row"])
+    drawn = ts.plot.heatmap(MEN, names, one_row_per_subject=True).numbers.set_index(
+        ["column", "row"]
+    )
     assert [*drawn.columns] == ["panel", "value", "n", *P]
     for i, one in enumerate(names):
         assert drawn.loc[(one, one), P].isna().all()
@@ -237,7 +241,7 @@ def test_colors_follow_the_numbers():
 @pytest.mark.parametrize("limits", [(-10, 40), (-40, 10), (-25, 25), (-10, None)])
 def test_the_same_distance_from_0_is_equally_strong_on_both_sides(limits):
     """``limits=(-10, 40)`` gave -10 the color of +40, only in the other hue."""
-    page = signed().color_bar(limits=limits)._layout_of()
+    page = signed().colorbar(limits=limits)._layout_of()
     low, high = (brightness(page.shade(v)) for v in (-10, 10))
     ends = [b for b in (limits[0], limits[1] or 40) if abs(b) > 10]
     assert low == pytest.approx(high, abs=0.06)
@@ -246,7 +250,7 @@ def test_the_same_distance_from_0_is_equally_strong_on_both_sides(limits):
 
 
 def test_the_picture_has_the_color_of_the_number():
-    plot = signed().color_bar(limits=(-10, 40))
+    plot = signed().colorbar(limits=(-10, 40))
     page = plot._layout_of()
     image = Image.open(io.BytesIO(plot._bytes("png", 144))).convert("RGB")
     at = page.plots[0]
@@ -261,7 +265,7 @@ def test_the_picture_has_the_color_of_the_number():
 
 
 def test_a_value_beyond_the_limits_has_the_color_of_the_end_and_a_note():
-    plot = signed().color_bar(limits=(-5, 5))
+    plot = signed().colorbar(limits=(-5, 5))
     page = plot._layout_of()
     assert page.shade(40) == page.shade(5) != page.shade(4)
     assert "40.0" in texts(page, "data_labels") or "40" in texts(page, "data_labels")
@@ -271,7 +275,7 @@ def test_a_value_beyond_the_limits_has_the_color_of_the_end_and_a_note():
 
 def test_numbers_on_dark_cells_are_white():
     data = pd.DataFrame({"row": list("abcde"), "y": [0.0, 20, 40, 60, 100]})
-    page = ts.plot.heatmap(data, "y", rows="row").color_bar(limits=(0, 100))
+    page = ts.plot.heatmap(data, "y", rows="row").colorbar(limits=(0, 100))
     page = page._layout_of()
     colors = [t.font.color for t in page.texts if t.part == "data_labels"]
     assert colors == ["#000000"] * 3 + ["#FFFFFF"] * 2
@@ -282,7 +286,7 @@ def test_numbers_on_dark_cells_are_white():
 
 def bar(plot):
     page = plot._layout_of()
-    boxes = [b for b in page.boxes if b.part == "color_bar"]
+    boxes = [b for b in page.boxes if b.part == "colorbar"]
     left, low = min(b.x for b in boxes), min(b.y for b in boxes)
     right, high = max(b.x + b.w for b in boxes), max(b.y + b.h for b in boxes)
     return page, (left, low, right, high)
@@ -290,7 +294,7 @@ def bar(plot):
 
 @pytest.mark.parametrize("loc", ["bottom", "top", "left", "right"])
 def test_the_color_bar_has_four_places(loc):
-    page, (left, low, right, high) = bar(signed().color_bar(loc))
+    page, (left, low, right, high) = bar(signed().colorbar(loc))
     plot = page.plots[0]
     assert {
         "bottom": high < plot.bottom,
@@ -303,26 +307,26 @@ def test_the_color_bar_has_four_places(loc):
 
 
 def test_the_words_of_the_color_bar():
-    plot = signed().color_bar(
+    plot = signed().colorbar(
         label="Change (%)", limits=(None, 60), ticks="every 30", fontsize=6,
         colors=["navy", "white", "darkgreen"],
     )  # fmt: skip
     page = plot._layout_of()
-    assert set(texts(page, "color_bar")) == {
+    assert set(texts(page, "colorbar")) == {
         "Change (%)", "\N{MINUS SIGN}30", "0", "30", "60",
     }  # fmt: skip
     assert page.shade(60) == "#006400" and page.shade(0) == "#FFFFFF"
-    assert {t.font.size for t in page.texts if t.part == "color_bar"} == {6}
-    two = signed().color_bar(colors=["white", "black"])._layout_of().shade
+    assert {t.font.size for t in page.texts if t.part == "colorbar"} == {6}
+    two = signed().colorbar(colors=["white", "black"])._layout_of().shade
     assert brightness(two(-10)) > brightness(two(0)) > brightness(two(40))
 
 
 def test_a_hidden_color_bar_leaves_the_colors_and_says_what_they_show():
-    page = signed().color_bar(visible=False)._layout_of()
-    assert texts(page, "color_bar") == [] and redness(page.shade(40)) > 50
+    page = signed().colorbar(visible=False)._layout_of()
+    assert texts(page, "colorbar") == [] and redness(page.shade(40)) > 50
     assert page.notes[-1] == "Cells = v."
     assert "Cells = v." not in signed().notes
-    assert "Cells = v." in signed().color_bar(label="").notes
+    assert "Cells = v." in signed().colorbar(label="").notes
 
 
 @pytest.mark.parametrize(
@@ -341,11 +345,11 @@ def test_a_hidden_color_bar_leaves_the_colors_and_says_what_they_show():
 )
 def test_a_wrong_word_of_the_color_bar_says_what_to_write(said, text):
     with pytest.raises(InputError, match=text):
-        signed().color_bar(**said)
+        signed().colorbar(**said)
 
 
 def test_the_color_of_the_cells_is_that_of_the_color_bar():
-    with pytest.raises(InputError, match=r"color_bar\(colors=\["):
+    with pytest.raises(InputError, match=r"colorbar\(colors=\["):
         signed().cells(color="red")
     page = signed().cells(linewidth=3)._layout_of()
     assert faults(page) == []
@@ -353,8 +357,8 @@ def test_the_color_of_the_cells_is_that_of_the_color_bar():
 
 def test_a_figure_without_colored_numbers_has_no_color_bar():
     plot = ts.plot.boxplot(PEOPLE.assign(x=range(len(PEOPLE))), "x", by="group")
-    with pytest.raises(InputError, match="color bar"):
-        plot.color_bar(label="x")
+    with pytest.raises(InputError, match="has no colorbar"):
+        plot.colorbar(label="x")
 
 
 # ---- the names above the cells
@@ -382,7 +386,7 @@ def test_panels_in_two_rows_name_the_columns_once_if_they_are_the_same():
     assert [p.x_shown for p in page.plots] == [True, True, False, False]
     # With other numbers of subjects, each panel has its own names.
     plot = ts.plot.heatmap(
-        read("effects"), "class", id="id", by="group", out_of=PEOPLE, panels="sex"
+        read("effects"), "class", id="id", by="group", subject_data=PEOPLE, panels="sex"
     )
     page = good(plot.layout(columns=1))[0]
     assert [p.x_shown for p in page.plots] == [True, True]
@@ -397,7 +401,7 @@ def test_empty_cells_and_notes():
     )
     plot = ts.plot.heatmap(data, "v", rows="r", columns="c", id="id")
     assert printed(plot._layout_of()) == {(0, 0): "2.00"}
-    assert "Mean v" in texts(plot._layout_of(), "color_bar")
+    assert "Mean v" in texts(plot._layout_of(), "colorbar")
     assert plot.notes == (
         "Excluded: 1 subject with missing v.",
         "Some subjects have more than one value in a cell. All values are included.",
@@ -409,10 +413,12 @@ def test_the_color_bar_has_the_words_of_the_figure():
     data = pd.DataFrame({"id": range(6), "arm": list("AB") * 3, "y": range(6)})
     labels = {"y": "Change from Start"}
     plot = ts.plot.heatmap(data, "y", rows="arm", id="id", labels=labels)
-    assert "Mean change from start" in texts(plot._layout_of(), "color_bar")
+    assert "Mean change from start" in texts(plot._layout_of(), "colorbar")
     events = pd.DataFrame({"id": [1, 1, 2], "term": ["Cough", "Cough", "Rash"]})
-    plot = ts.plot.heatmap(events, "term", id="id", out_of=pd.DataFrame({"id": [1, 2]}))
-    assert "Subjects (%)" in texts(plot._layout_of(), "color_bar")
+    plot = ts.plot.heatmap(
+        events, "term", id="id", subject_data=pd.DataFrame({"id": [1, 2]})
+    )
+    assert "Subjects (%)" in texts(plot._layout_of(), "colorbar")
     assert plot.notes == ()
 
 
@@ -510,7 +516,7 @@ FEW = pd.DataFrame({"id": range(6), "arm": list("AB") * 3, "x": range(6), "y": 2
         ("y", {"columns": "arm"}, "needs rows="),
         ("y", {"rows": "arm", "stat": "max"}, "stat="),
         (["x"], {}, "two or more different variables"),
-        ("y", {"rows": "arm", "sort": ts.ALPHABET}, "sort= is for percents"),
+        ("y", {"rows": "arm", "sort": "alphabetical"}, "sort= is for percents"),
         ("y", {"rows": "arm", "at_least": 2}, "at_least= is for percents"),
         ("y", {"rows": "arm", "correlation": "kendall"}, "correlation= needs a list"),
         ("arm", {"stat": "median"}, "stat= needs rows="),
@@ -518,7 +524,7 @@ FEW = pd.DataFrame({"id": range(6), "arm": list("AB") * 3, "x": range(6), "y": 2
         (["x", "y"], {"stat": "mean"}, "Leave stat= out"),
         (["x", "y"], {"rows": "arm"}, "Leave rows= out"),
         (["x", "y"], {"columns": "arm"}, "Leave columns= out"),
-        (["x", "y"], {"sort": ts.ALPHABET}, "Leave sort= out"),
+        (["x", "y"], {"sort": "alphabetical"}, "Leave sort= out"),
         (["x", "y"], {"at_least": 2}, "Leave at_least= out"),
     ],
 )
@@ -528,5 +534,5 @@ def test_a_wrong_word_says_what_to_write(value, more, say):
 
 
 def test_events_need_all_subjects():
-    with pytest.raises(InputError, match="out_of="):
+    with pytest.raises(InputError, match="subject_data="):
         ts.plot.heatmap(pd.DataFrame({"id": [1, 1], "e": "A"}), "e", id="id")

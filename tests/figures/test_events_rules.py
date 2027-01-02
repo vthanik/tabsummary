@@ -20,7 +20,13 @@ SHORT = EVENTS["sev"].str[:3]
 
 
 def dots(**words: Any) -> Any:
-    words = {"sections": "class", "id": "id", "by": "arm", "out_of": PEOPLE, **words}
+    words = {
+        "row_groups": "class",
+        "id": "id",
+        "by": "arm",
+        "subject_data": PEOPLE,
+        **words,
+    }
     return ts.plot.dots(EVENTS, "term", **words)
 
 
@@ -28,20 +34,24 @@ def test_levels_can_stand_below_their_class() -> None:
     below = {"Skin": {"Itch": "Itching"}, "Nerves": {"Headache": "Headache"}}
     plot = dots(levels={"term": below})
     table = plot.numbers
-    lines = zip(table["section"], table["name"], table["n"], strict=True)
+    lines = zip(table["row_group"], table["name"], table["n"], strict=True)
     assert sorted(lines) == [
         ("Nerves", "Headache", 2), ("Nerves", "Headache", 3),
         ("Skin", "Itch", 0), ("Skin", "Itch", 2),
     ]  # fmt: skip
-    left_out = "7 records of 5 subjects with another value of term (Dizziness, Rash)."
-    assert f"Not shown: {left_out}" in plot.notes
+    excluded_from_analysis = (
+        "7 records of 5 subjects with another value of term (Dizziness, Rash)."
+    )
+    assert f"Not shown: {excluded_from_analysis}" in plot.notes
 
 
 def test_a_level_that_is_named_below_another_class_is_not_shown_and_told() -> None:
     nerves = {"Headache": "Headache", "Rash": "Rash"}
     plot = dots(levels={"term": {"Skin": {"Itch": "Itching"}, "Nerves": nerves}})
-    left_out = "7 records of 5 subjects with another value of term (Dizziness, Rash)."
-    assert f"Not shown: {left_out}" in plot.notes
+    excluded_from_analysis = (
+        "7 records of 5 subjects with another value of term (Dizziness, Rash)."
+    )
+    assert f"Not shown: {excluded_from_analysis}" in plot.notes
 
 
 @pytest.mark.parametrize(
@@ -104,7 +114,7 @@ def test_levels_give_the_order_so_ascending_has_nothing_to_sort() -> None:
 @pytest.mark.filterwarnings("ignore:at_risk")
 def test_the_note_says_the_condition_in_words(rule: Any, said: str) -> None:
     people = PEOPLE.assign(seen=pd.Timestamp("2026-01-15"))
-    plot = event_bars(out_of=people, at_risk={"Rash": rule})
+    plot = event_bars(subject_data=people, at_risk={"Rash": rule})
     note = f"Rash: percentages are based only on subjects with {said}."
     assert note in plot.notes
 
@@ -149,13 +159,15 @@ def test_many_rows_with_one_condition_have_a_short_note() -> None:
 
 
 def test_percent_of_must_be_known() -> None:
-    with pytest.raises(InputError, match="percent_of=: 'clas' is not known"):
-        event_bars(percent_of="clas")
+    with pytest.raises(
+        InputError, match="denominator_by=: there is no variable 'clas'"
+    ):
+        event_bars(denominator_by="clas")
 
 
 def test_where_that_takes_subjects_out_of_the_100_percent_is_told() -> None:
     rows = EVENTS[["id", "term"]].assign(visit=[1, 2] * 7, done=["Y"] * 5 + ["N"] * 9)
-    plot = event_bars(rows, percent_of="visit", panels="visit", where={"done": "Y"})
+    plot = event_bars(rows, denominator_by="visit", panels="visit", where={"done": "Y"})
     note = "Percentages are based on subjects with the same visit and done = Y."
     assert note in plot.notes
 
@@ -229,29 +241,34 @@ def order(data: Any = EVENTS, **words: Any) -> list[str]:
 
 def test_the_order_of_the_events() -> None:
     by_events = ["Headache", "Rash", "Dizziness", "Itching"]  # 5, 5, 2, 2 rows
-    assert order(sort=ts.EVENTS) == by_events
+    assert order(sort="events") == by_events
     by_name = ["Dizziness", "Headache", "Itching", "Rash"]
-    assert order(sort={"term": ts.ALPHABET}, ascending={"term": False}) == by_name[::-1]
+    assert (
+        order(sort={"term": "alphabetical"}, ascending={"term": False}) == by_name[::-1]
+    )
     # The smallest value of an event counts. Events without a value stand last.
     first = {"Headache": 3, "Itching": 2}
     some = EVENTS.assign(place=EVENTS["term"].map(first))
     want = ["Itching", "Headache", "Dizziness", "Rash"]
-    assert order(some, sort="place") == want
-    assert order(some, sort="place", ascending=False)[:2] == ["Headache", "Itching"]
+    assert order(some, sort_by="place") == want
+    assert order(some, sort_by="place", ascending=False)[:2] == ["Headache", "Itching"]
 
 
 @pytest.mark.parametrize(
     ("words", "said"),
     [
-        ({"sort": {"trm": ts.ALPHABET}}, "sort=: 'trm' is not one of the variables"),
+        ({"sort": {"trm": "alphabetical"}}, "sort=: 'trm' is not one of the variables"),
         (
-            {"sort": {"term": ts.ALPHABET}, "ascending": True},
+            {"sort": {"term": "alphabetical"}, "ascending": True},
             "write the variable here too: ascending={'term': True}.",
         ),
         ({"ascending": "down"}, "ascending=: write True or False, not 'down'."),
-        ({"ascending": [True, False]}, "ascending=: sort= has 1 rule, so write one"),
+        (
+            {"ascending": [True, False]},
+            "ascending=: the order has 1 rule, so write one",
+        ),
         ({"sort": "descending"}, "write the direction on its own: ascending=False."),
-        ({"sort": "missing"}, "sort=: 'missing' is not known."),
+        ({"sort": "missing"}, "sort=: 'missing' is no rule."),
     ],
 )
 def test_the_order_must_be_clear(words: dict[str, Any], said: str) -> None:

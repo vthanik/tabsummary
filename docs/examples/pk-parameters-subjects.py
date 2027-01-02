@@ -28,10 +28,10 @@ listing = (
     tr.Report(
         first[["TRT01A", "USUBJID", *parameters]],
         row_labels="USUBJID",
-        sections="TRT01A",
+        row_groups="TRT01A",
     )
-    .column_labels(row_labels="Subject")
-    .column_labels(parameters)
+    .row_labels(header="Subject")
+    .column_headers(parameters)
     .precision("#.3g")
     .title(
         "Listing 16.2.6.1", "Parameters of each subject", "Pharmacokinetic population"
@@ -50,7 +50,7 @@ statistics = (
     treated.table(
         adpp,
         columns="PARAMCD",
-        sections="TRT01A",
+        row_groups="TRT01A",
         levels={"PARAMCD": {name: code for code, name in parameters.items()}},
         labels={"AVAL": "", "PARAMCD": "Parameter", "TRT01A": "Treatment"},
     )
@@ -58,7 +58,7 @@ statistics = (
     .add_summary("AVAL", stats=means, where={"PARAMCD": ["AUCLST", "CMAX", "LAMZHL"]})
     .add_summary("AVAL", stats=["median", "min, max"])
     .precision(".3g")
-    .texts({"NE": ""})
+    .replace_text({"NE": ""})
     .title("Table 14.4.7", "Pharmacokinetic parameters", "Pharmacokinetic population")
 )
 tr.Report([listing, statistics]).save(

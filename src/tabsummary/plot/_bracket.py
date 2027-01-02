@@ -129,8 +129,8 @@ def _bracketed(
             f"{WHERE}: write {axis}=, the place on the {axis} axis."
             if not word
             else f"{WHERE}: {first!r} and {second!r} were not compared, so there is no "
-            f'{{{word}}}. Write .add_comparison("p-value", to={first!r}) before, or '
-            'your own text such as text="p = 0.03".'
+            f'{{{word}}}. Write .add_comparison("p-value", reference={first!r}) '
+            'before, or your own text such as text="p = 0.03".'
         )
     taken = [(b.panel, {*b.ends}) for b in spec.brackets]
     fresh = [b for b in new if (b.panel, {*b.ends}) not in taken]
@@ -176,7 +176,7 @@ def compared_pairs(spec: Spec, can: Comparable | None) -> list[tuple[str, str]]:
             raise InputError(f"{WHERE}: this figure compares no groups. Name {own}")
         raise InputError(
             f'{WHERE}: no groups were compared. Write .add_comparison("{P}", '
-            f'to="{can.groups[0]}") before, or name {own}'
+            f'reference="{can.groups[0]}") before, or name {own}'
         )
     return [*found.values()]
 

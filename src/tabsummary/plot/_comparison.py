@@ -13,7 +13,7 @@ from .._errors import InputError, nearest, one_of
 from .._groups import SINGLE, Group
 from .._words import ci
 from ..stat._input import confidence_level
-from ._p_value import p_format, p_of_theme
+from ._decimals import formats, of_theme
 from ._read import two_levels
 from ._visits import group_name
 
@@ -26,11 +26,11 @@ PAIRS = "all pairs"
 AT_ONCE = ""
 """Instead of a reference: one test of all groups."""
 NEEDS_COMPARISON = (
-    'needs a comparison. Write .add_comparison("p-value", to="Placebo") before.'
+    'needs a comparison. Write .add_comparison("p-value", reference="Placebo") before.'
 )
 NO_ROWS = (
     'has one row for each group, and "all pairs" gives several p-values for a group. '
-    "Write one group in to=, or print one pair with .add_bracket()."
+    "Write one group in reference=, or print one pair with .add_bracket()."
 )
 NOT_BESIDE = (
     "panels= puts each group into a panel of its own, so nothing stands side by side. "
@@ -179,9 +179,10 @@ def again(plot: Figure, can: Comparable, how: Comparison | None) -> Figure:
     return _anew(plot, lambda: can.draw(how)._with(_comparable=can, _compared=how))
 
 
-def with_p_format(plot: Figure, text: str) -> Figure:
-    """The figure drawn anew, and its p-values printed like this."""
-    plot, can, make = plot._with(_p=text), plot._comparable, plot._make
+def with_formats(plot: Figure, said: Mapping[str, str]) -> Figure:
+    """The figure drawn anew, with these formats of its numbers."""
+    plot = plot._with(_formats={**(plot._formats or {}), **said})
+    can, make = plot._comparable, plot._make
     with warnings.catch_warnings():  # the figure has given its warnings before
         warnings.simplefilter("ignore")
         if can:
@@ -191,12 +192,12 @@ def with_p_format(plot: Figure, text: str) -> Figure:
 
 
 def _anew(plot: Figure, draw: Callable[[], Figure]) -> Figure:
-    with p_format(plot._p or p_of_theme(plot._study_theme)):
+    with formats({**of_theme(plot._study_theme), **(plot._formats or {})}):
         new = draw()._with(
             _theme=plot._theme, _study=plot._study, _size=plot._size,
-            _across=plot._across, _change=plot._change, _p=plot._p, _make=plot._make,
-            _own=plot._own, _themed=plot._themed, _study_look=plot._study_look,
-            _study_theme=plot._study_theme,
+            _across=plot._across, _change=plot._change, _formats=plot._formats,
+            _make=plot._make, _own=plot._own, _themed=plot._themed,
+            _study_look=plot._study_look, _study_theme=plot._study_theme,
         )  # fmt: skip
         with warnings.catch_warnings():  # each step has given its warning before
             warnings.simplefilter("ignore")
@@ -212,7 +213,7 @@ def _read(
     if not said:
         raise InputError(
             f"{WHERE}: say what is compared, for example "
-            f'add_comparison({_all(can)}, to="{can.groups[0]}").'
+            f'add_comparison({_all(can)}, reference="{can.groups[0]}").'
         )
     names: list[str] = []
     level, method = (old.level, old.method) if old else (None, None)
@@ -227,12 +228,12 @@ def _read(
             raise InputError(
                 f"{WHERE}: this figure has one p-value of all groups already. Write "
                 f"all in one call, {WHERE[:-1]}{_all(can)}, "
-                f'to="{can.groups[0]}").'
+                f'reference="{can.groups[0]}").'
             )
         if to is not None and to != old.to:
             raise InputError(
                 f"{WHERE}: the groups are compared with {old.to!r} already, and a "
-                f"figure has one reference. Leave out to={to!r}."
+                f"figure has one reference. Leave out reference={to!r}."
             )
         to = old.to
     if len([n for n in names if n != P]) > 1:
@@ -298,7 +299,7 @@ def _word(can: Comparable, word: Any) -> tuple[str, float | None, str | None]:
 
 
 def _reference(can: Comparable, names: Sequence[str], to: Any) -> str:
-    """The group of ``to=``. Two groups need none for a p-value, which has no side."""
+    """The group of ``reference=``. A p-value of two groups needs none."""
     tested = P in names
     if to is None:
         if tested and len(names) == 1 and len(can.groups) == 2:
@@ -306,8 +307,8 @@ def _reference(can: Comparable, names: Sequence[str], to: Any) -> str:
         if can.at_once and names == [P]:
             return AT_ONCE
         raise InputError(
-            f"{WHERE}: write to=, the group that the others are compared with, for "
-            f"example to={can.groups[0]!r}."
+            f"{WHERE}: write reference=, the group that the others are compared with, "
+            f"for example reference={can.groups[0]!r}."
         )
     if to == PAIRS and can.pairs:  # one pair is an ordinary comparison
         return PAIRS if len(can.groups) != 2 else can.groups[0]
@@ -319,7 +320,7 @@ def _reference(can: Comparable, names: Sequence[str], to: Any) -> str:
     if to not in (*can.groups, *can.joined):
         groups = (*can.groups, *([PAIRS] if can.pairs else []))
         raise InputError(
-            f"{WHERE}: to=: there is no group {to!r}. "
+            f"{WHERE}: reference=: there is no group {to!r}. "
             + nearest(to, groups, "The groups are")
         )
     return str(to)

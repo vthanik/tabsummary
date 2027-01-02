@@ -21,7 +21,7 @@
 
 `columns`
 :   Variables to check. Only empty cells are missing. Name codes such as 999 in
-    [`missing`](index.md#missing-values-that-stand-for-a-missing-one): `missing={"AGE": [999]}`.
+    [`na_values`](index.md#na_values-values-that-stand-for-a-missing-one): `na_values={"AGE": [999]}`.
 
     - Default: all variables with missing values. A note counts the others.
     - One variable, together with `x`, for example `columns="AVAL"`.
@@ -39,8 +39,8 @@
     right and its own row of percents below. If they have no room, the figure counts the patterns in
     all subjects together, and a note says so.
 
-`most`
-:   Number of patterns with a row of their own, the most common first: `most=3`. The others share
+`top`
+:   Number of patterns with a row of their own, the most common first: `top=3`. The others share
     the last row, which gives their number. Default: 15.
 
 `sort`
@@ -180,12 +180,12 @@ safety.plot.missing(
 )
 ```
 
-### `most=`: frequent patterns only
+### `top=`: frequent patterns only
 
 By default, 15 patterns have their own row. The rarer ones are combined in the last row:
 
 ```python
-ts.plot.missing(liver, id="patient", most=3)
+ts.plot.missing(liver, id="patient", top=3)
 ```
 
 ### `sort=`: the order of the patterns

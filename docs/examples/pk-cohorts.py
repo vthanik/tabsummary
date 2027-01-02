@@ -15,7 +15,7 @@ pk = pd.read_csv("data/pk_dose.csv")
         pk,
         id="SUBJECT",
         columns="COHORT",
-        sections="DOSE",
+        row_groups="DOSE",
         levels={
             "COHORT": ["European", "Japanese", "Chinese"],
             "DOSE": {f"{dose} mg": dose for dose in (25, 50, 100, 200)},
@@ -27,7 +27,7 @@ pk = pd.read_csv("data/pk_dose.csv")
         },
     )
     .add_summary("AUCINF", "CMAX", stats="geometric mean (90% ci)")
-    .add_comparison("mean ratio (90% ci)", to="European")
+    .add_comparison("mean ratio (90% ci)", reference="European")
     .precision(".3g")
     .stat_labels({"geometric mean (90% ci)": "GM (90% CI)"})
     .add_footnote({"AUC": "area under the curve to infinity", "GM": "geometric mean"})

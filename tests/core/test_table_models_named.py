@@ -18,7 +18,7 @@ SAID: dict[str, Any] = {"value": "score", "reference": {"arm": "Placebo"}}
 
 def birth(data: Any = BIRTH_BY_5, **said: Any) -> Any:
     words = {**LOW, "predictors": MODELS, **said}
-    return ts.table(data, id=ts.ROW).add_model("logistic", **words)
+    return ts.table(data, one_row_per_subject=True).add_model("logistic", **words)
 
 
 def linear(predictors: Any, data: Any = SCORES, **said: Any) -> Any:

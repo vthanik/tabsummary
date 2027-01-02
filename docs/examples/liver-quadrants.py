@@ -19,7 +19,7 @@ highest["ALT_AST"] = highest[["ALT", "AST"]].max(axis=1)
 highest = highest.dropna().reset_index()
 
 (
-    safety.table(highest, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    safety.table(highest, denominator="with_record", count_stats="n/N (%)")
     .add_count(
         label="ALT or AST at least 3 x ULN, bilirubin at least 2 x ULN",
         rows={

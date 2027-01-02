@@ -32,7 +32,7 @@ def test_a_mean_gives_the_values_and_who_has_none() -> None:
 
 
 def test_the_page_and_the_section_stand_in_front_of_the_row() -> None:
-    table = safety().table(EVENTS, pages="sex", sections="class").add_count("term")
+    table = safety().table(EVENTS, pages="sex", row_groups="class").add_count("term")
     stops(lambda: table.explain("Rash", "Drug"), "2 rows", "sex: F > Allergy > Rash")
     found = table.explain("sex: M > Allergy > Rash", "Drug")
     assert found.text.startswith("sex: M > Allergy > Rash | Drug: 1 (50.0)\n")

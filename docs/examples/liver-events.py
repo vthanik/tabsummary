@@ -18,7 +18,7 @@ safety = ts.subject_data(
 )
 table = safety.table(
     adliver,
-    percent_of=ts.NON_MISSING,
+    denominator="with_value",
     levels={
         "STARTED": ["On treatment", "After treatment"],
         "RESOLVED": ["Yes", "No", "No follow-up"],
@@ -40,7 +40,7 @@ table = safety.table(
                     "Stopping event": {"KIND": "Stopping"},
                     "Monitoring event only": {"KIND": "Monitoring"},
                 },
-                percent_of=ts.N,
+                denominator="column_n",
             ),
             "Stopping events": table.add_count(
                 "STARTED",

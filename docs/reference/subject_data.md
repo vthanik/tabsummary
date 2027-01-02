@@ -14,7 +14,7 @@ enough.
 |---|---|
 | A table of the subjects | `safety.table().add_summary("AGE").add_count("SEX")` |
 | A table of adverse events | `safety.table(adae).add_count("AEDECOD", at_least="15%")` |
-| A table of values at each visit | `safety.table(advs, sections=["PARAM", "AVISIT"]).add_summary("AVAL")` |
+| A table of values at each visit | `safety.table(advs, row_groups=["PARAM", "AVISIT"]).add_summary("AVAL")` |
 | Other columns for one table | `safety.table(columns="SEX").add_summary("AGE")` |
 | A column with all subjects | `safety.table(total=True).add_summary("AGE")` |
 | A page for each value | `safety.table(pages="SEX").add_summary("AGE")` |
@@ -24,14 +24,14 @@ enough.
 
 </div>
 
-The words of `.table()` are explained at [`ts.table`](table.md). `safety.plot` has all [figures](plot/index.md), for
+The parameters of `.table()` are explained at [`ts.table`](table.md). `safety.plot` has all [figures](plot/index.md), for
 example `safety.plot.waterfall(adtr, "PCHG")`.
 
 ## See also
 
 | | |
 |---|---|
-| [`table`](table.md) | What stands beside each other, sections, pages, percentages |
+| [`table`](table.md) | What stands beside each other, row groups, pages, percentages |
 | [`Table.pipe`](table/pipe.md) | One style for several tables |
 | [Define who is counted](../guide/subjects.md) | User guide |
 
@@ -46,9 +46,12 @@ example `safety.plot.waterfall(adtr, "PCHG")`.
 
 `id`
 :   Variable that identifies the subject, for example `id="USUBJID"`. The other data frames are joined on this variable,
-    so it needs the same name there. `ts.ROW` if each row is one person and there is no other data frame.
+    so it needs the same name there.
 
     A subject that is only in the other data frame raises an error, because the treatment is unknown.
+
+`one_row_per_subject`
+:   `True` in place of `id`, if each row is another person and no variable says who. No other data frame can then be joined.
 
 `by`
 :   Variable that defines the groups, for example the treatment. Each of its values becomes a column of the table, with N
@@ -107,12 +110,12 @@ example `safety.plot.waterfall(adtr, "PCHG")`.
     median, and min, max. In both words, a dictionary gives a variable its own statistics, by its name or with a star:
     `summary_stats={"AGE": "median", "*": "mean (sd)"}`.
 
-`missing`
+`na_values`
 :   Values that stand for a missing one, always with their variable, for example `{"AGE": [999], "LB*": [-9]}`. A star
     stands for any letters. The values become empty before every `where`, in all tables and figures, and also in the
     events and visits if they have the same variable. A note says how many they are. In a variable with dates and times,
     `"2099-01-01"` is the whole day, as in `where`. Codes of other data stand in
-    `missing` of the [table](table.md#missing-values-that-stand-for-a-missing-one).
+    `na_values` of the [table](table.md#na_values-values-that-stand-for-a-missing-one).
 
 `crossover`
 :   `True` for a trial in which each subject takes several treatments, one after the other. The data then have one row
@@ -163,9 +166,19 @@ renamed = adsl.rename(columns={"USUBJID": "patient"})
 ts.subject_data(renamed, id="patient", by="TRT01A").table().add_count("SEX")
 ```
 
+### `one_row_per_subject=`: no variable says who
+
+Each row is another penguin:
+
+```python
+penguins = pd.read_csv("data/penguins.csv")
+birds = ts.subject_data(penguins, one_row_per_subject=True, by="species")
+birds.table().add_summary("body_mass")
+```
+
 ### `where=`: select subjects
 
-Only white and black subjects of 75 years or more. N in the column labels counts only them:
+Only white and black subjects of 75 years or more. N in the column headers counts only them:
 
 ```python
 older = ts.subject_data(
@@ -290,9 +303,9 @@ short = ts.subject_data(
 short.table().add_summary("AGE", "WEIGHTBL")
 ```
 
-### `missing=`: values that stand for a missing one
+### `na_values=`: values that stand for a missing one
 
-Here, site 701 writes 999 for a weight and a BMI that it does not know. Without `missing`, they would be part of the
+Here, site 701 writes 999 for a weight and a BMI that it does not know. Without `na_values`, they would be part of the
 mean:
 
 ```python
@@ -301,7 +314,7 @@ coded = adsl.assign(
     WEIGHTBL=adsl["WEIGHTBL"].mask(unknown, 999), BMIBL=adsl["BMIBL"].mask(unknown, 999)
 )
 known = ts.subject_data(
-    coded, id="USUBJID", by="TRT01A", missing={"WEIGHTBL": [999], "BMIBL": [999]}
+    coded, id="USUBJID", by="TRT01A", na_values={"WEIGHTBL": [999], "BMIBL": [999]}
 )
 known.table().add_summary("WEIGHTBL", "BMIBL", stats=["n", "mean (sd)"])
 ```
@@ -329,22 +342,22 @@ safety.listing(
     adae,
     columns=["USUBJID", "AGE", "AEDECOD", "AESEV"],
     where={"AESER": "Y"},
-    sections="TRT01A",
+    row_groups="TRT01A",
     labels={"TRT01A": "Treatment", "USUBJID": "Patient", "AGE": "Age", "AEDECOD": "Event"},
 )
 ```
 
 - `columns` names the variables that print, from left to right.
 - `where` chooses the records. A variable of the subjects works here too, `{"SEX": "F"}`, because a listing has no N.
-- `sections` prints a value once, in a column of its own at the left. For a line above the rows, add
-  `.section_labels(own_column=False)`.
-- A list inside `columns` or `sections` is one column. Its variables stand below each other, each with a slash at its
+- `row_groups` prints a value once, in a column of its own at the left. For a line above the rows, add
+  `layout="compact"`.
+- A list inside `columns` or `row_groups` is one column. Its variables stand below each other, each with a slash at its
   end, and the label has the same lines:
 
     ```python
     safety.listing(
         adae,
-        sections=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
+        row_groups=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
         columns=[["AEBODSYS", "AEDECOD"], ["ASTDY", "AENDY"]],
         where={"AESER": "Y"},
         labels={"AEBODSYS": "Class", "AEDECOD": "Term", "ASTDY": "First day", "AENDY": "Last day"},
@@ -366,8 +379,8 @@ safety.listing(
     ```
 
 - `levels` and `labels` work as in `.table()`: `levels={"SEX": {"Women": "F", "Men": "M"}}` prints "Women" in place of F.
-- Pages and sections stand in the order of their values, or in that of `levels=`. An empty value comes last.
-- The lines keep the order of your data within a page and a section. For another order, sort the data first:
+- Pages and row groups stand in the order of their values, or in that of `levels=`. An empty value comes last.
+- The lines keep the order of your data within a page and a row group. For another order, sort the data first:
   `adae.sort_values("ASTDY")`.
 - Records of subjects that `where=` of `ts.subject_data()` leaves out do not print. A footnote says how many there are.
 - Decimals print as the data have them. Round a calculated variable first: `adlb.assign(RATIO=adlb["RATIO"].round(2))`.
@@ -408,7 +421,7 @@ styled.table().add_summary("AGE", stats="mean (sd)").precision(mean=".1f")
 - A second `.theme()` of the study replaces the first: `safety.theme(a).theme(b)` has only `b`.
 - `.plot_theme()` lies on top of it in the figures, whichever of the two you write first.
 - `ts.concat()` and `ts.plot.combine()` stop if their tables or figures come from studies with different themes.
-- A figure takes the font, the colors, the texts of `.texts()` and the footnotes. The page header stands in a report:
+- A figure takes the font, the colors, the texts of `.replace_text()` and the footnotes. The page header stands in a report:
   `tr.Report(figure)`.
 - `.numbers["text"]` is what the table prints, so it has the decimals and texts of the theme.
 
@@ -423,9 +436,9 @@ f"Safety population (N = {safety.n})"
 | You want the N of | Write | Result |
 |---|---|---|
 | All subjects | `safety.n` | `254` |
-| Each group in the labels of a table | Nothing, it is always there. [Another text](table/look.md#column_labels) | `(N=86)` |
+| Each group in the labels of a table | Nothing, it is always there. [Another text](table/look.md#column_headers) | `(N=86)` |
 | Each page of a table | Nothing, N is counted again on each page if `pages` is a variable of the subjects | `(N=53)` |
-| Each section or subgroup of a table | Nothing, it stands beside the name of the section. If the columns are treatments, each has its own N there | `(N=53)` |
+| Each row group or subgroup of a table | Nothing, it stands beside the name of the row group. If the columns are treatments, each has its own N there | `(N=53)` |
 | One group, as a number | `n` of a second object, as below | `86` |
 
 For a number in a text, define the smaller group too. Its `n` counts only these subjects:

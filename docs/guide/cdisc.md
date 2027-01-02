@@ -20,7 +20,7 @@ data and data from any other source work in the same way.
 | Treated subjects | `where={"SAFFL": "Y"}` | `where={"RFXSTDTC": "not missing"}` |
 | Adverse events | `.add_count("AEDECOD", inside="AEBODSYS")` | The same names |
 | Treatment-emergent | `where={"TRTEMFL": "Y"}` | Often in `suppae`, see [below](#treatment-emergent-adverse-events) |
-| Results at each visit | `sections="AVISIT"`, `.add_summary("AVAL")` | `sections="VISIT"`, `.add_summary("VSSTRESN")` |
+| Results at each visit | `row_groups="AVISIT"`, `.add_summary("AVAL")` | `row_groups="VISIT"`, `.add_summary("VSSTRESN")` |
 | One page for each test | `pages="PARAM"` | `pages="VSTEST"` |
 | Select a test, for example systolic blood pressure | `where={"PARAMCD": "SYSBP"}` | `where={"VSTESTCD": "SYSBP"}` |
 | Laboratory range | `"BNRIND"` and `"ANRIND"` | `"LBNRIND"`, one value for each visit |
@@ -151,7 +151,7 @@ vs = pd.read_csv("data/vs.csv")
 treated.table(
     vs,
     pages="VSTEST",
-    sections="VISIT",
+    row_groups="VISIT",
     where={"VISIT": ["BASELINE", "WEEK 8", "WEEK 16", "WEEK 24"]},
     labels={"VSTEST": "Test", "VISIT": "Visit", "VSSTRESN": "Result (mmHg)"},
 ).add_summary("VSSTRESN", stats=["n", "mean (sd)"])
@@ -174,7 +174,7 @@ ds = pd.read_csv("data/ds.csv")
 
 treated.table(
     ds, where={"DSCAT": "DISPOSITION EVENT"}, labels={"DSDECOD": "Disposition"}
-).add_count("DSDECOD", sort=ts.FREQUENCY)
+).add_count("DSDECOD", sort="frequency")
 ```
 
 ## The order of visits and other categories

@@ -73,12 +73,12 @@ ts.plot.sunburst(
     ["AEBODSYS", "AEDECOD"],
     where={"TRTEMFL": "Y"},
     unit="events",
-    smallest=0.02,
+    combine_below=0.02,
 )
 ```
 
 Parts smaller than 2% of the whole are combined as `Other`. The default limit is 1%, or 2% with three rings.
-`smallest=0` shows all parts of the outer ring, and the inner ring still shows at most 8 categories and `Other`. `by`
+`combine_below=0` shows all parts of the outer ring, and the inner ring still shows at most 8 categories and `Other`. `by`
 creates one picture for each group.
 
 ## Venn diagram: two or three sets
@@ -111,7 +111,7 @@ safety.plot.upset(
         "Nausea": {"AEDECOD": "Nausea"},
     },
     where={"TRTEMFL": "Y"},
-    most=12,
+    top=12,
 )
 ```
 

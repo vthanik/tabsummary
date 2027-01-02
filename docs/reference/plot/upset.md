@@ -39,12 +39,12 @@
     subject variable has another name. With a list, a dictionary or `levels`, the sets keep your
     order.
 
-`most`
-:   Number of combinations to show, from 1 to 60, the largest first: `most=6`. Default: 20. A
+`top`
+:   Number of combinations to show, from 1 to 60, the largest first: `top=6`. Default: 20. A
     note counts the others and their subjects.
 
 `sort`
-:   Order of the combinations, from left to right. It does not change which ones are shown: `most` always
+:   Order of the combinations, from left to right. It does not change which ones are shown: `top` always
     chooses the largest.
 
     - `"subjects"`: most subjects first. This is the default.
@@ -156,12 +156,12 @@ ts.plot.upset(
 )
 ```
 
-### `most=`: the largest combinations
+### `top=`: the largest combinations
 
 By default, at most 20 combinations are shown. A note counts the others:
 
 ```python
-everybody.plot.upset(adae, symptoms, where={"TRTEMFL": "Y"}, most=6)
+everybody.plot.upset(adae, symptoms, where={"TRTEMFL": "Y"}, top=6)
 ```
 
 ### `sort=`: the order of the combinations
@@ -192,23 +192,21 @@ safety = ts.subject_data(
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
 )
-groups = safety.plot.upset(adae, symptoms, where={"TRTEMFL": "Y"}, most=10)
+groups = safety.plot.upset(adae, symptoms, where={"TRTEMFL": "Y"}, top=10)
 groups.group("Placebo", color="#c9ced6").legend("top")
 ```
 
 ### Change the texts and the look
 
-`.texts()` replaces the words above the bars. The bars, dots and stripes have a method each:
+`.replace_text()` replaces the words above the bars. The bars, dots and stripes have a method each:
 
 ```python
 (
     ts.plot.upset(births, risks, id="mother")
-    .texts(
-        {
+    .replace_text({
             "Subjects in exactly these sets": "Mothers with exactly these risks",
             "Subjects in the set": "Mothers with it",
-        }
-    )
+        })
     .bars(color="#a3123a")
     .points(color="#5a5f66")
     .stripes(visible=False)

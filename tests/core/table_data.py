@@ -260,11 +260,25 @@ def stops(make: Callable[[], Any], *words: str) -> None:
         assert re.search(word, said, re.I), f"{word!r} is not in: {said}"
 
 
-def n_percent(count: int, out_of: int) -> str:
+def n_percent(count: int, denominator: int) -> str:
     """``7 (13.2)`` in decimal arithmetic, a half goes up."""
     if count == 0:
         return "0"
-    if count == out_of:
+    if count == denominator:
         return f"{count} (100)"
-    exact = Decimal(100 * int(count)) / Decimal(int(out_of))
+    exact = Decimal(100 * int(count)) / Decimal(int(denominator))
     return f"{count} ({exact.quantize(Decimal('0.1'), ROUND_HALF_UP)})"
+
+
+RULES = ("column_n", "with_value", "with_record", "row_total")
+ORDERS = ("frequency", "events", "alphabetical", "start")
+
+
+def share_of(of: Any) -> dict[str, Any]:
+    """What 100 % is: a rule, or else the name of a variable."""
+    return {"denominator": of} if of is None or of in RULES else {"denominator_by": of}
+
+
+def ordered(by: Any) -> dict[str, Any]:
+    """The order of the rows: a rule, or else a name."""
+    return {"sort": by} if by is None or by in ORDERS else {"sort_by": by}

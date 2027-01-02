@@ -18,7 +18,7 @@ TWICE = pd.concat([PEOPLE, PEOPLE[:2].assign(arm="Drug")])
 
 
 def people_bars(data: Any = PEOPLE, **words: Any) -> Any:
-    return ts.plot.bars(data, "sex", **words)
+    return ts.plot.bars(data, "sex", one_row_per_subject="id" not in words, **words)
 
 
 def curves(data: Any = PEOPLE, **words: Any) -> Any:
@@ -64,11 +64,11 @@ def test_the_groups_must_be_clear(words: dict[str, Any], said: str) -> None:
             "id=: id is empty in 1 row of the data.",
         ),
         (
-            EVENTS, {"out_of": PEOPLE.assign(id=[None, *PEOPLE["id"][1:]])},
+            EVENTS, {"subject_data": PEOPLE.assign(id=[None, *PEOPLE["id"][1:]])},
             "id=: id is empty in 1 row of the subjects.",
         ),
         (
-            EVENTS, {"out_of": NUMBERS},
+            EVENTS, {"subject_data": NUMBERS},
             "id holds text in the data, 'S01', and numbers among the subjects, 1.",
         ),
         (
@@ -87,9 +87,9 @@ def test_the_groups_must_be_clear(words: dict[str, Any], said: str) -> None:
             EVENTS.assign(arm="Drug"), {},
             "disagree about arm. Subject 'S01' has 'Drug' in the data and 'Placebo'",
         ),
-        (EVENTS, {"out_of": TWICE}, "by=: some subjects have more than one arm"),
+        (EVENTS, {"subject_data": TWICE}, "by=: some subjects have more than one arm"),
         (
-            EVENTS, {"out_of": TWICE, "levels": {"arm": ["Drug"]}},
+            EVENTS, {"subject_data": TWICE, "levels": {"arm": ["Drug"]}},
             "by=: some subjects have more than one arm",
         ),
     ],
@@ -110,14 +110,14 @@ def test_the_row_says_the_period_and_the_treatment() -> None:
             "term": ["Rash", "Rash", "Cough", "Rash", "Cough"],
         }
     )  # fmt: skip
-    found = counts(event_bars(events, by=["period", "arm"], out_of=people))
+    found = counts(event_bars(events, by=["period", "arm"], subject_data=people))
     assert found == {
         ("Rash", "1, D"): "2/2", ("Rash", "1, P"): "0/1",
         ("Rash", "2, D"): "0/2", ("Rash", "2, P"): "1/1",
         ("Cough", "1, D"): "0/2", ("Cough", "1, P"): "0/1",
         ("Cough", "2, D"): "2/2", ("Cough", "2, P"): "0/1",
     }  # fmt: skip
-    found = counts(event_bars(events, out_of=people))
+    found = counts(event_bars(events, subject_data=people))
     assert found == {
         ("Rash", "D"): "2/3", ("Rash", "P"): "1/2",
         ("Cough", "D"): "2/3", ("Cough", "P"): "0/2",
@@ -130,7 +130,7 @@ def test_only_the_inner_column_changes_within_a_subject() -> None:
     events = pd.DataFrame(
         {"id": [*"AAB"], "arm": [*"DPD"], "term": ["Rash", "Cough", "Rash"]}
     )
-    found = counts(event_bars(events, by=["sex", "arm"], out_of=people))
+    found = counts(event_bars(events, by=["sex", "arm"], subject_data=people))
     assert (found["Rash", "F, D"], found["Rash", "F, P"]) == ("1/1", "0/1")
     assert (found["Cough", "F, D"], found["Cough", "F, P"]) == ("0/1", "1/1")
 
@@ -162,11 +162,11 @@ def test_the_time_and_the_event_must_be_clear(words: dict[str, Any], said: str) 
 
 
 def test_to_names_a_group_as_the_figure_writes_it() -> None:
-    plot = curves(by=["sex", "arm"]).add_comparison("p-value", to="M, Drug")
+    plot = curves(by=["sex", "arm"]).add_comparison("p-value", reference="M, Drug")
     assert "p-value: log-rank test." in plot.notes
-    words = {"id": "id", "by": "arm", "out_of": PEOPLE}
+    words = {"id": "id", "by": "arm", "subject_data": PEOPLE}
     with pytest.raises(InputError, match=r"no group 'Plac'. Did you mean 'Placebo'"):
-        ts.plot.volcano(EVENTS, "term", to="Plac", **words)
+        ts.plot.volcano(EVENTS, "term", reference="Plac", **words)
 
 
 def test_an_empty_status_is_either_no_event_or_unknown() -> None:
@@ -199,7 +199,7 @@ def test_rows_of_two_visits_look_like_twice_the_subjects() -> None:
     )
 
 
-# ---- a figure of ts.subject_data
+# ---- a figure of ts.denominator
 
 
 @pytest.mark.parametrize(
@@ -228,8 +228,10 @@ def test_a_word_about_the_other_table(
 
 
 def test_subjects_without_an_id_have_no_records() -> None:
-    study = ts.subject_data(PEOPLE, id=ts.ROW, by="arm")
-    with pytest.raises(InputError, match=r"bars\(\): the subject data have id=ts\.ROW"):
+    study = ts.subject_data(PEOPLE, one_row_per_subject=True, by="arm")
+    with pytest.raises(
+        InputError, match=r"bars\(\): the subject data have one_row_per_subject=True"
+    ):
         study.plot.bars(EVENTS, "term")
 
 

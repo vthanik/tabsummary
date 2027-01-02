@@ -45,7 +45,7 @@ def said_by(make: Any) -> str:
         ("rate (wilson ci)", "'wilson' in 'rate (wilson ci)' is a method for percent"),
         ("{n:.1f}", "n is a whole number and has no digits. Write {n}"),
         ("{mean:abc}", "'abc' in '{mean:abc}' is not a precision. Write for example"),
-        ("N", '"N" is the number in the column label.'),
+        ("N", '"N" is the number in the column header.'),
         ("", "write a cell as text, for example 'mean (sd)', not ''."),
         ([], "stats=: the list is empty."),
         ({}, "stats=: the dictionary is empty."),
@@ -70,9 +70,15 @@ def test_statistics_of_numbers(stats: str, said: str) -> None:
 @pytest.mark.parametrize(
     ("words", "said"),
     [
-        ({"sections": 5}, "sections=: write the name of a variable or a list of names"),
-        ({"sections": ["sex", "sex"]}, "sections=: 'sex' is listed twice."),
-        ({"sections": "arm"}, "columns= arm stands in sections= already. A variable"),
+        (
+            {"row_groups": 5},
+            "row_groups=: write the name of a variable or a list of names",
+        ),
+        ({"row_groups": ["sex", "sex"]}, "row_groups=: 'sex' is listed twice."),
+        (
+            {"row_groups": "arm"},
+            "columns= arm stands in row_groups= already. A variable",
+        ),
         ({"total": ""}, "total=: write a label, total=\"All subjects\", not ''."),
         ({"total": "All", "columns": False}, "no treatment stands in columns="),
         ({"total": "Drug"}, "total=: arm already has a value 'Drug'. Write another"),
@@ -112,6 +118,42 @@ def test_the_words_of_a_step(make: Any, said: str) -> None:
 
 
 @pytest.mark.parametrize(
+    ("make", "said"),
+    [
+        (
+            lambda: table().add_count("sex", levels={"sex": ["F", "M"]}),
+            """no levels=: write it in table(): levels={"sex": ["F", "M"]}.""",
+        ),
+        (
+            lambda: table().add_summary("age", total=True),
+            "add_summary() has no total=: write it in table(): total=True.",
+        ),
+        (lambda: table().add_comparison("p-value", pages="sex"), "write it in table()"),
+        (
+            lambda: table().add_summary("age", precision=1),
+            "it is a step of its own: .precision(1).",
+        ),
+        (
+            lambda: table(at_least="5%"),
+            """table() has no at_least=: write it in add_count(): at_least="5%".""",
+        ),
+        (
+            lambda: table(title="Table 1"),
+            """it is a step of its own: .title("Table 1").""",
+        ),
+    ],
+)
+def test_a_parameter_of_another_call_is_sent_there(make: Any, said: str) -> None:
+    assert said in said_by(make)
+
+
+def test_codes_of_missing_values_belong_to_the_table() -> None:
+    codes = {"age": 999}
+    said = said_by(lambda: table().add_summary("age", na_values=codes))
+    assert "write it in table(): na_values={\"age\": 999}." in said
+
+
+@pytest.mark.parametrize(
     ("words", "said"),
     [
         ({}, 'precision(): write a format, .precision(mean=".2f").'),
@@ -134,7 +176,7 @@ def test_precision(words: Any, said: str) -> None:
         lambda t: t.add_rate("x", time="t", time_unit="days", count="events"),
         lambda t: t.add_survival(time="t", event={"died": 1}, time_unit="days"),
         lambda t: t.add_model("linear", value="age"),
-        lambda t: t.add_comparison("difference (ci)", to="Placebo"),
+        lambda t: t.add_comparison("difference (ci)", reference="Placebo"),
     ],
 )
 def test_a_table_without_data_has_no_step_that_counts(make: Any) -> None:
@@ -164,7 +206,7 @@ def test_where_keeps_a_section_that_nobody_has_yet(visits: Any, rows: Any) -> No
     """Nobody has week 24, but ``levels=`` names it. Week 10: 210 / 3 and 297 / 4."""
     weights = VISITS[VISITS.param == "Weight"]
     levels = {"visit": ["Week 2", "Week 10", "Week 24"]}
-    made = safety().table(weights, sections="visit", levels=levels)
+    made = safety().table(weights, row_groups="visit", levels=levels)
     made = made.add_summary("value", stats="mean", where={"visit": visits})
     page = only_page(made)
     found = {label: cells for label, cells in page.rows if label.startswith("Week")}
@@ -188,9 +230,9 @@ def test_the_order_of_per_subject(order: Any, said: str) -> None:
 
 
 def test_variables_beside_each_other_are_numbers() -> None:
-    wide = table(columns=["arm", ts.VARIABLES]).add_summary("age")
+    wide = table(columns="arm", variables_in_columns=True).add_summary("age")
     said = said_by(lambda: wide.add_count("sex"))
-    assert "ts.VARIABLES puts numeric variables beside each other" in said
+    assert "variables_in_columns=True puts numeric variables beside each other" in said
 
 
 def test_a_rate_needs_one_time_for_each_subject() -> None:
@@ -221,3 +263,12 @@ def test_a_condition_on_the_treatment_keeps_the_page_of_the_total() -> None:
         [["3 (60.0)"], ["2 (40.0)"]],
         [["3 (33.3)"], ["2 (22.2)"]],
     ]
+
+
+def test_a_step_with_one_word_for_per_subject_shows_the_dictionary() -> None:
+    table = ts.table(
+        pd.DataFrame({"id": [1, 1, 2], "grade": [1, 3, 2]}), id="id", columns=None
+    )
+    for step in (table.add_count, table.add_summary):
+        with pytest.raises(InputError, match="per_subject=: write a dictionary"):
+            str(step("grade", per_subject="highest"))

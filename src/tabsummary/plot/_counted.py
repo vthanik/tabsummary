@@ -5,9 +5,9 @@ A subject counts once in each line, however many rows it has there.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from copy import copy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import chain
 from typing import Any
 
@@ -18,14 +18,22 @@ from .._cells import unknown_risk
 from .._data import Codes, Data, Mask, text_of
 from .._errors import InputError, nearest, warn
 from .._groups import NO_VALUE, Level, levels_of, many, natural
-from .._order import check_sort, frequent, least_of, weight, words_of
-from .._package_words import WITH_RECORD, N, read_word
+from .._order import (
+    check_sort,
+    frequent,
+    last_of,
+    least_of,
+    single_groups,
+    weight,
+    words_of,
+)
+from .._package_words import FIGURE_DENOMINATORS, Word, rule_instead
 from . import _levels
 
 NO_ROWS: Codes = np.zeros(0, np.int64)
 Rules = Mapping[str, Any]
-GROUP, ANY = str(N), str(WITH_RECORD)
-"""The words of ``percent_of=``. All others are variables."""
+GROUP, ANY = Word.COLUMN_N, Word.WITH_RECORD
+"""The rules of ``denominator=``. A text is a variable, ``denominator_by=``."""
 
 
 @dataclass(frozen=True)
@@ -33,11 +41,11 @@ class Count:
     """So many subjects of so many."""
 
     n: int
-    out_of: int
+    denominator: int
 
     @property
     def percent(self) -> float:
-        return 100 * self.n / self.out_of if self.out_of else float("nan")
+        return 100 * self.n / self.denominator if self.denominator else float("nan")
 
 
 @dataclass
@@ -85,15 +93,13 @@ class Counter:
         """By line: the subjects with an event that they cannot have."""
         self.ranks = None if stack is None else _levels.ranks(asked, stack)
         check_rows_above(asked, [x.label for c in columns for x in self.all_levels(c)])
-        names = {*asked.data.names, *asked.people.table.names}
-        self.base: str = read_word(
-            asked.options["percent_of"], (N, WITH_RECORD), names.__contains__,
-            "percent_of=:",
-        )  # fmt: skip
-        asked.options["percent_of"] = self.base
+        self.base: Any = asked.options["whole"]
         self.base_rows, self.base_people = self._read_base()
         self.risk = self._read_risk()
         self.least = least_of(asked.options["at_least"])
+        self.top: int | None = asked.options["top"]
+        self.hides = self.more = False
+        """Did ``top=`` leave out a line, and keep more than ``top`` of them?"""
         check_sort(asked, columns)
         self.sort = {name: words_of(asked, name) for name in columns}
 
@@ -124,7 +130,15 @@ class Counter:
         """Each class with its events below it."""
         rows = np.flatnonzero(block.mask & (self.subject >= 0))
         out = self._lines(Term("", panel=panel, rows=rows), block, ())
-        return out if self.least is None else [x for x in out if self._is_frequent(x)]
+        if self.least is not None:
+            out = [x for x in out if self._is_frequent(x)]
+        if self.top is None:
+            return out
+        if len(self.columns) == 1:
+            return self._most_frequent(out, self.top)
+        for line in out:
+            line.below = self._most_frequent(line.below, self.top)
+        return out
 
     def _lines(self, above: Term, block: Block, path: tuple[str, ...]) -> list[Term]:
         name, last = self.columns[len(path)], len(path) == len(self.columns) - 1
@@ -143,7 +157,7 @@ class Counter:
                 continue
             line.rows = self._at_risk(found, keys)
             n, line.events = self._count(line.rows)
-            whole = self.out_of(block, keys, line.rows)
+            whole = self.denominator(block, keys, line.rows)
             line.counts = {key: Count(n[key], whole[key]) for key in n}
             if self.stack is not None:
                 line.parts = self._parts(line.rows, block, keys)
@@ -198,12 +212,29 @@ class Counter:
         line.below = [one for one in line.below if self._is_frequent(one)]
         if known:
             return bool(line.below)
-        whole = {key: count.out_of for key, count in line.counts.items()}
+        whole = {key: count.denominator for key, count in line.counts.items()}
         return frequent(self.asked, line.n, whole.__getitem__, self.least)
+
+    def _most_frequent(self, lines: list[Term], top: int) -> list[Term]:
+        """The first ``top`` lines, and those as frequent as the last, as in a table.
+
+        The line of the empty values stays and is not counted among them.
+        """
+        keys = single_groups(self.asked)
+        often = [sum(one.n[k] for k in keys) for one in lines if not one.missing]
+        if len(often) <= top:
+            return lines
+        last = last_of(often, top)
+        self.hides = True
+        self.more |= sum(one >= last for one in often) > top
+        return [x for x in lines if x.missing or sum(x.n[k] for k in keys) >= last]
 
     def _sorted(self, name: str, lines: list[Term]) -> list[Term]:
         sort = self.asked.options["sort"]
-        by_user = isinstance(sort, Mapping) and name in sort
+        if isinstance(sort, Mapping):
+            by_user = name in sort
+        else:  # a rule is for the events, and a class keeps the order of its levels
+            by_user = sort is not None and name == self.columns[-1]
         if name in self.asked.levels and not by_user:
             return lines
 
@@ -213,9 +244,24 @@ class Counter:
 
         return sorted(lines, key=place)
 
+    def in_order(self, lines: Sequence[Term]) -> list[str]:
+        """The names of the lines of all panels, sorted by what all panels have."""
+        found: dict[str, list[Term]] = {}
+        for line in lines:
+            found.setdefault(line.name, []).append(line)
+        whole = []
+        for same in found.values():
+            one = replace(same[0], rows=np.concatenate([x.rows for x in same]))
+            n, one.events = self._count(one.rows)
+            one.counts = {key: Count(n[key], 0) for key in n}
+            whole.append(one)
+        return [one.name for one in self._sorted(self.columns[-1], whole)]
+
     # ---- what 100% is
 
-    def out_of(self, block: Block, path: Sequence[str], rows: Codes) -> dict[str, int]:
+    def denominator(
+        self, block: Block, path: Sequence[str], rows: Codes
+    ) -> dict[str, int]:
         """What 100% is in a line, for each group. ``rows``: those of the line."""
         people = self.asked.people
         if risk := [self.risk[name] for name in path if name in self.risk]:
@@ -273,11 +319,13 @@ class Counter:
         """
         asked, base = self.asked, self.base
         known = [*asked.data.names, *asked.people.table.names]
-        if base not in (GROUP, ANY, *known):
+        if not isinstance(base, Word) and base not in known:
             raise InputError(
-                f"percent_of=: {base!r} is not known. Write {GROUP} for all "
-                f"subjects of the group, {ANY} for those with a row in the data, "
-                "or a variable. " + nearest(base, known, "There are")
+                f"denominator_by=: there is no variable {base!r}. "
+                + (
+                    rule_instead(base, FIGURE_DENOMINATORS, "denominator")
+                    or nearest(base, known, "There are")
+                )
             )
         if base in (GROUP, ANY):
             return None, None
@@ -292,6 +340,24 @@ class Counter:
             self._check_one_value(rows)
         return rows, each
 
+    def check_no_line(self, lines: Iterable[Term], people: bool) -> None:
+        """Each bar is its own 100 %, as in a table: then a percent says nothing.
+
+        With ``stack=`` the parts of a bar are what counts. And if the subjects are in a
+        data frame of their own, ``people``, it is the women with an event of all women.
+        """
+        name = self.columns[-1]
+        if self.base != name or self.stack is not None:
+            return
+        if people and self.asked.of_subject(name):
+            return
+        counts = [one for line in lines for one in line.counts.values()]
+        if all(one.n == one.denominator for one in counts):
+            raise InputError(
+                f"denominator_by=: {name} is what the figure counts, so each percent "
+                "would be 100. For the subjects of the group leave denominator_by= out."
+            )
+
     def _check_one_value(self, base: Codes) -> None:
         """100% is everybody with the same test: then a line needs one test, not two."""
         codes, names = self.asked.data.codes(self.columns[-1])
@@ -300,7 +366,7 @@ class Counter:
         twice = pairs[1:][pairs[1:] == pairs[:-1]]
         if len(twice):
             raise InputError(
-                f"percent_of=: {text_of(names[twice[0]])!r} has more than one "
+                f"denominator_by=: {text_of(names[twice[0]])!r} has more than one "
                 f"{self.base}, so 100% is not clear. Write panels={self.base!r}: then "
                 "each value has its own panel."
             )

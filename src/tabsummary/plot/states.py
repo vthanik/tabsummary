@@ -34,11 +34,11 @@ def states(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
-    show_in: Literal["days", "weeks", "months", "years"] | None = None,
-    out_of: Any = None,
+    display_unit: Literal["days", "weeks", "months", "years"] | None = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -64,7 +64,7 @@ def states(
         id: Variable that identifies the subject, for example ``"USUBJID"``.
         by: Variable with the groups, for example ``"TRT01P"``. Each has a panel.
         where: Selects rows, for example ``where={"ITTFL": "Y"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
@@ -72,9 +72,9 @@ def states(
             or ``"years"``. It labels the axis and sets suitable ticks. With ``"days"``,
             the period from day 5 to day 7 has three days, and the next one starts at
             day 8.
-        show_in: Unit to convert the times to, for example
-            ``time_unit="days", show_in="months"``. Requires ``time_unit``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        display_unit: Unit to convert the times to, for example
+            ``time_unit="days", display_unit="months"``. Requires ``time_unit``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the states and groups, for example
             ``{"state": ["Dead", "Off treatment", "On treatment"]}``. A state that is
             not in the list is not drawn, but its subjects still count in the 100%.
@@ -109,8 +109,8 @@ def states(
             'states(): name three variables: the state, start="..." and end="...".'
         )
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
     }  # fmt: skip
     asked = _read.question("states", data, words)
     if asked.people.id is None:
@@ -119,14 +119,14 @@ def states(
             "rows for each subject."
         )
     state = _read.column(asked, state, "the state.")
-    time, clock = _read.time_of(time_unit, show_in), _events.Clock()
+    time, clock = _read.time_of(time_unit, display_unit), _events.Clock()
     for text in asked.people.notes:
         clock.note(text)
     said = {"color": state, "start": start, "end": end}
     found = periods(asked, said, "bars", time, clock, "states()", "period")
     pieces = sorted(found.pieces, key=lambda p: (p.subject, p.start, p.end))
     if clock.dated["x"]:
-        _read.no_unit(time_unit, show_in, None)
+        _read.no_unit(time_unit, display_unit, None)
     _one_at_a_time(_read.subject_names(asked), pieces, clock)
     if other := [p for p in pieces if p.level is None]:
         label = _read.in_text(asked.data.label(state))

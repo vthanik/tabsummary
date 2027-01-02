@@ -13,7 +13,7 @@ from ._ask import Ask, ask
 from ._cells import Records, _said
 from ._common_stats import check_common, stats_of
 from ._data import Data
-from ._errors import InputError, nearest, need_dictionary
+from ._errors import InputError, nearest, need_dictionary, with_labels
 from ._groups import Level, People, levels_of, unfit, values_by_level
 from ._missing import (
     check_codes,
@@ -22,11 +22,12 @@ from ._missing import (
     note_on_codes,
     without_codes,
 )
-from ._package_words import ColumnWord, IdWord, N, PercentWord
+from ._package_words import DENOMINATORS, Denominator, chosen_one, each_row_or_id
 from ._patterns import spread
 from ._table import (
     LABELS,
     LEVELS,
+    Layout,
     Table,
     known_words,
     person_column,
@@ -94,18 +95,22 @@ class SubjectData:
         data: IntoDataFrame | None = None,
         *,
         where: Mapping[str, Any] | None = None,
-        columns: str | ColumnWord | Sequence[str | ColumnWord] | bool | None = None,
-        sections: str | Sequence[str] | None = None,
+        columns: str | Sequence[str] | bool | None = None,
+        row_groups: str | Sequence[str] | None = None,
         subgroups: str | Sequence[str] | None = None,
         pages: str | Sequence[str] | None = None,
+        layout: Layout = "compact",
+        stats_in_columns: bool = False,
+        variables_in_columns: bool = False,
         total: bool | str = False,
-        percent_of: str | PercentWord = N,
+        denominator: Denominator | None = None,
+        denominator_by: str | None = None,
         per_subject: Mapping[str, Any] | None = None,
         count_stats: Any = None,
         summary_stats: Any = None,
         levels: Mapping[str, Any] | None = None,
         labels: Mapping[str, str] | None = None,
-        missing: Mapping[str, Any] | None = None,
+        na_values: Mapping[str, Any] | None = None,
     ) -> Table:
         """Start a table of these subjects. The steps behind it add the rows.
 
@@ -118,11 +123,18 @@ class SubjectData:
             where: Uses only these records. To count other subjects in N, write
                 ``where`` in `ts.subject_data`.
             columns: Variables beside each other, the outer one first.
-            sections: Variables with a label for each value above its rows.
+            row_groups: Variables with a name for each value above its rows.
             subgroups: Variables of the subjects whose values repeat the rows.
             pages: Variables with a page for each value, or for each combination.
+            layout: ``"compact"``: all names at the left in one column, each step down
+                indented. ``"tabular"``: each step in a column of its own.
+            stats_in_columns: ``True``: each statistic has a column of its own.
+            variables_in_columns: ``True``: each numeric variable has one.
             total: Adds a column with all subjects: ``True``, or its label.
-            percent_of: What 100 % is.
+            denominator: What 100 % is: ``"column_n"``, all subjects of the column
+                (default), ``"with_record"``, ``"with_value"`` or ``"row_total"``.
+            denominator_by: A variable in its place: 100 % is the subjects with the same
+                value of it.
             per_subject: Chooses one value for each subject.
             count_stats: The statistics of every ``add_count`` without ``stats=``, such
                 as ``"n (%) [events]"``. It replaces that of the subject data.
@@ -130,8 +142,9 @@ class SubjectData:
                 such as ``["n", "mean (sd)"]``.
             levels: Order, names and classes of the values of a variable.
             labels: Texts for your variables.
-            missing: Values of these records that stand for a missing one, by variable:
-                ``{"AVAL": [999]}``. Those of the subjects stand in `ts.subject_data`.
+            na_values: Values of these records that stand for a missing one, by
+                variable: ``{"AVAL": [999]}``. Those of the subjects stand in
+                `ts.subject_data`.
 
         Returns:
             A `Table`. Add rows with ``.add_count()`` and ``.add_summary()``.
@@ -153,12 +166,16 @@ class SubjectData:
         if data is not None:
             self._need_id("table")
         words = {
-            "where": where, "columns": columns, "sections": sections,
-            "subgroups": subgroups, "pages": pages, "total": total,
-            "percent_of": percent_of, "per_subject": per_subject,
+            "where": where, "columns": columns, "row_groups": row_groups,
+            "subgroups": subgroups, "pages": pages, "layout": layout,
+            "stats_in_columns": stats_in_columns,
+            "variables_in_columns": variables_in_columns, "total": total,
+            "denominator": chosen_one(
+                denominator, denominator_by, DENOMINATORS, "denominator"),
+            "per_subject": per_subject,
             "count_stats": count_stats, "summary_stats": summary_stats,
         }  # fmt: skip
-        return study_table(self, data, words, levels, labels, missing)
+        return study_table(self, data, words, levels, labels, na_values)
 
     @property
     def n(self) -> int:
@@ -244,7 +261,7 @@ class SubjectData:
         ``said``: the words of the call, without those that say nothing.
         """
         options = dict(said)
-        codes = self._options["missing"]
+        codes = self._options["na_values"]
         where, id = options.pop("where", None), options.pop("id", None)
         own = {k: options.pop(k) for k in _GROUPS if k in options}
         if not own.get("levels", True):  # None and {} say nothing new
@@ -295,8 +312,8 @@ class SubjectData:
         """Records of another data frame need a subject."""
         if self._people.id is None:
             raise InputError(
-                f"{name}(): the subject data have id=ts.ROW, so nobody knows whose "
-                "records these are. Name the variable with the subject in "
+                f"{name}(): the subject data have one_row_per_subject=True, so nobody "
+                "knows whose records these are. Name the variable with the subject in "
                 'ts.subject_data(), id="id". Both data frames must have it.'
             )
 
@@ -344,8 +361,9 @@ class SubjectData:
         *,
         columns: str | Sequence[str | Sequence[str]] | None = None,
         where: Mapping[str, Any] | None = None,
-        sections: str | Sequence[str | Sequence[str]] | None = None,
+        row_groups: str | Sequence[str | Sequence[str]] | None = None,
         pages: str | Sequence[str] | None = None,
+        layout: Layout = "tabular",
         levels: Mapping[str, Any] | None = None,
         labels: Mapping[str, str] | None = None,
     ) -> Report:
@@ -353,7 +371,7 @@ class SubjectData:
 
         Each record is joined with the data of its subject, so a variable can come from
         both. The names of the variables and the values print as in ``.table()``. Pages
-        and sections stand in the order of their values, or in that of ``levels=``,
+        and row groups stand in the order of their values, or in that of ``levels=``,
         and an empty value comes last. Within them the lines keep the order of your
         data.
 
@@ -369,11 +387,12 @@ class SubjectData:
                 ``[["class", "term"], "day"]``.
             where: Prints only these records, ``{"AESER": "Y"}``. Here a variable of the
                 subjects works too, because a listing has no N.
-            sections: Variables whose values print once, each in a column of its own at
-                the left. A list in the list is one column, as in ``columns=``. For a
-                line above the rows add
-                ``.section_labels(own_column=False)``.
+            row_groups: Variables whose values print once, each in a column of its own
+                at the left. A list in the list is one column, as in ``columns=``.
             pages: Variables with a page for each value, or for each combination.
+            layout: ``"tabular"``: each row group has a column of its own.
+                ``"compact"``: it has a line above its rows. A dictionary says it for
+                one variable, ``{"SITEID": "compact"}``.
             levels: Order and names of the values of a variable, as in ``.table()``.
             labels: Texts for your variables.
 
@@ -405,8 +424,8 @@ class SubjectData:
 
         if data is not None:
             self._need_id("listing")
-        places = {"columns": columns, "sections": sections, "pages": pages}
-        return listing(self, data, places, where, levels, labels)
+        places = {"columns": columns, "row_groups": row_groups, "pages": pages}
+        return listing(self, data, places, where, levels, labels, layout)
 
     def theme(self, theme: Theme | Literal["clinical", "journal"]) -> Self:
         """Give all tables, listings and figures of the study one look.
@@ -433,7 +452,8 @@ class SubjectData:
             >>> import pandas as pd, tabreport as tr, tabsummary as ts
             >>> people = pd.DataFrame({"arm": ["A", "A", "B"], "age": [61, 70, 58]})
             >>> ours = tr.Theme().precision(mean=".2f").add_footnote("Draft.")
-            >>> study = ts.subject_data(people, id=ts.ROW, by="arm").theme(ours)
+            >>> study = ts.subject_data(people, one_row_per_subject=True, by="arm")
+            >>> study = study.theme(ours)
             >>> study.table().add_summary("age", stats="mean")
             ─────────────────
                    A      B
@@ -512,14 +532,15 @@ class SubjectData:
 def subject_data(
     data: IntoDataFrame,
     *,
-    id: str | IdWord,
+    id: str | None = None,
+    one_row_per_subject: bool = False,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
     count_stats: Any = None,
     summary_stats: Any = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     crossover: bool = False,
 ) -> SubjectData:
     """Define the subjects of a study once, for all of its tables and figures.
@@ -533,8 +554,9 @@ def subject_data(
             because N and the percentages are based on it. Two rows for the same subject
             raise an error.
         id: Variable that identifies the subject, for example ``id="USUBJID"``. The
-            other data frames are joined on this variable. ``ts.ROW`` if each row is one
-            person and there is no other data frame.
+            other data frames are joined on this variable.
+        one_row_per_subject: ``True`` in place of ``id``, if no variable identifies the
+            subject: each row is another person. Then no other data frame can be joined.
         by: Variable that defines the groups, for example the treatment. Each of its
             values becomes a column of the table, with N in its label.
         where: Selects the subjects, for example the safety population, with
@@ -556,7 +578,7 @@ def subject_data(
         summary_stats: The same for every ``add_summary``, ``["n", "mean (sd)"]``. In
             both words, a dictionary gives a variable its own statistics:
             ``{"AGE": "median", "*": "mean (sd)"}``.
-        missing: Values that stand for a missing one, by variable:
+        na_values: Values that stand for a missing one, by variable:
             ``{"AGE": [999], "LB*": [-9]}``. A star stands for any letters. They become
             empty before every ``where=``, in all tables and figures, and in other data
             with the same variable. A note says how many.
@@ -585,19 +607,26 @@ def subject_data(
         Rash    1 (50.0)  1 (100)
         ─────────────────────────
     """
+    who = each_row_or_id(id, one_row_per_subject=one_row_per_subject)
+    if who is None:
+        raise InputError(
+            'subject_data(): say who a row is: id="id" names the variable with '
+            "the subject. If there is none, write one_row_per_subject=True."
+        )
     need_dictionary(levels, "levels=", LEVELS)
-    need_dictionary(labels, "labels=", LABELS)
-    check_codes(missing)
-    table = without_codes(Data(data, labels), missing)
-    check_found(missing, [table])
+    with_labels(labels, LABELS)
+    check_codes(na_values)
+    table = without_codes(Data(data, labels), na_values)
+    check_found(na_values, [table])
     common = {"count_stats": count_stats, "summary_stats": summary_stats}
     check_common(common)
     every = spread(levels or {}, table.names, "levels=") or levels
     for _, text in unfit(levels, every or {}, [table]):
         raise InputError(text)
     options = {
-        "id": person_column(table, id), "by": by, "where": where, "levels": every,
-        "total": False, "labels": labels, "crossover": crossover, "missing": missing,
+        "id": person_column(who), "by": by, "where": where, "levels": every,
+        "total": False, "labels": labels, "crossover": crossover,
+        "na_values": na_values,
         **common,
     }  # fmt: skip
     return SubjectData(table, options)

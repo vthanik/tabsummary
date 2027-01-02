@@ -38,7 +38,7 @@ def printed(plot: Any) -> list[str]:
         ("add_refline", {"y": 50, "label": "Only {sex}"}),
         ("add_shading", {"y": (45, 50), "label": "Only {sex}"}),
         ("add_text", {"text": "Only {sex}", "x": 70, "y": 50}),
-        ("texts", {"texts": {"age": "Only {sex}"}}),
+        ("replace_text", {"texts": {"age": "Only {sex}"}}),
     ],
 )
 def test_each_text_names_the_value_of_its_page(step: str, words: Any) -> None:
@@ -59,9 +59,10 @@ def test_other_braces_stay() -> None:
 
 @pytest.mark.parametrize("of_study", [True, False])
 def test_the_words_of_a_theme_are_in_the_figure(of_study: bool) -> None:
-    ours = tr.Theme().texts(
-        {"Number at risk": "Patients at risk", "Only in a table": "x"},
-        decimal_mark=",",
+    ours = (
+        tr.Theme()
+        .replace_text({"Number at risk": "Patients at risk", "Only in a table": "x"})
+        .formats(decimal_mark=",")
     )
     study = ts.subject_data(PEOPLE, id="id", by="arm")
     study = study.plot_theme(ours) if of_study else study
@@ -69,9 +70,9 @@ def test_the_words_of_a_theme_are_in_the_figure(of_study: bool) -> None:
     plot = plot if of_study else plot.theme(ours)
     (text,) = printed(plot)
     assert "Patients at risk" in text and "Number at risk" not in text
-    (own,) = printed(plot.texts({"Number at risk": "Women at risk"}))
+    (own,) = printed(plot.replace_text({"Number at risk": "Women at risk"}))
     assert "Women at risk" in own and "Patients at risk" not in own
-    (comma,) = printed(plot.add_comparison("hazard ratio (ci)", to="A"))
+    (comma,) = printed(plot.add_comparison("hazard ratio (ci)", reference="A"))
     assert re.search(r"Hazard ratio.*\d,\d\d", comma)
 
 

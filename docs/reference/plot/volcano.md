@@ -19,13 +19,13 @@
 `data`
 :   Data frame with one row for each event. A subject with several rows is counted once. Subjects
     without an event are not in it, so the figure also needs all subjects, from `ts.subject_data` or
-    `out_of`.
+    `subject_data`.
 
 `column`
 :   Variable with the name of the event, for example `"AEDECOD"`. Each value becomes a point.
 
-`to`
-:   Reference group, for example `to="Placebo"`. Required. Points at the right are events that were
+`reference`
+:   Reference group, for example `reference="Placebo"`. Required. Points at the right are events that were
     more frequent than in this group. If there are several other groups, each has its own color and
     symbol.
 
@@ -53,13 +53,13 @@
 :   P-value at which a dashed line is drawn: `p_line=0.01`. Points above it are filled, points below
     it are open. Default: 0.05. `None` removes the line and fills all points.
 
-`named`
+`label_points`
 :   Points to label with the name of the event.
 
-    - A number, for example `named=5`: the 5 points with the smallest p-values above the line of
+    - A number, for example `label_points=5`: the 5 points with the smallest p-values above the line of
       `p_line`. The default is 10. The number applies to all compared groups together, and with
-      `panels` to each panel. `named=0` draws no labels.
-    - The name of an event, or a list of names, for example `named=["Dizziness", "Nausea"]`: these
+      `panels` to each panel. `label_points=0` draws no labels.
+    - The name of an event, or a list of names, for example `label_points=["Dizziness", "Nausea"]`: these
       events, also below the line.
 
     A name stands beside its point, or farther away with a line to it. A note counts the names that do not
@@ -69,6 +69,10 @@
 :   Shows only events that reach this frequency in at least one group: a percent, for example
     `at_least="5%"`, or a number of subjects, for example `at_least=10`. Default: all events. A note
     states the limit.
+
+`top`
+:   Shows only the most frequent events over all groups, for example `top=8` for eight of them. Those
+    as frequent as the last one are shown too, and a note says so.
 
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
@@ -99,7 +103,7 @@ safety = ts.subject_data(
 )
 ```
 
-### `column=` and `to=`: compare each event with placebo
+### `column=` and `reference=`: compare each event with placebo
 
 Give the events, the variable with their names, and the reference group. Events on the right are more frequent
 with the high dose, and a higher point has a smaller p-value. `column` is the second parameter, so its name can
@@ -107,19 +111,19 @@ be left out, as in the next examples:
 
 ```python
 began = {"TRTEMFL": "Y"}
-plot = safety.plot.volcano(adae, column="AEDECOD", where=began, to="Placebo")
+plot = safety.plot.volcano(adae, column="AEDECOD", where=began, reference="Placebo")
 plot
 ```
 
 The dashed line is at p = 0.05. With this many tests, some p-values are small by chance. The figure shows which
 events to review, and it does not prove a difference.
 
-### `named=`: choose the names
+### `label_points=`: choose the names
 
 A number names the events with the smallest p-values above the line. The default is 10:
 
 ```python
-safety.plot.volcano(adae, "AEDECOD", where=began, to="Placebo", named=4)
+safety.plot.volcano(adae, "AEDECOD", where=began, reference="Placebo", label_points=4)
 ```
 
 A list names these events wherever they are:
@@ -129,8 +133,8 @@ safety.plot.volcano(
     adae,
     "AEDECOD",
     where=began,
-    to="Placebo",
-    named=["Dizziness", "Nausea", "Diarrhoea"],
+    reference="Placebo",
+    label_points=["Dizziness", "Nausea", "Diarrhoea"],
 )
 ```
 
@@ -161,7 +165,7 @@ divided by the other:
 
 ```python
 safety.plot.volcano(
-    adae, "AEDECOD", where=began, to="Placebo", measure="risk ratio", named=5
+    adae, "AEDECOD", where=began, reference="Placebo", measure="risk ratio", label_points=5
 )
 ```
 
@@ -170,7 +174,7 @@ number without it:
 
 ```python
 safety.plot.volcano(
-    adae, "AEDECOD", where=began, to="Placebo", measure="odds ratio", named=5
+    adae, "AEDECOD", where=began, reference="Placebo", measure="odds ratio", label_points=5
 )
 ```
 
@@ -179,14 +183,14 @@ safety.plot.volcano(
 A line at p = 0.01. Fewer events are above it:
 
 ```python
-safety.plot.volcano(adae, "AEDECOD", where=began, to="Placebo", p_line=0.01)
+safety.plot.volcano(adae, "AEDECOD", where=began, reference="Placebo", p_line=0.01)
 ```
 
 `None` removes the line:
 
 ```python
 safety.plot.volcano(
-    adae, "AEDECOD", where=began, to="Placebo", p_line=None, named=3
+    adae, "AEDECOD", where=began, reference="Placebo", p_line=None, label_points=3
 )
 ```
 
@@ -197,7 +201,7 @@ chi-square test:
 
 ```python
 safety.plot.volcano(
-    adae, "AEDECOD", where=began, to="Placebo", tests="chi-square", named=5
+    adae, "AEDECOD", where=began, reference="Placebo", tests="chi-square", label_points=5
 )
 ```
 
@@ -211,8 +215,8 @@ three = safety.plot.volcano(
     "AEDECOD",
     where=began,
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
-    to="Placebo",
-    named=3,
+    reference="Placebo",
+    label_points=3,
 )
 three
 ```
@@ -224,7 +228,7 @@ than events:
 |---|---|
 | `368 points at 58 positions` | Events with the same numbers of subjects are at the same position |
 | `92 comparisons with no events` | Nobody in the two groups had the event, so there is no point |
-| `8 more events above the line not labeled` | They have no name, because of `named` |
+| `8 more events above the line not labeled` | They have no name, because of `label_points` |
 
 `levels` can also combine groups, here both doses:
 
@@ -236,8 +240,8 @@ safety.plot.volcano(
     levels={
         "TRT01A": {"Placebo": "Placebo", "Any dose": ["Low Dose", "High Dose"]}
     },
-    to="Placebo",
-    named=5,
+    reference="Placebo",
+    label_points=5,
 )
 ```
 
@@ -248,10 +252,10 @@ safety.plot.volcano(
     adae,
     "AEDECOD",
     where=began,
-    to="Placebo",
+    reference="Placebo",
     panels="SEX",
     levels={"SEX": {"Women": "F", "Men": "M"}},
-    named=3,
+    label_points=3,
 )
 ```
 
@@ -260,13 +264,13 @@ safety.plot.volcano(
 `AEBODSYS` is the system organ class of each event. A subject is counted once in each class:
 
 ```python
-safety.plot.volcano(adae, column="AEBODSYS", where=began, to="Placebo")
+safety.plot.volcano(adae, column="AEBODSYS", where=began, reference="Placebo")
 ```
 
 The medical history has diseases that began before the treatment, so any difference is due to chance:
 
 ```python
-safety.plot.volcano(admh, "MHDECOD", to="Placebo", named=5)
+safety.plot.volcano(admh, "MHDECOD", reference="Placebo", label_points=5)
 ```
 
 ### `at_least=`: frequent events only
@@ -275,7 +279,17 @@ As a percent, or as a number of subjects with `at_least=3`, in at least one grou
 
 ```python
 safety.plot.volcano(
-    adae, "AEDECOD", where=began, to="Placebo", at_least="5%", named=5
+    adae, "AEDECOD", where=began, reference="Placebo", at_least="5%", label_points=5
+)
+```
+
+### `top=`: the most frequent events
+
+The twenty terms that the most subjects have, all groups together:
+
+```python
+safety.plot.volcano(
+    adae, "AEDECOD", where=began, reference="Placebo", top=20, label_points=5
 )
 ```
 
@@ -288,12 +302,12 @@ safety.plot.volcano(
     adae,
     "AEDECOD",
     where=began,
-    to="Placebo",
+    reference="Placebo",
     at_risk={
         "Benign prostatic hyperplasia": {"SEX": "M"},
         "Prostate cancer": {"SEX": "M"},
     },
-    named=["Benign prostatic hyperplasia", "Prostate cancer"],
+    label_points=["Benign prostatic hyperplasia", "Prostate cancer"],
 )
 ```
 
@@ -309,7 +323,7 @@ found.sort_values("p_value").head(5)
 
 ### Errors
 
-The figure requires `to`:
+The figure requires `reference`:
 
 ```{.python .error}
 safety.plot.volcano(adae, "AEDECOD")
@@ -318,5 +332,5 @@ safety.plot.volcano(adae, "AEDECOD")
 An event that does not exist:
 
 ```{.python .error}
-safety.plot.volcano(adae, "AEDECOD", to="Placebo", named=["Diziness"])
+safety.plot.volcano(adae, "AEDECOD", reference="Placebo", label_points=["Diziness"])
 ```

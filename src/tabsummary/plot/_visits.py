@@ -16,9 +16,9 @@ import numpy as np
 
 from .._ask import Ask
 from .._board import Board, Have
-from .._data import Codes, Data, Floats, Mask, text_of
+from .._data import Codes, Floats, Mask, text_of
 from .._errors import InputError, nearest
-from .._groups import Group, Level, levels_of, many, unnamed
+from .._groups import Group, Level, levels_of, many
 from .._precision import Look
 from .._print import Places, places
 from .._statistics import METHODS, describe, no_logarithm
@@ -249,31 +249,7 @@ def _time_levels(asked: Ask, time: str | None) -> list[Level]:
     if time is None:
         everything = np.zeros(asked.data.count, np.int64)
         return [Level("", np.array([True]), everything)]
-    levels = levels_of(asked.data, time, asked.levels)
-    said = asked.levels.get(time)
-    if isinstance(said, Mapping):
-        _check_names(asked.data, time, said, levels)
-    return levels
-
-
-def _check_names(
-    data: Data, time: str, said: Mapping[Any, Any], levels: Sequence[Level]
-) -> None:
-    """``{"Week 1": "1"}`` in place of ``{"1": "Week 1"}`` would lose this visit.
-
-    A visit that these data do not have is no error: one dictionary can serve several
-    tables. But its name must not be a value that is in the data.
-    """
-    lost = unnamed(data, time, levels)
-    codes, values = data.codes(time)
-    left = {text_of(values[c]) for c in np.unique(codes[lost])}
-    for (name, value), level in zip(said.items(), levels, strict=True):
-        if not level.hits.any() and str(name) in left:
-            raise InputError(
-                f"levels=: {str(name)!r} holds {value!r}, which is not in {time}. Your "
-                "name stands first, then the value of the data: "
-                f"{{{time!r}: {{{text_of(value)!r}: {str(name)!r}}}}}."
-            )
+    return levels_of(asked.data, time, asked.levels)
 
 
 def _gather(

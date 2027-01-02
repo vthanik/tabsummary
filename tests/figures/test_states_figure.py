@@ -142,7 +142,7 @@ def test_days_and_dates_hold_their_last_day():
 def test_another_unit():
     table = DATA.assign(**{k: DATA[k] * 7 for k in ("from", "to")})
     weeks = draw(table, time_unit="weeks")
-    years = draw(table, time_unit="weeks", show_in="years")
+    years = draw(table, time_unit="weeks", display_unit="years")
     assert years.numbers["time"].max() == pytest.approx(
         weeks.numbers["time"].max() * 7 / 365.25
     )
@@ -169,7 +169,7 @@ def test_periods_without_an_end_and_subjects_without_a_row_are_told():
     table = DATA.copy()
     table.loc[3, "to"] = np.nan
     people = pd.DataFrame({"id": range(83)})
-    notes = " ".join(draw(table, out_of=people).notes)
+    notes = " ".join(draw(table, subject_data=people).notes)
     assert "Not shown: 1 period with missing start or end." in notes
     assert "4 of 83 subjects are not shown: 4 with no period." in notes
 
@@ -193,7 +193,7 @@ def test_a_method_changes_a_state(tmp_path):
         (DATA, {"id": None}, "name the variable with the subject"),
         (DATA.assign(**{"from": 0.0}), {}, "is in two states at 0"),
         (DATA, {"start": "to", "end": "from"}, "a period of subject .* ends before"),
-        (DATA, {"show_in": "months"}, "needs time_unit="),
+        (DATA, {"display_unit": "months"}, "needs time_unit="),
         (DATA, {"start": "form"}, "Did you mean 'from'"),
     ],
 )

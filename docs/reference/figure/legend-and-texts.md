@@ -14,8 +14,8 @@ plot = ts.plot.survival(
     event={"died": 1},
     by="sex",
     time_unit="days",
-    show_in="months",
-).add_comparison("hazard ratio (ci)", "p-value", to="Men")
+    display_unit="months",
+).add_comparison("hazard ratio (ci)", "p-value", reference="Men")
 plot
 ```
 
@@ -65,9 +65,9 @@ Without a legend. The results stay, in a corner:
 plot.add_stats(loc="upper right").legend(visible=False)
 ```
 
-## `color_bar`
+## `colorbar`
 
-{{method color_bar}}
+{{method colorbar}}
 
 **Examples**
 
@@ -83,25 +83,25 @@ cells
 The color bar at the right, with another label and larger letters:
 
 ```python
-cells.color_bar("right", label="r", fontsize=9)
+cells.colorbar("right", label="r", fontsize=9)
 ```
 
 Other limits, so that small correlations differ more. A note says how many cells are beyond them:
 
 ```python
-cells.color_bar(limits=(-0.6, 0.6))
+cells.colorbar(limits=(-0.6, 0.6))
 ```
 
 Its numbers, and your own colors:
 
 ```python
-cells.color_bar(ticks="every 0.25", colors=["#5E3C99", "white", "#E66101"])
+cells.colorbar(ticks="every 0.25", colors=["#5E3C99", "white", "#E66101"])
 ```
 
 Without it, the numbers in the cells are enough:
 
 ```python
-cells.color_bar(visible=False)
+cells.colorbar(visible=False)
 ```
 
 ## `group`
@@ -307,7 +307,7 @@ P-values below each place, after [`.add_comparison()`](put-something-in.md#add_c
 own label:
 
 ```python
-compared = box.add_comparison("p-value", to="Placebo")
+compared = box.add_comparison("p-value", reference="Placebo")
 compared.axis_table("n", {"p-value": "p-value, drug against placebo"})
 ```
 
@@ -339,8 +339,8 @@ forest = ts.plot.forest(
     results,
     label="group",
     estimate="ratio",
-    low="low",
-    high="high",
+    conf_low="low",
+    conf_high="high",
     columns="patients",
     measure="Hazard ratio",
 )
@@ -395,30 +395,36 @@ ts.plot.waterfall(trial, "CHANGE", id="USUBJID").data_labels("n (%)")
 The look of the texts, in any figure:
 
 ```python
-flow = ts.plot.flow(trial, by="TRT01P")
+flow = ts.plot.flow(trial, id="USUBJID", by="TRT01P")
 flow.data_labels(color="#1D4E9E")
 ```
 
-## `texts`
+## `replace_text`
 
-{{method texts}}
+{{method replace_text}}
 
 **Examples**
 
 Any text of the figure, by the text that stands there:
 
 ```python
-plot.texts({"Number at risk": "Patients at risk", "Censored": "Lost to follow-up"})
-```
-
-A decimal comma, in the legend and on the axes:
-
-```python
-plot.texts(decimal_mark=",")
+plot.replace_text({"Number at risk": "Patients at risk", "Censored": "Lost to follow-up"})
 ```
 
 A text that is not in the figure:
 
 ```{.python .error}
-plot.texts({"Number at risc": "Patients at risk"})
+plot.replace_text({"Number at risc": "Patients at risk"})
+```
+
+## `formats`
+
+{{method formats}}
+
+**Example**
+
+A decimal comma, in the legend and on the axes:
+
+```python
+plot.formats(decimal_mark=",")
 ```

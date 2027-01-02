@@ -1,7 +1,7 @@
 """The words with which a step leaves the data and the rules of its table.
 
-``where=``, ``data=``, ``id=``, ``sections=`` and ``per_subject=`` hold for the step in
-which they stand. Steps with the same words read the data once.
+``where=``, ``data=``, ``id=``, ``row_groups=`` and ``per_subject=`` hold for the step
+in which they stand. Steps with the same words read the data once.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Any
 
 from ._data import Data
 from ._errors import InputError, need_dictionary
-from ._package_words import IdWord
+from ._package_words import Word
 
 EACH = "each"
 
@@ -22,16 +22,19 @@ class Own:
     """What a step says itself. None: it is as in the table."""
 
     data: Any = None
-    id: str | IdWord | None = None
+    id: str | Word | None = None
     where: Mapping[str, Any] | None = None
     """Only if it chooses the records before the step looks at them: for the events of
-    ``id=``, the values of ``sections=``, a survival curve and a model. Else it is a
+    ``id=``, the values of ``row_groups=``, a survival curve and a model. Else it is a
     condition of the rows."""
-    sections: Any = None
+    row_groups: Any = None
     per_subject: Mapping[str, Any] | None = None
 
+    def __post_init__(self) -> None:
+        need_dictionary(self.per_subject, "per_subject=", '{"grade": "highest"}')
+
     def has_records_of(self, other: Own) -> bool:
-        """Do both steps use the same records? ``sections=`` only divides them."""
+        """Do both steps use the same records? ``row_groups=`` only divides them."""
         return self.data is other.data and all(
             equal(getattr(self, word) or None, getattr(other, word) or None)
             for word in ("id", "where", "per_subject")
@@ -77,7 +80,6 @@ def rules_of(
     Only one variable can choose the record of a subject. So if the step chooses by
     another variable, the choice of the table does not hold here.
     """
-    need_dictionary(own.per_subject, "per_subject=", '{"grade": "highest"}')
     kept, said = dict(table or {}), dict(own.per_subject or {})
     if own.data is not None and data is not None:
         kept = {k: v for k, v in kept.items() if k in data.names}

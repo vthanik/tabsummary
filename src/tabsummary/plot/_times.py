@@ -18,7 +18,7 @@ from . import _read
 from ._base import AT_RISK as AT_RISK
 from ._colors import INK, Style
 from ._comparison import P
-from ._p_value import p_printed
+from ._decimals import p_printed
 from ._spec import Axis, Entry, Mark
 
 NE = "Abbreviation: NE, not estimable."
@@ -39,14 +39,16 @@ def asked(name: str, data: Any, said: Mapping[str, Any]) -> Ask:
             f'{name}(): name the variables, time="months", event={{"died": 1}}. 1 '
             "means here: it happened."
         )
-    said |= {k: _read.unit_of(said[k]) for k in ("time_unit", "show_in") if k in said}
-    if "at" in said and not said.get("time_unit"):
+    said |= {
+        k: _read.unit_of(said[k]) for k in ("time_unit", "display_unit") if k in said
+    }
+    if "times" in said and not said.get("time_unit"):
         raise InputError(
-            f"{name}(): at= needs time_unit=, the unit of the time in your data, "
-            'time_unit="days". The times of at= are in the same unit, or in that of '
-            "show_in=."
+            f"{name}(): times= needs time_unit=, the unit of the time in your data, "
+            'time_unit="days". The times of times= are in the same unit, or in that of '
+            "display_unit=."
         )
-    subjects, panels = said.pop("out_of", None), said.pop("panels", None)
+    subjects, panels = said.pop("subject_data", None), said.pop("panels", None)
     if data is None and not isinstance(subjects, SubjectData):
         raise InputError(f"{name}(): give your data first.")
     said = {**WORDS, **said}
@@ -55,8 +57,8 @@ def asked(name: str, data: Any, said: Mapping[str, Any]) -> Ask:
     else:
         own = {k: said.pop(k, None) for k in ("by", "where", "levels", "labels")}
         table, people = one_table(
-            data, id=said.get("id"), out_of=subjects, total=said.pop("total", False),
-            **own,
+            data, id=said.get("id"), subject_data=subjects,
+            total=said.pop("total", False), **own,
         )  # fmt: skip
         out = ask(name, table, people, levels=own["levels"], **said)
     _read.split(out, panels)
@@ -68,8 +70,8 @@ def asked(name: str, data: Any, said: Mapping[str, Any]) -> Ask:
 
 
 WORDS: Mapping[str, Any] = {
-    "time": None, "event": None, "empty": None, "at": None, "time_unit": None,
-    "show_in": None, "method": "log-log",
+    "time": None, "event": None, "empty": None, "times": None, "time_unit": None,
+    "display_unit": None, "method": "log-log",
 }  # fmt: skip
 """The words about the time, and what they are if nobody says them."""
 
@@ -118,7 +120,7 @@ def subject_notes(ask: Ask) -> list[str]:
                 "Percentages are based on subjects with a time. No time: "
                 f"{', '.join(lost)}."
             )
-    if (unit := ask.options["show_in"]) in ("months", "years"):
+    if (unit := ask.options["display_unit"]) in ("months", "years"):
         notes.append(f"1 {unit[:-1]} = {tables.DAYS[unit]:g} days.")
     notes += every_condition(ask.data, ask.options["event"])
     return [n for n in notes if n]
@@ -151,14 +153,14 @@ def at_times(
     if len(out) <= MOST:
         return out, out
     warn(
-        f"at=: {len(out)} times are too many to stand beside the names. Choose some of "
-        f'them with .add_stats("{next(iter(out))}"). plot.results has all.'
+        f"times=: {len(out)} times are too many to stand beside the names. Choose some "
+        f'of them with .add_stats("{next(iter(out))}"). plot.results has all.'
     )
     return out, {}
 
 
 NEEDS_TIME = (
-    'a time, at=12 where the figure is made. The statistic is then called "at 12"'
+    'a time, times=12 where the figure is made. The statistic is then called "at 12"'
 )
 
 
@@ -191,7 +193,7 @@ def held(limit: Floats) -> Floats:
     return out
 
 
-def intervals(
+def error_bars(
     curves: Mapping[str, tuple[Floats, Floats, Floats]], colors: Mapping[str, str],
     at: Sequence[float],
 ) -> list[Mark]:  # fmt: skip
@@ -209,7 +211,7 @@ def intervals(
             aside = 5.0 * (i - (len(curves) - 1) / 2)
             own = {"color": colors[group]}
             out.append(
-                Mark("intervals", "segments", t, low[k], t, high[k], group=group,
+                Mark("error_bars", "segments", t, low[k], t, high[k], group=group,
                      own=own, caps=4.5, aside=aside)
             )  # fmt: skip
     return out

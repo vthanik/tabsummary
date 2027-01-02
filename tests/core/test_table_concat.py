@@ -111,7 +111,7 @@ def test_a_label_in_a_block_is_indented() -> None:
 def test_sections_rules_levels_and_labels_belong_to_their_block() -> None:
     """The worst grade: S04 of Placebo and S05 S07 of Drug have 2. Visits: all."""
     worst = events(per_subject={"grade": "highest"}, levels={"grade": {"Two": 2}})
-    visits = safety().table(VISITS, sections="visit", where={"param": "Weight"})
+    visits = safety().table(VISITS, row_groups="visit", where={"param": "Weight"})
     made = ts.concat({
         "Worst": worst.add_count("grade", stats="n"),
         "Weight": visits.add_count(rows="Measured", stats="n"),
@@ -142,8 +142,8 @@ def test_blocks_that_are_put_together_already() -> None:
 
 def test_events_that_are_their_own_100_percent() -> None:
     """Placebo has the 7 events of S01 to S04, Drug the 7 of S05 to S08."""
-    table = events().add_count("serious", id=ts.ROW, label=False)
-    table = table.add_count(id=ts.ROW, rows={"Severe": {"sev": "SEVERE"}})
+    table = events().add_count("serious", count_rows=True, label=False)
+    table = table.add_count(count_rows=True, rows={"Severe": {"sev": "SEVERE"}})
     who = people().add_count("sex")
     page = only_page(ts.concat({"Patients": who, "Events": table}))
     assert row(page, "Events") == ["(N=7)", "(N=7)"]
@@ -174,7 +174,7 @@ def test_models_stand_with_models_only() -> None:
     [
         lambda t, **w: t.add_count("term", label="Events", **w),
         lambda t, **w: t.add_count("term", inside="class", at_least=2, **w),
-        lambda t, **w: t.add_count("term", percent_of=ts.WITH_RECORD, **w),
+        lambda t, **w: t.add_count("term", denominator="with_record", **w),
         lambda t, **w: t.add_summary("grade", stats=["n", "mean"], per_subject={
             "grade": "highest"}, **w),
         lambda t, **w: t.add_rate(rows=ANY, count="subjects", time="age",
@@ -203,8 +203,8 @@ def test_title_footnote_look_and_files_come_after_it(tmp_path: Any) -> None:
 def test_comparison_missing_precision_and_explain_know_all_blocks() -> None:
     first = people().add_summary("age", stats="mean").add_count("sex")
     made = ts.concat({"Baseline": first, "Safety": events().add_count(rows=ANY)})
-    page = only_page(made.add_comparison("p-value", to="Placebo"))
-    alone = only_page(first.add_comparison("p-value", to="Placebo"))
+    page = only_page(made.add_comparison("p-value", reference="Placebo"))
+    alone = only_page(first.add_comparison("p-value", reference="Placebo"))
     assert row(page, "age")[-1] == row(alone, "age")[-1] != ""
     assert row(page, "Any event")[-1] != ""
     exact = made.precision(mean=".2f", rows="Baseline > age")
@@ -264,17 +264,19 @@ def test_other_subjects_stop_also_with_the_same_n() -> None:
 
 def test_rows_without_an_id_need_the_same_data() -> None:
     data = SUBJECTS[SUBJECTS["safe"] == "Y"]
-    table = ts.table(data, id=ts.ROW, columns="arm")
+    table = ts.table(data, one_row_per_subject=True, columns="arm")
     made = ts.concat([table.add_count("sex"), table.add_summary("age", stats="mean")])
     assert row(only_page(made), "age") == AGE[::-1]  # Drug first
-    other = ts.table(data[::-1], id=ts.ROW, columns="arm").add_count("sex")
+    other = ts.table(data[::-1], one_row_per_subject=True, columns="arm").add_count(
+        "sex"
+    )
     stops(lambda: ts.concat([table.add_count("sex"), other]), "id=")
 
 
 @pytest.mark.parametrize(
     "words",
     [{"columns": "sex"}, {"pages": "sex"}, {"total": True}, {"subgroups": "sex"},
-     {"columns": ["arm", ts.STATS]}],
+     {"columns": "arm", "stats_in_columns": True}],
     ids=str,
 )  # fmt: skip
 def test_other_columns_stop(words: Any) -> None:
@@ -333,13 +335,13 @@ def test_what_it_cannot_take() -> None:
 
 
 def test_two_lines_above_an_n_stop() -> None:
-    table = events().add_count("term", id=ts.ROW, label="Events")
+    table = events().add_count("term", count_rows=True, label="Events")
     stops(lambda: ts.concat({"Safety": table}), "'Safety' has the line 'Events'")
     assert row(only_page(ts.concat([table])), "Events") == ["(N=7)", "(N=7)"]
 
 
 def test_below_one_line_all_steps_have_the_same_100_percent() -> None:
-    table = events().add_count("serious", id=ts.ROW).add_count(rows=ANY)
+    table = events().add_count("serious", count_rows=True).add_count(rows=ANY)
     stops(lambda: ts.concat({"Events": table}), "'Events'", "id=", "two blocks")
 
 

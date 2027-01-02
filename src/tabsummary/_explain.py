@@ -71,19 +71,18 @@ def in_words(rules: Mapping[str, Any] | None, records: Records) -> list[str]:
 
 
 class Changed:
-    """The words that print after ``.column_labels()`` and ``.texts()``."""
+    """The words that print after ``.column_headers()`` and ``.replace_text()``."""
 
     def __init__(self, steps: Iterable[Any], say: Say = as_it_is) -> None:
         """``say``: gives our own words as they are printed, with a decimal comma."""
         self.say = say
         self.headings: dict[str, tuple[tuple[str, ...], str | None]] = {}
-        self.texts: list[Mapping[str, str]] = []
+        self.texts: dict[str, str] = {}
         for name, args, words in steps:
-            if name == "texts":
-                new = args[0] if args else words.get("changes") or {}
-                self.texts.append({say(k): v for k, v in new.items()})
-            elif name == "column_labels":
-                self._read(args[0] if args else words.get("labels"), ())
+            if name == "replace_text":
+                self.texts |= {say(k): v for k, v in words["changes"].items()}
+            elif name == "column_headers":
+                self._read(args[0] if args else words.get("headers"), ())
 
     def _read(self, headings: Any, above: tuple[str, ...]) -> None:
         """A label keeps what stands above it, and what stands above keeps the label."""
@@ -101,10 +100,8 @@ class Changed:
     def text(self, old: str) -> str:
         """The whole text, or some of its lines."""
         old = self.say(old)
-        for one in self.texts:
-            lines = [one.get(line, line) for line in old.split("\n")]
-            old = one.get(old, "\n".join(lines))
-        return old
+        lines = [self.texts.get(line, line) for line in old.split("\n")]
+        return self.texts.get(old, "\n".join(lines))
 
     def column(self, old: Column) -> Column:
         spanners, label = old.spanners, old.label
@@ -264,7 +261,7 @@ def _find_column(
 ) -> Column:
     if column is not None and not isinstance(column, str):
         raise InputError(
-            'explain(): write the column label as text, "Drug" or "Drug > Grade 1", '
+            'explain(): write the column header as text, "Drug" or "Drug > Grade 1", '
             f"not {column!r}."
         )
     here = [c for c in board.columns if c.key in row.why]
@@ -274,7 +271,7 @@ def _find_column(
         if len(known) == 1:
             return next(iter(known.values()))
         raise InputError(
-            "explain(): the table has several columns. Write the column label too: "
+            "explain(): the table has several columns. Write the column header too: "
             f'.explain("{row.label}", "{next(iter(known))}").'
         )
     ends = printed.called(column) or _Headings([(c, c) for c in here]).called(column)

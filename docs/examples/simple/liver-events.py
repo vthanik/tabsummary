@@ -35,21 +35,21 @@ subjects = subjects.add_count(
 
 # 100% is the subjects with a stopping event and a value
 stopping = table.add_count(
-    "STARTED", where={"KIND": "Stopping"}, percent_of=ts.NON_MISSING
+    "STARTED", where={"KIND": "Stopping"}, denominator="with_value"
 )
 stopping = stopping.add_count(
-    "RESOLVED", where={"KIND": "Stopping"}, percent_of=ts.NON_MISSING
+    "RESOLVED", where={"KIND": "Stopping"}, denominator="with_value"
 )
 stopping = stopping.add_count(
-    "RESTART", where={"KIND": "Stopping"}, percent_of=ts.NON_MISSING
+    "RESTART", where={"KIND": "Stopping"}, denominator="with_value"
 )
 
 # 100% is the subjects with a monitoring event and a value
 monitoring = table.add_count(
-    "STARTED", where={"KIND": "Monitoring"}, percent_of=ts.NON_MISSING
+    "STARTED", where={"KIND": "Monitoring"}, denominator="with_value"
 )
 monitoring = monitoring.add_count(
-    "RESOLVED", where={"KIND": "Monitoring"}, percent_of=ts.NON_MISSING
+    "RESOLVED", where={"KIND": "Monitoring"}, denominator="with_value"
 )
 
 table = ts.concat(

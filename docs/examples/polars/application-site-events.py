@@ -7,13 +7,14 @@ adae = pl.read_csv("data/adae.csv").join(
     adsl.select("USUBJID", "TRT01A", "SAFFL"), on="USUBJID"
 )
 events = adae.filter(
-    pl.col("AEDECOD").str.starts_with("Application site")
+    pl.col("AEDECOD").str.starts_with("Application site"),
+    SAFFL="Y",
+    TRTEMFL="Y",
 ).with_columns(DURATION=pl.col("AENDY") - pl.col("ASTDY") + 1)
-each_event = ts.subject_data(
+each_event = ts.table(
     events,
-    id=ts.ROW,  # one row for each event
-    by="TRT01A",
-    where={"SAFFL": "Y", "TRTEMFL": "Y"},
+    count_rows=True,  # one row for each event
+    columns="TRT01A",
     levels={
         "TRT01A": ["Placebo", "Low Dose", "High Dose"],
         "AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"},
@@ -31,8 +32,7 @@ each_event = ts.subject_data(
     },
 )
 (
-    each_event.table()
-    .add_count("AESEV")
+    each_event.add_count("AESEV")
     .add_summary("ASTDY", "DURATION", stats=["n", "mean (sd)", "median (min, max)"])
     .add_count("DURATION")
     .add_count(
@@ -41,7 +41,7 @@ each_event = ts.subject_data(
             "Not resolved": {"AEOUT": "NOT RECOVERED/NOT RESOLVED"},
         }
     )
-    .column_labels(n_text="{n} events")
+    .column_headers(n_text="{n} events")
     .add_footnote({"n": "number of events"})
     .title("Table 14.3.1.9", "Application site events", "Safety population")
     .save(

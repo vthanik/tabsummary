@@ -32,13 +32,13 @@ def ecdf(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     at: Any = None,
     count: Literal["at or below", "at or above"] = "at or below",
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -59,7 +59,7 @@ def ecdf(
         id: Variable that identifies the subject, for example ``"USUBJID"``. It is then
             checked that a subject has one value. Without it, each row counts as one.
         where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value, for example
             ``"AVISIT"``.
@@ -72,7 +72,7 @@ def ecdf(
             line: ``{"4 points better": -4}``. Several: ``[-7, -4]``.
         count: Which subjects are counted at a value: ``"at or below"``, the curve
             rises, or ``"at or above"``, the curve falls.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects, for example ``"All patients"``.
@@ -94,8 +94,8 @@ def ecdf(
     """
     one_of(count, tuple(SIGNS), "count")
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells("ecdf", data, x, None, panels, words, on_x=True)
     return _Curves(seen, notes, count, at).figure()

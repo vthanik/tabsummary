@@ -1,0 +1,631 @@
+"case","word","part","row","column","n","N"
+"plain","column_n","","Low","A",6,17
+"plain","with_record","","Low","A",6,15
+"plain","with_value","","Low","A",6,14
+"plain","row_total","","Low","A",6,11
+"plain","column_n","","Low","B",5,12
+"plain","with_record","","Low","B",5,11
+"plain","with_value","","Low","B",5,10
+"plain","row_total","","Low","B",5,11
+"plain","column_n","","Low","C",0,11
+"plain","with_record","","Low","C",0,6
+"plain","with_value","","Low","C",0,6
+"plain","row_total","","Low","C",0,11
+"plain","column_n","","Low","Total",11,40
+"plain","with_record","","Low","Total",11,32
+"plain","with_value","","Low","Total",11,30
+"plain","row_total","","Low","Total",11,11
+"plain","column_n","","Normal","A",8,17
+"plain","with_record","","Normal","A",8,15
+"plain","with_value","","Normal","A",8,14
+"plain","row_total","","Normal","A",8,21
+"plain","column_n","","Normal","B",7,12
+"plain","with_record","","Normal","B",7,11
+"plain","with_value","","Normal","B",7,10
+"plain","row_total","","Normal","B",7,21
+"plain","column_n","","Normal","C",6,11
+"plain","with_record","","Normal","C",6,6
+"plain","with_value","","Normal","C",6,6
+"plain","row_total","","Normal","C",6,21
+"plain","column_n","","Normal","Total",21,40
+"plain","with_record","","Normal","Total",21,32
+"plain","with_value","","Normal","Total",21,30
+"plain","row_total","","Normal","Total",21,21
+"plain","column_n","","High","A",6,17
+"plain","with_record","","High","A",6,15
+"plain","with_value","","High","A",6,14
+"plain","row_total","","High","A",6,15
+"plain","column_n","","High","B",8,12
+"plain","with_record","","High","B",8,11
+"plain","with_value","","High","B",8,10
+"plain","row_total","","High","B",8,15
+"plain","column_n","","High","C",1,11
+"plain","with_record","","High","C",1,6
+"plain","with_value","","High","C",1,6
+"plain","row_total","","High","C",1,15
+"plain","column_n","","High","Total",15,40
+"plain","with_record","","High","Total",15,32
+"plain","with_value","","High","Total",15,30
+"plain","row_total","","High","Total",15,15
+"visit","column_n","Week 2","Low","A",3,17
+"visit","with_record","Week 2","Low","A",3,10
+"visit","with_value","Week 2","Low","A",3,9
+"visit","row_total","Week 2","Low","A",3,6
+"visit","column_n","Week 2","Low","B",3,12
+"visit","with_record","Week 2","Low","B",3,10
+"visit","with_value","Week 2","Low","B",3,8
+"visit","row_total","Week 2","Low","B",3,6
+"visit","column_n","Week 2","Low","C",0,11
+"visit","with_record","Week 2","Low","C",0,3
+"visit","with_value","Week 2","Low","C",0,3
+"visit","row_total","Week 2","Low","C",0,6
+"visit","column_n","Week 2","Low","Total",6,40
+"visit","with_record","Week 2","Low","Total",6,23
+"visit","with_value","Week 2","Low","Total",6,20
+"visit","row_total","Week 2","Low","Total",6,6
+"visit","column_n","Week 2","Normal","A",5,17
+"visit","with_record","Week 2","Normal","A",5,10
+"visit","with_value","Week 2","Normal","A",5,9
+"visit","row_total","Week 2","Normal","A",5,12
+"visit","column_n","Week 2","Normal","B",4,12
+"visit","with_record","Week 2","Normal","B",4,10
+"visit","with_value","Week 2","Normal","B",4,8
+"visit","row_total","Week 2","Normal","B",4,12
+"visit","column_n","Week 2","Normal","C",3,11
+"visit","with_record","Week 2","Normal","C",3,3
+"visit","with_value","Week 2","Normal","C",3,3
+"visit","row_total","Week 2","Normal","C",3,12
+"visit","column_n","Week 2","Normal","Total",12,40
+"visit","with_record","Week 2","Normal","Total",12,23
+"visit","with_value","Week 2","Normal","Total",12,20
+"visit","row_total","Week 2","Normal","Total",12,12
+"visit","column_n","Week 2","High","A",3,17
+"visit","with_record","Week 2","High","A",3,10
+"visit","with_value","Week 2","High","A",3,9
+"visit","row_total","Week 2","High","A",3,7
+"visit","column_n","Week 2","High","B",4,12
+"visit","with_record","Week 2","High","B",4,10
+"visit","with_value","Week 2","High","B",4,8
+"visit","row_total","Week 2","High","B",4,7
+"visit","column_n","Week 2","High","C",0,11
+"visit","with_record","Week 2","High","C",0,3
+"visit","with_value","Week 2","High","C",0,3
+"visit","row_total","Week 2","High","C",0,7
+"visit","column_n","Week 2","High","Total",7,40
+"visit","with_record","Week 2","High","Total",7,23
+"visit","with_value","Week 2","High","Total",7,20
+"visit","row_total","Week 2","High","Total",7,7
+"visit","column_n","Week 9","Low","A",3,17
+"visit","with_record","Week 9","Low","A",3,7
+"visit","with_value","Week 9","Low","A",3,6
+"visit","row_total","Week 9","Low","A",3,5
+"visit","column_n","Week 9","Low","B",2,12
+"visit","with_record","Week 9","Low","B",2,7
+"visit","with_value","Week 9","Low","B",2,7
+"visit","row_total","Week 9","Low","B",2,5
+"visit","column_n","Week 9","Low","C",0,11
+"visit","with_record","Week 9","Low","C",0,4
+"visit","with_value","Week 9","Low","C",0,3
+"visit","row_total","Week 9","Low","C",0,5
+"visit","column_n","Week 9","Low","Total",5,40
+"visit","with_record","Week 9","Low","Total",5,18
+"visit","with_value","Week 9","Low","Total",5,16
+"visit","row_total","Week 9","Low","Total",5,5
+"visit","column_n","Week 9","Normal","A",4,17
+"visit","with_record","Week 9","Normal","A",4,7
+"visit","with_value","Week 9","Normal","A",4,6
+"visit","row_total","Week 9","Normal","A",4,12
+"visit","column_n","Week 9","Normal","B",5,12
+"visit","with_record","Week 9","Normal","B",5,7
+"visit","with_value","Week 9","Normal","B",5,7
+"visit","row_total","Week 9","Normal","B",5,12
+"visit","column_n","Week 9","Normal","C",3,11
+"visit","with_record","Week 9","Normal","C",3,4
+"visit","with_value","Week 9","Normal","C",3,3
+"visit","row_total","Week 9","Normal","C",3,12
+"visit","column_n","Week 9","Normal","Total",12,40
+"visit","with_record","Week 9","Normal","Total",12,18
+"visit","with_value","Week 9","Normal","Total",12,16
+"visit","row_total","Week 9","Normal","Total",12,12
+"visit","column_n","Week 9","High","A",2,17
+"visit","with_record","Week 9","High","A",2,7
+"visit","with_value","Week 9","High","A",2,6
+"visit","row_total","Week 9","High","A",2,5
+"visit","column_n","Week 9","High","B",3,12
+"visit","with_record","Week 9","High","B",3,7
+"visit","with_value","Week 9","High","B",3,7
+"visit","row_total","Week 9","High","B",3,5
+"visit","column_n","Week 9","High","C",0,11
+"visit","with_record","Week 9","High","C",0,4
+"visit","with_value","Week 9","High","C",0,3
+"visit","row_total","Week 9","High","C",0,5
+"visit","column_n","Week 9","High","Total",5,40
+"visit","with_record","Week 9","High","Total",5,18
+"visit","with_value","Week 9","High","Total",5,16
+"visit","row_total","Week 9","High","Total",5,5
+"visit","column_n","Day 1","Low","A",2,17
+"visit","with_record","Day 1","Low","A",2,11
+"visit","with_value","Day 1","Low","A",2,9
+"visit","row_total","Day 1","Low","A",2,3
+"visit","column_n","Day 1","Low","B",1,12
+"visit","with_record","Day 1","Low","B",1,7
+"visit","with_value","Day 1","Low","B",1,6
+"visit","row_total","Day 1","Low","B",1,3
+"visit","column_n","Day 1","Low","C",0,11
+"visit","with_record","Day 1","Low","C",0,5
+"visit","with_value","Day 1","Low","C",0,3
+"visit","row_total","Day 1","Low","C",0,3
+"visit","column_n","Day 1","Low","Total",3,40
+"visit","with_record","Day 1","Low","Total",3,23
+"visit","with_value","Day 1","Low","Total",3,18
+"visit","row_total","Day 1","Low","Total",3,3
+"visit","column_n","Day 1","Normal","A",4,17
+"visit","with_record","Day 1","Normal","A",4,11
+"visit","with_value","Day 1","Normal","A",4,9
+"visit","row_total","Day 1","Normal","A",4,9
+"visit","column_n","Day 1","Normal","B",3,12
+"visit","with_record","Day 1","Normal","B",3,7
+"visit","with_value","Day 1","Normal","B",3,6
+"visit","row_total","Day 1","Normal","B",3,9
+"visit","column_n","Day 1","Normal","C",2,11
+"visit","with_record","Day 1","Normal","C",2,5
+"visit","with_value","Day 1","Normal","C",2,3
+"visit","row_total","Day 1","Normal","C",2,9
+"visit","column_n","Day 1","Normal","Total",9,40
+"visit","with_record","Day 1","Normal","Total",9,23
+"visit","with_value","Day 1","Normal","Total",9,18
+"visit","row_total","Day 1","Normal","Total",9,9
+"visit","column_n","Day 1","High","A",3,17
+"visit","with_record","Day 1","High","A",3,11
+"visit","with_value","Day 1","High","A",3,9
+"visit","row_total","Day 1","High","A",3,7
+"visit","column_n","Day 1","High","B",3,12
+"visit","with_record","Day 1","High","B",3,7
+"visit","with_value","Day 1","High","B",3,6
+"visit","row_total","Day 1","High","B",3,7
+"visit","column_n","Day 1","High","C",1,11
+"visit","with_record","Day 1","High","C",1,5
+"visit","with_value","Day 1","High","C",1,3
+"visit","row_total","Day 1","High","C",1,7
+"visit","column_n","Day 1","High","Total",7,40
+"visit","with_record","Day 1","High","Total",7,23
+"visit","with_value","Day 1","High","Total",7,18
+"visit","row_total","Day 1","High","Total",7,7
+"sex","column_n","F","Low","A",3,10
+"sex","with_record","F","Low","A",3,10
+"sex","with_value","F","Low","A",3,9
+"sex","row_total","F","Low","A",3,6
+"sex","column_n","F","Low","B",3,8
+"sex","with_record","F","Low","B",3,7
+"sex","with_value","F","Low","B",3,6
+"sex","row_total","F","Low","B",3,6
+"sex","column_n","F","Low","C",0,6
+"sex","with_record","F","Low","C",0,3
+"sex","with_value","F","Low","C",0,3
+"sex","row_total","F","Low","C",0,6
+"sex","column_n","F","Low","Total",6,24
+"sex","with_record","F","Low","Total",6,20
+"sex","with_value","F","Low","Total",6,18
+"sex","row_total","F","Low","Total",6,6
+"sex","column_n","F","Normal","A",4,10
+"sex","with_record","F","Normal","A",4,10
+"sex","with_value","F","Normal","A",4,9
+"sex","row_total","F","Normal","A",4,11
+"sex","column_n","F","Normal","B",4,8
+"sex","with_record","F","Normal","B",4,7
+"sex","with_value","F","Normal","B",4,6
+"sex","row_total","F","Normal","B",4,11
+"sex","column_n","F","Normal","C",3,6
+"sex","with_record","F","Normal","C",3,3
+"sex","with_value","F","Normal","C",3,3
+"sex","row_total","F","Normal","C",3,11
+"sex","column_n","F","Normal","Total",11,24
+"sex","with_record","F","Normal","Total",11,20
+"sex","with_value","F","Normal","Total",11,18
+"sex","row_total","F","Normal","Total",11,11
+"sex","column_n","F","High","A",4,10
+"sex","with_record","F","High","A",4,10
+"sex","with_value","F","High","A",4,9
+"sex","row_total","F","High","A",4,8
+"sex","column_n","F","High","B",4,8
+"sex","with_record","F","High","B",4,7
+"sex","with_value","F","High","B",4,6
+"sex","row_total","F","High","B",4,8
+"sex","column_n","F","High","C",0,6
+"sex","with_record","F","High","C",0,3
+"sex","with_value","F","High","C",0,3
+"sex","row_total","F","High","C",0,8
+"sex","column_n","F","High","Total",8,24
+"sex","with_record","F","High","Total",8,20
+"sex","with_value","F","High","Total",8,18
+"sex","row_total","F","High","Total",8,8
+"sex","column_n","M","Low","A",3,7
+"sex","with_record","M","Low","A",3,5
+"sex","with_value","M","Low","A",3,5
+"sex","row_total","M","Low","A",3,5
+"sex","column_n","M","Low","B",2,4
+"sex","with_record","M","Low","B",2,4
+"sex","with_value","M","Low","B",2,4
+"sex","row_total","M","Low","B",2,5
+"sex","column_n","M","Low","C",0,5
+"sex","with_record","M","Low","C",0,3
+"sex","with_value","M","Low","C",0,3
+"sex","row_total","M","Low","C",0,5
+"sex","column_n","M","Low","Total",5,16
+"sex","with_record","M","Low","Total",5,12
+"sex","with_value","M","Low","Total",5,12
+"sex","row_total","M","Low","Total",5,5
+"sex","column_n","M","Normal","A",4,7
+"sex","with_record","M","Normal","A",4,5
+"sex","with_value","M","Normal","A",4,5
+"sex","row_total","M","Normal","A",4,10
+"sex","column_n","M","Normal","B",3,4
+"sex","with_record","M","Normal","B",3,4
+"sex","with_value","M","Normal","B",3,4
+"sex","row_total","M","Normal","B",3,10
+"sex","column_n","M","Normal","C",3,5
+"sex","with_record","M","Normal","C",3,3
+"sex","with_value","M","Normal","C",3,3
+"sex","row_total","M","Normal","C",3,10
+"sex","column_n","M","Normal","Total",10,16
+"sex","with_record","M","Normal","Total",10,12
+"sex","with_value","M","Normal","Total",10,12
+"sex","row_total","M","Normal","Total",10,10
+"sex","column_n","M","High","A",2,7
+"sex","with_record","M","High","A",2,5
+"sex","with_value","M","High","A",2,5
+"sex","row_total","M","High","A",2,7
+"sex","column_n","M","High","B",4,4
+"sex","with_record","M","High","B",4,4
+"sex","with_value","M","High","B",4,4
+"sex","row_total","M","High","B",4,7
+"sex","column_n","M","High","C",1,5
+"sex","with_record","M","High","C",1,3
+"sex","with_value","M","High","C",1,3
+"sex","row_total","M","High","C",1,7
+"sex","column_n","M","High","Total",7,16
+"sex","with_record","M","High","Total",7,12
+"sex","with_value","M","High","Total",7,12
+"sex","row_total","M","High","Total",7,7
+"sex and visit","column_n","F Week 2","Low","A",1,10
+"sex and visit","with_record","F Week 2","Low","A",1,6
+"sex and visit","with_value","F Week 2","Low","A",1,5
+"sex and visit","row_total","F Week 2","Low","A",1,3
+"sex and visit","column_n","F Week 2","Low","B",2,8
+"sex and visit","with_record","F Week 2","Low","B",2,6
+"sex and visit","with_value","F Week 2","Low","B",2,4
+"sex and visit","row_total","F Week 2","Low","B",2,3
+"sex and visit","column_n","F Week 2","Low","C",0,6
+"sex and visit","with_record","F Week 2","Low","C",0,2
+"sex and visit","with_value","F Week 2","Low","C",0,2
+"sex and visit","row_total","F Week 2","Low","C",0,3
+"sex and visit","column_n","F Week 2","Low","Total",3,24
+"sex and visit","with_record","F Week 2","Low","Total",3,14
+"sex and visit","with_value","F Week 2","Low","Total",3,11
+"sex and visit","row_total","F Week 2","Low","Total",3,3
+"sex and visit","column_n","F Week 2","Normal","A",2,10
+"sex and visit","with_record","F Week 2","Normal","A",2,6
+"sex and visit","with_value","F Week 2","Normal","A",2,5
+"sex and visit","row_total","F Week 2","Normal","A",2,6
+"sex and visit","column_n","F Week 2","Normal","B",2,8
+"sex and visit","with_record","F Week 2","Normal","B",2,6
+"sex and visit","with_value","F Week 2","Normal","B",2,4
+"sex and visit","row_total","F Week 2","Normal","B",2,6
+"sex and visit","column_n","F Week 2","Normal","C",2,6
+"sex and visit","with_record","F Week 2","Normal","C",2,2
+"sex and visit","with_value","F Week 2","Normal","C",2,2
+"sex and visit","row_total","F Week 2","Normal","C",2,6
+"sex and visit","column_n","F Week 2","Normal","Total",6,24
+"sex and visit","with_record","F Week 2","Normal","Total",6,14
+"sex and visit","with_value","F Week 2","Normal","Total",6,11
+"sex and visit","row_total","F Week 2","Normal","Total",6,6
+"sex and visit","column_n","F Week 2","High","A",2,10
+"sex and visit","with_record","F Week 2","High","A",2,6
+"sex and visit","with_value","F Week 2","High","A",2,5
+"sex and visit","row_total","F Week 2","High","A",2,3
+"sex and visit","column_n","F Week 2","High","B",1,8
+"sex and visit","with_record","F Week 2","High","B",1,6
+"sex and visit","with_value","F Week 2","High","B",1,4
+"sex and visit","row_total","F Week 2","High","B",1,3
+"sex and visit","column_n","F Week 2","High","C",0,6
+"sex and visit","with_record","F Week 2","High","C",0,2
+"sex and visit","with_value","F Week 2","High","C",0,2
+"sex and visit","row_total","F Week 2","High","C",0,3
+"sex and visit","column_n","F Week 2","High","Total",3,24
+"sex and visit","with_record","F Week 2","High","Total",3,14
+"sex and visit","with_value","F Week 2","High","Total",3,11
+"sex and visit","row_total","F Week 2","High","Total",3,3
+"sex and visit","column_n","F Week 9","Low","A",2,10
+"sex and visit","with_record","F Week 9","Low","A",2,3
+"sex and visit","with_value","F Week 9","Low","A",2,3
+"sex and visit","row_total","F Week 9","Low","A",2,3
+"sex and visit","column_n","F Week 9","Low","B",1,8
+"sex and visit","with_record","F Week 9","Low","B",1,3
+"sex and visit","with_value","F Week 9","Low","B",1,3
+"sex and visit","row_total","F Week 9","Low","B",1,3
+"sex and visit","column_n","F Week 9","Low","C",0,6
+"sex and visit","with_record","F Week 9","Low","C",0,2
+"sex and visit","with_value","F Week 9","Low","C",0,1
+"sex and visit","row_total","F Week 9","Low","C",0,3
+"sex and visit","column_n","F Week 9","Low","Total",3,24
+"sex and visit","with_record","F Week 9","Low","Total",3,8
+"sex and visit","with_value","F Week 9","Low","Total",3,7
+"sex and visit","row_total","F Week 9","Low","Total",3,3
+"sex and visit","column_n","F Week 9","Normal","A",2,10
+"sex and visit","with_record","F Week 9","Normal","A",2,3
+"sex and visit","with_value","F Week 9","Normal","A",2,3
+"sex and visit","row_total","F Week 9","Normal","A",2,5
+"sex and visit","column_n","F Week 9","Normal","B",2,8
+"sex and visit","with_record","F Week 9","Normal","B",2,3
+"sex and visit","with_value","F Week 9","Normal","B",2,3
+"sex and visit","row_total","F Week 9","Normal","B",2,5
+"sex and visit","column_n","F Week 9","Normal","C",1,6
+"sex and visit","with_record","F Week 9","Normal","C",1,2
+"sex and visit","with_value","F Week 9","Normal","C",1,1
+"sex and visit","row_total","F Week 9","Normal","C",1,5
+"sex and visit","column_n","F Week 9","Normal","Total",5,24
+"sex and visit","with_record","F Week 9","Normal","Total",5,8
+"sex and visit","with_value","F Week 9","Normal","Total",5,7
+"sex and visit","row_total","F Week 9","Normal","Total",5,5
+"sex and visit","column_n","F Week 9","High","A",0,10
+"sex and visit","with_record","F Week 9","High","A",0,3
+"sex and visit","with_value","F Week 9","High","A",0,3
+"sex and visit","row_total","F Week 9","High","A",0,0
+"sex and visit","column_n","F Week 9","High","B",0,8
+"sex and visit","with_record","F Week 9","High","B",0,3
+"sex and visit","with_value","F Week 9","High","B",0,3
+"sex and visit","row_total","F Week 9","High","B",0,0
+"sex and visit","column_n","F Week 9","High","C",0,6
+"sex and visit","with_record","F Week 9","High","C",0,2
+"sex and visit","with_value","F Week 9","High","C",0,1
+"sex and visit","row_total","F Week 9","High","C",0,0
+"sex and visit","column_n","F Week 9","High","Total",0,24
+"sex and visit","with_record","F Week 9","High","Total",0,8
+"sex and visit","with_value","F Week 9","High","Total",0,7
+"sex and visit","row_total","F Week 9","High","Total",0,0
+"sex and visit","column_n","F Day 1","Low","A",1,10
+"sex and visit","with_record","F Day 1","Low","A",1,9
+"sex and visit","with_value","F Day 1","Low","A",1,7
+"sex and visit","row_total","F Day 1","Low","A",1,1
+"sex and visit","column_n","F Day 1","Low","B",0,8
+"sex and visit","with_record","F Day 1","Low","B",0,4
+"sex and visit","with_value","F Day 1","Low","B",0,4
+"sex and visit","row_total","F Day 1","Low","B",0,1
+"sex and visit","column_n","F Day 1","Low","C",0,6
+"sex and visit","with_record","F Day 1","Low","C",0,2
+"sex and visit","with_value","F Day 1","Low","C",0,0
+"sex and visit","row_total","F Day 1","Low","C",0,1
+"sex and visit","column_n","F Day 1","Low","Total",1,24
+"sex and visit","with_record","F Day 1","Low","Total",1,15
+"sex and visit","with_value","F Day 1","Low","Total",1,11
+"sex and visit","row_total","F Day 1","Low","Total",1,1
+"sex and visit","column_n","F Day 1","Normal","A",3,10
+"sex and visit","with_record","F Day 1","Normal","A",3,9
+"sex and visit","with_value","F Day 1","Normal","A",3,7
+"sex and visit","row_total","F Day 1","Normal","A",3,5
+"sex and visit","column_n","F Day 1","Normal","B",2,8
+"sex and visit","with_record","F Day 1","Normal","B",2,4
+"sex and visit","with_value","F Day 1","Normal","B",2,4
+"sex and visit","row_total","F Day 1","Normal","B",2,5
+"sex and visit","column_n","F Day 1","Normal","C",0,6
+"sex and visit","with_record","F Day 1","Normal","C",0,2
+"sex and visit","with_value","F Day 1","Normal","C",0,0
+"sex and visit","row_total","F Day 1","Normal","C",0,5
+"sex and visit","column_n","F Day 1","Normal","Total",5,24
+"sex and visit","with_record","F Day 1","Normal","Total",5,15
+"sex and visit","with_value","F Day 1","Normal","Total",5,11
+"sex and visit","row_total","F Day 1","Normal","Total",5,5
+"sex and visit","column_n","F Day 1","High","A",3,10
+"sex and visit","with_record","F Day 1","High","A",3,9
+"sex and visit","with_value","F Day 1","High","A",3,7
+"sex and visit","row_total","F Day 1","High","A",3,6
+"sex and visit","column_n","F Day 1","High","B",3,8
+"sex and visit","with_record","F Day 1","High","B",3,4
+"sex and visit","with_value","F Day 1","High","B",3,4
+"sex and visit","row_total","F Day 1","High","B",3,6
+"sex and visit","column_n","F Day 1","High","C",0,6
+"sex and visit","with_record","F Day 1","High","C",0,2
+"sex and visit","with_value","F Day 1","High","C",0,0
+"sex and visit","row_total","F Day 1","High","C",0,6
+"sex and visit","column_n","F Day 1","High","Total",6,24
+"sex and visit","with_record","F Day 1","High","Total",6,15
+"sex and visit","with_value","F Day 1","High","Total",6,11
+"sex and visit","row_total","F Day 1","High","Total",6,6
+"sex and visit","column_n","M Week 2","Low","A",2,7
+"sex and visit","with_record","M Week 2","Low","A",2,4
+"sex and visit","with_value","M Week 2","Low","A",2,4
+"sex and visit","row_total","M Week 2","Low","A",2,3
+"sex and visit","column_n","M Week 2","Low","B",1,4
+"sex and visit","with_record","M Week 2","Low","B",1,4
+"sex and visit","with_value","M Week 2","Low","B",1,4
+"sex and visit","row_total","M Week 2","Low","B",1,3
+"sex and visit","column_n","M Week 2","Low","C",0,5
+"sex and visit","with_record","M Week 2","Low","C",0,1
+"sex and visit","with_value","M Week 2","Low","C",0,1
+"sex and visit","row_total","M Week 2","Low","C",0,3
+"sex and visit","column_n","M Week 2","Low","Total",3,16
+"sex and visit","with_record","M Week 2","Low","Total",3,9
+"sex and visit","with_value","M Week 2","Low","Total",3,9
+"sex and visit","row_total","M Week 2","Low","Total",3,3
+"sex and visit","column_n","M Week 2","Normal","A",3,7
+"sex and visit","with_record","M Week 2","Normal","A",3,4
+"sex and visit","with_value","M Week 2","Normal","A",3,4
+"sex and visit","row_total","M Week 2","Normal","A",3,6
+"sex and visit","column_n","M Week 2","Normal","B",2,4
+"sex and visit","with_record","M Week 2","Normal","B",2,4
+"sex and visit","with_value","M Week 2","Normal","B",2,4
+"sex and visit","row_total","M Week 2","Normal","B",2,6
+"sex and visit","column_n","M Week 2","Normal","C",1,5
+"sex and visit","with_record","M Week 2","Normal","C",1,1
+"sex and visit","with_value","M Week 2","Normal","C",1,1
+"sex and visit","row_total","M Week 2","Normal","C",1,6
+"sex and visit","column_n","M Week 2","Normal","Total",6,16
+"sex and visit","with_record","M Week 2","Normal","Total",6,9
+"sex and visit","with_value","M Week 2","Normal","Total",6,9
+"sex and visit","row_total","M Week 2","Normal","Total",6,6
+"sex and visit","column_n","M Week 2","High","A",1,7
+"sex and visit","with_record","M Week 2","High","A",1,4
+"sex and visit","with_value","M Week 2","High","A",1,4
+"sex and visit","row_total","M Week 2","High","A",1,4
+"sex and visit","column_n","M Week 2","High","B",3,4
+"sex and visit","with_record","M Week 2","High","B",3,4
+"sex and visit","with_value","M Week 2","High","B",3,4
+"sex and visit","row_total","M Week 2","High","B",3,4
+"sex and visit","column_n","M Week 2","High","C",0,5
+"sex and visit","with_record","M Week 2","High","C",0,1
+"sex and visit","with_value","M Week 2","High","C",0,1
+"sex and visit","row_total","M Week 2","High","C",0,4
+"sex and visit","column_n","M Week 2","High","Total",4,16
+"sex and visit","with_record","M Week 2","High","Total",4,9
+"sex and visit","with_value","M Week 2","High","Total",4,9
+"sex and visit","row_total","M Week 2","High","Total",4,4
+"sex and visit","column_n","M Week 9","Low","A",1,7
+"sex and visit","with_record","M Week 9","Low","A",1,4
+"sex and visit","with_value","M Week 9","Low","A",1,3
+"sex and visit","row_total","M Week 9","Low","A",1,2
+"sex and visit","column_n","M Week 9","Low","B",1,4
+"sex and visit","with_record","M Week 9","Low","B",1,4
+"sex and visit","with_value","M Week 9","Low","B",1,4
+"sex and visit","row_total","M Week 9","Low","B",1,2
+"sex and visit","column_n","M Week 9","Low","C",0,5
+"sex and visit","with_record","M Week 9","Low","C",0,2
+"sex and visit","with_value","M Week 9","Low","C",0,2
+"sex and visit","row_total","M Week 9","Low","C",0,2
+"sex and visit","column_n","M Week 9","Low","Total",2,16
+"sex and visit","with_record","M Week 9","Low","Total",2,10
+"sex and visit","with_value","M Week 9","Low","Total",2,9
+"sex and visit","row_total","M Week 9","Low","Total",2,2
+"sex and visit","column_n","M Week 9","Normal","A",2,7
+"sex and visit","with_record","M Week 9","Normal","A",2,4
+"sex and visit","with_value","M Week 9","Normal","A",2,3
+"sex and visit","row_total","M Week 9","Normal","A",2,7
+"sex and visit","column_n","M Week 9","Normal","B",3,4
+"sex and visit","with_record","M Week 9","Normal","B",3,4
+"sex and visit","with_value","M Week 9","Normal","B",3,4
+"sex and visit","row_total","M Week 9","Normal","B",3,7
+"sex and visit","column_n","M Week 9","Normal","C",2,5
+"sex and visit","with_record","M Week 9","Normal","C",2,2
+"sex and visit","with_value","M Week 9","Normal","C",2,2
+"sex and visit","row_total","M Week 9","Normal","C",2,7
+"sex and visit","column_n","M Week 9","Normal","Total",7,16
+"sex and visit","with_record","M Week 9","Normal","Total",7,10
+"sex and visit","with_value","M Week 9","Normal","Total",7,9
+"sex and visit","row_total","M Week 9","Normal","Total",7,7
+"sex and visit","column_n","M Week 9","High","A",2,7
+"sex and visit","with_record","M Week 9","High","A",2,4
+"sex and visit","with_value","M Week 9","High","A",2,3
+"sex and visit","row_total","M Week 9","High","A",2,5
+"sex and visit","column_n","M Week 9","High","B",3,4
+"sex and visit","with_record","M Week 9","High","B",3,4
+"sex and visit","with_value","M Week 9","High","B",3,4
+"sex and visit","row_total","M Week 9","High","B",3,5
+"sex and visit","column_n","M Week 9","High","C",0,5
+"sex and visit","with_record","M Week 9","High","C",0,2
+"sex and visit","with_value","M Week 9","High","C",0,2
+"sex and visit","row_total","M Week 9","High","C",0,5
+"sex and visit","column_n","M Week 9","High","Total",5,16
+"sex and visit","with_record","M Week 9","High","Total",5,10
+"sex and visit","with_value","M Week 9","High","Total",5,9
+"sex and visit","row_total","M Week 9","High","Total",5,5
+"sex and visit","column_n","M Day 1","Low","A",1,7
+"sex and visit","with_record","M Day 1","Low","A",1,2
+"sex and visit","with_value","M Day 1","Low","A",1,2
+"sex and visit","row_total","M Day 1","Low","A",1,2
+"sex and visit","column_n","M Day 1","Low","B",1,4
+"sex and visit","with_record","M Day 1","Low","B",1,3
+"sex and visit","with_value","M Day 1","Low","B",1,2
+"sex and visit","row_total","M Day 1","Low","B",1,2
+"sex and visit","column_n","M Day 1","Low","C",0,5
+"sex and visit","with_record","M Day 1","Low","C",0,3
+"sex and visit","with_value","M Day 1","Low","C",0,3
+"sex and visit","row_total","M Day 1","Low","C",0,2
+"sex and visit","column_n","M Day 1","Low","Total",2,16
+"sex and visit","with_record","M Day 1","Low","Total",2,8
+"sex and visit","with_value","M Day 1","Low","Total",2,7
+"sex and visit","row_total","M Day 1","Low","Total",2,2
+"sex and visit","column_n","M Day 1","Normal","A",1,7
+"sex and visit","with_record","M Day 1","Normal","A",1,2
+"sex and visit","with_value","M Day 1","Normal","A",1,2
+"sex and visit","row_total","M Day 1","Normal","A",1,4
+"sex and visit","column_n","M Day 1","Normal","B",1,4
+"sex and visit","with_record","M Day 1","Normal","B",1,3
+"sex and visit","with_value","M Day 1","Normal","B",1,2
+"sex and visit","row_total","M Day 1","Normal","B",1,4
+"sex and visit","column_n","M Day 1","Normal","C",2,5
+"sex and visit","with_record","M Day 1","Normal","C",2,3
+"sex and visit","with_value","M Day 1","Normal","C",2,3
+"sex and visit","row_total","M Day 1","Normal","C",2,4
+"sex and visit","column_n","M Day 1","Normal","Total",4,16
+"sex and visit","with_record","M Day 1","Normal","Total",4,8
+"sex and visit","with_value","M Day 1","Normal","Total",4,7
+"sex and visit","row_total","M Day 1","Normal","Total",4,4
+"sex and visit","column_n","M Day 1","High","A",0,7
+"sex and visit","with_record","M Day 1","High","A",0,2
+"sex and visit","with_value","M Day 1","High","A",0,2
+"sex and visit","row_total","M Day 1","High","A",0,1
+"sex and visit","column_n","M Day 1","High","B",0,4
+"sex and visit","with_record","M Day 1","High","B",0,3
+"sex and visit","with_value","M Day 1","High","B",0,2
+"sex and visit","row_total","M Day 1","High","B",0,1
+"sex and visit","column_n","M Day 1","High","C",1,5
+"sex and visit","with_record","M Day 1","High","C",1,3
+"sex and visit","with_value","M Day 1","High","C",1,3
+"sex and visit","row_total","M Day 1","High","C",1,1
+"sex and visit","column_n","M Day 1","High","Total",1,16
+"sex and visit","with_record","M Day 1","High","Total",1,8
+"sex and visit","with_value","M Day 1","High","Total",1,7
+"sex and visit","row_total","M Day 1","High","Total",1,1
+"base","by:base","Week 2","Low","A High",1,6
+"base","by:base","Week 2","Low","A Normal",2,4
+"base","by:base","Week 2","Low","B High",1,5
+"base","by:base","Week 2","Low","B Normal",2,5
+"base","by:base","Week 2","Low","C High",0,2
+"base","by:base","Week 2","Low","C Normal",0,1
+"base","by:base","Week 2","Normal","A High",3,6
+"base","by:base","Week 2","Normal","A Normal",2,4
+"base","by:base","Week 2","Normal","B High",2,5
+"base","by:base","Week 2","Normal","B Normal",2,5
+"base","by:base","Week 2","Normal","C High",2,2
+"base","by:base","Week 2","Normal","C Normal",1,1
+"base","by:base","Week 2","High","A High",2,6
+"base","by:base","Week 2","High","A Normal",1,4
+"base","by:base","Week 2","High","B High",1,5
+"base","by:base","Week 2","High","B Normal",3,5
+"base","by:base","Week 2","High","C High",0,2
+"base","by:base","Week 2","High","C Normal",0,1
+"base","by:base","Week 9","Low","A High",3,5
+"base","by:base","Week 9","Low","A Normal",0,2
+"base","by:base","Week 9","Low","B High",0,4
+"base","by:base","Week 9","Low","B Normal",2,3
+"base","by:base","Week 9","Low","C High",0,3
+"base","by:base","Week 9","Low","C Normal",0,1
+"base","by:base","Week 9","Normal","A High",4,5
+"base","by:base","Week 9","Normal","A Normal",0,2
+"base","by:base","Week 9","Normal","B High",4,4
+"base","by:base","Week 9","Normal","B Normal",1,3
+"base","by:base","Week 9","Normal","C High",2,3
+"base","by:base","Week 9","Normal","C Normal",1,1
+"base","by:base","Week 9","High","A High",1,5
+"base","by:base","Week 9","High","A Normal",1,2
+"base","by:base","Week 9","High","B High",2,4
+"base","by:base","Week 9","High","B Normal",1,3
+"base","by:base","Week 9","High","C High",0,3
+"base","by:base","Week 9","High","C Normal",0,1
+"base","by:base","Day 1","Low","A High",2,7
+"base","by:base","Day 1","Low","A Normal",0,4
+"base","by:base","Day 1","Low","B High",0,4
+"base","by:base","Day 1","Low","B Normal",1,3
+"base","by:base","Day 1","Low","C High",0,4
+"base","by:base","Day 1","Low","C Normal",0,1
+"base","by:base","Day 1","Normal","A High",2,7
+"base","by:base","Day 1","Normal","A Normal",2,4
+"base","by:base","Day 1","Normal","B High",1,4
+"base","by:base","Day 1","Normal","B Normal",2,3
+"base","by:base","Day 1","Normal","C High",2,4
+"base","by:base","Day 1","Normal","C Normal",0,1
+"base","by:base","Day 1","High","A High",1,7
+"base","by:base","Day 1","High","A Normal",2,4
+"base","by:base","Day 1","High","B High",2,4
+"base","by:base","Day 1","High","B Normal",1,3
+"base","by:base","Day 1","High","C High",1,4
+"base","by:base","Day 1","High","C Normal",0,1

@@ -1,4 +1,4 @@
-"""``missing=`` of a figure: values that stand for "no value".
+"""``na_values=`` of a figure: values that stand for "no value".
 
 They become empty before the figure reads anything, so before every ``where=``, also in
 the data frames inside its parts.
@@ -20,14 +20,14 @@ from .._missing import (
 
 
 def cleaned(name: str, said: Mapping[str, Any]) -> dict[str, Any]:
-    """The words of a call, with empty cells for the codes and without ``missing=``."""
+    """The words of a call, with empty cells for the codes, without ``na_values=``."""
     from .._subject_data import SubjectData
 
-    own, out_of = said.get("missing"), said.get("out_of")
+    own, subject_data = said.get("na_values"), said.get("subject_data")
     study = of_study = None
-    if isinstance(out_of, SubjectData):
-        study, of_study = out_of._data, out_of._options["missing"]
-    words = {word: value for word, value in said.items() if word != "missing"}
+    if isinstance(subject_data, SubjectData):
+        study, of_study = subject_data._data, subject_data._options["na_values"]
+    words = {word: value for word, value in said.items() if word != "na_values"}
     if own is None and of_study is None:
         return words
     check_codes(own)

@@ -704,7 +704,7 @@ CATALOGUE: tuple[Entry, ...] = (
           ("Mann-Whitney", "U test", "rank sum", "nonparametric", "median")),
     Entry("Hodges-Lehmann shift", "How large is the shift between two groups?",
           "ts.stat.hodges_lehmann(high, placebo)",
-          '.add_comparison("median difference (ci)", to="Placebo")',
+          '.add_comparison("median difference (ci)", reference="Placebo")',
           "PROC NPAR1WAY HL", "wilcox.test(x, y, conf.int = TRUE)",
           ("median difference", "Moses", "location shift")),
     Entry("Wilcoxon signed rank test",

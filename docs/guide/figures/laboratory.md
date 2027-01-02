@@ -28,15 +28,15 @@ safety.plot.shift(
     "AVAL",
     baseline={"AVISIT": "Baseline"},
     where={"PARAMCD": "ALT"},
-    high="ANRHI",
+    uln="ANRHI",
     labels={"AVAL": "ALT (U/L)"},
 ).x_axis(scale="log")
 ```
 
 Both axes are the same, so `.x_axis(scale="log")` changes both.
 
-`high` names the variable with the upper limit of normal, here `ANRHI`. This limit differs between men and
-women. A single number also works. `take="lowest"` or `take="last"` selects another value after
+`uln` names the variable with the upper limit of normal, here `ANRHI`. This limit differs between men and
+women. A single number also works. `per_subject="lowest"` or `per_subject="last"` selects another value after
 baseline. `"last"` also needs `time`.
 
 ## Hy's law plot: potential liver injury
@@ -50,10 +50,10 @@ In this study, no subject is in this area.
 safety.plot.hys_law(
     adlb,
     "AVAL",
-    test="PARAMCD",
+    parameter="PARAMCD",
     liver="ALT",
     bilirubin="BILI",
-    upper="ANRHI",
+    uln="ANRHI",
     time="ADY",
     where={"PARAMCD": ["ALT", "BILI"], "AVISITN": ">1"},
 )

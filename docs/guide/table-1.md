@@ -11,7 +11,8 @@ Your data need one row for each person. The example has 228 patients with lung c
 
 ## Start with the groups and the rows
 
-`ts.table` starts a table from one data frame. `id` names the variable with the person, and `columns` the variable with
+`ts.table` starts a table from one data frame. `id` names the variable with the person (the package calls a person a
+subject), and `columns` the variable with
 the groups. Then add the rows:
 
 ```python
@@ -35,7 +36,7 @@ patients.add_summary("age", "weight_loss").add_count("ecog")
 - `add_summary` describes numbers. `add_count` counts the persons with each value. The ECOG score is a grade that is
   stored as a number, so it is counted here.
 - `labels` holds the text to print for each variable.
-- If no variable names the person, write `id=ts.ROW`: each row is then one person.
+- If no variable names the person, write `one_row_per_subject=True`: each row is then one person.
 
 To see all variables of the data at once, write one step:
 
@@ -83,11 +84,14 @@ table.add_missing()
 
 [What the column counts](../reference/table/add_missing.md#what-is-counted).
 
-Some journals print the values beside the name of the variable, in a second column:
+Some journals print the values beside the name of the variable, in a second column. `layout="tabular"` does this:
 
 ```python
-table.level_labels(own_column=True).column_labels(
-    {"variable": "Variable", "level": "Level"}
+(
+    ts.table(lung, id="patient", columns="sex", layout="tabular")
+    .add_summary("age", stats="mean (sd)")
+    .add_count("ecog")
+    .row_labels(header=["Variable", "Level"])
 )
 ```
 
@@ -111,7 +115,7 @@ In a randomized trial, leave the p-values out. The groups differ by chance alone
 the CONSORT guideline advises against it. A standardized difference shows the size of a difference without a test:
 
 ```python
-table.add_comparison("standardized difference", to="Women")
+table.add_comparison("standardized difference", reference="Women")
 ```
 
 [Compare groups](compare.md) has all comparisons and tests.

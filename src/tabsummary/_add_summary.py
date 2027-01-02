@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from itertools import compress
 from typing import Any
 
@@ -83,7 +83,7 @@ class _Described:
             if not self.step.heading:
                 out += self._without_heading(line)
                 continue
-            named = (self.body.headed and line.said) or self.table.levels_beside
+            named: str | bool = self.body.headed and line.said
             named = named or isinstance(self.step.heading, str)
             keep = named or line.cells or not line.below
             out += [line] if keep else line.below
@@ -91,8 +91,6 @@ class _Described:
 
     def _without_heading(self, line: Line) -> list[Line]:
         """The statistics alone. The number of empty values stands beside the first."""
-        if self.table.levels_beside:  # the column of the names stays, and is empty
-            return [replace(line, label="", said="")]
         line.below[0].variable = line.variable
         return line.below
 
@@ -246,11 +244,11 @@ class _Described:
         return found
 
     def _is_one_test(self, test: Pairs, x: Any) -> bool:
-        """Is the only section a visit? Then all values are about as large."""
+        """Is the only row group a visit? Then all values are about as large."""
         if not test:
             return False
         at = self.body.chosen((), self.step.where).at
-        cuts = self.records.cuts(test[0][0], "sections=").values()
+        cuts = self.records.cuts(test[0][0], "row_groups=").values()
         values = [np.abs(x[at][one.rows[at]]) for one in cuts]
         middles = [np.nanmedian(v) for v in values if not np.isnan(v).all()]
         return bool(middles) and max(middles) <= 2 * min(middles)
@@ -348,6 +346,6 @@ class _Described:
         section = f" ({self.body.section})" if self.body.section else ""
         raise InputError(
             f"add_summary(): subject {who!r} has {int(often.max())} values of {name} "
-            f"in one column{section}. Choose one: with where=, with sections= for each "
-            f'visit or test, or with per_subject={{{name!r}: "highest"}}.'
+            f"in one column{section}. Choose one: with where=, with row_groups= for "
+            f'each visit or test, or with per_subject={{{name!r}: "highest"}}.'
         )

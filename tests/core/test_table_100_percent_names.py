@@ -15,7 +15,7 @@ from table_data import EVENTS, SEVERITY, only_page, pilot, row, safety
 
 import tabsummary as ts
 
-RECORD, KNOWN = ts.WITH_RECORD, ts.NON_MISSING
+RECORD, KNOWN = "with_record", "with_value"
 SERIOUS, MILD = {"serious": "Y"}, {"sev": "MILD"}
 SAID = "100 % is the subjects with a record"
 ABOVE = f"{SAID} for the label above the rows"
@@ -26,7 +26,9 @@ RELATED = {"Any": {}, "Related": {"related": "RELATED"}}
 
 def events(**words: Any) -> Any:
     """100 % is who has a record."""
-    return safety().table(EVENTS, **{"percent_of": RECORD, **words})
+    if "denominator_by" not in words:
+        words = {"denominator": RECORD, **words}
+    return safety().table(EVENTS, **words)
 
 
 def shares(table: Any) -> list[str]:
@@ -52,7 +54,7 @@ CASES: dict[str, tuple[Callable[[], Any], list[str]]] = {
     "where= in some steps, beside a row with N": (
         lambda: serious()
         .add_count("sev", label="All, by severity")
-        .add_count("class", percent_of=ts.N),
+        .add_count("class", denominator="column_n"),
         [f"Serious, by severity; Any; Related: {SAID} (serious: Y).",
          f"All, by severity: {SAID}."],
     ),
@@ -60,7 +62,7 @@ CASES: dict[str, tuple[Callable[[], Any], list[str]]] = {
         serious, [f"Percentages: {SAID} (serious: Y)."]
     ),
     "the same where= in all steps with another 100 %": (
-        lambda: serious().add_count("class", percent_of=ts.N),
+        lambda: serious().add_count("class", denominator="column_n"),
         ["Where 100 % is not N, it is the subjects with a record (serious: Y)."],
     ),
     "another where= in each step with a label": (
@@ -72,7 +74,7 @@ CASES: dict[str, tuple[Callable[[], Any], list[str]]] = {
         lambda: events().add_count("term", where=SERIOUS, label="Serious")
         .add_count("term", where=MILD, label="Mild")
         .add_count("term", where={"sev": "SEVERE"}, label="Severe")
-        .add_count("class").add_count("sev", percent_of=ts.N),
+        .add_count("class").add_count("sev", denominator="column_n"),
         [f"Serious, Mild and Severe: {ABOVE}.", f"class: {SAID}."],
     ),
     # ---- steps with the same name
@@ -82,12 +84,12 @@ CASES: dict[str, tuple[Callable[[], Any], list[str]]] = {
     ),
     "three steps with the same name, one with N": (
         lambda: events().add_count("sev", where=SERIOUS)
-        .add_count("sev", percent_of=ts.N).add_count("sev"),
+        .add_count("sev", denominator="column_n").add_count("sev"),
         [f"sev (1 of 3): {SAID} (serious: Y).", f"sev (3 of 3): {SAID}."],
     ),
     "the same name and the same 100 %": (
         lambda: events().add_count("sev").add_count("sev")
-        .add_count("term", percent_of=ts.N),
+        .add_count("term", denominator="column_n"),
         [f"sev: {SAID}."],
     ),
     "the same label with two conditions": (
@@ -98,49 +100,50 @@ CASES: dict[str, tuple[Callable[[], Any], list[str]]] = {
     ),
     # ---- rows without a line above them
     "label=False": (
-        lambda: events(percent_of=ts.N)
-        .add_count("sex", label=False, percent_of=RECORD).add_count("race"),
+        lambda: events(denominator="column_n")
+        .add_count("sex", label=False, denominator=RECORD).add_count("race"),
         [f"sex: {SAID}."],
     ),
     "label=False below the text of a block": (
         lambda: ts.concat({
-            "Who": events(percent_of=ts.N)
-            .add_count("sex", label=False, percent_of=RECORD).add_count("race"),
-            "Events": events(percent_of=ts.N).add_count("term"),
+            "Who": events(denominator="column_n")
+            .add_count("sex", label=False, denominator=RECORD).add_count("race"),
+            "Events": events(denominator="column_n").add_count("term"),
         }),
         [f"Who, sex: {SAID}."],
     ),
     "the same row in a block": (
         lambda: ts.concat({
-            "": events(percent_of=ts.N).add_count(rows="Any", percent_of=KNOWN,
+            "": events(denominator="column_n").add_count(rows="Any", denominator=KNOWN,
                                                   where=MILD),
             "Serious": events(where=SERIOUS).add_count(rows=RELATED)}),
         [f"Any (1 of 2): {VALUE} of sev.", f"Serious: {SAID} (serious: Y)."],
     ),
     "events with an N of their own": (
         lambda: events().add_count(rows=RELATED).add_count("term")
-        .add_count(rows=RELATED, id=ts.ROW, label="Events"),
+        .add_count(rows=RELATED, count_rows=True, label="Events"),
         ["Where 100 % is not N, it is the subjects with a record.",
          "Events: 100 % is the records of this column."],
     ),
     # ---- rows=
     "rows= with a condition each, below one label": (
-        lambda: events(percent_of=KNOWN).add_count(
+        lambda: events(denominator=KNOWN).add_count(
             rows={"Mild": MILD, "Related": {"related": "RELATED"}}, label="Kind"),
         [f"Kind, Mild: {VALUE} of sev.", f"Kind, Related: {VALUE} of related."],
     ),
     "rows= with four conditions, all rows": (
-        lambda: events(percent_of=KNOWN).add_count(rows=FOUR),
+        lambda: events(denominator=KNOWN).add_count(rows=FOUR),
         [f"Percentages: {VALUE}."],
     ),
     "rows= with four conditions, beside a row with N": (
-        lambda: events(percent_of=KNOWN).add_count(rows=FOUR)
-        .add_count("term", percent_of=ts.N),
+        lambda: events(denominator=KNOWN).add_count(rows=FOUR)
+        .add_count("term", denominator="column_n"),
         ["Where 100 % is not N, it is the subjects with a value."],
     ),
     "rows= with four conditions, beside a third 100 %": (
-        lambda: events(percent_of=KNOWN).add_count(rows=FOUR)
-        .add_count("term", percent_of=RECORD).add_count("class", percent_of=ts.N),
+        lambda: events(denominator=KNOWN).add_count(rows=FOUR)
+        .add_count("term", denominator=RECORD)
+        .add_count("class", denominator="column_n"),
         [f"R1, R2, R3 and R4: {VALUE}.", f"term: {SAID}."],
     ),
     "the row above the values": (
@@ -150,15 +153,15 @@ CASES: dict[str, tuple[Callable[[], Any], list[str]]] = {
     ),
     # ---- subjects at risk: one row with neither N nor a record
     "subjects at risk": (
-        lambda: events(percent_of=ts.N)
+        lambda: events(denominator="column_n")
         .add_count("term", at_risk={"Rash": {"sex": "M"}})
-        .add_count("sev", percent_of=RECORD).add_count("class", percent_of=RECORD)
-        .add_count("related", percent_of=RECORD),
+        .add_count("sev", denominator=RECORD).add_count("class", denominator=RECORD)
+        .add_count("related", denominator=RECORD),
         ["Rash: 100 % is the subjects at risk (sex: M).",
          f"sev, class and related: {SAID}."],
     ),
     "subjects at risk in one of two steps with the same row": (
-        lambda: events(percent_of=ts.N)
+        lambda: events(denominator="column_n")
         .add_count("term", at_risk={"Rash": {"sex": "M"}})
         .add_count("term", inside="class"),
         ["term, Rash: 100 % is the subjects at risk (sex: M)."],
@@ -206,34 +209,34 @@ CASES: dict[str, tuple[Callable[[], Any], list[str]]] = {
          f"Events, class: {SAID} (sev: MILD)."],
     ),
     "data= in one step, with a filter": (
-        lambda: safety().table(percent_of=RECORD)
+        lambda: safety().table(denominator=RECORD)
         .add_count("term", data=EVENTS, where=SERIOUS)
         .add_count("sev", data=EVENTS),
         [f"term: {SAID} (serious: Y).", f"sev: {SAID}."],
     ),
     # ---- sections, and a filter that acts before the step looks at the records
     "sections of the table": (
-        lambda: events(sections="class")
+        lambda: events(row_groups="class")
         .add_count("term", where=SERIOUS, label="Serious")
         .add_count("term"),
         [f"Serious: {SAID} of the same class (serious: Y).",
          f"term: {SAID} of the same class."],
     ),
     "sections of a step": (
-        lambda: events(percent_of=ts.N)
-        .add_count("sev", sections="class", label="By class", where=SERIOUS,
-                   percent_of=RECORD)
+        lambda: events(denominator="column_n")
+        .add_count("sev", row_groups="class", label="By class", where=SERIOUS,
+                   denominator=RECORD)
         .add_count("sev", **WORST),
         [f"By class: {SAID} of the same class (serious: Y)."],
     ),
     "a value among the records of a filter": (
-        lambda: events(percent_of=KNOWN)
-        .add_count("related", sections="class", where=SERIOUS),
+        lambda: events(denominator=KNOWN)
+        .add_count("related", row_groups="class", where=SERIOUS),
         [f"Percentages: {VALUE} in the same class (serious: Y)."],
     ),
     "the same class among the records of a filter": (
-        lambda: events(percent_of="class")
-        .add_count("term", sections="class", where=SERIOUS),
+        lambda: events(denominator_by="class")
+        .add_count("term", row_groups="class", where=SERIOUS),
         [f"Percentages: {SAID} of the same class (serious: Y)."],
     ),
     "the worst value of a filter": (
@@ -259,7 +262,7 @@ def test_the_program_of_the_review_counts_as_its_notes_say() -> None:
     study = ts.subject_data(people, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
     some = {"where": {"AESER": "Y"}, "stats": "n/N (%)"}
     table = (
-        study.table(adae, where={"TRTEMFL": "Y"}, percent_of=RECORD)
+        study.table(adae, where={"TRTEMFL": "Y"}, denominator=RECORD)
         .add_count("AESEV", label="Serious, by severity", **some)
         .add_count(rows={"Any serious": {}, "Probable": {"AEREL": "PROBABLE"}}, **some)
         .add_count("AESEV", label="All, by severity", stats="n/N (%)")
@@ -284,11 +287,11 @@ def test_the_program_of_the_review_counts_as_its_notes_say() -> None:
 def test_a_note_about_subjects_is_not_about_the_rows_that_count_events() -> None:
     once = "ach subject is counted once in each row and can be in more than one row."
     table = (
-        events(percent_of=ts.N)
-        .add_count("term", id=ts.ROW, label="Events")
+        events(denominator="column_n")
+        .add_count("term", count_rows=True, label="Events")
         .add_count("term", label="Subjects")
     )
     page = only_page(table)
     assert row(page, "Events") and f"Subjects: e{once}" in page.notes
-    plain = events(percent_of=ts.N).add_count("term", label="Subjects")
+    plain = events(denominator="column_n").add_count("term", label="Subjects")
     assert f"E{once}" in only_page(plain).notes

@@ -102,7 +102,7 @@ def test_holm_of_r() -> None:
         for one in fit.compare_means("feed", reference=other):
             raw[frozenset((str(one.level), other))] = one.p_value
     assert len(raw) == 15
-    found = dict(zip(raw, ts.stat.adjust_p(raw.values(), "holm"), strict=True))
+    found = dict(zip(raw, ts.stat.p_adjust(raw.values(), "holm"), strict=True))
     for pair, p in {
         ("linseed", "casein"): 1.6426784e-04, ("soybean", "linseed"): 0.51766174,
         ("sunflower", "meatmeal"): 0.13217739,

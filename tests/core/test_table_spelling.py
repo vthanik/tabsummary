@@ -105,6 +105,6 @@ def test_a_condition_on_records() -> None:
 def test_many_words_make_a_short_note() -> None:
     words = [f"word{x}" for x in "abcdef"]
     data = pd.DataFrame({"x": [*words, *map(str.upper, words)]})
-    found = notes(ts.table(data, id=ts.ROW).add_count("x"))
+    found = notes(ts.table(data, one_row_per_subject=True).add_count("x"))
     assert len(found) == 1
     assert found[0].endswith("The same for 3 more words.")

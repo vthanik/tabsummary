@@ -28,7 +28,7 @@ BMT["id"] = np.arange(len(BMT)) + 1
 BMT["kind"] = BMT["disease"].map(NAMES)
 WORDS: dict[str, Any] = {
     "time": "days", "event": {"Relapse": {"status": 1}},
-    "competing": {"death": {"status": 2}}, "time_unit": "days", "show_in": "years",
+    "competing": {"death": {"status": 2}}, "time_unit": "days", "display_unit": "years",
 }  # fmt: skip
 
 
@@ -113,7 +113,7 @@ def test_the_test_of_gray_can_stand_in_the_plot_and_get_another_name():
 
 
 def test_the_statistics_count_the_events_and_say_the_share_at_a_time():
-    seen = rows(draw(at=1), "add_stats")
+    seen = rows(draw(times=1), "add_stats")
     assert seen[0] == ["Events / N", "Competing", "Until 1 year (95% CI)"]
     for (code, _), row in zip(NAMES.items(), seen[1:], strict=False):
         own = BMT[BMT["disease"] == code]
@@ -126,22 +126,22 @@ def test_the_statistics_count_the_events_and_say_the_share_at_a_time():
     assert counts["subjects"] == len(own)
     # SAS prints 0.2380 (0.1164, 0.3836) and 0.0741 (0.0234, 0.1646).
     assert [r[2] for r in seen[1:3]] == ["23.8% (11.6, 38.4)", "7.4% (2.3, 16.5)"]
-    comma = draw(at=1).texts(decimal_mark=",")
+    comma = draw(times=1).formats(decimal_mark=",")
     assert "23,8% (11,6; 38,4)" in texts(comma._layout_of())
-    assert "Until 2 years (90% CI)" in texts(draw(at=2, confidence=0.9)._layout_of())
+    assert "Until 2 years (90% CI)" in texts(draw(times=2, confidence=0.9)._layout_of())
 
 
 def test_a_time_after_the_last_subject_is_not_estimable():
-    plot = draw(at=6)  # nobody of the first group was followed for 6 years
+    plot = draw(times=6)  # nobody of the first group was followed for 6 years
     assert BMT[BMT["disease"] == 1]["days"].max() < 6 * 365.25
     cells = [r[2] for r in rows(plot, "add_stats")[1:4]]
     assert cells[0] == "NE" and all("%" in c for c in cells[1:])
     assert plot.notes[-1] == "Abbreviation: NE, not estimable."
-    assert not any("NE" in note for note in draw(at=1).notes)
+    assert not any("NE" in note for note in draw(times=1).notes)
 
 
 def test_a_comparison_gives_the_ratio_and_the_test_of_each_pair():
-    plot = draw().add_comparison("hazard ratio (ci)", "p-value", to="ALL")
+    plot = draw().add_comparison("hazard ratio (ci)", "p-value", reference="ALL")
     ref = BMT[BMT["kind"] == "ALL"]
     found = plot.results[plot.results["versus"] == "ALL"]
     assert {*found["group"]} == {*KINDS[1:]}
@@ -174,7 +174,7 @@ def test_a_higher_ratio_belongs_to_the_higher_curve():
     said = {"time": "t", "event": {"s": 1}, "competing": {"s": 2}, "by": "g"}
     results = (
         ts.plot.cumulative_incidence(data, **said)
-        .add_comparison("hazard ratio (ci)", "p-value", to="few")
+        .add_comparison("hazard ratio (ci)", "p-value", reference="few")
         .results
     )
     ratio = results[results["statistic"] == "hazard ratio"]
@@ -246,18 +246,18 @@ def test_the_axis_is_as_long_as_what_is_shown():
     assert share < top(draw()) < 1.1 * share
     limits = draw().bands()
     assert top(limits) >= max(np.nanmax(m.y2) for m in marks(limits, "bands"))
-    bars = draw().intervals(at=[1, 4])
-    assert top(bars) >= max(m.y2.max() for m in marks(bars, "intervals"))
+    bars = draw().error_bars(times=[1, 4])
+    assert top(bars) >= max(m.y2.max() for m in marks(bars, "error_bars"))
     assert top(draw().bands(visible=False)) == top(draw())
     rare = alone(BMT.assign(status=np.where(BMT.index == 3, 1, 2)))
     assert top(rare) >= 5  # one event in 137 is no steep curve
 
 
 def test_intervals_stand_at_their_times():
-    plot = draw(confidence=0.9).intervals(at=[1, 4])
+    plot = draw(confidence=0.9).error_bars(times=[1, 4])
     numbers = plot.numbers
     last = numbers[numbers["time"] <= 4].groupby("group").last()
-    for m in marks(plot, "intervals"):
+    for m in marks(plot, "error_bars"):
         assert [*m.x] == [1, 4]
         want = 100 * last.loc[m.group]
         assert (m.y[1], m.y2[1]) == pytest.approx((want["conf_low"], want["conf_high"]))
@@ -339,9 +339,9 @@ def test_names_of_the_events():
         ({"competing": {"state": 1}}, "Did you mean 'status'"),
         ({"time": None}, "name the variables"),
         ({"time": "day"}, "Did you mean 'days'"),
-        ({"at": "a"}, "is not clear"),
-        ({"at": -1}, "a time is negative"),
-        ({"show_in": "yeers"}, "must be one of 'days', 'weeks'"),
+        ({"times": "a"}, "is not clear"),
+        ({"times": -1}, "a time is negative"),
+        ({"display_unit": "yeers"}, "must be one of 'days', 'weeks'"),
         ({"empty": "yes"}, "empty= must be one of 'no'"),
         ({"panels": "mal"}, "panels=: there is no variable 'mal'"),
         ({"confidence": 95}, "confidence"),
@@ -355,7 +355,7 @@ def test_what_does_not_fit_stops_with_help(more, says):
 @pytest.mark.parametrize(
     ("word", "more", "says"),
     [
-        ("incidence", {}, "needs a time, at=12"),
+        ("incidence", {}, "needs a time, times=12"),
         ("hazard ratio", {}, r"needs a comparison\. Write \.add_comparison"),
         ("p-value", {"by": None, "levels": None}, "needs groups, by="),
         ("median", {}, "is not known here"),
@@ -384,7 +384,7 @@ def test_added_groups_have_a_curve_of_all_their_subjects():
     # Gray's test compares the groups of the data. An added group shares subjects.
     assert "Gray's test: p = 0.003" in texts(plot._layout_of())
     pairs = draw(total="Everybody", levels=levels).add_comparison(
-        "hazard ratio (ci)", "p-value", to="ALL"
+        "hazard ratio (ci)", "p-value", reference="ALL"
     )
     results = pairs.results
     ratios = results[results["statistic"] == "hazard ratio"]
@@ -419,7 +419,7 @@ def test_odd_data_can_be_read(groups, width):
         }
     )  # fmt: skip
     said = {"time": "t", "event": {"s": 1}, "competing": {"s": 2}, "by": "g"}
-    said |= {"at": 10, "time_unit": "months"}
+    said |= {"times": 10, "time_unit": "months"}
     plot = ts.plot.cumulative_incidence(data, **said).layout(width=width)
     assert faults(plot._layout_of()) == []
 

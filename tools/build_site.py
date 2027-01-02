@@ -389,9 +389,9 @@ REFERENCE = {
         "table/look": (
             "Titles, borders and files",
             "",
-            "title add_footnote column_labels row_labels level_labels section_labels "
-            "stat_labels cells borders blank_lines texts no_data theme page "
-            "page_header page_footer page_breaks save",
+            "title add_footnote column_headers row_labels row_groups "
+            "stat_labels cells borders blank_lines replace_text formats no_data "
+            "theme page page_header page_footer page_breaks save",
         ),
         "errors": ("Errors and warnings", "", ""),
     },
@@ -850,7 +850,7 @@ STATISTICS = {
     "gray_test fine_gray",
     "Models": "linear logistic ordinal poisson negative_binomial cox mmrm crossover "
     "emax pool_imputations",
-    "Multiple comparisons": "adjust_p dunnett tukey",
+    "Multiple comparisons": "p_adjust dunnett tukey",
     "Correlation and agreement": "correlation association kappa icc bland_altman",
     "Diagnostic tests": "diagnostic roc compare_roc",
     "Curves": "cumulative normal_plot smooth",
@@ -1350,10 +1350,10 @@ def statistic(name: str) -> str:
 METHODS = {
     "Axes and grid": "x_axis y_axis x2_axis y2_axis axis_labels tick_labels axis_lines "
     "grid minor_grid borders",
-    "Legend and texts": "legend color_bar group groups title add_footnote "
-    "panel_labels add_stats axis_table text_columns data_labels texts",
+    "Legend and texts": "legend colorbar group groups title add_footnote "
+    "panel_labels add_stats axis_table text_columns data_labels replace_text formats",
     "Lines, symbols and areas": "lines points fit_lines bars inner_bars cells areas "
-    "bands boxes whiskers medians means outliers intervals censored marks arrows "
+    "bands boxes whiskers medians means outliers error_bars censored marks arrows "
     "reflines shading brackets stripes",
     "Put something in": "add_comparison add_line add_points add_bars add_table "
     "add_refline add_shading add_text add_bracket",

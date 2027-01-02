@@ -13,6 +13,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass, replace
 from functools import partial
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -162,6 +163,9 @@ def _read_levels(
         out.append(Level(label, hits, codes, said))
     if turned and not any(one.hits.any() for one in out):
         _check_not_turned(name, turned, values)
+    if turned and not _renumbered(out, values):
+        for one, (_, meant) in zip(out, want, strict=True):
+            _check_own_value(name, one, meant, values)
     names = [one.label for one in out]
     if len(set(names)) < len(names):
         twice = next(n for n in names if names.count(n) > 1)
@@ -294,6 +298,53 @@ def _check_not_turned(name: str, want: Mapping[Any, Any], values: list[Any]) -> 
             f"levels=: no value of {name} fits. In the dictionary your text stands "
             f"first, then the value of the data: {{{name!r}: {right}}}."
         )
+
+
+def _renumbered(levels: Sequence[Level], values: list[Any]) -> bool:
+    """``{"2": 1, "3": 2}``: periods counted from another start, in the same order."""
+    if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in values):
+        return False
+    try:
+        pairs = [(float(one.label), v) for one in levels
+                 for v, hit in zip(values, one.hits, strict=False) if hit]  # fmt: skip
+    except ValueError:  # a text such as "High"
+        return False
+    pairs.sort()
+    return all(a[0] == b[0] or a[1] < b[1] for a, b in pairwise(pairs))
+
+
+def _check_own_value(name: str, level: Level, meant: Any, values: list[Any]) -> None:
+    """``{"Male": "Female"}``: a text that is another value of the data misleads.
+
+    A value that these data do not have is no error: one dictionary can serve several
+    tables. But its text must not be a value that they do have.
+    """
+    own = level.label
+    said = own.strip().casefold()
+    same = [  # "Yes" and "No" are our words, not values of the data
+        i for i, one in enumerate(values)
+        if not isinstance(one, bool) and text_of(one).casefold() == said
+    ]  # fmt: skip
+    if not same or level.hits[same].any():
+        return
+    if not level.hits.any() and isinstance(meant, list | tuple | set | frozenset):
+        none = "has neither" if len(meant) == 2 else "has none of them"
+        raise InputError(
+            f"levels=: {own!r} holds {' and '.join(map(repr, meant))}, and {name} "
+            f"{none}. But {own!r} is a value of {name} itself. Add {own!r} to the "
+            "list, or write another text."
+        )
+    if not level.hits.any():
+        raise InputError(
+            f"levels=: {own!r} holds {meant!r}, which is not in {name}. Your text "
+            "stands first, then the value of the data: "
+            f"{{{name!r}: {{{text_of(meant)!r}: {own!r}}}}}."
+        )
+    raise InputError(
+        f"levels=: {own!r} is a value of {name} itself, and you give this text to "
+        f"another value, so its numbers would be read as those of {own!r}. Write a "
+        f"text that is no value of {name}."
+    )
 
 
 def _order(data: Data, name: str, values: list[Any]) -> list[Any]:
@@ -442,6 +493,8 @@ def only_in_broad(levels: Sequence[Level]) -> Mask:
     "Grade 5" have no single value outside. There the class is broad on purpose.
     """
     out = np.zeros(len(levels[0].hits) if levels else 0, bool)
+    if are_apart(levels) and all(one.hits.any() for one in levels):
+        return out  # No class stands around another. Thousands of terms need this.
     for broad in levels:
         inside = [one for one in levels if one is not broad and _is_inside(one, broad)]
         if any(map(_is_one, inside)) and _leaves_out_one(broad, levels):
@@ -484,7 +537,7 @@ def not_shown(
 ) -> str | None:  # fmt: skip
     """The note for values that ``levels=`` does not name.
 
-    ``section``: the block of the table that the rows are in. ``also``: rows with a
+    ``row group``: the block of the table that the rows are in. ``also``: rows with a
     value that it names only below another row.
     """
     data = ask.data
@@ -556,6 +609,8 @@ class People:
 
     single = False
     """Do they come from ``ts.table(data)``, without ``ts.subject_data``?"""
+    counts_rows = False
+    """``count_rows=True``: are they rows, such as events, and no persons?"""
 
     def __init__(
         self,
@@ -792,11 +847,11 @@ class People:
         return new
 
     def group(self, heading: str) -> Group:
-        """The group that ``to=`` of a figure names, as the figure writes it."""
+        """The group that ``reference=`` of a figure names, as the figure writes it."""
         known = {", ".join(g.names): g for g in self.groups}
         if heading not in known:
             raise InputError(
-                f"to=: there is no group {heading!r}. "
+                f"reference=: there is no group {heading!r}. "
                 + nearest(heading, known, "The groups are")
             )
         return known[heading]

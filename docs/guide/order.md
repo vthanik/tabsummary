@@ -37,11 +37,11 @@ Without `levels`, the order is the first of these that applies:
 If the numbers are in a variable with another name, write that name: `levels={"VISIT": "DAY"}` sorts the visits by the
 variable `DAY`. This works in `.table()` and in `ts.subject_data`.
 
-**The most frequent value first.** This belongs to one step, so it is written there. `ts.FREQUENCY` counts the
-subjects of all treatments together. A label, such as `sort="High Dose"`, sorts by that column only:
+**The most frequent value first.** This belongs to one step, so it is written there. `"frequency"` counts the
+subjects of all treatments together. A label, such as `sort_by="High Dose"`, sorts by that column only:
 
 ```python
-patients.table(adae).add_count("AEDECOD", sort=ts.FREQUENCY, at_least="15%")
+patients.table(adae).add_count("AEDECOD", sort="frequency", at_least="15%")
 ```
 
 ## Change the names of the values
@@ -97,7 +97,7 @@ patients.table(levels={"AGE": ages}, labels={"AGE": "Age (years)"}).add_count("A
 - `None` stands for a missing value: `{"Unknown": None, "Below 65": "<65"}`.
 - Texts have conditions too: `{"White": "White", "Another race": "!=White"}`, or `{"Died": "not missing"}`.
   [All conditions](#select-rows-with-where)
-- The same categories work in `columns`, `sections`, `subgroups` and `pages`.
+- The same categories work in `columns`, `row_groups`, `subgroups` and `pages`.
 - `add_summary("AGE")` in the same table still uses the numbers.
 
 ## Show a category without subjects
@@ -127,12 +127,12 @@ patients.table(
 
 Here, an empty cell means that the subject did not die.
 
-Missing values have a percent, because 100% is N. With `percent_of=ts.NON_MISSING` in `add_count`, 100% is the number
-of subjects with a value. The cells then show this number, and the row "Missing" is not printed:
+Missing values have a percent, because 100% is N. With `denominator="with_value"` in `add_count`, 100% is the number
+of subjects with a value. A note below the table says so, and the row "Missing" is not printed:
 
 ```python
 patients.table(labels={"DCSREAS": "Reason for leaving the study"}).add_count(
-    "DCSREAS", sort=ts.FREQUENCY, percent_of=ts.NON_MISSING
+    "DCSREAS", sort="frequency", denominator="with_value"
 )
 ```
 
@@ -265,12 +265,12 @@ this text.
 This table shows the drug levels between 08:30 and 09:30 on the first day:
 
 ```python
-levels = pd.read_csv("data/twodoses.csv")
+doses = pd.read_csv("data/twodoses.csv")
 drug = ts.table(
-    levels,
+    doses,
     id="SUBJECT",
     columns="FORM",
-    sections="HOUR",
+    row_groups="HOUR",
     where={"CLOCK": ">=2024-03-04 08:30, <=2024-03-04 09:30"},
     labels={"HOUR": "Hours after the dose", "LEVEL": "Drug level"},
 )
@@ -286,7 +286,7 @@ days = {
     "Day 2 or 3": ">=2024-03-05",
 }
 (
-    ts.table(levels, id="SUBJECT", columns="FORM", levels={"CLOCK": days})
+    ts.table(doses, id="SUBJECT", columns="FORM", levels={"CLOCK": days})
     .add_count("CLOCK", label="Level above 40", where={"LEVEL": ">40"})
 )
 ```
@@ -297,28 +297,28 @@ starts at the 12th character:
 === "pandas"
 
     ```python
-    levels["TIME"] = levels["CLOCK"].str[11:]
+    doses["TIME"] = doses["CLOCK"].str[11:]
     ```
 
 === "Polars"
 
     ```python
-    levels = levels.with_columns(TIME=pl.col("CLOCK").str.slice(11))
+    doses = doses.with_columns(TIME=pl.col("CLOCK").str.slice(11))
     ```
 
 ```python
 morning = ts.table(
-    levels,
+    doses,
     id="SUBJECT",
     columns="FORM",
-    sections="HOUR",
+    row_groups="HOUR",
     where={"TIME": ">=08:30, <=09:30"},
     labels={"HOUR": "Hours after the first dose", "LEVEL": "Drug level"},
 )
 morning.add_summary("LEVEL", stats="mean (sd)")
 ```
 
-If `CLOCK` holds real dates and times, write `levels["CLOCK"].dt.time` instead, or in Polars
+If `CLOCK` holds real dates and times, write `doses["CLOCK"].dt.time` instead, or in Polars
 `pl.col("CLOCK").dt.time()`.
 
 A limit covers all of the unit that you write. `"<=08:30"` keeps 08:30:45 too, and `">08:30"` starts at

@@ -79,7 +79,7 @@ def test_results_stay_when_the_legend_goes(loc):
     """The hazard ratio and the p-value vanished with the legend."""
     plot = (
         curves()
-        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
         .legend(loc, visible=False)
     )
     page = plot._layout_of()
@@ -152,13 +152,15 @@ def test_the_clinical_theme_is_the_look_without_a_theme():
 def test_the_journal_theme_is_times_new_roman():
     plot = (
         curves()
-        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
         .theme("journal")
     )
     assert plot._looks().base().names[0] == "Times New Roman"
     assert plot._looks().font("legend").size == curves()._looks().font("legend").size
     assert plot.results.equals(
-        curves().add_comparison("hazard ratio (ci)", "p-value", to="Placebo").results
+        curves()
+        .add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
+        .results
     )
 
 
@@ -270,7 +272,7 @@ def test_a_figure_can_be_copied():
         (lambda p: p.layout(columns=0), "columns= is 1 or more"),
         (lambda p: p.theme("big"), "Themes are: 'clinical', 'journal'"),
         (lambda p: p.customize("big"), "give a function"),
-        (lambda p: p.texts(decimal_mark=";"), "decimal_mark="),
+        (lambda p: p.formats(decimal_mark=";"), "decimal_mark="),
         (lambda p: p.save("km.doc"), "must end in"),
     ],
 )
@@ -322,11 +324,9 @@ def test_every_method_and_every_word_is_explained():
 def test_other_words_and_a_decimal_comma():
     plot = (
         curves()
-        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
-        .texts(
-            {"Number at risk": "Patients at risk", "Censored": "Still alive"},
-            decimal_mark=",",
-        )
+        .add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
+        .replace_text({"Number at risk": "Patients at risk", "Censored": "Still alive"})
+        .formats(decimal_mark=",")
     )
     page = plot._layout_of()
     said = " ".join(texts(page))
@@ -360,7 +360,7 @@ def test_the_results_in_the_legend_have_their_own_letters():
     """They took those of the legend, and add_stats(fontsize=10) did nothing."""
     plot = (
         curves()
-        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
         .add_stats(fontsize=10, color="red")
     )
     page = plot._layout_of()
@@ -370,7 +370,7 @@ def test_the_results_in_the_legend_have_their_own_letters():
     assert names == {8.0}
     small = (
         curves()
-        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
         .legend(fontsize=6)
         ._layout_of()
     )

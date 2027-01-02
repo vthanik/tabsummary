@@ -35,7 +35,7 @@ def checked(
         elif name == "stat_labels":
             for text in words.get("names", ()):
                 _check_cell(text, labels)
-        elif name == "texts":
+        elif name == "replace_text":
             _check_groups(words.get("changes", ()), groups)
     return out
 
@@ -84,14 +84,15 @@ def _check_groups(texts: Collection[str], groups: Collection[str]) -> None:
         if text not in groups and (ours := capitals.get(text.lower())):
             if ours not in texts:
                 warn(
-                    f"theme(): texts() names {text!r}, and the treatment is {ours!r}. "
-                    f"Write {ours!r} to change the treatment. {text!r} changes only a "
-                    "text that is written like this."
+                    f"theme(): replace_text() names {text!r}, and the treatment is "
+                    f"{ours!r}. Write {ours!r} to change the treatment. {text!r} "
+                    "changes only a text that is written like this."
                 )
             continue
         alike = [x for x in groups if re.findall(r"\d+", x) == re.findall(r"\d+", text)]
         if text not in groups and misspelled(text, alike):
             raise InputError(
-                f"theme(): texts() names {text!r}, and there is no such treatment. "
+                f"theme(): replace_text() names {text!r}, and there is no such "
+                "treatment. "
                 + nearest(text, groups, "The treatments are")
             )

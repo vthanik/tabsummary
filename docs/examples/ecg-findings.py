@@ -16,9 +16,9 @@ visits = ["Baseline", "Week 24", "Worst on treatment"]
 (
     safety.table(
         adegint,
-        sections="AVISIT",
+        row_groups="AVISIT",
         where={"AVISIT": visits},
-        percent_of=ts.NON_MISSING,
+        denominator="with_value",
         levels={
             "AVISIT": visits,
             "AVALC": [

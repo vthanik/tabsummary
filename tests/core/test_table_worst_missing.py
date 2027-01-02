@@ -86,11 +86,11 @@ def test_without_none_a_note_counts_who_also_has_a_missing_value() -> None:
         assert not any("also ha" in text for text in notes(quiet))
 
 
-@pytest.mark.parametrize("where", ["sections", "columns"])
+@pytest.mark.parametrize("where", ["row_groups", "columns"])
 def test_each_visit_counts_for_itself(where: str) -> None:
     """Subject 2 has both with headache. Subject 1 has one value and one visit each."""
     safety = ts.subject_data(PEOPLE, id="id", by="arm")
-    words = {"sections": "term"} if where == "sections" else {"columns": "term"}
+    words = {"row_groups": "term"} if where == "row_groups" else {"columns": "term"}
     made = safety.table(EVENTS, per_subject={"severity": ["MILD", "SEVERE"]}, **words)
     said = [text for text in notes(made.add_count("severity")) if "also ha" in text]
     assert said == ["1 subject also has a record with a missing value of severity."]

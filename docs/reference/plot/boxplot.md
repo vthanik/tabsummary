@@ -30,13 +30,13 @@
     - Names, such as `"Week 8"`: at equal distances, in the order of the data or of `levels`.
     - Numbers and dates: drawn to scale. For equal distances, put the variable in `levels` too.
 
-`low`
-:   Lower limit of normal: a variable of `data`, or a number for all values, for example `low=3.5`. Each panel
+`lln`
+:   Lower limit of normal: a variable of `data`, or a number for all values, for example `lln=3.5`. Each panel
     gets a dashed line at its own limit, and a note explains it. Values that are not shown do not count.
     If some of the values have no limit, a note says how many.
 
-`high`
-:   Upper limit of normal, written as in `low`, for example `high="ANRHI"`.
+`uln`
+:   Upper limit of normal, written as in `lln`, for example `uln="ANRHI"`.
 
     A panel can show only one lower and one upper limit. If its values have several, for example by sex, this
     is an error: a single line would be wrong for some of them.
@@ -49,11 +49,11 @@
     - `"min, max"`: the smallest and the largest value.
     - `"p5, p95"`: the 5th and the 95th percentile, for large groups with many values beyond.
 
-`named`
+`label_points`
 :   Subjects to name in the plot. Requires `id`.
 
     - `"outliers"`: every value beyond the whiskers.
-    - A list of ids, for example `named=["01-705-1310"]`: their values beyond the whiskers, at each visit. A
+    - A list of ids, for example `label_points=["01-705-1310"]`: their values beyond the whiskers, at each visit. A
       value within the whiskers has no symbol, so it has a name only with [`.points()`](#points-every-value),
       and a note says so.
 
@@ -118,7 +118,7 @@ in each plot:
 names = {"albumin": "Albumin (g/dL)", "copper": "Urine copper (µg/day)", "platelets": "Platelets"}
 ts.plot.boxplot(
     liver, y=["albumin", "copper", "platelets"], by="treatment", labels=names
-).add_comparison("p-value", to="Placebo")
+).add_comparison("p-value", reference="Placebo")
 ```
 
 If the tests stand below each other in one column, as in `ADLB`, write [`panels`](#panels-a-plot-for-each-value).
@@ -190,11 +190,11 @@ safety.plot.boxplot("AGE").means()
 
 ### `.add_comparison()`: p-values
 
-`to` is the reference group. Each other group has its p-value below the axis:
+`reference` is the reference group. Each other group has its p-value below the axis:
 
 ```python
 ages = safety.plot.boxplot("AGE")
-tested = ages.add_comparison("p-value", to="Placebo")
+tested = ages.add_comparison("p-value", reference="Placebo")
 tested
 ```
 
@@ -213,7 +213,7 @@ brackets. `plot.results` has all p-values, not rounded:
 
 ```python
 stages = ts.plot.boxplot(liver, "albumin", by="stage")
-results = stages.add_comparison("p-value", to="all pairs").results
+results = stages.add_comparison("p-value", reference="all pairs").results
 results.loc[results["statistic"] == "p-value", ["versus", "group", "value", "text"]]
 ```
 
@@ -221,7 +221,7 @@ With groups side by side, the test is done at each place, and with `panels` in e
 
 ```python
 beside = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
-compared = beside.add_comparison("p-value", to="Placebo", tests="t test")
+compared = beside.add_comparison("p-value", reference="Placebo", tests="t test")
 compared.axis_table("n", "p-value")
 ```
 
@@ -321,7 +321,7 @@ The brackets stand at the right of the boxes. With groups side by side, `y` says
 
 ```python
 stages = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment", horizontal=True)
-stages.add_comparison("p-value", to="Placebo").add_bracket("Placebo", "Drug", y=3)
+stages.add_comparison("p-value", reference="Placebo").add_bracket("Placebo", "Drug", y=3)
 ```
 
 ### `whiskers=`: where the whiskers end
@@ -366,7 +366,7 @@ Without them. A note says how many are not shown:
 enzyme.outliers(visible=False)
 ```
 
-### `named=`: name the values beyond the whiskers
+### `label_points=`: name the values beyond the whiskers
 
 `"outliers"` names all of them, here at one visit:
 
@@ -376,7 +376,7 @@ safety.plot.boxplot(
     "AVAL",
     where={"PARAMCD": "ALT", "AVISIT": "Week 8"},
     labels={"AVAL": "ALT (U/L)"},
-    named="outliers",
+    label_points="outliers",
 )
 ```
 
@@ -384,7 +384,7 @@ A list names some subjects at each visit:
 
 ```python
 safety.plot.boxplot(
-    adlb, "AVAL", x="AVISIT", named=["01-705-1310", "01-701-1239"], **alt
+    adlb, "AVAL", x="AVISIT", label_points=["01-705-1310", "01-701-1239"], **alt
 )
 ```
 
@@ -425,27 +425,27 @@ Tests with different units get their own scales. Here: every vital sign at one v
 safety.plot.boxplot(advs, "AVAL", where={"AVISIT": "Week 24"}, panels="PARAM")
 ```
 
-### `low=` and `high=`: the limits of normal
+### `lln=` and `uln=`: the limits of normal
 
 Each test gets the upper limit that stands in its rows:
 
 ```python
 limits = {"where": {"PARAMCD": ["BILI", "CA", "K"]}, "panels": "PARAM"}
-safety.plot.boxplot(adlb, "AVAL", x="AVISIT", high="ANRHI", labels={"AVAL": "Value"}, **limits)
+safety.plot.boxplot(adlb, "AVAL", x="AVISIT", uln="ANRHI", labels={"AVAL": "Value"}, **limits)
 ```
 
 Numbers are limits too, if there is one test:
 
 ```python
 potassium = {"where": {"PARAMCD": "K"}, "labels": {"AVAL": "Potassium (mmol/L)"}}
-safety.plot.boxplot(adlb, "AVAL", x="AVISIT", low=3.5, high=5.4, **potassium)
+safety.plot.boxplot(adlb, "AVAL", x="AVISIT", lln=3.5, uln=5.4, **potassium)
 ```
 
 The laboratory has four limits for ALT, by age and sex. One line for all would be wrong, so this is an error. `where`
 chooses subjects with the same limit, and `panels` or `pages` can separate them:
 
 ```{.python .error}
-safety.plot.boxplot(adlb, "AVAL", x="AVISIT", where={"PARAMCD": "ALT"}, high="ANRHI")
+safety.plot.boxplot(adlb, "AVAL", x="AVISIT", where={"PARAMCD": "ALT"}, uln="ANRHI")
 ```
 
 ### `total=`: a box for all subjects
@@ -522,7 +522,7 @@ safety.plot.boxplot("AGE").axis_table("n", "p-value")
 Names need the variable with the ids:
 
 ```{.python .error}
-ts.plot.boxplot(liver, "albumin", by="stage", named="outliers")
+ts.plot.boxplot(liver, "albumin", by="stage", label_points="outliers")
 ```
 
 A bracket for two groups that were not compared:

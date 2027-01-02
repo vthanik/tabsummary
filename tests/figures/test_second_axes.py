@@ -117,7 +117,7 @@ def test_what_stands_beyond_the_plot_stands_beyond_the_second_axis() -> None:
 
 
 def test_own_texts_change_it_and_it_can_be_hidden() -> None:
-    plot = points().y2_axis(label="Glucose").texts({"Glucose": "Glukose"})
+    plot = points().y2_axis(label="Glucose").replace_text({"Glucose": "Glukose"})
     assert second(plot, "y", "axis_labels")[1] == ["Glukose"]
     hidden = points().y2_axis(label="Glucose").y2_axis(visible=False)
     assert second(hidden, "y")[1] == []

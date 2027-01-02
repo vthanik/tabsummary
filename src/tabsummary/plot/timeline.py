@@ -13,8 +13,8 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._ask import Ask
 from .._errors import InputError, nearest
 from .._groups import many, natural
-from .._order import turned
-from .._package_words import ALPHABET, START, TIMELINE_WORDS, PeriodRule
+from .._order import sort_of, turned
+from .._package_words import PeriodRule, SortNames, Word, rule_instead
 from . import _dates, _events, _marks, _read, _rows
 from . import _one_subject as one
 from ._parts import parts_of
@@ -24,7 +24,8 @@ from .profile import UNKNOWN, fill_of, spans_mark
 
 DATA = ("bars", "arrows", "marks", "data_labels")
 _Order = Mapping[str, tuple[Any, Any]]
-"""By heading: what the user said in ``sort=`` and in ``ascending=``."""
+"""By heading: the order, and what the user said in ``ascending=``."""
+RULES = (Word.START, Word.ALPHABETICAL)
 
 
 @of_study
@@ -35,6 +36,7 @@ def timeline(
     bars: Mapping[str, Any] | None = None,
     marks: Mapping[str, str | Mapping[str, Any]] | None = None,
     sort: PeriodRule | Mapping[str, PeriodRule] | None = None,
+    sort_by: SortNames | Mapping[str, SortNames] | None = None,
     ascending: bool
     | Sequence[bool]
     | Mapping[str, bool | Sequence[bool]]
@@ -42,11 +44,11 @@ def timeline(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = "days",
-    show_in: Literal["days", "weeks", "months", "years"] | None = None,
+    display_unit: Literal["days", "weeks", "months", "years"] | None = None,
     start: Any = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -75,27 +77,28 @@ def timeline(
             the variable with the day, for example ``marks={"Death": "death_day"}``. A
             dictionary has the words ``"data"``, ``"day"``, ``"where"``, ``"keep"``,
             ``"split"``, ``"text"`` and ``"id"``.
-        sort: Order of the rows: ``ts.START``, the earliest first, ``ts.ALPHABET``,
-            or a variable of the data frame with the bars, for example
-            ``sort="severity"``. Of several bars in a row, the one that comes first
-            decides. A list has several rules, and a dictionary one for each label of
-            ``bars``. Default: ``ts.START``, which also decides between equal values.
-        ascending: Direction of ``sort``. ``True``: smallest value first, or A to Z.
+        sort: Order of the rows: ``"start"``, the earliest first, which is the default
+            and also decides between equal values, or ``"alphabetical"``. A dictionary
+            has a rule for each label of ``bars``.
+        sort_by: In place of ``sort``: a variable of the data frame with the bars, for
+            example ``sort_by="severity"``, or a list. Of several bars in a row, the one
+            that comes first decides. A dictionary names the label of ``bars``.
+        ascending: The direction. ``True``: smallest value first, or A to Z.
         id: Variable that identifies the subject, for example ``id="patient"``.
         by: Variable with the group of the subject, for example ``by="arm"``. The group
             stands beside the id.
         where: Selects rows, for example ``where={"AESER": "Y"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
             or ``"years"``. With days, a bar includes its last day, and there is no day
             0. ``None``: the unit is not known. Dates have no unit.
-        show_in: Unit to convert the times to, for example ``show_in="months"``. A month
-            has 30.4375 days, a year 365.25 days.
+        display_unit: Unit to convert the times to, for example
+            ``display_unit="months"``. A month has 30.4375 days, a year 365.25 days.
         start: Where the time axis begins, in the unit that is shown, for example
             ``start=-28``, or a date. Default: day 1 or the first date, or the first
             mark if it is earlier. A period that ended before is counted in a note.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the values of a variable, for example
             ``levels={"severity": ["Mild", "Severe"]}``.
         labels: Labels for your variables, for example ``labels={"sev": "Severity"}``.
@@ -127,18 +130,18 @@ def timeline(
     if not all(isinstance(v, Mapping) for v in bars.values()):
         bars = {"": bars}
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels, "marks": marks,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels, "marks": marks,
     }  # fmt: skip
     asked = _read.question("timeline", data, words, *bars.values())
     who = one.subjects_of(asked, subject)
-    time, clock = _read.time_of(time_unit, show_in), _events.Clock()
+    time, clock = _read.time_of(time_unit, display_unit), _events.Clock()
     for said in bars.values():
         name = said.get("text")
         if name in (levels or {}) and said.get("color") != name:
             raise InputError(
                 f"levels=: {name!r} holds the names of the bars. Their order is that "
-                f"of sort=: {START}, {ALPHABET} or a variable."
+                "of sort= or sort_by=."
             )
     reader: Any = clock
     sections = [
@@ -149,7 +152,7 @@ def timeline(
         for name, said in bars.items()
     ]  # fmt: skip
     if clock.dated["x"]:
-        _read.no_unit(time_unit, show_in, "days")
+        _read.no_unit(time_unit, display_unit, "days")
         time = _read.Time()
     shown = np.zeros(asked.people.count, bool)
     shown[who] = True
@@ -166,7 +169,7 @@ def timeline(
     begin = _begin(start, clock)
     look = one.looks(sections)
     own = {str(k): v for k, v in bars.items()}
-    order = _by_heading(sort, ascending, [*own])
+    order = _by_heading(sort_of(sort, sort_by, RULES), ascending, [*own])
     chart = _Chart(asked, sections, events, time, clock, look, own, order)
     pages = []
     common = clock.notes
@@ -195,7 +198,7 @@ def _begin(start: Any, clock: _events.Clock) -> float | None:
 
 
 def _by_heading(sort: Any, ascending: Any, names: Sequence[str]) -> _Order:
-    """What ``sort=`` and ``ascending=`` say about the bars of each heading."""
+    """What the order and ``ascending=`` say about the bars of each heading."""
     for word, said in {"sort": sort, "ascending": ascending}.items():
         for name in said if isinstance(said, Mapping) else ():
             if name not in names:
@@ -207,7 +210,7 @@ def _by_heading(sort: Any, ascending: Any, names: Sequence[str]) -> _Order:
                 )
     if isinstance(sort, Mapping) and not isinstance(ascending, Mapping | None):
         raise InputError(
-            "ascending=: sort= has a rule for each label, so write the label here "
+            "ascending=: the order is said for each label, so write the label here "
             f"too: ascending={{{next(iter(sort), names[0])!r}: {ascending!r}}}."
         )
     return {
@@ -352,32 +355,24 @@ class _Chart:
     ) -> Callable[[str, float], Any]:
         """Where a row stands, from its name and its first day."""
         sort, ascending = self.order[name]
-        sort = _rows.with_words(sort, TIMELINE_WORDS, self._has)
         rules = [
             (rule, up is not False)
-            for rule, up in _rows.rules(sort, ascending, str(START))
+            for rule, up in _rows.rules(sort, ascending, Word.START)
         ]
         columns = {
             rule: self._by_column(name, self.bars[name], rule, up, subject, texts, head)
             for rule, up in rules
-            if rule not in map(str, TIMELINE_WORDS)
+            if not isinstance(rule, Word)
         }
 
         def place(text: str, start: float) -> list[Any]:
-            own = {str(START): start, str(ALPHABET): natural(text)}
+            own = {Word.START: start, Word.ALPHABETICAL: natural(text)}
             return [
                 columns[rule][text] if rule in columns else turned(own[rule], up)
                 for rule, up in rules
             ]
 
         return place
-
-    def _has(self, name: str) -> bool:
-        """Is it a variable of the bars, whatever their label?"""
-        return any(
-            name in one.rows_of(self.asked, said, "bars=")[0].names
-            for said in self.bars.values()
-        )
 
     def _by_column(
         self, name: str, said: Mapping[str, Any], rule: str, up: bool, subject: int,
@@ -388,9 +383,12 @@ class _Chart:
         for heading, other in self.bars.items() if rule not in table.names else ():
             if rule in one.rows_of(self.asked, other, "bars=")[0].names:
                 raise InputError(
-                    f"sort=: the data of {name!r} have no variable {rule!r}. Say for "
-                    f"which label it is: sort={{{heading!r}: {rule!r}}}."
+                    f"sort_by=: the data of {name!r} have no variable {rule!r}. Say "
+                    f"for which label it is: sort_by={{{heading!r}: {rule!r}}}."
                 )
+        instead = rule_instead(rule, RULES, "sort")
+        if rule not in table.names and instead:
+            raise InputError(f"sort_by=: there is no variable {rule!r}. {instead}")
         rank = _rows.ranks(self.asked, table, rule)
         names = one.texts_of(table, said, name, "bars=")
         found: dict[str, list[float]] = {}
@@ -433,14 +431,14 @@ class _Chart:
         a, b = (None if v != v else float(v) for v in (start, end))
         self.rows.append(
             {
-                "subject": self.id, "section": section, "part": part, "text": text,
+                "subject": self.id, "row_group": section, "part": part, "text": text,
                 "group": group, "start": a, "end": b,
             }
         )  # fmt: skip
 
     def _count(self, section: str, found: Mapping[str, int], group: str = "") -> None:
         self.counts += [
-            {"subject": self.id, "section": section, "group": group, "statistic": k,
+            {"subject": self.id, "row_group": section, "group": group, "statistic": k,
              "value": float(v)}
             for k, v in Counter(found).items()
         ]  # fmt: skip

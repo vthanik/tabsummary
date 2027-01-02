@@ -34,21 +34,21 @@ lung = pd.read_csv("data/lung.csv")
 table = (
     ts.table(lung, id="patient", columns="sex")
     .add_summary("age", stats="mean (sd)")
-    .add_comparison("difference (ci)", "p-value", to="Women")
+    .add_comparison("difference (ci)", "p-value", reference="Women")
 )
 table.numbers[["row", "group", "versus", "statistic", "value", "method"]]
 ```
 
 | Column | Meaning |
 |---|---|
-| `page`, `within` | The page and the section |
+| `page`, `within` | The page and the row group |
 | `kind` | The kind of number, such as `summary`, `count`, `rate` or `comparison` |
 | `row` | The printed row with the labels above it, such as `Sex, n (%) > F` |
 | `column`, `level` | Your variable and its value, such as `SEX` and `F` |
 | `group`, `versus` | The column of the table, such as `Placebo`, and the group that it is compared with. Two labels stand in one text, `Placebo \| F` |
 | `statistic` | The name of the number, such as `mean` or `mean ci low` |
 | `value`, `text` | The number without rounding, and as it is printed |
-| `count`, `out_of` | For a percent, the two numbers behind it |
+| `count`, `denominator` | For a percent, the two numbers behind it |
 | `method`, `confidence` | The method, and the level of a confidence interval |
 
 These numbers stand in SAS and R here:

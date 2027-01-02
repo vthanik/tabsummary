@@ -41,7 +41,7 @@ def lab() -> pd.DataFrame:
 
 
 def labs(**words: Any) -> Any:
-    said = {"sections": ["test", "visit"], "levels": {"visit": "week"}, **words}
+    said = {"row_groups": ["test", "visit"], "levels": {"visit": "week"}, **words}
     return safety().table(lab(), **said)
 
 
@@ -68,7 +68,7 @@ def test_a_change_alone_has_the_same_decimals_at_all_visits() -> None:
 
 def test_one_section_for_each_test_keeps_its_own_decimals() -> None:
     page = (
-        labs(sections="test", where={"visit": "Baseline"})
+        labs(row_groups="test", where={"visit": "Baseline"})
         .add_summary("value", stats="mean")
         .pages[0]
     )
@@ -81,7 +81,7 @@ def test_the_visits_of_the_only_test_have_the_same_decimals() -> None:
     data["value"] = data["value"] + 3  # 100 lies between two visits: 98 and 102
     page = (
         safety()
-        .table(data, sections="visit", levels={"visit": "week"})
+        .table(data, row_groups="visit", levels={"visit": "week"})
         .add_summary("value", stats="mean (sd)")
         .pages[0]
     )
@@ -92,7 +92,7 @@ def test_the_visits_of_the_only_test_have_the_same_decimals() -> None:
 def test_a_value_that_is_never_measured_at_a_visit_has_no_row() -> None:
     classes = {"Up": ">0", "Not up": "<=0"}
     page = (
-        labs(levels={"visit": "week", "change": classes}, percent_of=ts.NON_MISSING)
+        labs(levels={"visit": "week", "change": classes}, denominator="with_value")
         .add_count("value", stats="n")
         .add_count("change", stats="n/N (%)")
         .pages[0]
@@ -103,7 +103,7 @@ def test_a_value_that_is_never_measured_at_a_visit_has_no_row() -> None:
 
 
 def test_a_value_that_is_never_measured_at_a_visit_has_an_empty_cell() -> None:
-    table = labs(columns=["arm", ts.VARIABLES]).add_summary(
+    table = labs(columns="arm", variables_in_columns=True).add_summary(
         "value", "change", stats=["n", "mean"]
     )
     page = table.pages[0]
@@ -115,7 +115,7 @@ def test_a_value_that_is_never_measured_at_a_visit_has_an_empty_cell() -> None:
 def test_a_named_row_for_missing_values_always_prints() -> None:
     classes = {"Up": ">0", "Not up": "<=0", "Missing": None}
     page = (
-        labs(levels={"visit": "week", "change": classes}, percent_of=ts.WITH_RECORD)
+        labs(levels={"visit": "week", "change": classes}, denominator="with_record")
         .add_count("change", stats="n/N (%)")
         .pages[0]
     )
@@ -128,7 +128,7 @@ def test_a_visit_that_where_leaves_out_does_not_print() -> None:
     assert "Week 4" not in labels(page)
     assert "Week 8" in labels(page)
     # a visit that is named prints, also without a record
-    words = {"sections": "visit", "levels": {"visit": ["Baseline", "Week 12"]}}
+    words = {"row_groups": "visit", "levels": {"visit": ["Baseline", "Week 12"]}}
     page = labs(**words, where={"test": "Protein"}).add_count("value", stats="n")
     assert "Week 12" in labels(page.pages[0])
 
@@ -171,7 +171,8 @@ def test_cumulative_numbers_add_the_rows_above() -> None:
         }
     )
     table = ts.table(
-        people, id=ts.ROW, columns=["arm", ts.STATS], percent_of=ts.NON_MISSING,
+        people, one_row_per_subject=True, columns="arm", stats_in_columns=True,
+        denominator="with_value",
         levels={"month": ["Jan", "Feb", "Mar"]},
     )  # fmt: skip
     counted = table.add_count("month", stats=["n", "cumulative n", "cumulative %"])
@@ -198,4 +199,7 @@ def test_cumulative_numbers_need_all_rows_and_one_100_percent() -> None:
     stats = "cumulative %"
     stops(lambda: table.add_count(rows="Any event", stats=stats), "name one")
     stops(lambda: table.add_count("term", stats=stats, at_least=2), "at_least=")
-    stops(lambda: table.add_count("term", stats=stats, percent_of=ts.ROW), "same 100 %")
+    stops(
+        lambda: table.add_count("term", stats=stats, denominator="row_total"),
+        "same 100 %",
+    )

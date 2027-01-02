@@ -154,7 +154,7 @@ def test_the_day_means_the_same_in_every_place(frame: Any, values: Any) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # two subjects stand in no column
         assert "(N=3)" in str(beside.add_count(rows="Any"))
-        below = ts.table(data, id="id", sections="day", levels=levels)
+        below = ts.table(data, id="id", row_groups="day", levels=levels)
         assert n_of(below.add_count(rows="Any")) == {"That day > Any": 3}
         pages = ts.table(data, id="id", pages="day", levels=levels)
         assert n_of(pages.add_count(rows="Any")) == {"Any": 3}
@@ -245,7 +245,7 @@ def test_a_planned_day_has_the_rows_that_it_can_have(values: Any) -> None:
     data = frame_of(pd.DataFrame, values)
     levels = {"day": {"9 March": "2024-03-09", "24 December": "2024-12-24"}}
     levels["day"]["December"] = "2024-12"
-    table = ts.table(data, id="id", sections="day", levels=levels)
+    table = ts.table(data, id="id", row_groups="day", levels=levels)
     rows = {"From June": ">=2024-06", "In December": "2024-12", "Before": "<2024-02"}
     table = table.add_count(rows={text: {"day": one} for text, one in rows.items()})
     with warnings.catch_warnings():
@@ -323,7 +323,8 @@ def test_the_whole_column_says_if_it_holds_dates() -> None:
             "day", pages="group", levels={"day": {"In 2024": "2024"}}
         )
         of_others = ts.plot.bars(
-            data[["id"]].assign(term="Rash"), "term", id="id", out_of=data, by="day",
+            data[["id"]].assign(term="Rash"), "term", id="id", subject_data=data,
+            by="day",
             pages="group", levels={"day": {"In 2024": "2024"}},
         )  # fmt: skip
     assert pages.numbers["n"].to_list() == [1, 2, 0]

@@ -23,7 +23,7 @@ safety = ts.subject_data(
     safety.table(
         adlb,
         where={"AVISITN": ">1", "AVAL": "not missing"},
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
         count_stats="n/N (%)",
     )
     .add_count(
@@ -62,7 +62,7 @@ safety = ts.subject_data(
             "Level 3 (above 10 x ULN)": {"AVAL": ">10*ANRHI"},
         },
     )
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_comparison("difference (ci)", reference="Placebo")
     .add_footnote({"ULN": "upper limit of normal"})
     .title("Table 14.3.4.21", "Laboratory values beyond limits", "Safety population")
     .save("lab-levels.pdf", "lab-levels.docx", "lab-levels.rtf", "lab-levels.xlsx")

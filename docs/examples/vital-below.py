@@ -1,6 +1,6 @@
 """Vital signs, change below the value
 
-Four statistics for the value and for the change from baseline, at each visit. `sections` gives each vital sign
+Four statistics for the value and for the change from baseline, at each visit. `row_groups` gives each vital sign
 a block of its own, and within it one for each visit.
 """
 
@@ -14,7 +14,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(
         advs,
-        sections=["PARAM", "AVISIT"],
+        row_groups=["PARAM", "AVISIT"],
         where={"AVISIT": ["Baseline", "Week 8", "Week 24"]},
         labels={
             "AVISIT": "Visit",

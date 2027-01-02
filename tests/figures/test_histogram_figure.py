@@ -74,7 +74,7 @@ def test_the_heading_says_how_many_and_the_name_is_the_group():
     assert plot.x_axis(ticks=[60, 80], panel="Placebo").add_refline(
         x=65, panel="Placebo"
     )
-    new = plot.texts({"Placebo": "Control"})
+    new = plot.replace_text({"Placebo": "Control"})
     assert texts(new._layout_of(), "panel_labels")[0].startswith("Control (n = ")
 
 

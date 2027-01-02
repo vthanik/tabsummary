@@ -75,7 +75,7 @@ def counted(kinds: list[str], who: set[int]) -> dict[frozenset[str], int]:
 @pytest.mark.parametrize("many", [2, 3])
 def test_each_number_stands_where_it_belongs(many: int) -> None:
     kinds = KINDS[:many]
-    plot = draw(out_of=PEOPLE, levels={"what": kinds})
+    plot = draw(subject_data=PEOPLE, levels={"what": kinds})
     page, everybody = plot._layout_of(), {*PEOPLE["id"]}
     want = counted(kinds, everybody)
     nobody = want.pop(frozenset())
@@ -94,7 +94,7 @@ def test_each_number_stands_where_it_belongs(many: int) -> None:
 @pytest.mark.parametrize("engine", ["pandas", "polars"])
 def test_each_group_has_its_own_circles(engine: str) -> None:
     turn = pl.from_pandas if engine == "polars" else (lambda x: x)
-    plot = draw(data=turn(EFFECTS), out_of=turn(PEOPLE), by="arm")
+    plot = draw(data=turn(EFFECTS), subject_data=turn(PEOPLE), by="arm")
     rows = plot.numbers if engine == "pandas" else plot.numbers.to_pandas()
     page = plot._layout_of()
     for arm in ("Drug", "Placebo"):
@@ -115,7 +115,7 @@ def test_each_group_has_its_own_circles(engine: str) -> None:
 
 
 def test_a_total_has_circles_too() -> None:
-    page = draw(out_of=PEOPLE, by="arm", total="All")._layout_of()
+    page = draw(subject_data=PEOPLE, by="arm", total="All")._layout_of()
     assert "All (N = 100)" in texts(page, "panel_labels")
     want = counted(KINDS, {*PEOPLE["id"]})
     del want[frozenset()]
@@ -127,7 +127,7 @@ def test_other_ways_to_write_sets() -> None:
         "Rash": {"what": "Rash"},
         "Low number": {"data": PEOPLE, "where": {"id": "<30"}},
     }
-    rows = draw(sets, out_of=PEOPLE).numbers
+    rows = draw(sets, subject_data=PEOPLE).numbers
     rash, low = ids("Rash"), set(range(30))
     both, one, two, none = rows["subjects"]
     assert (both, one, two) == (len(rash & low), len(rash - low), len(low - rash))
@@ -135,7 +135,12 @@ def test_other_ways_to_write_sets() -> None:
     flags = pd.DataFrame(
         {"smoker": ["Y", "N", "Y", None], "Diabetes": [True, True, False, False]}
     )
-    plot = venn(flags, ["smoker", "Diabetes"], labels={"smoker": "Smoker"})
+    plot = venn(
+        flags,
+        ["smoker", "Diabetes"],
+        one_row_per_subject=True,
+        labels={"smoker": "Smoker"},
+    )
     assert plot.numbers["subjects"].tolist() == [1, 1, 1, 1]
     assert plot.numbers["sets"][1] == "Only Smoker"
     assert "Smoker: missing in 1 subject, counted as no." in plot.notes
@@ -155,28 +160,34 @@ def test_long_names_and_many_groups_can_be_read(groups: int) -> None:
     by = "arm" if groups > 1 else None
     for many in (2, 3):
         sets = dict([*LONG.items()][:many])
-        plot = draw(sets, out_of=data, by=by)
+        plot = draw(sets, subject_data=data, by=by)
         for size in (5, 9, 12):
             page = plot.font(fontsize=size)._layout_of()
             assert not faults(page)
             for panel in data["arm"].unique() if by else [""]:
                 assert len(regions(page, panel)) == 2**many - 1
             assert " ".join(texts(page, "tick_labels")).count("General") == groups
-    assert not faults(draw(LONG, out_of=data, by=by).layout(width=3.5)._layout_of())
+    assert not faults(
+        draw(LONG, subject_data=data, by=by).layout(width=3.5)._layout_of()
+    )
 
 
 def test_circles_grow_for_large_numbers() -> None:
     data = pd.DataFrame({k: RNG.random(120_000) > 0.5 for k in "abc"})
     for size in (8, 12):
-        plot = venn(data, list("abc")).layout(width=3).font(fontsize=size)
+        plot = (
+            venn(data, list("abc"), one_row_per_subject=True)
+            .layout(width=3)
+            .font(fontsize=size)
+        )
         found = regions(plot._layout_of())
         assert len(found) == 7 and min(found.values()) > 10_000
-    large = venn(data, list("abc")).data_labels(fontsize=20)
+    large = venn(data, list("abc"), one_row_per_subject=True).data_labels(fontsize=20)
     assert len(regions(large._layout_of())) == 7
 
 
 def test_a_name_stands_over_its_circle() -> None:
-    page = draw(out_of=PEOPLE)._layout_of()
+    page = draw(subject_data=PEOPLE)._layout_of()
     around = circles(page)
     at = {plain(t.line): t.corners.mean(axis=0) for t in page.texts}
     for name, up in (("Rash", 1), ("Cough", 1), ("Pain", -1)):
@@ -186,27 +197,33 @@ def test_a_name_stands_over_its_circle() -> None:
 
 
 def test_the_methods_change_what_they_name() -> None:
-    plot = draw(out_of=PEOPLE, by="arm").group("Rash", color="#123456")
+    plot = draw(subject_data=PEOPLE, by="arm").group("Rash", color="#123456")
     assert plot._bytes("svg").decode().count("#123456") >= 4  # area and outline
     light = draw().areas(alpha=0.3)._bytes("svg").decode()
     assert light.count("opacity: 0.3") == 3  # the outlines stay solid
-    page = draw().texts({"Rash": "Red skin", "None of them": "Neither"})._layout_of()
+    page = (
+        draw()
+        .replace_text({"Rash": "Red skin", "None of them": "Neither"})
+        ._layout_of()
+    )
     assert "Red skin" in texts(page) and any("Neither" in t for t in texts(page))
-    page = draw(out_of=PEOPLE).data_labels(visible=False)._layout_of()
+    page = draw(subject_data=PEOPLE).data_labels(visible=False)._layout_of()
     assert texts(page)[:3] == ["Rash", "Cough", "Pain"] and not faults(page)
     assert not any(c.isdigit() for t in texts(page) for c in t)
-    page = draw(out_of=PEOPLE).tick_labels(visible=False)._layout_of()
+    page = draw(subject_data=PEOPLE).tick_labels(visible=False)._layout_of()
     assert not texts(page, "tick_labels") and len(regions(page)) == 7
     assert not draw().areas(visible=False)._layout_of().marks
-    page = draw(out_of=PEOPLE, by="arm").layout(columns=1)._layout_of()
+    page = draw(subject_data=PEOPLE, by="arm").layout(columns=1)._layout_of()
     tops = {t.y for t in page.texts if t.part == "panel_labels"}
     assert len(tops) == 2
 
 
 def test_nobody_at_all() -> None:
     data = pd.DataFrame({"a": [False, False], "b": [False, False]})
-    assert "None of them: 2" in texts(venn(data, ["a", "b"])._layout_of())
-    page = venn(data[:0], ["a", "b"])._layout_of()
+    assert "None of them: 2" in texts(
+        venn(data, ["a", "b"], one_row_per_subject=True)._layout_of()
+    )
+    page = venn(data[:0], ["a", "b"], one_row_per_subject=True)._layout_of()
     assert texts(page, "data_labels") == ["No values"]
 
 
@@ -239,7 +256,7 @@ def test_what_does_not_fit_the_figure_stops_with_help() -> None:
     with pytest.raises(InputError, match="height="):
         draw().layout(width=7, height=1.5)._layout_of()
     with pytest.raises(InputError, match="width="):
-        draw(out_of=PEOPLE, by="arm").layout(width=2, columns=2)._layout_of()
+        draw(subject_data=PEOPLE, by="arm").layout(width=2, columns=2)._layout_of()
     with pytest.raises(InputError, match="no axes"):
         draw().y_axis(label="n")
     with pytest.raises(AttributeError, match=r"\.areas\(\)"):
@@ -247,7 +264,7 @@ def test_what_does_not_fit_the_figure_stops_with_help() -> None:
 
 
 def test_a_number_on_dark_circles_is_white() -> None:
-    plot = draw(out_of=PEOPLE).areas(alpha=0.9).group("Rash", color="navy")
+    plot = draw(subject_data=PEOPLE).areas(alpha=0.9).group("Rash", color="navy")
     page = plot._layout_of()
     colors = {
         frozenset(k): t.font.color

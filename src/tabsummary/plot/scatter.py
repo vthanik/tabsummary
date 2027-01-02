@@ -16,9 +16,9 @@ from ..stat._input import confidence_level
 from . import _dates, _points, _read
 from ._base import Draft
 from ._colors import Style, styles
+from ._decimals import p_printed
 from ._layout import EVERYBODY
 from ._own import Source
-from ._p_value import p_printed
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Results, Spec, no_values
 from .figure import Figure, of_study
@@ -43,16 +43,16 @@ def scatter(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     fit: Literal["linear", "loess"] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] = "pearson",
     log: Literal["x", "y", "xy"] | None = None,
-    named: str | Sequence[str] | None = None,
+    label_points: str | Sequence[str] | None = None,
     confidence: float = 0.95,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -77,7 +77,7 @@ def scatter(
         id: Variable that identifies the subject. If a subject has several rows, a note
             says that the intervals treat them as independent.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
@@ -92,10 +92,11 @@ def scatter(
         log: Axis with logarithms: ``"x"``, ``"y"`` or ``"xy"``. The line and the
             Pearson correlation use them too. ``.x_axis(scale="log")`` changes only the
             axis.
-        named: Subjects with their id beside the points, for example ``named=["1015",
-            "1022"]``. Requires ``id``. Each point of these subjects gets the name.
+        label_points: Subjects with their id beside the points, for example
+            ``label_points=["1015", "1022"]``. Requires ``id``. Each point of these
+            subjects gets the name.
         confidence: Confidence level, between 0 and 1.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"ARM": ["Placebo", "Low Dose"]}``.
         labels: Labels for your variables, for example ``{"AGE": "Age (years)"}``.
@@ -125,15 +126,15 @@ def scatter(
     level = confidence_level(confidence)
     data, x, y = _points.split_two(data, x, y)
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
     }  # fmt: skip
     asked = _read.question("scatter", data, words)
     x = _read.column(asked, x, 'x, such as "age".')
     y = _read.column(asked, y, 'y, such as "weight".')
     chart = _Scatter(asked, {"x": x, "y": y}, panels, log or "")
     chart.fit, chart.method, chart.level = fit, correlation, level
-    chart.name(named)
+    chart.name(label_points)
     spec = chart.spec()
     split = panels if isinstance(panels, str) else None
     return Figure._of(spec)._with(_own=Source(spec.data, x, None, split, y=y))

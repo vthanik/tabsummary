@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from .stat.survival import Curve
 
 ROWS = ("events (%)", "censored (%)", "median (ci)", "q1, q3", "event-free (ci)")
-"""The rows if nothing is written. The last one needs ``at=``."""
+"""The rows if nothing is written. The last one needs ``times=``."""
 SHARES = (("median", 0.5), ("q1", 0.25), ("q3", 0.75))
 CURVE = {"median", "q1", "q3", "event-free"}
 COUNTED = {"n", "N", "events", "censored", "percent"}
@@ -129,7 +129,7 @@ class Survival(RowStep):
 
 
 def read_survival(
-    records: Records, time: Any, time_unit: Any, show_in: Any, event: Any, at: Any,
+    records: Records, time: Any, time_unit: Any, display_unit: Any, event: Any, at: Any,
     stats: Any, heading: str | bool = True, text: str | None = None,
 ) -> Survival:  # fmt: skip
     """Check all words.
@@ -145,11 +145,11 @@ def read_survival(
     if time_unit is None:
         raise InputError(
             "add_survival(): say in which unit the time stands in the data, "
-            'time_unit="days". The times of at= are in the same unit, or in that of '
-            "show_in=."
+            'time_unit="days". The times of times= are in the same unit, or in that of '
+            "display_unit=."
         )
     records.need(time, "time=")
-    unit, factor, note = _units(time_unit, show_in)
+    unit, factor, note = _units(time_unit, display_unit)
     records.origin(time).times(time)
     values = records.floats(time, "time=") / factor
     happened, known = read_event(records, event)
@@ -186,11 +186,11 @@ def _units(have: Any, want: Any) -> tuple[str, float, str | None]:
     want = have if want is None else unit_of(want)
     if want == have:
         return have, 1.0, None
-    one_of(want, DAYS, "show_in")
+    one_of(want, DAYS, "display_unit")
     if have not in DAYS:
         raise InputError(
-            f"show_in= converts days, weeks, months and years, and time_unit= is "
-            f"{have!r}. Leave show_in= out."
+            f"display_unit= converts days, weeks, months and years, and time_unit= is "
+            f"{have!r}. Leave display_unit= out."
         )
     note = None
     if {have, want} & {"days", "weeks"}:  # 12 months are a year of any length
@@ -271,12 +271,12 @@ def _cells(stats: Any, at: Sequence[float], unit: str) -> tuple[Pattern, ...]:
     if timed and not at:
         raise InputError(
             f'{word} "event-free", "at risk" and "cumulative events" need times. '
-            "Write at=[6, 12]."
+            "Write times=[6, 12]."
         )
     if at and not timed:
         raise InputError(
-            'at=: no row of stats= shows a time. Add "event-free (ci)", "at risk" or '
-            '"cumulative events", or leave at= out.'
+            'times=: no row of stats= shows a time. Add "event-free (ci)", "at risk" '
+            'or "cumulative events", or leave times= out.'
         )
     return tuple(out)
 
@@ -308,7 +308,7 @@ def _long(t: float, unit: str) -> str:
     return f"{t:g} {unit.removesuffix('s') if t == 1 and unit in DAYS else unit}"
 
 
-# ---- the rows of one section
+# ---- the rows of one row group
 
 
 class _Rows:
@@ -334,7 +334,7 @@ class _Rows:
         return [Line(name, kind="heading", below=[x for own in inside for x in own])]
 
     def _across(self) -> list[Line]:
-        """Each statistic has a column. A time of ``at=`` has a row."""
+        """Each statistic has a column. A time of ``times=`` has a row."""
         stats, out = self.step.stats, []
         if whole := [p for p in stats if _kind(p) != "at"]:
             out.append(self._line(self.times.label, whole))
@@ -440,7 +440,7 @@ class _Rows:
         raise InputError(
             f"add_survival(): subject {who!r} has {often} times in "
             f"{self.times.column} in one column{section}. Choose one endpoint: "
-            "with where=, or with sections= for each of them."
+            "with where=, or with row_groups= for each of them."
         )
 
     def _best(self, splits: Pairs = ()) -> Any:
@@ -546,7 +546,7 @@ class _Rows:
         )  # fmt: skip
 
     def _places(self) -> _print.Places:
-        """The decimals of a median, the same in all sections and pages.
+        """The decimals of a median, the same in all row groups and pages.
 
         A median between two days, 33.5, needs one decimal more than the days.
         """
@@ -557,10 +557,11 @@ class _Rows:
         return replace(places, centre=places.data + 1) if kept[key] else places
 
     def _scopes(self) -> Iterator[Pairs]:
-        """All pages, sections and subgroups with these rows."""
+        """All pages, row groups and subgroups with these rows."""
         table, part = self.table, self.body.part
         for page in table.combinations(table.asked.pages, "pages=", table.parts):
-            for pairs in table.combinations(part.sections, "sections=", [part], page):
+            inside = (part.row_groups, "row_groups=", [part], page)
+            for pairs in table.combinations(*inside):
                 scope = page + pairs
                 yield scope
                 for name in table.asked.subgroups:

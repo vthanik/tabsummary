@@ -45,7 +45,7 @@ EVENTS = pd.DataFrame({"id": [0, 4, 5, 6, 7], "term": ["Rash", "Cough"] * 2 + ["
 def curves():
     return ts.plot.survival(
         PEOPLE, time="months", event={"died": 1}, by="arm"
-    ).add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+    ).add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
 
 
 FIGURES = {
@@ -56,7 +56,7 @@ FIGURES = {
         event={"died": 1},
         competing={"died": 0},
         by="arm",
-        at=6,
+        times=6,
         time_unit="months",
     ),
     "hazard": lambda: ts.plot.hazard(
@@ -72,21 +72,21 @@ FIGURES = {
     ),
     "ecdf": lambda: ts.plot.ecdf(PEOPLE, "weight", by="arm", at={"Heavy": 80}),
     "forest": lambda: ts.plot.forest(
-        ROWS, label="part", estimate="hr", low="low", high="high"
+        ROWS, label="part", estimate="hr", conf_low="low", conf_high="high"
     ),
     "dots": lambda: ts.plot.dots(
         EVENTS,
         "term",
         id="id",
         by="arm",
-        out_of=PEOPLE.assign(id=range(8)),
-    ).add_comparison("difference (ci)", to="Placebo"),
+        subject_data=PEOPLE.assign(id=range(8)),
+    ).add_comparison("difference (ci)", reference="Placebo"),
     "radar": lambda: ts.plot.radar(
         EVENTS.assign(term=["Rash", "Cough", "Rash", "Pain", "Cough"]),
         "term",
         id="id",
         by="arm",
-        out_of=PEOPLE.assign(id=range(8)),
+        subject_data=PEOPLE.assign(id=range(8)),
     ),
     "heatmap": lambda: ts.plot.heatmap(PEOPLE, "weight", rows="arm", columns="died"),
     "figure": lambda: (
@@ -225,7 +225,9 @@ def test_every_part_has_its_usual_noun_and_a_sentence():
 
 def test_a_part_is_explained_as_this_figure_uses_it():
     people = pd.DataFrame({"arm": ["A", "B", "B"]})
-    flow = repr(ts.plot.flow(people, by="arm").show(names=True))
+    flow = repr(
+        ts.plot.flow(people, one_row_per_subject=True, by="arm").show(names=True)
+    )
     assert "quartile" not in flow and "in the boxes" in flow
     assert "quartile" in repr(FIGURES["boxplot"]().show(names=True))
     for figure, says in SAYS.items():
@@ -362,7 +364,7 @@ def test_each_dot_of_a_line_or_a_text_is_nearest_to_its_own(name):
 
         mine = [off(t) for t in page.texts if t.part == key]
         others = [off(t) for t in page.texts if t.part != key]
-        shapes = ("legend", "boxes", "points", "censored", "color_bar")
+        shapes = ("legend", "boxes", "points", "censored", "colorbar")
         if mine and not own and key not in shapes:
             assert min(mine) < 4 and min(mine) < min(others), key
 
@@ -386,7 +388,7 @@ def test_the_dot_of_an_axis_is_on_its_line_and_not_at_a_number(border):
 def test_the_dot_of_an_arrow_is_between_the_boxes():
     why = [None, "Screening failure", None, None, None]
     people = pd.DataFrame({"arm": ["A", None, "B", "A", "B"], "why": why})
-    plot = ts.plot.flow(people, by="arm", excluded="why")
+    plot = ts.plot.flow(people, one_row_per_subject=True, by="arm", excluded="why")
     page = plot._layout_of()
     at, _ = places(plot, "arrows")
     assert len(at)

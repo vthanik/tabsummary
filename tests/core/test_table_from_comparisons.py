@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 from reference import ADAS, ARMS, LUNG, SEX, expected
 from scipy import stats
-from table_data import only_page, row, stops
+from table_data import only_page, row, share_of, stops
 from test_table_comparison_r import (
     BETTER,
     PARTS,
@@ -59,13 +59,13 @@ def notes(table: Any) -> list[str]:
 )
 def test_percentages_of_r(test: str, measure: str, word: str) -> None:
     """``validation/derive/tables.R``, the lung cancer data."""
-    check(good().add_comparison(word, to="Men"), measure, test)
+    check(good().add_comparison(word, reference="Men"), measure, test)
 
 
 def test_the_exact_odds_ratio_has_the_limits_and_the_p_value_of_fisher() -> None:
     """``fisher.test()`` of R."""
     table = good().add_comparison(
-        "odds ratio (exact ci)", "p-value", to="Men", tests="fisher"
+        "odds ratio (exact ci)", "p-value", reference="Men", tests="fisher"
     )
     want = expected("tables", "fisher")
     for name in ("conf_low", "conf_high"):
@@ -84,7 +84,7 @@ def test_more_p_values_of_r() -> None:
     two = {"strata": "part"}
     for made, test in (
         (levels_of_ecog().add_comparison("p-value", **two), "cmh levels"),
-        (good().add_comparison("p-value", to="Men", tests="fisher", **two),
+        (good().add_comparison("p-value", reference="Men", tests="fisher", **two),
          "fisher strata"),
         (better().add_comparison("p-value", tests="trend", strata="site"),
          "trend strata"),
@@ -153,7 +153,7 @@ def test_means_of_a_model_of_r(
     words = [f"{measure} (ci)", "p-value"]
     if measure == "difference":
         words.insert(0, "adjusted mean (se)")
-    table = means(stats_).add_comparison(*words, to="Men", **said)
+    table = means(stats_).add_comparison(*words, reference="Men", **said)
     check(table, measure, test)
     want = expected("tables", test)
     close(p_of(table), *want["p_value"], test)
@@ -166,7 +166,7 @@ def test_means_of_a_model_of_r(
 def test_standard_errors_of_r() -> None:
     """R: ``t.test(age ~ sex)$stderr`` and ``sqrt(sum(p * (1 - p) / n))``."""
     table = lung().add_summary("age", stats="mean (sd)").add_count("old")
-    made = table.add_comparison("difference (se)", to="Men")
+    made = table.add_comparison("difference (se)", reference="Men")
     of_age = number(made, "se", column="age", **ONE)
     of_old = number(made, "se", column="old", level="Yes", **ONE)
     assert (of_age, of_old) == pytest.approx((1.21789758593, 6.63640671306))
@@ -178,7 +178,10 @@ def test_the_adjusted_means_of_r() -> None:
     """R: ``predict(lm(change ~ arm + base), interval = "confidence")`` at the mean
     of ``base``, and the errors of ``summary()``."""
     table = adas().add_comparison(
-        "difference (se)", "adjusted mean (ci)", to="Placebo", covariates=["base"]
+        "difference (se)",
+        "adjusted mean (ci)",
+        reference="Placebo",
+        covariates=["base"],
     )
     assert only_page(table).rows[-1][1] == [
         "2.6 (1.4, 3.7)", "2.0 (0.9, 3.2)", "1.4 (0.2, 2.6)", "-0.5 (0.83)",
@@ -191,7 +194,7 @@ def test_the_adjusted_means_of_r() -> None:
 def test_the_covariance_analysis_of_the_pilot_study_is_that_of_sas() -> None:
     """ADAS-Cog at week 24, PROC GLM with site and baseline."""
     table = adas().add_comparison(
-        "difference (se)", "difference (ci)", "p-value", to="Placebo",
+        "difference (se)", "difference (ci)", "p-value", reference="Placebo",
         strata=["site"], covariates=["base"],
     )  # fmt: skip
     want = expected("models_sas", "adas")
@@ -229,7 +232,7 @@ def test_dunnett_of_adjusted_means(
     data = data[data[column].isin([to, *others])]
     table = ts.table(data, id="who", columns=column, levels={column: [to, *others]})
     table = table.add_summary("change", stats="mean (sd)")
-    made = table.add_comparison("p-value", to=to, correct_for="dunnett", **said)
+    made = table.add_comparison("p-value", reference=to, p_adjust="dunnett", **said)
     want = expected("fuller", f"{name} dunnett")
     assert {*want} == {*others}
     for group in others:
@@ -244,10 +247,18 @@ def test_dunnett_of_geometric_means_is_calculated_on_logarithms() -> None:
     table = ts.table(data, id="who", columns="arm", levels={"arm": ARMS})
     for said in ({}, {"covariates": ["base"]}, {"strata": "site"}):
         plain = table.add_summary("change", stats="mean (sd)").add_comparison(
-            "difference (ci)", "p-value", to="Placebo", correct_for="dunnett", **said
+            "difference (ci)",
+            "p-value",
+            reference="Placebo",
+            p_adjust="dunnett",
+            **said,
         )
         logs = table.add_summary("size", stats="geometric mean").add_comparison(
-            "mean ratio (ci)", "p-value", to="Placebo", correct_for="dunnett", **said
+            "mean ratio (ci)",
+            "p-value",
+            reference="Placebo",
+            p_adjust="dunnett",
+            **said,
         )
         for group in ("Low", "High"):
             want = p_of(plain, group=group)
@@ -256,10 +267,10 @@ def test_dunnett_of_geometric_means_is_calculated_on_logarithms() -> None:
 
 def test_a_treatment_without_values_is_not_counted_in_dunnett() -> None:
     """One treatment is left beside Placebo, so nothing is corrected."""
-    said: dict[str, Any] = {"to": "Placebo", "covariates": ["base"]}
+    said: dict[str, Any] = {"reference": "Placebo", "covariates": ["base"]}
     lost = ADAS.assign(change=ADAS["change"].where(ADAS["arm"] != "Low"))
     two = adas(data=ADAS[ADAS["arm"] != "Low"]).add_comparison("p-value", **said)
-    made = adas(data=lost).add_comparison("p-value", correct_for="dunnett", **said)
+    made = adas(data=lost).add_comparison("p-value", p_adjust="dunnett", **said)
     assert p_of(made, group="High") == pytest.approx(p_of(two, group="High"))
 
 
@@ -267,7 +278,7 @@ def test_a_treatment_without_values_is_not_counted_in_dunnett() -> None:
 def test_dunnett_is_for_tests_of_means(test: Any) -> None:
     stops(
         lambda: adas().add_comparison(
-            "p-value", to="Placebo", tests=test, correct_for="dunnett"
+            "p-value", reference="Placebo", tests=test, p_adjust="dunnett"
         ),
         "dunnett",
         "means",
@@ -295,7 +306,7 @@ def test_the_p_value_of_a_mean_ratio_is_the_one_of_its_interval(cell: Any) -> No
     """scipy: the Welch test of the logarithms, not that of the values."""
     data = doses().query("group != 'C'")
     x, y = (data.loc[data["group"] == g, "level"] for g in "BA")
-    made = dosed(data, cell).add_comparison("mean ratio (ci)", "p-value", to="A")
+    made = dosed(data, cell).add_comparison("mean ratio (ci)", "p-value", reference="A")
     want = stats.ttest_ind(np.log(x), np.log(y), equal_var=False).pvalue
     assert abs(want - stats.ttest_ind(x, y, equal_var=False).pvalue) > 0.05
     found = made.numbers.query("statistic == 'p'")["value"].dropna()
@@ -321,21 +332,21 @@ def test_geometric_means_alone_are_tested_on_logarithms() -> None:
 def test_the_difference_of_medians_has_the_rank_test_of_r() -> None:
     """R: ``wilcox.test(age ~ sex, exact = FALSE)`` 0.0549, ``t.test()`` 0.0619."""
     age = lung().add_summary("age", stats=["mean (sd)", "median"])
-    median = age.add_comparison("median difference (ci)", "p-value", to="Men")
+    median = age.add_comparison("median difference (ci)", "p-value", reference="Men")
     assert p_of(median) == pytest.approx(0.0549162608415)
     assert "p-value: Wilcoxon rank sum test." in notes(median)
     mean = lung().add_summary("age", stats="mean (sd)")
-    mean = mean.add_comparison("difference (ci)", "p-value", to="Men")
+    mean = mean.add_comparison("difference (ci)", "p-value", reference="Men")
     assert round(p_of(mean), 5) == 0.06187
     chosen = age.add_comparison(
-        "median difference (ci)", "p-value", to="Men", tests="t test"
+        "median difference (ci)", "p-value", reference="Men", tests="t test"
     )
     assert p_of(chosen) == pytest.approx(p_of(mean))
 
 
 def test_all_treatments_stand_in_the_model_or_only_two() -> None:
     """``groups=`` names who is compared. The model still holds all treatments."""
-    said: dict[str, Any] = {"to": "Placebo", "covariates": ["base"]}
+    said: dict[str, Any] = {"reference": "Placebo", "covariates": ["base"]}
     all_of_them = adas().add_comparison("difference (se)", **said)
     some = adas().add_comparison("difference (se)", groups=["High"], **said)
     assert number(some, "se", **ONE) == pytest.approx(
@@ -353,7 +364,10 @@ def test_all_treatments_stand_in_the_model_or_only_two() -> None:
 
 def test_a_cox_model_with_two_strata_of_r() -> None:
     table = curves().add_comparison(
-        "hazard ratio (ci)", to="Men", covariates=["age"], strata=["ecog", "part"]
+        "hazard ratio (ci)",
+        reference="Men",
+        covariates=["age"],
+        strata=["ecog", "part"],
     )
     check(table, "hazard ratio", "hazard ratio two strata")
 
@@ -375,9 +389,9 @@ def test_the_time_of_a_difference_is_in_the_unit_that_prints() -> None:
         "stats": "events (%)",
     }  # fmt: skip
     days = lung().add_survival(**said)
-    days = days.add_comparison("difference at 365.25 (ci)", to="Men")
-    months = lung().add_survival(**said, show_in="months")
-    months = months.add_comparison("difference at 12 (ci)", to="Men")
+    days = days.add_comparison("difference at 365.25 (ci)", reference="Men")
+    months = lung().add_survival(**said, display_unit="months")
+    months = months.add_comparison("difference at 12 (ci)", reference="Men")
     for ending in PARTS.values():
         name = f"difference at{ending}"
         assert number(days, name, **ONE) == pytest.approx(number(months, name, **ONE))
@@ -393,7 +407,7 @@ def test_a_percentage_of_nobody_has_no_effect(word: str) -> None:
     table = ts.table(known.assign(who=range(len(known))), id="who", columns="arm",
                      levels=levels)  # fmt: skip
     table = table.add_count(rows="Better", where={"better": True})
-    made = table.add_comparison(word, "p-value", to="Placebo")
+    made = table.add_comparison(word, "p-value", reference="Placebo")
     measure = word.removesuffix(" (ci)")
     assert math.isnan(number(made, measure, group="Other", **ONE))
     assert not math.isnan(number(made, measure, group="High", **ONE))
@@ -402,9 +416,9 @@ def test_a_percentage_of_nobody_has_no_effect(word: str) -> None:
 @pytest.mark.parametrize("value", [0, 1])
 def test_nobody_or_everybody_has_it(value: int) -> None:
     data = pd.DataFrame({"g": list("AAABBB"), "y": [value] * 6})
-    table = ts.table(data, id=ts.ROW, columns="g", levels={"y": [0, 1]})
+    table = ts.table(data, one_row_per_subject=True, columns="g", levels={"y": [0, 1]})
     table = table.add_count(rows="Yes", where={"y": 1})
-    made = table.add_comparison("difference (ci)", "odds ratio (ci)", to="A")
+    made = table.add_comparison("difference (ci)", "odds ratio (ci)", reference="A")
     assert number(made, "difference", **ONE) == 0
     assert math.isnan(number(made, "odds ratio", **ONE))
     assert "NE, not estimable" in notes(made)[-1]
@@ -412,17 +426,17 @@ def test_nobody_or_everybody_has_it(value: int) -> None:
 
 def small(g: str, y: list[float], stats_: str = "mean (sd)", **words: Any) -> Any:
     data = pd.DataFrame({"g": [*g], "y": y})
-    table = ts.table(data, id=ts.ROW, columns="g", **words)
+    table = ts.table(data, one_row_per_subject=True, columns="g", **words)
     return table.add_summary("y", stats=stats_)
 
 
 def test_equal_values_and_one_subject_have_no_p_value() -> None:
     equal = small("AAABBB", [2.0] * 6)
-    made = equal.add_comparison("difference (ci)", "p-value", to="A")
+    made = equal.add_comparison("difference (ci)", "p-value", reference="A")
     assert only_page(made).rows[-1][1][-1] == "NE"
     assert "NE, not estimable" in notes(made)[-1]
     one = small("AAAB", [1.0, 2.0, 4.0, 3.0], levels={"g": ["A", "B", "C"]})
-    made = one.add_comparison("difference (ci)", "p-value", to="A")
+    made = one.add_comparison("difference (ci)", "p-value", reference="A")
     found = made.numbers
     assert found[found["statistic"] == "p"]["value"].isna().all()
 
@@ -435,7 +449,7 @@ def test_ties_only_have_no_rank_test() -> None:
 
 def test_a_covariate_that_one_treatment_does_not_have() -> None:
     """Low has no baseline value, so the model is the one of the two others."""
-    said: dict[str, Any] = {"to": "Placebo", "covariates": "base"}
+    said: dict[str, Any] = {"reference": "Placebo", "covariates": "base"}
     lost = ADAS.assign(base=ADAS["base"].where(ADAS["arm"] != "Low"))
     made = adas(data=lost).add_comparison("difference (ci)", **said)
     two = adas(data=ADAS[ADAS["arm"] != "Low"])
@@ -461,7 +475,7 @@ RECORDS = pd.DataFrame({
 
 def with_x(base: str) -> Any:
     people = ts.subject_data(PEOPLE, id="id", by="g")
-    table = people.table(RECORDS, percent_of=base)
+    table = people.table(RECORDS, **share_of(base))
     return table.add_count(rows={"X": {"what": "x"}})
 
 
@@ -469,24 +483,26 @@ def with_x(base: str) -> Any:
     ("base", "weights", "effects"),
     [
         # 100 % is who has a record. Site 1: 2/2 and 2/3, site 2: 1/1 and 2/2
-        (ts.WITH_RECORD, (2 * 3 / 5, 1 * 2 / 3), (2 / 3 - 1, 0)),
+        ("with_record", (2 * 3 / 5, 1 * 2 / 3), (2 / 3 - 1, 0)),
         # 100 % is everybody, three subjects in each cell: 2/3 and 2/3, 1/3 and 2/3
-        (ts.N, (1.5, 1.5), (0, 1 / 3)),
+        ("column_n", (1.5, 1.5), (0, 1 / 3)),
     ],
 )
 def test_strata_hold_the_subjects_that_are_100_percent(
     base: str, weights: Any, effects: Any
 ) -> None:
     """The weights of Mantel and Haenszel, by hand."""
-    made = with_x(base).add_comparison("difference (ci)", to="A", strata=["site"])
+    made = with_x(base).add_comparison(
+        "difference (ci)", reference="A", strata=["site"]
+    )
     want = 100 * np.average(effects, weights=weights)
     assert number(made, "difference", **ONE) == pytest.approx(want, abs=1e-9)
 
 
 def test_a_model_holds_subjects_without_a_record() -> None:
     """The same as a flag for each of the twelve subjects."""
-    said: dict[str, Any] = {"to": "A", "covariates": ["age"]}
-    made = with_x(ts.N).add_comparison("odds ratio (ci)", **said)
+    said: dict[str, Any] = {"reference": "A", "covariates": ["age"]}
+    made = with_x("column_n").add_comparison("odds ratio (ci)", **said)
     flag = PEOPLE.assign(x=PEOPLE["id"].isin([1, 2, 4, 7, 8, 10, 11]))
     own = ts.table(flag, id="id", columns="g").add_count(rows="X", where={"x": True})
     own = own.add_comparison("odds ratio (ci)", **said)
@@ -498,7 +514,9 @@ def test_a_model_holds_subjects_without_a_record() -> None:
 
 def test_a_stratum_needs_one_value_for_each_subject() -> None:
     stops(
-        lambda: with_x(ts.N).add_comparison("difference (ci)", to="A", strata=["room"]),
+        lambda: with_x("column_n").add_comparison(
+            "difference (ci)", reference="A", strata=["room"]
+        ),
         "room",
         "from 1 to 2|1 and 2|1 to 2",
     )
@@ -528,12 +546,12 @@ def test_the_difference_of_two_median_times_of_r() -> None:
     """``validation/derive/survival.R``, "quantile difference"."""
     for name, level in (("median", "0.5"), ("q1", "0.25")):
         word = f"{name} difference"
-        table = curves().add_comparison(f"{word} (ci)", to="Men")
+        table = curves().add_comparison(f"{word} (ci)", reference="Men")
         want = expected("survival", f"quantile difference {level}")
         for ending, theirs in (("", "difference"), (" ci low", "low"),
                                (" ci high", "high")):  # fmt: skip
             close(number(table, f"{word}{ending}", **ONE), *want[theirs], theirs)
-        table = curves().add_comparison(f"{word} (se)", to="Men")
+        table = curves().add_comparison(f"{word} (se)", reference="Men")
         close(number(table, "se", **ONE), *want["se"], "se")
 
 
@@ -541,27 +559,27 @@ def test_quartiles_that_are_not_reached_have_no_difference() -> None:
     rows = [(t, 1, "a") for t in range(1, 9)]
     rows += [(t, int(t < 6), "b") for t in range(3, 11)]
     data = pd.DataFrame(rows, columns=["months", "event", "arm"])
-    table = ts.table(data, id=ts.ROW, columns="arm").add_survival(
+    table = ts.table(data, one_row_per_subject=True, columns="arm").add_survival(
         time="months", time_unit="months", event={"event": 1}, stats=["events (%)"]
     )
-    made = table.add_comparison("q1 difference (ci)", to="a")
+    made = table.add_comparison("q1 difference (ci)", reference="a")
     assert only_page(made).rows[-1][1][-1] == "2.0 (NE)"
     said = next(n for n in notes(made) if "third quartile" in n)
     assert said.startswith("Difference in first quartiles: the interval is unknown")
-    none = table.add_comparison("median difference (ci)", to="a")
+    none = table.add_comparison("median difference (ci)", reference="a")
     assert only_page(none).rows[-1][1][-1] == "NE"
     assert any("not reached in one" in n for n in notes(none))
 
 
 def test_the_difference_at_a_time_of_r() -> None:
     """R: 52.65 - 33.85 = 18.8, with the error sqrt(4.367^2 + 5.974^2) = 7.40."""
-    table = curves().add_comparison("difference at 365 (se)", to="Men")
+    table = curves().add_comparison("difference at 365 (se)", reference="Men")
     assert only_page(table).rows[-1][1][-1] == "18.8 (7.40)"
 
 
 def test_the_note_of_a_standard_error_has_no_empty_place() -> None:
     table = curves().add_comparison(
-        "median difference (ci)", "median difference (se)", to="Men"
+        "median difference (ci)", "median difference (se)", reference="Men"
     )
     assert not [n for n in notes(table) if ", :" in n]
     assert any(n.startswith("Difference in medians, SE: ") for n in notes(table))
@@ -570,6 +588,6 @@ def test_the_note_of_a_standard_error_has_no_empty_place() -> None:
 @pytest.mark.parametrize("measure", ["odds ratio", "risk ratio"])
 def test_a_ratio_has_no_standard_error_of_its_own(measure: str) -> None:
     stops(
-        lambda: good().add_comparison(f"{measure} (se)", to="Men"),
+        lambda: good().add_comparison(f"{measure} (se)", reference="Men"),
         rf"write '{measure} \(ci\)'\.$",  # and not the .tables of the old tables
     )

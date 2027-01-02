@@ -14,20 +14,21 @@ from .._ask import Ask
 from .._correlations import METHODS, pairs
 from .._data import Data, Floats, Mask
 from .._errors import InputError, one_of
-from .._package_words import SortRule
+from .._package_words import SortNames, SortRules
 from .._print import rounded
 from . import _axes, _labels, _points, _read
 from ._base import Draft, even_pages
 from ._measure import Font, lines, width
 from ._parts import Looks, parts_of
 from ._spec import Axis, Labels, Mark, Panel, Shades, Spec, no_values
-from ._terms import Count, read_terms
+from ._terms import Count, read_panels
 from .figure import Figure, of_study
 
 STATS: dict[str, Callable[[Floats], Any]] = {"mean": np.mean, "median": np.median}
 FITS = {
     "rows": "means", "columns": "means", "stat": "means", "correlation": "correlations",
-    "sort": "percents", "ascending": "percents", "at_least": "percents",
+    "sort": "percents", "sort_by": "percents", "ascending": "percents",
+    "at_least": "percents", "top": "percents",
 }  # fmt: skip
 """The kind of figure that each word is for."""
 NAME, CELL, ROW = 21.0, (3.75, 9.25), 17.0
@@ -45,19 +46,22 @@ def heatmap(
     columns: str | None = None,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     stat: Literal["mean", "median"] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] | None = None,
     at_least: int | str | None = None,
-    sort: SortRule | Mapping[str, SortRule] | None = None,
+    top: int | None = None,
+    sort: SortRules | Mapping[str, SortRules] | None = None,
+    sort_by: SortNames | Mapping[str, SortNames] | None = None,
     ascending: bool
     | Sequence[bool]
     | Mapping[str, bool | Sequence[bool]]
     | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -72,7 +76,7 @@ def heatmap(
     - ``heatmap(labs, "CHG", rows="PARAM", columns="AVISIT")``: the mean in each cell.
     - ``heatmap(labs, ["ALT", "AST", "BILI"])``: the correlation of each two variables.
 
-    To change a part, call the method with its name: ``.color_bar(limits=(-20, 20))``,
+    To change a part, call the method with its name: ``.colorbar(limits=(-20, 20))``,
     ``.data_labels(visible=False)``, ``.x_axis(rotation=45)``.
 
     Args:
@@ -88,8 +92,10 @@ def heatmap(
             groups in ``by``.
         by: Variable with the groups, for example ``"TRT01A"``.
         id: Variable that identifies the subject, for example ``"USUBJID"``.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one heat map for each value.
         pages: One picture for each value of this variable, or for each combination of a
@@ -98,11 +104,15 @@ def heatmap(
         correlation: ``"pearson"`` (default), ``"spearman"`` or ``"kendall"``.
         at_least: Shows only rows that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the rows of percentages: ``ts.FREQUENCY``, ``ts.EVENTS``,
-            ``ts.ALPHABET``, the name of a group or a list of these. ``levels`` comes
-            first. ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS`` counts all events.
+        top: Shows only the most frequent rows over all groups, ``top=8`` for eight
+            of them. Those as frequent as the last one are shown too.
+        sort: Order of the rows of percentages:
+            ``"frequency"``, most subjects first, ``"events"``, most events first, or
+            ``"alphabetical"``. ``levels`` comes first.
+        sort_by: In place of ``sort``: the name of a group, whose largest number stands
+            first, a variable with numbers, or a list of these.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the rows, columns, groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects.
@@ -130,7 +140,8 @@ def heatmap(
         data, value = None, data
     data, value = _read.split_first(data, value)
     said = {"rows": rows, "columns": columns, "stat": stat, "correlation": correlation,
-            "sort": sort, "ascending": ascending, "at_least": at_least}  # fmt: skip
+            "sort": sort, "sort_by": sort_by, "ascending": ascending,
+            "at_least": at_least, "top": top}  # fmt: skip
     listed = isinstance(value, list | tuple)
     kind = "correlations" if listed else "percents" if rows is None else "means"
     for word, what in said.items():
@@ -142,13 +153,16 @@ def heatmap(
     if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
         raise InputError(f"per_page=: write a number of rows, 15, not {per_page!r}.")
     words = {
-        "by": by, "id": id, "where": where, "panels": panels, "out_of": out_of,
-        "levels": levels, "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "panels": panels,
+        "subject_data": subject_data, "levels": levels, "total": total,
+        "labels": labels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
     if isinstance(value, list | tuple):
         grid = _correlations(data, value, method, words)
     elif rows is None:
-        grid = _percents(data, value, sort, ascending, at_least, words)
+        order = {"sort": sort, "sort_by": sort_by, "ascending": ascending}
+        grid = _percents(data, value, order, at_least, top, words)
     else:
         grid = _means(data, value, rows, columns, stat, words)
     return Figure._of(grid.pages(per_page))
@@ -165,7 +179,7 @@ def _no_place(word: str, kind: str) -> str:
         return "heatmap(): correlation= needs a list of variables, for correlations."
     if kind == "percents":
         return f"heatmap(): {word}= needs rows=, the variable that makes the rows."
-    more = " Write the order of the rows in levels=." if word == "sort" else ""
+    more = " Write the order of the rows in levels=." * word.startswith("sort")
     return f"heatmap(): {word}= is for percents, so not with rows=.{more}"
 
 
@@ -221,7 +235,7 @@ class _Grid:
     def _spec(self, rows: Sequence[int]) -> Spec:
         shades, parts = self._shades(), parts_of("heatmap")
         if shades is None:
-            parts["color_bar"] = False
+            parts["colorbar"] = False
         tall = max(ROW * len(rows), 60.0 if not rows else 0.0)
         y = Axis(self.side, "names", -0.5, len(rows) - 0.5, reverse=True,
                  names=tuple(self.rows[i] for i in rows))  # fmt: skip
@@ -331,7 +345,7 @@ class _Grid:
         left += 17 if label else 0
         many = len(self.panels)
         out = left + many * max(len(self.columns), 1) * cell + 18 * (many - 1) + 14
-        if looks.words("color_bar").get("loc") in ("left", "right"):
+        if looks.words("colorbar").get("loc") in ("left", "right"):
             out += 60
         # The names get this share of the figure, see `Layout`.
         return max(out, (left - 6) / 0.35, 180.0) / 72
@@ -425,18 +439,16 @@ def _correlations(
 def _percents(
     data: Any,
     value: Any,
-    sort: Any,
-    ascending: Any,
+    order: Mapping[str, Any],
     at_least: Any,
+    top: Any,
     words: Mapping[str, Any],
 ) -> _Grid:
     """Percent of subjects, counted by the code of the tables."""
-    said: dict[str, Any] = {"line": "row", "sort": sort, "ascending": ascending}
-    terms, draft = read_terms("heatmap", data, value, words, at_least=at_least, **said)
-    names = list(dict.fromkeys(t.name for t in terms.lines))
-    if at_least is not None and len(terms.panels) > 1:
-        # What is frequent in one panel has its percent in all of them.
-        terms, _ = read_terms("heatmap", data, value, words, **said)
+    said: dict[str, Any] = {"line": "row", **order}
+    terms, draft, names = read_panels(
+        "heatmap", data, value, words, at_least=at_least, top=top, **said
+    )
     panels, groups = terms.panels, terms.groups
     found = {(t.panel, t.name): t for t in terms.lines}
     shape = (len(panels), len(names), len(groups))
@@ -445,12 +457,12 @@ def _percents(
     for p, i, j in np.ndindex(shape):
         term, group = found.get((panels[p], names[i])), groups[j]
         count = (
-            Count(0, terms.out_of(panels[p], group, names[i]))
+            Count(0, terms.denominator(panels[p], group, names[i]))
             if term is None
             else term.counts[group.key]
         )
         out[p, i, j], n[p, i, j] = count.percent, count.n
-        of[p, i, j] = count.out_of
+        of[p, i, j] = count.denominator
     heads = [_points.name_of(g) or "All" for g in groups]
     return _Grid(
         terms.asked.data, panels, names, heads, out, n, 1, "percent", "Subjects (%)",

@@ -37,7 +37,7 @@ safety.plot.timeline(
 )
 ```
 
-An arrow means that no end date is recorded. `bars` can have several sections, for example adverse events
+An arrow means that no end date is recorded. `bars` can have several row groups, for example adverse events
 and medications, each with its own data set.
 
 ## Patient profile: values and events
@@ -51,14 +51,14 @@ safety.plot.profile(
             "where": {"PARAMCD": "ALT"},
             "value": "AVAL",
             "day": "ADY",
-            "high": "ANRHI",
+            "uln": "ANRHI",
         },
         "Bilirubin (umol/L)": {
             "data": adlb,
             "where": {"PARAMCD": "BILI"},
             "value": "AVAL",
             "day": "ADY",
-            "high": "ANRHI",
+            "uln": "ANRHI",
         },
         "Adverse events": {
             "data": adae,

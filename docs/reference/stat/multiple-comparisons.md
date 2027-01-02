@@ -1,6 +1,6 @@
 # Multiple comparisons
 
-Several comparisons in one study need adjusted p-values. In a table, use the parameter `correct_for`
+Several comparisons in one study need adjusted p-values. In a table, use the parameter `p_adjust`
 of [`.add_comparison()`](../table/add_comparison.md).
 
 The examples on this page use these data:
@@ -13,14 +13,14 @@ adsl = pd.read_csv("data/adsl.csv")
 groups = {name: values for name, values in adsl.groupby("TRT01A")["WEIGHTBL"]}
 ```
 
-## `adjust_p`
+## `p_adjust`
 
-{{stat adjust_p}}
+{{stat p_adjust}}
 
 **Examples**
 
 ```python
-ts.stat.adjust_p([0.010, 0.030, 0.040], "holm")
+ts.stat.p_adjust([0.010, 0.030, 0.040], "holm")
 ```
 
 All methods for these three p-values:
@@ -28,7 +28,7 @@ All methods for these three p-values:
 ```python
 methods = ["holm", "bonferroni", "hochberg", "hommel", "sidak", "fdr", "by"]
 pd.DataFrame(
-    [ts.stat.adjust_p([0.010, 0.030, 0.040], name) for name in methods], index=methods
+    [ts.stat.p_adjust([0.010, 0.030, 0.040], name) for name in methods], index=methods
 )
 ```
 

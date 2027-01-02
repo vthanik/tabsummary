@@ -72,11 +72,11 @@ def test_a_long_note_names_ten_rows_and_the_numbers_have_all(
 def test_a_long_list_of_visits_is_short_too() -> None:
     data = pd.concat([rare(1).assign(week=i) for i in range(1, 14)])
     data.loc[data["week"] == 13, "F0"] = np.where(data["id"] < 20, "Y", "N")[:40]
-    table = ts.table(data, id="id", columns="arm", sections="week").add_count("F0")
+    table = ts.table(data, id="id", columns="arm", row_groups="week").add_count("F0")
     note = note_of(table.add_comparison("p-value", tests="chi-square"))
     assert "week: 10 and 2 others)" in note and "week: 11" not in note
     assert note.endswith("table.numbers names all of them.")
-    table = ts.table(data[data["week"] < 13], id="id", columns="arm", sections="week")
+    table = ts.table(data[data["week"] < 13], id="id", columns="arm", row_groups="week")
     table = table.add_count("F0").add_comparison("p-value", tests="chi-square")
     assert note_of(table).startswith("F0: ") and "table.numbers" not in note_of(table)
 
@@ -84,14 +84,14 @@ def test_a_long_list_of_visits_is_short_too() -> None:
 def test_the_note_names_each_visit() -> None:
     data = pd.concat([rare(1).assign(week=i) for i in range(1, 7)])
     data.loc[data["week"] == 6, "F0"] = np.where(data["id"] < 20, "Y", "N")[:40]
-    table = ts.table(data, id="id", columns="arm", sections="week").add_count("F0")
+    table = ts.table(data, id="id", columns="arm", row_groups="week").add_count("F0")
     note = note_of(table.add_comparison("p-value", tests="chi-square"))
     for week in range(1, 6):
         assert f"week: {week}" in note
     assert "places" not in note and "week: 6" not in note
 
 
-@pytest.mark.parametrize("words", [{}, {"sections": "week"}])
+@pytest.mark.parametrize("words", [{}, {"row_groups": "week"}])
 @pytest.mark.parametrize("tests", ["fisher", {"RACE": "fisher"}, {"Race": "fisher"}])
 def test_an_exact_test_that_is_too_large_names_the_variable(
     tests: Any, words: dict[str, str]
@@ -113,7 +113,7 @@ def test_an_exact_test_that_is_too_large_names_the_variable(
 def test_an_exact_interval_that_is_too_large_names_the_row() -> None:
     table = ts.table(many(2), id="id", columns="arm").add_count("RACE")
     with pytest.raises(ts.InputError) as error:
-        _ = table.add_comparison("difference (exact ci)", to="A").pages
+        _ = table.add_comparison("difference (exact ci)", reference="A").pages
     said = str(error.value)
     assert said.startswith(
         "add_comparison(): The exact method is too large for the counts of RACE, "

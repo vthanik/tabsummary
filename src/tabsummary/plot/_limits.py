@@ -1,4 +1,4 @@
-"""The limits of normal: ``low=`` and ``high=``, one line for each panel."""
+"""The limits of normal: ``lln=`` and ``uln=``, one line for each panel."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from . import _axes
 from ._spec import OfPanels, PartNote, Ref
 from ._visits import Visits
 
-NAMES = {"low": "lower", "high": "upper"}
-ARTICLES = {"low": "a lower", "high": "an upper"}
+NAMES = {"lln": "lower", "uln": "upper"}
+ARTICLES = {"lln": "a lower", "uln": "an upper"}
 
 
 @dataclass(frozen=True)
@@ -67,13 +67,13 @@ def limits_of(seen: Visits, note: Callable[[str], None], **said: Any) -> Limits:
 
 
 def _check_order(
-    low: Mapping[str, float] | None = None, high: Mapping[str, float] | None = None
+    lln: Mapping[str, float] | None = None, uln: Mapping[str, float] | None = None
 ) -> None:
-    for panel, least in (low or {}).items():
-        if (most := (high or {}).get(panel, least)) < least:
+    for panel, least in (lln or {}).items():
+        if (most := (uln or {}).get(panel, least)) < least:
             a, b = map(_axes.plain_text, (least, most))
             raise InputError(
-                f"low= and high=: the lower limit {a} is above the upper limit "
+                f"lln= and uln=: the lower limit {a} is above the upper limit "
                 f"{b}{_in_panel(panel)}. Are the two exchanged?"
             )
 

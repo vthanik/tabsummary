@@ -56,9 +56,9 @@ def by_frequency(count: pd.Series) -> list[str]:
 
 @pytest.mark.parametrize("rows", [[*LONG], LONG], ids=["list", "dictionary"])
 def test_sort(rows: Any) -> None:
-    made = table().add_count(rows=rows, sort=ts.FREQUENCY)
+    made = table().add_count(rows=rows, sort="frequency")
     assert printed(made) == by_frequency(often()[[*LONG]])
-    in_b = table(total=True).add_count(rows=rows, sort="B")
+    in_b = table(total=True).add_count(rows=rows, sort_by="B")
     assert printed(in_b) == by_frequency(often(PEOPLE[PEOPLE.arm == "B"])[[*LONG]])
 
 
@@ -67,7 +67,7 @@ def test_top_keeps_the_order_and_names_it() -> None:
     made = table().add_count(rows=NAMES, top=3)
     assert printed(made) == [name for name in NAMES if name in first]
     assert notes(made) == ["Only the 3 most frequent rows are shown."]
-    both = table().add_count(rows=NAMES, top=3, sort=ts.FREQUENCY, label="Diseases")
+    both = table().add_count(rows=NAMES, top=3, sort="frequency", label="Diseases")
     assert printed(both) == ["Diseases", *first]
     assert notes(both) == ["Diseases: only the 3 most frequent rows are shown."]
     one = table().add_count(rows=NAMES, top=1)
@@ -83,7 +83,9 @@ def test_the_numbers_of_a_row_stay() -> None:
 def test_top_with_equal_rows() -> None:
     small = pd.DataFrame({"a": ["Y", "Y", "N"], "b": ["Y", "N", "N"],
                           "c": ["N", "N", "Y"], "d": ["N"] * 3})  # fmt: skip
-    made = ts.table(small, id=ts.ROW).add_count(rows=["a", "b", "c", "d"], top=2)
+    made = ts.table(small, one_row_per_subject=True).add_count(
+        rows=["a", "b", "c", "d"], top=2
+    )
     assert printed(made) == ["a", "b", "c"]
     assert notes(made) == [
         "Only the 2 most frequent rows are shown.",
@@ -111,7 +113,7 @@ def test_at_least() -> None:
 
 def test_a_row_without_a_condition_always_prints_in_its_place() -> None:
     rows = {"Everybody": {}, **LONG, "Again": {}}
-    made = table().add_count(rows=rows, top=2, sort=ts.FREQUENCY, at_least="20%")
+    made = table().add_count(rows=rows, top=2, sort="frequency", at_least="20%")
     first = by_frequency(often())[:2]
     assert printed(made) == ["Everybody", *first, "Again"]
 
@@ -131,7 +133,7 @@ def test_nothing_is_left() -> None:
 
 def test_each_page_has_its_own_choice() -> None:
     made = ts.table(PEOPLE, id="id", columns="arm", pages="sex").add_count(
-        rows=NAMES, top=2, sort=ts.FREQUENCY
+        rows=NAMES, top=2, sort="frequency"
     )
     for page, sex in zip(made.pages, ["F", "M"], strict=True):
         found = [label for label, _ in page.rows]
@@ -140,7 +142,7 @@ def test_each_page_has_its_own_choice() -> None:
 
 def test_rates() -> None:
     at = {"count": "subjects", "time": "days", "time_unit": "days"}
-    made = table().add_rate(rows=LONG, at_least="30%", sort=ts.FREQUENCY, **at)
+    made = table().add_rate(rows=LONG, at_least="30%", sort="frequency", **at)
     share = (PEOPLE[NAMES] == "Y").groupby(PEOPLE.arm).mean()
     assert printed(made) == [
         n for n in by_frequency(often()) if (share[n] >= 0.3).any()
@@ -152,7 +154,7 @@ def test_comparisons_stand_beside_the_right_rows() -> None:
         step = table().add_count(rows=NAMES[:6], **words)
         return cells(step.add_comparison("p-value"))
 
-    every, some = made(), made(sort=ts.FREQUENCY, top=3)
+    every, some = made(), made(sort="frequency", top=3)
     assert list(some) != list(every)
     assert some == {name: every[name] for name in some}
 
@@ -161,7 +163,7 @@ def test_other_rows_of_the_table_keep_their_place() -> None:
     made = (
         table()
         .add_count("sex")
-        .add_count(rows=NAMES, top=2, sort=ts.FREQUENCY, label="Diseases")
+        .add_count(rows=NAMES, top=2, sort="frequency", label="Diseases")
         .add_count(rows="Everybody")
     )
     first = by_frequency(often())[:2]
@@ -169,8 +171,53 @@ def test_other_rows_of_the_table_keep_their_place() -> None:
 
 
 def test_one_text_has_nothing_to_choose() -> None:
-    for words in ({"at_least": 5}, {"sort": ts.FREQUENCY}, {"top": 3}):
+    for words in ({"at_least": 5}, {"sort": "frequency"}, {"top": 3}):
         for rows in ("All", {"All": {}}):
             stops(lambda r=rows, w=words: table().add_count(rows=r, **w), "name one")
     stops(lambda: table().add_count(rows=NAMES, top="5%"), re.escape("top=5"))
-    stops(lambda: table().add_count(rows=NAMES, sort="Z"), "column label, not 'Z'")
+    stops(
+        lambda: table().add_count(rows=NAMES, sort_by="Z"), "no column has the name 'Z'"
+    )
+
+
+def test_a_percent_limit_is_of_n_if_each_row_adds_up_to_100() -> None:
+    """Of a row, one of three groups always has a third or more."""
+    events = PEOPLE.melt("id", NAMES, "term")
+    events = events[events["value"] == "Y"]
+    study = ts.subject_data(PEOPLE, id="id", by="arm")
+    words: dict[str, Any] = {"denominator": "row_total"}
+    made = study.table(events, **words).add_count("term", at_least="30%")
+    sizes = PEOPLE["arm"].value_counts()
+    share = (PEOPLE[NAMES] == "Y").groupby(PEOPLE["arm"]).sum().div(sizes, axis=0)
+    want = {name for name in NAMES if (share[name] >= 0.3).any()}
+    assert {*printed(made)} == want
+    assert 1 < len(want) < 6
+    usual = study.table(events).add_count("term", at_least="30%")
+    assert printed(usual) == printed(made)
+    assert "Rows with at least 30% of N in any group are shown." in notes(made)
+    assert "Rows with at least 30% in any group are shown." in notes(usual)
+    # A number of subjects needs no base, and a function sees the printed percent.
+    some = study.table(events, **words).add_count("term", at_least=10)
+    assert "Rows with at least 10 subjects in any group are shown." in notes(some)
+    seen: dict[str, float] = {}
+
+    def look(row: Any) -> bool:
+        seen[row.label] = row.percent["A"]
+        return True
+
+    str(study.table(events, **words).add_count("term", at_least=look))
+    often_a = (PEOPLE[NAMES] == "Y")[PEOPLE["arm"] == "A"].sum()
+    assert seen["D1"] == pytest.approx(100 * often_a["D1"] / often()["D1"])
+
+
+def test_such_a_limit_counts_only_subjects_at_risk() -> None:
+    """Of the men, not of everybody: 2 of 4 men have it, and 2 of 10 subjects."""
+    people = pd.DataFrame({"id": range(10), "arm": "A", "sex": [*"MMMMFFFFFF"]})
+    events = pd.DataFrame({"id": [0, 1], "term": "Prostatitis"})
+    study = ts.subject_data(people, id="id", by="arm")
+    table = study.table(events, denominator="row_total")
+    men = {"Prostatitis": {"sex": "M"}}
+    made = table.add_count("term", at_least="50%", at_risk=men)
+    assert printed(made) == ["Prostatitis"]
+    none = table.add_count("term", at_least="51%", at_risk=men)
+    assert "Prostatitis" not in printed(none)

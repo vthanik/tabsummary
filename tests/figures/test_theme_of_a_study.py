@@ -19,7 +19,8 @@ SOURCE = "Source: the trial."
 OURS = (
     tr.Theme()
     .font("Arial", fontsize=8)
-    .texts({"Placebo": "PBO"}, decimal_mark=",")
+    .replace_text({"Placebo": "PBO"})
+    .formats(decimal_mark=",")
     .add_footnote(SOURCE)
 )
 
@@ -107,11 +108,11 @@ def test_the_words_of_the_study_stay_below_another_look(look: Any) -> None:
         text = printed(plot)
         assert "PBO" in text and "Placebo" not in text and SOURCE in text
         assert plot._looks().base().names[0] != "Arial"
-        assert plot._looks().words("texts")["decimal_mark"] == ","
+        assert plot._looks().words("formats")["decimal_mark"] == ","
 
 
 def test_the_letters_of_the_study_stay_below_a_theme_of_the_same_base() -> None:
-    plot = box().theme(tr.Theme().texts({"Drug": "Active"}))
+    plot = box().theme(tr.Theme().replace_text({"Drug": "Active"}))
     assert plot._looks().base().names[0] == "Arial"
     assert "PBO" in printed(plot) and "Active" in printed(plot)
 
@@ -136,7 +137,7 @@ def test_a_comparison_leaves_the_theme_of_the_study() -> None:
     """It draws the figure anew."""
     plot = box().add_comparison("p-value")
     for one in (plot.theme("journal"), plot.precision(p=".4f").theme("journal")):
-        assert one._looks().words("texts")["texts"] == {"Placebo": "PBO"}
+        assert one._looks().words("replace_text")["changes"] == {"Placebo": "PBO"}
         assert one._looks().last_notes() == plot._looks().last_notes() != []
 
 
@@ -150,6 +151,12 @@ def test_the_decimals_of_p_values_come_from_the_study() -> None:
     assert abs(float(three) - float(five)) <= 0.0005
     assert p_values(plot.theme("journal")) == [five]
     assert [len(x) for x in p_values(plot.precision(p=".4f"))] == [6]
+
+
+def test_the_last_format_of_the_study_counts() -> None:
+    twice = study(tr.Theme().precision(p=".5f").precision(p=".4f"))
+    plot = twice.plot.boxplot("age").add_comparison("p-value")
+    assert [len(x) for x in p_values(plot)] == [6]
 
 
 # ---- with .plot_theme(), and several studies in one figure

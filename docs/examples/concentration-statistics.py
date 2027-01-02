@@ -33,9 +33,10 @@ treated = ts.subject_data(
 (
     treated.table(
         adpc,
-        columns=ts.STATS,
-        sections=["TRT01A", "HOUR"],
+        stats_in_columns=True,
+        row_groups=["TRT01A", "HOUR"],
         labels={"AVAL": "", "TRT01A": "Treatment", "HOUR": "Hours"},
+        layout="tabular",
     )
     .add_summary(
         "AVAL",
@@ -52,7 +53,6 @@ treated = ts.subject_data(
         },
     )
     .precision(".3g")
-    .section_labels(own_column=True)
     .add_footnote(
         "BLQ = number of values below the limit of quantification, which count as 0."
     )

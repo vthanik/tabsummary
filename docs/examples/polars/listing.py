@@ -16,7 +16,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
     safety.listing(
         adae,
         columns=["AEDECOD", "ASTDY", "AENDY", "AEREL", "AEOUT"],
-        sections=["USUBJID", "TRT01A"],
+        row_groups=["USUBJID", "TRT01A"],
         where={"AESEV": "SEVERE", "TRTEMFL": "Y"},
         labels={
             "USUBJID": "Patient",

@@ -23,7 +23,7 @@ step adds rows:
 | Adverse events, medications, diagnoses | `table(events)`, `add_count` | [Count events](#count-events) | [Events](events.md) |
 | The highest grade of each subject | `per_subject` | [Count the highest grade](#count-the-highest-grade) | [Highest grade](events.md#show-the-highest-grade) |
 | Events per 100 patient-years | `add_rate` | [Adjust for exposure](#adjust-for-exposure) | [Exposure](events.md#adjust-for-exposure-time) |
-| Values at each visit | `sections`, `add_summary` | [Summarize visits](#summarize-visits) | [Values over time](over-time.md) |
+| Values at each visit | `row_groups`, `add_summary` | [Summarize visits](#summarize-visits) | [Values over time](over-time.md) |
 | Baseline against a later result | `columns`, `add_count` | [Show a shift](#show-a-shift) | [Shift tables](shift.md) |
 | A difference and a p-value | `add_comparison` | [Compare treatments](#compare-treatments) | [Comparisons](compare.md) |
 | Time to death or to another event | `add_survival` | [Analyze the time to an event](#analyze-the-time-to-an-event) | [Survival](survival.md) |
@@ -78,7 +78,7 @@ see two tabs.
 (
     safety.table(adae, where={"TRTEMFL": "Y"})
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", at_least="12%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", at_least="12%", sort="frequency")
 )
 ```
 
@@ -120,7 +120,7 @@ see two tabs.
     safety.table(
         adlb,
         where={"PARAMCD": "ALT"},
-        sections="AVISIT",
+        row_groups="AVISIT",
         levels={"AVISIT": "AVISITN"},
         labels={"AVAL": "ALT (U/L)"},
     )
@@ -150,7 +150,7 @@ order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
 (
     safety.table(labels={"WEIGHTBL": "Weight (kg)"})
     .add_summary("WEIGHTBL", stats="mean (sd)")
-    .add_comparison("difference (ci)", "p-value", to="Placebo", groups="High Dose")
+    .add_comparison("difference (ci)", "p-value", reference="Placebo", groups="High Dose")
 )
 ```
 
@@ -165,11 +165,11 @@ lung = pd.read_csv("data/lung.csv")
     .add_survival(
         time="days",
         time_unit="days",
-        show_in="months",
+        display_unit="months",
         event={"died": 1},
-        at=[6, 12],
+        times=[6, 12],
     )
-    .add_comparison("hazard ratio (ci)", "p-value", to="Men")
+    .add_comparison("hazard ratio (ci)", "p-value", reference="Men")
 )
 ```
 
@@ -189,7 +189,7 @@ efficacy = ts.subject_data(
         subgroups=["SEX", "STAGE"], labels={"SEX": "Sex", "STAGE": "Stage"}
     )
     .add_count(rows="Response", where={"BOR": ["CR", "PR"]}, stats="n/N (%)")
-    .add_comparison("difference (ci)", to="Chemotherapy")
+    .add_comparison("difference (ci)", reference="Chemotherapy")
 )
 ```
 
@@ -222,7 +222,7 @@ safety.listing(
     adae,
     columns=["USUBJID", "AEDECOD", "ASTDY"],
     where={"AESER": "Y"},
-    sections="TRT01A",
+    row_groups="TRT01A",
     labels={"USUBJID": "Subject", "AEDECOD": "Adverse event", "ASTDY": "First day"},
 )
 ```
@@ -280,14 +280,14 @@ which lays out a table on pages.
 | | [Disposition](../examples/disposition.md): completion and reasons for discontinuation | `adsl` | `add_count` |
 | | [Disposition with detailed reasons](../examples/disposition-reasons.md) | `adds` | `add_count` |
 | | [Disposition with the reasons in groups](../examples/disposition-groups.md) | `adsl` | `add_count` |
-| | [Disposition in each study period](../examples/disposition-periods.md) | `adds` | `add_count`, `sections` |
+| | [Disposition in each study period](../examples/disposition-periods.md) | `adds` | `add_count`, `row_groups` |
 | | [Discontinuation of the treatment and of the trial](../examples/disposition-treatment-trial.md) | `adds` | `add_count`, `ts.concat` |
 | | [Listing of patients who stopped for an unclear reason](../examples/disposition-listing.md) | `adds` | `tr.Report` |
-| | [Visits attended](../examples/visits.md) | `adlb` | `add_count`, `sections` |
-| | [Inclusion and exclusion criteria not met](../examples/criteria.md) | `adscreen` and `adie` | `add_count`, `sections` |
+| | [Visits attended](../examples/visits.md) | `adlb` | `add_count`, `row_groups` |
+| | [Inclusion and exclusion criteria not met](../examples/criteria.md) | `adscreen` and `adie` | `add_count`, `row_groups` |
 | | [Protocol deviations](../examples/deviations.md) | `addv` | `add_count` |
 | | [Reasons for exclusion from a population](../examples/populations-reasons.md) | `adexcl` | `add_count` |
-| | [Questionnaires completed](../examples/questionnaires.md) | `adcoa` | `add_summary`, `add_count`, `per_subject`, `sections` |
+| | [Questionnaires completed](../examples/questionnaires.md) | `adcoa` | `add_summary`, `add_count`, `per_subject`, `row_groups` |
 | | [Tobacco, alcohol and caffeine](../examples/substance-use.md) | `adsu` | `add_summary`, `add_count` |
 | Exposure and medications | [Extent of exposure](../examples/exposure.md) | `adsl` or `adex` | `add_summary`, `add_count` |
 | | [Duration of treatment and patient-years](../examples/exposure-patient-years.md) | `adsl` or `adex` | `add_summary`, `add_count` |
@@ -304,22 +304,22 @@ which lays out a table on pages.
 | | [Response in several subgroups](../examples/response-subgroups.md) | `adsl` or `adrs` | `add_count`, `subgroups` |
 | | [Response by dose, one page for each line of therapy](../examples/response-dose.md) | `adsl` or `adrs` | `add_count`, `pages` |
 | | [Change from baseline](../examples/ancova.md) | `adqs` or similar | `add_summary`, `add_comparison` |
-| | [Change from baseline by visit, with adjusted means (ANCOVA)](../examples/ancova-visits.md) | `adqs` or similar | `add_summary`, `add_comparison`, `sections` |
-| | [Intercurrent events](../examples/intercurrent-events.md) | `adice` | `add_summary`, `add_count`, `per_subject`, `sections` |
+| | [Change from baseline by visit, with adjusted means (ANCOVA)](../examples/ancova-visits.md) | `adqs` or similar | `add_summary`, `add_comparison`, `row_groups` |
+| | [Intercurrent events](../examples/intercurrent-events.md) | `adice` | `add_summary`, `add_count`, `per_subject`, `row_groups` |
 | | [Intercurrent events up to each visit](../examples/intercurrent-events-visits.md) | `adice` | `add_count`, `pages` |
 | Adverse events | [Adverse events: overview](../examples/adverse-events-overview.md) | `adae` | `add_count` |
 | | [Overview with serious events in their own block](../examples/adverse-events-overview-serious.md) | `adae` | `add_count` |
 | | [Overview with risk differences](../examples/adverse-events-overview-difference.md) | `adae` | `add_count`, `add_comparison`, `per_subject`, `ts.concat` |
-| | [Serious events: subjects, events, related and fatal](../examples/serious-adverse-events.md) | `adae` | `add_count`, `sections`, `ts.concat` |
+| | [Serious events: subjects, events, related and fatal](../examples/serious-adverse-events.md) | `adae` | `add_count`, `row_groups`, `ts.concat` |
 | | [One event of interest: characteristics and outcome](../examples/adverse-events-of-interest.md) | `adae` | `add_count`, `per_subject` |
 | | [Events of special interest with confidence intervals](../examples/adverse-events-special-interest.md) | `adae` | `add_count` |
 | | [One event of interest with risk differences](../examples/adverse-events-interest-difference.md) | `adae` | `add_count`, `add_comparison`, `per_subject` |
-| | [Events of a query, narrow and broad terms](../examples/adverse-events-query.md) | `adae` | `add_count`, `add_comparison`, `sections` |
+| | [Events of a query, narrow and broad terms](../examples/adverse-events-query.md) | `adae` | `add_count`, `add_comparison`, `row_groups` |
 | | [Narrow and broad terms beside each other](../examples/adverse-events-narrow-broad.md) | `adae` | `add_count`, `add_comparison`, `per_subject` |
 | | [Groups of similar terms](../examples/adverse-events-topics.md) | `adae` | `add_count`, `add_comparison` |
 | | [By system organ class and preferred term](../examples/adverse-events-class-term.md) | `adae` | `add_count` |
 | | [With a row for any event in each class](../examples/adverse-events-any-event.md) | `adae` | `add_count` |
-| | [Subjects and events in separate rows](../examples/adverse-events-rows.md) | `adae` | `add_count`, `sections` |
+| | [Subjects and events in separate rows](../examples/adverse-events-rows.md) | `adae` | `add_count`, `row_groups` |
 | | [By descending frequency](../examples/adverse-events-descending.md) | `adae` | `add_count` |
 | | [By risk difference, the largest first](../examples/adverse-events-risk-difference.md) | `adae` | `add_count`, `add_comparison` |
 | | [More frequent than with placebo](../examples/adverse-events-more-frequent.md) | `adae` | `add_count`, `add_comparison` |
@@ -330,7 +330,7 @@ which lays out a table on pages.
 | | [One column for each severity, one page for each treatment](../examples/adverse-events-severity-class.md) | `adae` | `add_count`, `pages`, `per_subject` |
 | | [By grade group](../examples/adverse-events-grade.md) | `adae` | `add_count`, `per_subject` |
 | | [One column for each grade](../examples/adverse-events-grade-columns.md) | `adae` | `add_count`, `pages`, `per_subject` |
-| | [After each dose](../examples/adverse-events-dose.md) | your own data | `add_count`, `sections` |
+| | [After each dose](../examples/adverse-events-dose.md) | your own data | `add_count`, `row_groups` |
 | | [Dose-limiting toxicities](../examples/dose-limiting-toxicity.md) | `adae` | `add_count` |
 | | [Application site events, counted as events](../examples/application-site-events.md) | `adae` | `add_summary`, `add_count` |
 | | [Per 100 patient-years](../examples/adverse-events-exposure.md) | `adae` | `add_rate` |
@@ -348,35 +348,35 @@ which lays out a table on pages.
 | | [Listing of deaths](../examples/deaths-listing.md) | `adsl` | `tr.Report` |
 | | [Listing of adverse events](../examples/listing.md) | `adae` | `safety.listing` |
 | | [Adverse events with several variables in one column](../examples/adverse-events-listing.md) | `adae` | `columns=[["AEBODSYS", "AEDECOD"], ...]` |
-| | [Profile of a patient on each page](../examples/patient-listing.md) | `admh`, `adcm`, `adae` | `pages`, `sections` |
-| Vaccines and injections | [Vaccine reactions by highest grade](../examples/reactions-grade.md) | your own data | `add_count`, `per_subject`, `sections` |
+| | [Profile of a patient on each page](../examples/patient-listing.md) | `admh`, `adcm`, `adae` | `pages`, `row_groups` |
+| Vaccines and injections | [Vaccine reactions by highest grade](../examples/reactions-grade.md) | your own data | `add_count`, `per_subject`, `row_groups` |
 | | [Any reaction after vaccination](../examples/reactions-any.md) | your own data | `add_count`, `per_subject` |
-| | [Fever, by temperature](../examples/reactions-fever.md) | your own data | `add_count`, `per_subject`, `sections` |
-| | [Duration of reactions](../examples/reactions-duration.md) | your own data | `add_summary`, `sections` |
-| | [Diary cards: returned and complete](../examples/diary.md) | your own data | `add_summary`, `add_count`, `sections` |
-| | [Diary cards: entries on each day](../examples/diary-days.md) | your own data | `add_count`, `per_subject`, `sections` |
+| | [Fever, by temperature](../examples/reactions-fever.md) | your own data | `add_count`, `per_subject`, `row_groups` |
+| | [Duration of reactions](../examples/reactions-duration.md) | your own data | `add_summary`, `row_groups` |
+| | [Diary cards: returned and complete](../examples/diary.md) | your own data | `add_summary`, `add_count`, `row_groups` |
+| | [Diary cards: entries on each day](../examples/diary-days.md) | your own data | `add_count`, `per_subject`, `row_groups` |
 | | [Diary cards: entries made by the staff](../examples/diary-staff.md) | your own data | `add_count` |
 | | [Injection site events: injections and events](../examples/injection-events.md) | your own data | `add_summary`, `add_count`, `per_subject`, `ts.concat` |
 | | [Injection site events: size and effect](../examples/injection-size.md) | your own data | `add_summary`, `add_count` |
 | | [Injection site events: each subject](../examples/injection-subjects.md) | your own data | `add_summary`, `add_count`, `per_subject`, `ts.concat` |
-| | [Injection site events at each visit](../examples/injection-visits.md) | your own data | `add_count`, `per_subject`, `sections` |
-| Laboratory | [Laboratory values by visit](../examples/lab-by-visit.md) | `adlb` | `add_summary`, `sections` |
-| | [Change beside the value](../examples/lab-change-beside.md) | `adlb` | `columns=["TRT01A", ts.VARIABLES]` |
-| | [Laboratory shift table](../examples/lab-shift.md) | `adlb` | `add_count`, `per_subject`, `sections` |
-| | [Shift at each visit](../examples/lab-shift-visits.md) | `adlb` | `add_count`, `pages`, `sections` |
-| | [Shift with a row for missing values](../examples/lab-shift-missing.md) | `adlb` | `add_count`, `sections` |
-| | [Change to low, normal or high](../examples/lab-change-range.md) | `adlb` | `add_count`, `sections` |
-| | [Increase of the grade](../examples/lab-grade-increase.md) | `adlbgr` | `add_count`, `sections` |
-| | [Shift table by toxicity grade](../examples/lab-shift-grade.md) | `adlb` with grades | `add_count`, `pages`, `sections` |
-| | [Grade at each visit](../examples/lab-grade-visit.md) | `adlb` with grades | `add_count`, `sections`, `pages` |
-| | [Worst grade](../examples/lab-grade.md) | `adlb` with grades | `add_count`, `per_subject`, `sections` |
-| | [Worst grade, grades in columns](../examples/lab-grade-columns.md) | `adlbgr` | `add_count`, `pages`, `per_subject`, `sections` |
-| | [Marked abnormalities](../examples/lab-marked.md) | `adlb` with limits | `add_count`, `sections` |
+| | [Injection site events at each visit](../examples/injection-visits.md) | your own data | `add_count`, `per_subject`, `row_groups` |
+| Laboratory | [Laboratory values by visit](../examples/lab-by-visit.md) | `adlb` | `add_summary`, `row_groups` |
+| | [Change beside the value](../examples/lab-change-beside.md) | `adlb` | `variables_in_columns=True` |
+| | [Laboratory shift table](../examples/lab-shift.md) | `adlb` | `add_count`, `per_subject`, `row_groups` |
+| | [Shift at each visit](../examples/lab-shift-visits.md) | `adlb` | `add_count`, `pages`, `row_groups` |
+| | [Shift with a row for missing values](../examples/lab-shift-missing.md) | `adlb` | `add_count`, `row_groups` |
+| | [Change to low, normal or high](../examples/lab-change-range.md) | `adlb` | `add_count`, `row_groups` |
+| | [Increase of the grade](../examples/lab-grade-increase.md) | `adlbgr` | `add_count`, `row_groups` |
+| | [Shift table by toxicity grade](../examples/lab-shift-grade.md) | `adlb` with grades | `add_count`, `pages`, `row_groups` |
+| | [Grade at each visit](../examples/lab-grade-visit.md) | `adlb` with grades | `add_count`, `row_groups`, `pages` |
+| | [Worst grade](../examples/lab-grade.md) | `adlb` with grades | `add_count`, `per_subject`, `row_groups` |
+| | [Worst grade, grades in columns](../examples/lab-grade-columns.md) | `adlbgr` | `add_count`, `pages`, `per_subject`, `row_groups` |
+| | [Marked abnormalities](../examples/lab-marked.md) | `adlb` with limits | `add_count`, `row_groups` |
 | | [Values beyond three levels](../examples/lab-levels.md) | `adlb` | `add_count`, `add_comparison` |
 | | [Last value on treatment, beyond the limits](../examples/lab-last-value.md) | `adlb` | `add_count`, `add_comparison` |
-| | [Low or high, by group of tests](../examples/lab-low-high.md) | `adlb` | `add_count`, `sections` |
-| | [Values that became low or high, all tests](../examples/lab-new-abnormal.md) | `adlb` | `add_count`, `add_comparison`, `sections` |
-| | [Highest and lowest values, compared with placebo](../examples/lab-highest-lowest.md) | `adlb` | `add_summary`, `add_comparison`, `sections` |
+| | [Low or high, by group of tests](../examples/lab-low-high.md) | `adlb` | `add_count`, `row_groups` |
+| | [Values that became low or high, all tests](../examples/lab-new-abnormal.md) | `adlb` | `add_count`, `add_comparison`, `row_groups` |
+| | [Highest and lowest values, compared with placebo](../examples/lab-highest-lowest.md) | `adlb` | `add_summary`, `add_comparison`, `row_groups` |
 | | [One page for one test: figure, shift table and percentage](../examples/lab-one-page.md) | `adlb` | `tr.one_page`, `ts.plot.shift`, `add_count` |
 | | [Listing of high laboratory values](../examples/lab-listing.md) | `adlb` | `tr.Report` |
 | | [Liver tests over time, with flags beside the values](../examples/liver-listing.md) | `adlbhy` | `safety.listing` |
@@ -388,27 +388,27 @@ which lays out a table on pages.
 | | [Liver biopsy and imaging](../examples/liver-biopsy.md) | `adliver` | `add_summary`, `add_count`, `ts.concat` |
 | | [Treatment started again after a liver event](../examples/liver-restart.md) | `adliver` | `add_count` |
 | | [Times around a restart](../examples/liver-restart-times.md) | `adliver` | `add_summary`, `add_count` |
-| Vital signs, ECG, pharmacokinetics | [Vital signs](../examples/vital-below.md) | `advs` | `add_summary`, `sections` |
-| | [Categories of the change, treatments below each other](../examples/vital-change-rows.md) | `advs` | `add_count`, `sections` |
+| Vital signs, ECG, pharmacokinetics | [Vital signs](../examples/vital-below.md) | `advs` | `add_summary`, `row_groups` |
+| | [Categories of the change, treatments below each other](../examples/vital-change-rows.md) | `advs` | `add_count`, `row_groups` |
 | | [Blood pressure: highest value by category, and low values](../examples/vital-blood-pressure.md) | `advs` | `add_count`, `add_comparison` |
-| | [ECG: QTc interval](../examples/ecg.md) | `adeg` | `add_count`, `sections` |
-| | [ECG: new values above the limits, by visit](../examples/ecg-limits-visits.md) | `adeg` | `add_count`, `add_comparison`, `sections` |
-| | [Statistics in columns, treatments below each other](../examples/vital-statistics.md) | `advs` | `add_summary`, `sections` |
-| | [ECG: categories of the value and of the increase](../examples/ecg-categories.md) | `adeg` | `add_count`, `sections` |
-| | [ECG: categories of the increase, treatments below each other](../examples/ecg-increase-rows.md) | `adeg` | `add_count`, `sections` |
-| | [ECG findings by visit](../examples/ecg-findings.md) | `adeg` | `add_count`, `sections` |
+| | [ECG: QTc interval](../examples/ecg.md) | `adeg` | `add_count`, `row_groups` |
+| | [ECG: new values above the limits, by visit](../examples/ecg-limits-visits.md) | `adeg` | `add_count`, `add_comparison`, `row_groups` |
+| | [Statistics in columns, treatments below each other](../examples/vital-statistics.md) | `advs` | `add_summary`, `row_groups` |
+| | [ECG: categories of the value and of the increase](../examples/ecg-categories.md) | `adeg` | `add_count`, `row_groups` |
+| | [ECG: categories of the increase, treatments below each other](../examples/ecg-increase-rows.md) | `adeg` | `add_count`, `row_groups` |
+| | [ECG findings by visit](../examples/ecg-findings.md) | `adeg` | `add_count`, `row_groups` |
 | | [ECG: difference from placebo at each visit](../examples/ecg-difference.md) | `adeg` | `add_model` |
 | | [ECG listing with a flag for each limit](../examples/ecg-listing.md) | `adeg` | `tr.Report` |
-| | [Concentrations of each subject](../examples/concentration-subjects.md) | `adpc` | `tr.Report`, `add_summary`, `sections` |
-| | [Concentrations: all statistics beside each other](../examples/concentration-statistics.md) | `adpc` | `add_summary`, `sections` |
+| | [Concentrations of each subject](../examples/concentration-subjects.md) | `adpc` | `tr.Report`, `add_summary`, `row_groups` |
+| | [Concentrations: all statistics beside each other](../examples/concentration-statistics.md) | `adpc` | `add_summary`, `row_groups` |
 | | [Drug concentration over two days](../examples/figure-concentration.md) | `twodoses` | `ts.plot.concentration` |
 | | [Mean concentration, linear and logarithmic](../examples/figure-concentration-log.md) | `adpc` | `ts.plot.concentration`, `ts.plot.combine` |
 | | [Drug concentration of each subject, with the mean](../examples/figure-concentration-subjects.md) | `twodoses` | `ts.plot.lines` |
 | | [Concentration, one page for each subject](../examples/figure-concentration-each.md) | `twodoses` | `ts.plot.lines`, `ts.plot.combine` |
-| | [Pharmacokinetic parameters](../examples/concentration.md) | `adpp` | `add_summary`, `sections` |
-| | [Pharmacokinetic parameters: all statistics](../examples/pk-parameters.md) | `adpp` | `add_summary`, `sections` |
+| | [Pharmacokinetic parameters](../examples/concentration.md) | `adpp` | `add_summary`, `row_groups` |
+| | [Pharmacokinetic parameters: all statistics](../examples/pk-parameters.md) | `adpp` | `add_summary`, `row_groups` |
 | | [Pharmacokinetic parameters: each subject, parameters in columns](../examples/pk-parameters-subjects.md) | `adpp` | `tr.Report`, `add_summary` |
-| | [Groups compared with a ratio](../examples/pk-cohorts.md) | your own data | `add_summary`, `add_comparison`, `sections` |
+| | [Groups compared with a ratio](../examples/pk-cohorts.md) | your own data | `add_summary`, `add_comparison`, `row_groups` |
 | | [Dose proportionality](../examples/dose-proportionality.md) | your own data | `add_model` |
 | | [Food effect](../examples/food-effect.md) | your own data | `add_model`, `ts.concat` |
 | | [Crossover trial: ratio of geometric means](../examples/crossover.md) | `adpp` | `add_model` |
@@ -442,7 +442,7 @@ efficacy = ts.subject_data(
 | Adverse events, laboratory, vital signs, exposure | `safety.table(...)` |
 | Response, survival, change of a score | `efficacy.table(...)` |
 
-The column labels show the size of each group. The efficacy population is smaller than the safety
+The column headers show the size of each group. The efficacy population is smaller than the safety
 population:
 
 ```python
@@ -463,11 +463,11 @@ observational studies. Both start with the participants, then the results.
 | | Balance between randomized groups | [Standardized differences](../examples/table-one-balance.md) | `add_summary`, `add_count`, `add_comparison` |
 | | A few rows of the data, as they are | [First rows of the data](../examples/first-rows.md) | `tr.Report`, `cells`, `theme` |
 | Comparing groups | Mean ± SD of several groups | [Means of three groups](../examples/means-groups.md) | `add_summary`, `add_comparison` |
-| | Means at several times, with a p-value for each | [Means of four groups on several days](../examples/means-by-day.md) | `add_summary`, `add_comparison`, `sections` |
+| | Means at several times, with a p-value for each | [Means of four groups on several days](../examples/means-by-day.md) | `add_summary`, `add_comparison`, `row_groups` |
 | | Frequency of the outcome by characteristic | [With and without the outcome](../examples/by-outcome.md) | `add_summary`, `add_count`, `add_comparison` |
 | | Measurements before and after treatment | [Before and after therapy](../examples/before-after.md) | `add_summary`, `add_comparison` |
 | | Correlation between measurements | [Correlation matrix](../examples/correlations.md) | `ts.correlations` |
-| | Measurements at several times | [Body weight over time](../examples/growth.md) | `add_summary`, `sections` |
+| | Measurements at several times | [Body weight over time](../examples/growth.md) | `add_summary`, `row_groups` |
 | | Number of participants with an event | [Injuries by sport](../examples/injuries.md) | `add_count` |
 | | Adverse events by treatment | [Adverse events compared with placebo](../examples/adverse-events-difference.md) | `add_count`, `add_comparison` |
 | | Treatment effect in subgroups | [Survival by subgroup](../examples/subgroups.md) | `add_survival`, `add_comparison`, `subgroups` |
@@ -480,7 +480,7 @@ observational studies. Both start with the participants, then the results.
 
 Data for an article seldom have an `adsl` file or a `SAFFL` variable. Use the names of your own
 variables, for example `ts.table(patients, id="patient", columns="group").add_summary("age")`. If each row is one
-person and there is no variable with a number for the person, write `id=ts.ROW`.
+person and there is no variable with a number for the person, write `one_row_per_subject=True`.
 
 ## Common figures
 

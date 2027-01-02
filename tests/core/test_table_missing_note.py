@@ -35,7 +35,7 @@ def test_nobody_asked_so_no_row_and_no_note_counts_the_missing_values() -> None:
         assert "Missing" not in labels(page)
         assert says_missing(page) == []
     words = {"id": "id", "columns": "arm"}
-    for place in ({"sections": "visit"}, {"pages": "visit"}):
+    for place in ({"row_groups": "visit"}, {"pages": "visit"}):
         table = ts.table(VISITS, **words, **place).add_summary("value", stats="mean")
         assert [says_missing(page) for page in table.pages] == [[]] * len(table.pages)
 
@@ -50,16 +50,20 @@ def test_the_statistic_missing_prints_a_row() -> None:
 
 def test_a_count_of_those_with_a_value_has_no_row_for_the_others() -> None:
     people = pd.DataFrame({"arm": ["A", "A", "B"], "sex": ["F", None, None]})
-    table = ts.table(people, id=ts.ROW, columns="arm")
-    page = only_page(table.add_count("sex", percent_of=ts.NON_MISSING))
+    table = ts.table(people, one_row_per_subject=True, columns="arm")
+    page = only_page(table.add_count("sex", denominator="with_value"))
     assert labels(page) == ["F"]
     assert says_missing(page) == []
     # As a part of the 100 % they have a row, or the rows would not add up.
     assert labels(only_page(table.add_count("sex"))) == ["F", "Missing"]
-    named = table.add_count("sex", percent_of=ts.NON_MISSING).texts({"F": "Women"})
+    named = table.add_count("sex", denominator="with_value").replace_text(
+        {"F": "Women"}
+    )
     assert "Missing" not in str(named)
     asked = ts.table(
-        people, id=ts.ROW, levels={"sex": {"Women": "F", "Not known": None}}
+        people,
+        one_row_per_subject=True,
+        levels={"sex": {"Women": "F", "Not known": None}},
     )
-    page = only_page(asked.add_count("sex", percent_of=ts.NON_MISSING))
+    page = only_page(asked.add_count("sex", denominator="with_value"))
     assert labels(page) == ["Women", "Not known"]

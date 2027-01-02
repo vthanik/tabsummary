@@ -303,7 +303,7 @@ class Page:
     """Those of the notes that another size of the figure can change."""
     warnings: tuple[str, ...] = ()
     seen: dict[str, None] = field(default_factory=dict)
-    """All texts, as they were before ``.texts()``."""
+    """All texts, as they were before ``.replace_text()``."""
     shade: Shade | None = None
     """The colors of cells that show a number."""
 
@@ -383,10 +383,10 @@ class Layout:
         self.warnings: list[str] = []
         self.levels: dict[str, int] = {}
         """By panel: so many brackets stand above each other."""
-        self.said_texts = looks.words("texts")
+        self.said_formats = looks.words("formats")
         self.new_texts = {
-            old: new for say in looks.says if say.part == "texts"
-            for old, new in say.words.get("texts", {}).items()
+            old: new for say in looks.says if say.part == "replace_text"
+            for old, new in say.words["changes"].items()
         }  # fmt: skip
         self.seen: dict[str, None] = {}
         self.turned: dict[Any, int] = {}
@@ -452,7 +452,7 @@ class Layout:
         A single number stays: ``texts({"0": ...})`` is a new name for a group.
         """
         alone = bool(_ONE_NUMBER.fullmatch(text))
-        if self.said_texts.get("decimal_mark") == ",":
+        if self.said_formats.get("decimal_mark") == ",":
             text = with_comma(text)
         if _NUMBERS.fullmatch(text):
             text = _MINUS.sub("\N{MINUS SIGN}", text)
@@ -715,7 +715,7 @@ class Layout:
         hidden = {note for note, of in about if not {*of} & {*shown}}
         heads = [found.heads.get(k, "") for k in shown] if found else []
         interval = any("CI" in h for h in heads) or any(
-            map(self.looks.visible, ("bands", "intervals"))
+            map(self.looks.visible, ("bands", "error_bars"))
         )
         other = {} if interval else self.spec.without_interval
         out = [
@@ -733,7 +733,7 @@ class Layout:
         if away:  # without its curve, nothing else names it
             out.append(f"Reference group: {', '.join(map(self.own, away))}.")
         if self.shade and self.spec.shades and self.spec.shades.says:
-            if not (self.looks.visible("color_bar") and self.shade.label):
+            if not (self.looks.visible("colorbar") and self.shade.label):
                 out.insert(0, self.spec.shades.says)
         censored = any(e.part == "censored" for e in self.spec.entries)
         if censored and len(self._censor_signs()) > 1:
@@ -833,7 +833,7 @@ class Layout:
         for dx, dy, entry, size in block.keys:
             page.keys.append(Key(x + dx, top - dy, entry, size))
         for dx, dy, w, h, look in block.boxes:
-            page.boxes.append(Box(x + dx, top - dy - h, w, h, look, False, "color_bar"))
+            page.boxes.append(Box(x + dx, top - dy - h, w, h, look, False, "colorbar"))
 
     # ---- the panels
 
@@ -995,8 +995,8 @@ class Layout:
         raise InputError(f"{value!r} is no place on the {which} axis.{known}")
 
     def _line_at(self, which: str, value: float) -> str:
-        """The word that put a line at this value, ``"low="``."""
-        known = {"reflines-low": "low=", "reflines-high": "high="}
+        """The word that put a line at this value, ``"lln="``."""
+        known = {"reflines-lln": "lln=", "reflines-uln": "uln="}
         for ref in self.spec.refs:
             if ref.axis == which and value in ref.at:
                 own = "add_refline()" if len(ref.at) == 1 else "add_shading()"
@@ -1096,8 +1096,8 @@ class Layout:
         joined = self.looks.words("lines", panel=name).get("missing") == "join"
         if joined:
             marks = [_joined(m) if m.part == "bands" else m for m in marks]
-        if self.spec.intervals_at and self.looks.visible("intervals", panel=name):
-            said = self.looks.words("intervals", panel=name).get("at", ())
+        if self.spec.intervals_at and self.looks.visible("error_bars", panel=name):
+            said = self.looks.words("error_bars", panel=name).get("times", ())
             found = self.spec.intervals_at(name, said or plot.x.places)
             self._tell_intervals(plot, found, said)
             marks += found
@@ -1121,7 +1121,7 @@ class Layout:
             for part in self._right_of_zero(plot, m)
         ]  # fmt: skip
         out = [
-            self._ends(plot, m) if m.part == "intervals" and m.shape == "segments"
+            self._ends(plot, m) if m.part == "error_bars" and m.shape == "segments"
             else _joined(m) if m.part == "lines" and joined
             else m for m in out
         ]  # fmt: skip
@@ -1190,7 +1190,7 @@ class Layout:
         marks = self._subjects_first(marks)
         asides = [m.aside for m in marks]
         wide = max(asides, default=0.0) - min(asides, default=0.0)
-        f = float(any(m.part == "intervals" for m in marks))
+        f = float(any(m.part == "error_bars" for m in marks))
         gaps = np.diff(plot.x.scale(sorted({*axis.places.values()}))) * plot.wide
         gaps = abs(gaps[np.isfinite(gaps)])
         if wide and len(gaps):
@@ -1199,7 +1199,7 @@ class Layout:
 
     def _subjects_first(self, marks: Sequence[Mark]) -> Sequence[Mark]:
         """Added values of the subjects stand at the left of the interval, not on it."""
-        bars = {m.key for m in marks if m.part == "intervals"}
+        bars = {m.key for m in marks if m.part == "error_bars"}
         added = {
             id(m) for m in marks
             if m.part == "points" and m.key and m.key not in bars
@@ -1224,7 +1224,7 @@ class Layout:
         if side.scale.reverse:
             own.reverse()
         for m in plot.marks:
-            if not m.aside or m.part not in ("points", "intervals"):
+            if not m.aside or m.part not in ("points", "error_bars"):
                 continue
             look = self.looks.look(
                 m.part, m.group, plot.panel.name, key=m.key, own=m.own
@@ -1306,7 +1306,7 @@ class Layout:
                 f"{m.group}{where}" if m.group else ""
                 for m in plot.panel.marks
                 if m.part == "lines" and float(t) not in have.get(m.group, ())
-                and self.looks.visible("intervals", m.group, plot.panel.name)
+                and self.looks.visible("error_bars", m.group, plot.panel.name)
             )  # fmt: skip
             if none:
                 who = f" for {', '.join(none)}" if any(none) else ""
@@ -1389,8 +1389,8 @@ class Layout:
             drawn.add("shading")
         drawn |= {r.part for r in self.spec.refs for p in plots
                   if r.own and len(r.at) == 1 and self._ref_shown(r, p)}  # fmt: skip
-        bars = [w for part, w in (("bands", "shaded area"), ("intervals", "error bars"))
-                if part in drawn]  # fmt: skip
+        named = (("bands", "shaded area"), ("error_bars", "error bars"))
+        bars = [what for part, what in named if part in drawn]
         self.note(
             " ".join(
                 n.text.replace("{Symbols}", name := self._symbols(n.part, plots))
@@ -2226,7 +2226,7 @@ class Layout:
         return max(plot.wide, plot.reach[1] - plot.left)
 
     def _heading_of(self, panel: Panel) -> str:
-        """The name can be changed with ``texts()``, and the number stays behind it."""
+        """The name can be changed with ``replace_text()``. The number stays."""
         name = self.own(panel.name)
         return f"{name} {self.number(panel.size)}".strip() if panel.size else name
 
@@ -3093,9 +3093,9 @@ class Layout:
         level = _lying(plot)
         at, ends = ((m.y + m.y2) / 2, m.x2) if level else ((m.x + m.x2) / 2, m.y2)
         for s in marks:
-            if s.part != "intervals" or s.group != m.group or s.x2 is None:
+            if s.part != "error_bars" or s.group != m.group or s.x2 is None:
                 continue
-            if self.looks.visible("intervals", s.group, plot.panel.name):
+            if self.looks.visible("error_bars", s.group, plot.panel.name):
                 there, high = (s.y, s.x2) if level else (s.x, cast(Floats, s.y2))
                 same = np.isclose(at[:, None], there[None, :], atol=1e-6)
                 ends = np.maximum(ends, np.where(same, high, 0.0).max(1, initial=0))
@@ -3505,7 +3505,7 @@ class Layout:
         groups = [*spec.beside] or [*axis.names]
         ways = []
         if not {*ends[0]}.intersection(*ends[1:]):
-            to = f'.add_comparison(..., to="{groups[0]}")'
+            to = f'.add_comparison(..., reference="{groups[0]}")'
             ways.append(f"compare with one group, {to}")
         last, known = max(place for (place, _), _ in ends), [*axis.names]
         names = {v: k for k, v in axis.places.items()} or dict(enumerate(known))
@@ -3709,7 +3709,7 @@ class Layout:
         block, inset = _Block(border=m.border), INSET * m.border
         room = plot.wide - 2 * EDGE - 2 * inset if m.loc else None
         lines = self.lines(self.number(m.texts[0]), font, room)
-        if m.texts[0] and not lines:  # .texts() removed it
+        if m.texts[0] and not lines:  # .replace_text() removed it
             return
         wide = max((width(v, font) for v in lines), default=0.0)
         go = {"left": 0.0, "center": wide / 2, "right": wide}[m.align]
@@ -4080,11 +4080,11 @@ class Layout:
         self, shade: Shade, plots: Sequence[Plot], room: float
     ) -> tuple[_Block | None, str]:
         """A strip with the colors, its ticks and what they are, instead of a legend."""
-        if not self.looks.visible("color_bar"):
+        if not self.looks.visible("colorbar"):
             return None, ""
-        side = self.looks.words("color_bar").get("loc", "bottom")
+        side = self.looks.words("colorbar").get("loc", "bottom")
         upright = side in ("left", "right")
-        font = self.looks.font("color_bar")
+        font = self.looks.font("colorbar")
         texts = [self.lines(self.number(t), font)[0] for t in shade.texts]
         sizes = [width(t, font) for t in texts]
         thick, tick = 8.0, 2.5
@@ -4108,7 +4108,7 @@ class Layout:
             for v, text in zip(share, texts, strict=True):
                 y = start + half + (1 - v) * long
                 out.boxes.append((thick, y - 0.25, tick, 0.5, {"color": INK}))
-                out.text(thick + tick + 2, y, text, font, "color_bar")
+                out.text(thick + tick + 2, y, text, font, "colorbar")
             out.wide = max([out.wide, thick + tick + 2 + max(sizes, default=0.0)])
             out.high += long + 2 * half
         else:
@@ -4128,13 +4128,13 @@ class Layout:
             for x, text in zip(at, texts, strict=True):
                 out.boxes.append((x - 0.25, start + thick, 0.5, tick, {"color": INK}))
                 y = start + thick + tick + 1 + font.line / 2
-                out.text(x, y, text, font, "color_bar", "center")
+                out.text(x, y, text, font, "colorbar", "center")
             out.wide = max([out.wide, before + long + after,
                             *(width(v, font) for v in head)])  # fmt: skip
             out.high += thick + tick + 1 + font.line
         for i, line in enumerate(head):
             x, align = (0.0, "left") if upright else (out.wide / 2, "center")
-            out.text(x, font.line * (i + 0.5), line, font, "color_bar", align)
+            out.text(x, font.line * (i + 0.5), line, font, "colorbar", align)
         self.legend_side = side
         return out, side
 

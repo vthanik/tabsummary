@@ -57,7 +57,7 @@ def blocks(page: Any, label: str) -> list[list[str]]:
 
 def test_words() -> None:
     names = [*inspect.signature(ts.Table.add_numbers).parameters]
-    assert names == ["self", "frame", "rows", "columns", "stats", "sections", "label"]
+    assert names == ["self", "data", "rows", "columns", "stats", "row_groups", "label"]
     assert [*inspect.signature(ts.table).parameters][:2] == ["data", "id"]
 
 
@@ -91,7 +91,7 @@ def test_the_numbers_are_marked_as_brought_in() -> None:
         ("sd", 3, "3.00"),
     ]
     assert one["count"].isna().all()
-    assert one["out_of"].isna().all()
+    assert one["denominator"].isna().all()
 
 
 def test_many_rows_are_not_all_named_in_the_note() -> None:
@@ -112,7 +112,7 @@ def test_a_list_and_a_dictionary_of_statistics() -> None:
     assert blocks(page, "SD") == [["2.10", "3.00"], ["NE", "NE"]]
     page = only_page(add(stats={"Average": "{mean:.1f}", "Spread": "{sd:.2f}"}))
     assert labels(page) == ["Cmax", "Average", "Spread", "AUC", "Average", "Spread"]
-    page = only_page(add(safety().table(columns=["arm", ts.STATS]),
+    page = only_page(add(safety().table(columns="arm", stats_in_columns=True),
                          stats=["{mean:.1f}", "{sd:.2f}"]))  # fmt: skip
     assert row(page, "Cmax") == ["9.6", "2.10", "11.0", "3.00"]
 
@@ -212,7 +212,7 @@ def test_pages_and_sections() -> None:
     first, second = add(safety().table(pages="sex"), both_sexes()).pages
     assert row(first, "Cmax") == ["9.6 (2.10)", "11.0 (3.00)"]
     assert row(second, "Cmax") == ["1.0 (2.00)", "1.0 (2.00)"]
-    page = only_page(add(safety().table(sections="sex"), both_sexes()))
+    page = only_page(add(safety().table(row_groups="sex"), both_sexes()))
     assert blocks(page, "Cmax") == [["9.6 (2.10)", "11.0 (3.00)"], ["1.0 (2.00)"] * 2]
 
 
@@ -224,25 +224,26 @@ def visits(*days: str) -> pd.DataFrame:
 
 def test_sections_of_finished_numbers_have_no_n() -> None:
     """Nobody knows the subjects. It said (N=1), (N=2): the rows of the frame."""
-    page = only_page(add(ts.table(), visits("Day 1", "Day 2"), sections="day"))
+    page = only_page(add(ts.table(), visits("Day 1", "Day 2"), row_groups="day"))
     assert page.rows == [
         ("Day 1", ["", ""]),
         ("Cmax", ["9.6 (2.10)", "11.0 (3.00)"]), ("AUC", ["NE", "4.3 (NE)"]),
         ("Day 2", ["", ""]),
         ("Cmax", ["10.6 (2.10)", "12.0 (3.00)"]), ("AUC", ["NE", "5.3 (NE)"]),
     ]  # fmt: skip
-    for columns in (None, ts.STATS):
-        table = add(ts.table(columns=columns), visits("Day 1", "Day 2"), sections="day")
+    for beside in (False, True):
+        table = ts.table(stats_in_columns=beside)
+        table = add(table, visits("Day 1", "Day 2"), row_groups="day")
         assert "N=" not in str(table)
-    both = add(add(ts.table()), visits("Day 1", "Day 2"), sections="day")
+    both = add(add(ts.table()), visits("Day 1", "Day 2"), row_groups="day")
     assert "N=" not in str(both)
     assert labels(only_page(both))[:4] == ["Cmax", "AUC", "Day 1", "Cmax"]
 
 
 def test_each_step_of_finished_numbers_has_its_own_sections() -> None:
-    first = add(ts.table(), visits("Day 1"), sections="day")
+    first = add(ts.table(), visits("Day 1"), row_groups="day")
     later = visits("Day 2").replace({"label": {"Cmax": "Cmin"}})
-    page = only_page(add(first, later, sections="day"))
+    page = only_page(add(first, later, row_groups="day"))
     found = [(name, cells) for name, cells in page.rows if name.startswith("C")]
     assert found == [
         ("Cmax", ["9.6 (2.10)", "11.0 (3.00)"]),
@@ -253,7 +254,7 @@ def test_each_step_of_finished_numbers_has_its_own_sections() -> None:
 
 def test_sections_are_columns_of_the_finished_numbers() -> None:
     table = safety().table().add_summary("age", stats="mean")
-    page = only_page(add(table, visits("Day 2", "Day 1"), sections="day"))
+    page = only_page(add(table, visits("Day 2", "Day 1"), row_groups="day"))
     assert page.rows == [
         ("age, mean", ["69.0", "66.0"]),
         ("Day 2", ["", ""]),
@@ -262,7 +263,7 @@ def test_sections_are_columns_of_the_finished_numbers() -> None:
         ("Cmax", ["10.6 (2.10)", "12.0 (3.00)"]), ("AUC", ["NE", "5.3 (NE)"]),
     ]  # fmt: skip
     assert n_of(page) == {"Placebo": 4, "Drug": 5}
-    first = add(safety().table(), visits("Day 1"), sections="day")
+    first = add(safety().table(), visits("Day 1"), row_groups="day")
     assert n_of(only_page(first)) == {"Placebo": 4, "Drug": 5}
     again = only_page(first.add_summary("age", stats="mean"))
     assert row(again, "age") == ["69.0", "66.0"]
@@ -271,17 +272,19 @@ def test_sections_are_columns_of_the_finished_numbers() -> None:
 def test_an_unknown_section_or_treatment_of_the_numbers_stops() -> None:
     table = safety().table()
     days = visits("Day 1")
-    stops(lambda: add(table, days, sections="visit"), "no variable 'visit'", "day")
+    stops(lambda: add(table, days, row_groups="visit"), "no variable 'visit'", "day")
     other = days.replace({"arm": {"Drug": "Other"}})
-    stops(lambda: add(table, other, sections="day"), "'Other'", "no such value of arm")
-    more = add(table.add_summary("age", stats="mean"), other, sections="day")
+    stops(
+        lambda: add(table, other, row_groups="day"), "'Other'", "no such value of arm"
+    )
+    more = add(table.add_summary("age", stats="mean"), other, row_groups="day")
     stops(lambda: more, "'Other'", "no such value of arm")
 
 
 def test_sections_of_the_numbers_on_each_page() -> None:
     women, men = visits("Day 1", "Day 2"), visits("Day 2")
     frame = pd.concat([women.assign(sex="F"), men.assign(sex="M")])
-    table = add(safety().table(pages="sex"), frame, sections="day")
+    table = add(safety().table(pages="sex"), frame, row_groups="day")
     first, second = table.pages
     assert labels(first) == ["Day 1", "Cmax", "AUC", "Day 2", "Cmax", "AUC"]
     assert labels(second) == ["Day 2", "Cmax", "AUC"]
@@ -297,7 +300,7 @@ def test_subgroups_have_an_empty_name_for_all_subjects() -> None:
     ]
 
 
-@pytest.mark.parametrize("word", ["pages", "sections", "subgroups"])
+@pytest.mark.parametrize("word", ["pages", "row_groups", "subgroups"])
 def test_a_place_that_the_frame_does_not_name_stops(word: str) -> None:
     stops(
         lambda: add(safety().table(**{word: "sex"})),
@@ -315,7 +318,7 @@ def test_a_row_without_a_place_stops() -> None:
     # No woman of these three is from Japan, so her page has no such section
     three = SUBJECTS[SUBJECTS["id"].isin(["S01", "S02", "S03"])]
     own = OWN[:1].assign(sex="F", country="Japan")
-    table = ts.table(three, id="id", columns="arm", pages="sex", sections="country")
+    table = ts.table(three, id="id", columns="arm", pages="sex", row_groups="country")
     stops(
         lambda: add(table, own),
         "1 row of your numbers has no place",
@@ -401,7 +404,7 @@ def test_one_column_without_a_heading() -> None:
 
 
 def test_the_statistics_beside_each_other() -> None:
-    made = ts.table(columns=ts.STATS)
+    made = ts.table(stats_in_columns=True)
     page = only_page(add(made, OWN[1:3], columns=None, stats=["mean", "{sd:.1f}"]))
     assert [c[-1] for c in page.columns] == ["Mean", "SD"]
     assert row(page, "Cmax") == ["11.00", "3.0"]
@@ -430,7 +433,7 @@ def test_what_a_table_without_data_cannot_do() -> None:
             "add_numbers",
         )
     stops(ts.table, "no rows yet", "add_numbers")
-    for word in ("columns", "pages", "sections", "subgroups", "total", "id"):
+    for word in ("columns", "pages", "row_groups", "subgroups", "total", "id"):
         stops(lambda w=word: ts.table(**{w: "arm"}), f"{word}= needs data")
     stops(lambda: ts.table(SUBJECTS), 'id="id"')
 
@@ -464,7 +467,7 @@ def test_a_missing_number_is_null_in_polars_and_nan_in_pandas() -> None:
         return table.numbers
 
     made, before = numbers(pl.DataFrame), numbers(pd.DataFrame)
-    names = ["value", "count", "out_of", "confidence"]
+    names = ["value", "count", "denominator", "confidence"]
     assert made.select(names).dtypes == [pl.Float64] * 4
     assert made.select(pl.col(names).null_count()).row(0) == (0, 2, 2, 6)
     assert made.filter(pl.col("count") > 100).is_empty()
@@ -503,7 +506,9 @@ def test_a_number_without_a_result_is_null_in_polars() -> None:
     """One subject has no sd and no difference to test. By hand: 2 has the sd 1."""
     data = {"id": range(4), "group": list("aaab"), "x": [1, 2, 3, 4]}
     study = ts.subject_data(pl.DataFrame(data), id="id", by="group")
-    table = study.table().add_summary("x", stats="sd").add_comparison("p", to="a")
+    table = (
+        study.table().add_summary("x", stats="sd").add_comparison("p", reference="a")
+    )
     made = table.numbers
     rows = made.select("statistic", "group", "value").rows()
     assert [value for statistic, group, value in rows if statistic == "sd"] == [1, None]

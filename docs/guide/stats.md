@@ -80,10 +80,10 @@ safety.table().add_count("SEX", stats="n/N (%)")
 | `"n (% (ci))"` | 53 (61.6 (51.1, 71.2)) |
 | `"n (%) [events]"` | 8 (9.3) [11], the subjects and their events. For [event data](events.md) |
 
-A list prints several rows for each category, and `columns=ts.STATS` prints them beside each other:
+A list prints several rows for each category, and `stats_in_columns=True` prints them beside each other:
 
 ```python
-safety.table(columns=["TRT01A", ts.STATS]).add_count("SEX", stats=["n", "%"])
+safety.table(columns="TRT01A", stats_in_columns=True).add_count("SEX", stats=["n", "%"])
 ```
 
 ## Different statistics for each variable

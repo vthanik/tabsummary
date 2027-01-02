@@ -61,7 +61,7 @@ def events(name: str, *what: Any, **more: Any) -> Any:
     def draw(where: Any = None, **w: Any) -> Any:
         # where= would pick rows of the events, not of the subjects
         subjects = ts.subject_data(PEOPLE, id="id", by="arm", where=where)
-        return getattr(ts.plot, name)(EVENTS, *what, out_of=subjects, **more, **w)
+        return getattr(ts.plot, name)(EVENTS, *what, subject_data=subjects, **more, **w)
 
     return draw
 
@@ -83,10 +83,10 @@ FIGURES: dict[str, Callable[..., Any]] = {
         "hys_law",
         "value",
         data=LIVER,
-        test="test",
+        parameter="test",
         liver="ALT",
         bilirubin="BILI",
-        upper=20,
+        uln=20,
     ),
     "lines": people("lines", "y", x="week", data=VISITS),
     "means": people("means", "y", x="week", data=VISITS),
@@ -97,7 +97,7 @@ FIGURES: dict[str, Callable[..., Any]] = {
     "scatter": people("scatter", "x", "y"),
     "spider": people("spider", "y", x="week", data=VISITS),
     "survival": people("survival", **TIME),
-    "volcano": events("volcano", "term", to="Arm A"),
+    "volcano": events("volcano", "term", reference="Arm A"),
     "waterfall": people("waterfall", "change"),
 }
 """Every figure whose groups have a color."""
@@ -109,13 +109,13 @@ OTHERS: dict[str, Callable[..., Any]] = {
     "forest": lambda: ts.plot.forest(
         pd.DataFrame({"who": ["A", "B"], "hr": [0.8, 1.1], "lo": [0.6, 0.7],
                       "hi": [1.1, 1.6]}),
-        label="who", estimate="hr", low="lo", high="hi",
+        label="who", estimate="hr", conf_low="lo", conf_high="hi",
     ),
     "heatmap": lambda: ts.plot.heatmap(PEOPLE, ["x", "y", "days"], id="id"),
     "missing": lambda: ts.plot.missing(PEOPLE, ["gap", "y"], id="id"),
     "sankey": lambda: ts.plot.sankey(PEOPLE, ["stage", "ill"], id="id"),
     "shift": lambda: ts.plot.shift(PEOPLE, "y", baseline="x", id="id", by="arm",
-                                   high=35),
+                                   uln=35),
     "states": lambda: ts.plot.states(
         PEOPLE, "stage", start="start", end="days", id="id"
     ),
@@ -139,7 +139,7 @@ def colors(plot: Any) -> dict[str, Any]:
         for page in plot._pages()
         for panel in page._spec.panels
         for mark in panel.marks
-        if mark.group and "color" in mark.own and mark.part != "intervals"
+        if mark.group and "color" in mark.own and mark.part != "error_bars"
     }
 
 

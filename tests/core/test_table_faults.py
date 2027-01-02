@@ -40,17 +40,17 @@ def age() -> Any:
 
 def test_without_n_the_statistic_stays_in_the_heading() -> None:
     plain = [["Placebo\nMean (SD)", "Drug\nMean (SD)"]]
-    assert heads(age().column_labels(n=False)) == plain
-    both = str(tr.Report([age(), age()]).column_labels(n=False))
+    assert heads(age().column_headers(n=False)) == plain
+    both = str(tr.Report([age(), age()]).column_headers(n=False))
     assert "N=" not in both and both.count("Mean (SD)") == 4
-    count = safety().table().add_count("sex").column_labels(n=False)
+    count = safety().table().add_count("sex").column_headers(n=False)
     assert heads(count) == [["sex", "Placebo\nn (%)", "Drug\nn (%)"]]
 
 
 def test_another_text_for_n_keeps_the_statistic_in_the_heading() -> None:
     new = [["Placebo\nn = 4\nMean (SD)", "Drug\nn = 5\nMean (SD)"]]
-    assert heads(age().column_labels(n_text="n = {n}")) == new
-    both = str(tr.Report([age(), age()]).column_labels(n_text="n = {n}"))
+    assert heads(age().column_headers(n_text="n = {n}")) == new
+    both = str(tr.Report([age(), age()]).column_headers(n_text="n = {n}"))
     assert both.count("n = 4") == 2 and "N=" not in both
     assert both.count("Mean (SD)") == 4
 
@@ -81,7 +81,7 @@ def test_a_treatment_and_a_grade_can_have_the_same_name() -> None:
             "worst": [grade[x] for x in "LHHHLLHLH"],
         }
     )
-    table = study.table(shift, columns="worst", pages="arm", percent_of="base")
+    table = study.table(shift, columns="worst", pages="arm", denominator_by="base")
     text = str(tr.Report(table.add_count("base").add_denominator()))
     high, low = text.split("arm: Low")
     assert "arm: High (N=5)" in high and "(N=4)" in low
@@ -104,7 +104,7 @@ def cells(text: str, label: str) -> list[str]:
 def test_a_heading_says_n_of_n_where_the_cells_do() -> None:
     # Race: 2 of 3 with a race on Placebo, and 3 of 5 on Drug
     table = (
-        safety().table().add_count("race", percent_of=ts.NON_MISSING, stats="n/N (%)")
+        safety().table().add_count("race", denominator="with_value", stats="n/N (%)")
     )
     page = only_page(table)
     assert row(page, "White") == ["2/3 (66.7)", "3/5 (60.0)"]
@@ -114,13 +114,15 @@ def test_a_heading_says_n_of_n_where_the_cells_do() -> None:
 
 
 def test_a_label_says_n_of_n_where_the_cells_do() -> None:
-    table = safety().table(percent_of=ts.NON_MISSING)
+    table = safety().table(denominator="with_value")
     both = table.add_count("race", stats=["n/N (%)", "% (ci)"])
     texts = [label for label, _ in only_page(both).rows]
     assert "n/N (%)" in texts and "n (%)" not in texts
     mixed = table.add_summary("age", stats="median").add_count("race", stats="n/N (%)")
     assert "race, n/N (%)" in [label for label, _ in only_page(mixed).rows]
-    aside = safety().table(columns=["arm", ts.STATS], percent_of=ts.NON_MISSING)
+    aside = safety().table(
+        columns="arm", stats_in_columns=True, denominator="with_value"
+    )
     assert heads(aside.add_count("race", stats="n/N (%)"))[1] == [
         "race",
         "n/N (%)",
@@ -132,25 +134,25 @@ def test_a_label_says_n_of_n_where_the_cells_do() -> None:
 
 
 def test_subgroups_keep_their_rows_if_100_percent_is_not_n() -> None:
-    table = safety().table(subgroups="sex", percent_of=ts.WITH_RECORD)
+    table = safety().table(subgroups="sex", denominator="with_record")
     page = only_page(table.add_count(rows={"Old": {"age": ">=70"}}))
     assert [label for label, _ in page.rows].count("Old") == 3
 
 
 def test_the_note_about_percentages_names_its_rows() -> None:
     named = safety().table(labels={"region": "Region of the site"})
-    known = named.add_count("race", percent_of=ts.NON_MISSING)
+    known = named.add_count("race", denominator="with_value")
     said = "100 % is the subjects with a value."
     assert only_page(known).notes == [f"Percentages: {said}"]
     other = known.add_count("sex")
     assert only_page(other).notes == [f"race: {said}"]
-    two = other.add_count("region", percent_of=ts.NON_MISSING)
+    two = other.add_count("region", denominator="with_value")
     assert only_page(two).notes == [f"race and Region of the site: {said}"]
-    many = two.add_count("country", percent_of=ts.NON_MISSING)
+    many = two.add_count("country", denominator="with_value")
     assert only_page(many).notes == [
         "Where 100 % is not N, it is the subjects with a value."
     ]
-    two = safety().table().add_count("race", percent_of=ts.NON_MISSING)
+    two = safety().table().add_count("race", denominator="with_value")
     table = ts.concat({"First": safety().table().add_count("sex"), "Second": two})
     assert only_page(table).notes == [f"Second: {said}"]
 
@@ -203,7 +205,7 @@ def test_the_choice_of_one_step_names_this_step() -> None:
 
 def test_the_note_about_n_uses_the_label() -> None:
     wards = EVENTS.assign(ward=EVENTS["id"].isin(["S01", "S05"]).map(str))
-    table = safety().table(wards, sections="ward", labels={"ward": "Main ward"})
+    table = safety().table(wards, row_groups="ward", labels={"ward": "Main ward"})
     assert (
         "N is not split by Main ward: the subject data have no such variable, so "
         "nobody knows the value of subjects without a record."
@@ -215,13 +217,13 @@ def test_the_note_about_n_uses_the_label() -> None:
 
 def weights(**words: Any) -> Any:
     return safety().table(
-        VISITS, sections=["param", "visit"],
+        VISITS, row_groups=["param", "visit"],
         labels={"value": "Result", "param": "Test", "visit": "Visit"}, **words,
     )  # fmt: skip
 
 
 def test_variables_beside_each_other_print_their_statistic_once() -> None:
-    words = {"columns": ["arm", ts.VARIABLES]}
+    words = {"columns": "arm", "variables_in_columns": True}
     people = safety().table(**words).add_summary("age", "weight", stats="mean (sd)")
     said = str(tr.Report(people))
     assert said.count("Mean (SD)") == 1
@@ -236,24 +238,23 @@ def test_variables_beside_each_other_print_their_statistic_once() -> None:
 def test_the_label_of_a_variable_stands_over_its_numbers_and_not_over_the_visits() -> (
     None
 ):
+    wide: Any = {"layout": "tabular"}
     table = weights().add_summary("value", stats="mean (sd)")
     below = ["Placebo\n(N=4)\nMean (SD)", "Drug\n(N=5)\nMean (SD)"]
     assert heads(table) == [["Result\n  Test\n  Visit", *below]]
-    aside = table.section_labels(own_column=True)
+    aside = weights(**wide).add_summary("value", stats="mean (sd)")
     assert heads(aside) == [["Result"], ["Test", "Visit", *below]]
     tested = aside.add_comparison("p-value")
     assert heads(tested) == [["Result"], ["Test", "Visit", *below, "p-value"]]
     # Here the label stands over the statistics.
-    lists = weights().add_summary("value", stats=["n", "mean"])
+    lists = weights(**wide).add_summary("value", stats=["n", "mean"])
     top = ["Test", "Visit", "Result", "Placebo\n(N=4)", "Drug\n(N=5)"]
-    assert heads(lists.section_labels(own_column=True)) == [top]
+    assert heads(lists) == [top]
 
 
 def test_a_label_over_the_numbers_keeps_n_of_each_page() -> None:
-    table = weights(pages="sex", columns=["arm", ts.STATS])
-    table = table.add_summary("value", stats=["n", "mean"]).section_labels(
-        own_column=True
-    )
+    table = weights(pages="sex", stats_in_columns=True, layout="tabular")
+    table = table.add_summary("value", stats=["n", "mean"])
     women, men = map(heads_of, report_pages(table))
     assert women[0] == men[0] == ["Result"]
     assert women[1] == ["Placebo\n(N=2)", "Drug\n(N=3)"]

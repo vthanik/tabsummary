@@ -36,8 +36,8 @@ safety = ts.subject_data(
         where={"TRTEMFL": "Y"},
         labels={"TOPIC": "Topic", "AEDECOD": "Preferred term"},
     )
-    .add_count("AEDECOD", inside="TOPIC", sort=ts.FREQUENCY)
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_count("AEDECOD", inside="TOPIC", sort="frequency")
+    .add_comparison("difference (ci)", reference="Placebo")
     .title("Table 14.3.1.49", "Adverse events by topic", "Safety population")
     .save(
         "adverse-events-topics.pdf",

@@ -83,13 +83,11 @@ def told(found: Description) -> dict[str, Any]:
     names = [name or "Result" for name, _ in found._groups]
     return {
         "data": native_frame(found._data, rows, schema),
-        "sections": own,
+        "row_groups": own,
         "labels": {k: heads[k] for k in (*own, "statistic")}
         | dict(zip(values, names, strict=True)),
-        "steps": [
-            ("section_labels", (), {"own_column": True}),
-            ("add_footnote", notes, {}),
-        ],
+        "layout": "tabular",
+        "steps": [("add_footnote", notes, {})],
     }
 
 
@@ -186,8 +184,8 @@ def _different(parts: Sequence[Part]) -> tuple[str, list[str]]:
     return "distinct values", [f"{len(part.here):,}" for part in parts]
 
 
-def _count(count: int, out_of: int) -> str:
-    return f"{count:,} ({_share(count, out_of)}%)" if count else "0"
+def _count(count: int, denominator: int) -> str:
+    return f"{count:,} ({_share(count, denominator)}%)" if count else "0"
 
 
 def _said(part: Part, named: bool) -> dict[str, str]:

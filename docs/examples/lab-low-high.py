@@ -22,10 +22,10 @@ adlb["LBCAT"] = adlb["PARAMCD"].map(groups)
 (
     safety.table(
         adlb,
-        sections=["LBCAT", "PARAM"],
+        row_groups=["LBCAT", "PARAM"],
         where={"AVISITN": ">1", "ANRIND": "not missing"},
         total=True,
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
         labels={"LBCAT": "Group of tests", "PARAM": "Test"},
         count_stats="n/N (%)",
     )

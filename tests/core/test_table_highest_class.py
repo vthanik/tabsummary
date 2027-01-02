@@ -90,7 +90,7 @@ def test_each_page_has_its_number_and_each_visit_its_choice() -> None:
         made("highest", pages="sex").pages, LABS.groupby("sex"), strict=True
     ):
         assert text_of(data, ["id"]) in notes(page)
-    table = made("highest", step={"stats": "n", "sections": "visit"})
+    table = made("highest", step={"stats": "n", "row_groups": "visit"})
     assert text_of(LABS, ["id", "visit"]) in notes(only_page(table))
 
 
@@ -167,8 +167,8 @@ def test_all_classes_stand_in_the_list(said: list[str], text: str) -> None:
     "step",
     [
         {"stats": "n"},
-        {"percent_of": ts.NON_MISSING},
-        {"stats": "n", "sections": "visit"},
+        {"denominator": "with_value"},
+        {"stats": "n", "row_groups": "visit"},
     ],
 )
 def test_a_value_without_a_limit_does_not_take_part_in_the_choice(

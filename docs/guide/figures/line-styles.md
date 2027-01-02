@@ -31,7 +31,7 @@ import pandas as pd
 
 lung = pd.read_csv("data/lung.csv")
 curves = ts.plot.survival(
-    lung, time="days", event={"died": 1}, by="sex", time_unit="days", show_in="months"
+    lung, time="days", event={"died": 1}, by="sex", time_unit="days", display_unit="months"
 )
 curves.lines(group="Women", linestyle="dashed").add_refline(x=12, linestyle=(8, 2), color="gray")
 ```

@@ -29,7 +29,7 @@ def test_no_message_suggests_an_order_of_a_text() -> None:
         TRIAL.table(EVENTS, per_subject={"level": "highest"})
 
 
-@pytest.mark.parametrize("place", ["columns", "pages", "sections"])
+@pytest.mark.parametrize("place", ["columns", "pages", "row_groups"])
 def test_the_treatment_of_the_records_does_not_split_the_table(place: str) -> None:
     """Rash was 2 of 4 subjects, and it is 2 of the 2 with the drug."""
     words: dict[str, Any] = {place: "given"}

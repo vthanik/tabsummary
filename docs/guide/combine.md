@@ -98,8 +98,9 @@ If you have many variables, write `labels={...}` once. If one table needs anothe
 )
 ```
 
-100 % is N in both rows. It changes only if the table says so, with `percent_of=ts.WITH_RECORD`. Then 100 % is the
-subjects with a record that meets `where`. To count a share of all subjects with a record, write the condition in `rows`.
+100 % is N in both rows. It changes only if the table says so, with `denominator="with_record"`. Then 100 % is the
+subjects with a record that meets `where`. A row that you write with `rows=` would then always be 100 %, so the table
+stops. To count a share of all subjects with a record, write the condition in `rows`.
 
 `where` always comes before `per_subject`, which chooses one value for each subject. A condition in `rows` on the
 chosen variable, here `AESEV`, comes after it:
@@ -137,7 +138,7 @@ A step with `data` starts without the `where` of the table, so write its conditi
 filter and the new data have this variable too, the step needs a `where`, or the table stops. `where={}` counts all
 records.
 
-`sections` and `per_subject` can stand in a step too. Here only the vital signs have a label for each test:
+`row_groups` and `per_subject` can stand in a step too. Here only the vital signs have a name for each test:
 
 ```python
 (
@@ -147,7 +148,7 @@ records.
         "AVAL",
         data=advs,
         where={"AVISIT": "Week 24"},
-        sections="PARAM",
+        row_groups="PARAM",
         label="Vital signs at week 24",
         stats=["n", "mean (sd)"],
     )
@@ -187,7 +188,7 @@ both = ts.concat({
         .add_count("SEX"),
     "Adverse events": safety.table(adae, where={"TRTEMFL": "Y"})
         .add_count(rows="Any adverse event")
-        .add_count("AEDECOD", at_least="15%", sort=ts.FREQUENCY),
+        .add_count("AEDECOD", at_least="15%", sort="frequency"),
 })
 both
 ```
@@ -237,7 +238,7 @@ people = (
 )
 events = (
     safety.table(adae, where={"TRTEMFL": "Y"})
-    .add_count("AEDECOD", at_least="10%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", at_least="10%", sort="frequency")
     .title("Table 2", "Frequent adverse events", "Safety population")
 )
 

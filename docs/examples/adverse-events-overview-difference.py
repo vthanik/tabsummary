@@ -43,7 +43,7 @@ changes = {
             ),
         }
     )
-    .add_comparison("difference (ci)", to="Chemotherapy")
+    .add_comparison("difference (ci)", reference="Chemotherapy")
     .title(
         "Table 14.3.1.41",
         "Overview of adverse events with risk differences",

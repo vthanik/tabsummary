@@ -42,7 +42,9 @@ def limits(cell: str) -> list[float]:
 def test_a_pooled_interval_has_the_p_value_of_one_variance() -> None:
     data = two_arms(size=40)
     table = of(data).table().add_summary("chg", stats="mean")
-    made = table.add_comparison("difference (pooled ci)", "p-value", to="Placebo")
+    made = table.add_comparison(
+        "difference (pooled ci)", "p-value", reference="Placebo"
+    )
     want = stats.ttest_ind(*arms(data), equal_var=True).pvalue
     assert values(made)["value"].item() == pytest.approx(want, rel=1e-9)
     assert want != pytest.approx(stats.ttest_ind(*arms(data), equal_var=False).pvalue)
@@ -52,7 +54,7 @@ def test_an_exact_interval_of_medians_has_the_exact_p_value() -> None:
     data = two_arms(size=30)
     data["chg"] = np.arange(len(data))[::-1] * 1.7 + data["arm"].eq("High") * 9.01
     table = of(data).table().add_summary("chg", stats="median")
-    made = table.add_comparison("difference (exact ci)", "p-value", to="Placebo")
+    made = table.add_comparison("difference (exact ci)", "p-value", reference="Placebo")
     exact = stats.mannwhitneyu(*arms(data), method="exact").pvalue
     assert values(made)["value"].item() == pytest.approx(exact, rel=1e-9)
     normal = stats.mannwhitneyu(*arms(data), method="asymptotic").pvalue
@@ -66,7 +68,7 @@ def test_an_adjusted_mean_has_the_limits_of_its_level() -> None:
     data = two_arms()
     table = of(data).table().add_summary("chg", stats="mean")
     made = table.add_comparison(
-        "adjusted mean (90% ci)", to="Placebo", covariates="base"
+        "adjusted mean (90% ci)", reference="Placebo", covariates="base"
     )
     model = smf.ols("chg ~ C(arm) + base", data).fit()
     at = pd.DataFrame({"arm": ["Placebo", "High"], "base": data["base"].mean()})
@@ -83,7 +85,9 @@ def test_an_adjusted_mean_has_the_limits_of_its_level() -> None:
 def test_each_answer_of_a_crossover_has_its_own_p_value() -> None:
     pairs = [("N", "Y")] * 7 + [("Y", "N")] * 2 + [("M", "Y")] * 3 + [("N", "N")] * 4
     table = crossover(answers(*pairs)).add_count("resp")
-    page = only_page(table.add_comparison("p-value", to="Placebo", tests="mcnemar"))
+    page = only_page(
+        table.add_comparison("p-value", reference="Placebo", tests="mcnemar")
+    )
     # Changes to and from each answer, without a correction for continuity.
     for name, gone, come in (("M", 3, 0), ("N", 7, 2), ("Y", 2, 10)):
         p = stats.chi2.sf((gone - come) ** 2 / (gone + come), 1)
@@ -105,7 +109,9 @@ def crossed(size: int = 14) -> pd.DataFrame:
 def test_a_signed_rank_test_can_be_named_for_a_column() -> None:
     data = crossed()
     table = crossover(data).add_summary("value", stats="mean")
-    made = table.add_comparison("p-value", to="Placebo", tests={"value": "signed rank"})
+    made = table.add_comparison(
+        "p-value", reference="Placebo", tests={"value": "signed rank"}
+    )
     gap = data["value"][14:].to_numpy() - data["value"][:14].to_numpy()
     want = stats.wilcoxon(gap, method="exact").pvalue
     assert values(made)["value"].item() == pytest.approx(want, rel=1e-9)
@@ -115,7 +121,7 @@ def test_a_paired_ratio_has_the_limits_of_its_level() -> None:
     data = crossed()
     table = crossover(data).add_summary("value", stats="geometric mean")
     made = table.add_comparison(
-        "mean ratio (90% ci)", to="Placebo", tests="paired t test"
+        "mean ratio (90% ci)", reference="Placebo", tests="paired t test"
     )
     logs = np.log(data["value"].to_numpy())
     found = stats.ttest_1samp(logs[14:] - logs[:14], 0).confidence_interval(0.90)
@@ -127,7 +133,7 @@ def test_one_pair_is_not_enough() -> None:
     data = crossed(1)
     table = crossover(data).add_summary("value", stats="mean")
     made = table.add_comparison(
-        "difference (ci)", "p-value", to="Placebo", tests="paired t test"
+        "difference (ci)", "p-value", reference="Placebo", tests="paired t test"
     )
     assert row(only_page(made), "value")[2:] == ["NE", "NE"]
 
@@ -144,7 +150,9 @@ def tango(come: int, gone: int, size: int, gap: float) -> float:
 def test_a_tango_interval_of_pairs() -> None:
     pairs = [("N", "Y")] * 9 + [("Y", "N")] * 2 + [("Y", "Y")] * 5 + [("N", "N")] * 14
     table = crossover(answers(*pairs)).add_count("resp", where={"resp": "Y"})
-    made = table.add_comparison("difference (tango ci)", to="Placebo", tests="mcnemar")
+    made = table.add_comparison(
+        "difference (tango ci)", reference="Placebo", tests="mcnemar"
+    )
     found = made.numbers.set_index("statistic")["value"]
     z = stats.norm.ppf(0.975)
     for end, want in (("low", z), ("high", -z)):
@@ -155,7 +163,7 @@ def test_a_tango_interval_of_pairs() -> None:
 def test_an_interval_of_pairs_has_no_strata() -> None:
     table = of(two_arms()).table().add_count("resp", where={"resp": "Y"})
     with pytest.raises(InputError, match=r"'tango' .* is no method .* with strata="):
-        table.add_comparison("difference (tango ci)", to="Placebo", strata="sex")
+        table.add_comparison("difference (tango ci)", reference="Placebo", strata="sex")
 
 
 # ---- which test a row has
@@ -165,7 +173,7 @@ def test_a_test_can_be_named_for_one_value() -> None:
     data = two_arms(size=60)
     table = of(data).table().add_count("resp")
     made = table.add_comparison(
-        "p-value", to="Placebo", tests={"Y": "fisher"}, each="row"
+        "p-value", reference="Placebo", tests={"Y": "fisher"}, each="row"
     )
     counts = pd.crosstab(data["resp"], data["arm"])
     found = values(made).set_index("level")["value"]
@@ -181,7 +189,7 @@ def test_a_page_too_small_for_a_test_needs_no_note_of_its_own() -> None:
     data = two_arms()
     data["site"] = np.where(data.index == 0, "Z", data["site"])
     table = of(data).table(subgroups="site").add_summary("chg", stats="mean")
-    made = table.add_comparison("p-value", to="Placebo")
+    made = table.add_comparison("p-value", reference="Placebo")
     assert rows(only_page(made), "chg")[-1][2] == "NE"
     assert [x for x in notes(made) if x.startswith("p-value")] == [
         "p-value: Welch t test."
@@ -196,7 +204,9 @@ def times(data: pd.DataFrame) -> Any:
 
 
 def test_a_stratified_test_says_so_once() -> None:
-    made = times(two_arms()).add_comparison("p-value", to="Placebo", strata="sex")
+    made = times(two_arms()).add_comparison(
+        "p-value", reference="Placebo", strata="sex"
+    )
     assert "p-value: log-rank test, stratified by sex." in notes(made)
 
 
@@ -211,7 +221,7 @@ def test_few_expected_subjects_are_a_note() -> None:
     data = two_arms(size=24)
     data["resp"] = np.where(data.index < 3, "Y", "N")
     table = of(data).table().add_count("resp", where={"resp": "Y"})
-    found = " ".join(notes(table.add_comparison("p-value", to="Placebo")))
+    found = " ".join(notes(table.add_comparison("p-value", reference="Placebo")))
     assert "Y: more than 20% of the cells have an expected count below 5" in found
     many = of(two_arms()).table().add_count("resp", where={"resp": "Y"})
     assert "expected" not in " ".join(notes(many.add_comparison("p-value")))
@@ -222,7 +232,9 @@ def test_the_interaction_names_its_two_groups_if_there_are_more(
     data: pd.DataFrame, both: bool
 ) -> None:
     table = of(data).table(subgroups="sex").add_summary("chg", stats="mean")
-    made = table.add_comparison("difference (ci)", "interaction p-value", to="Placebo")
+    made = table.add_comparison(
+        "difference (ci)", "interaction p-value", reference="Placebo"
+    )
     found = " ".join(notes(made))
     assert ("based on the two compared groups" in found) is both
 
@@ -236,7 +248,7 @@ def test_the_subgroup_can_stand_in_strata() -> None:
     )
     words = ["hazard ratio (ci)", "interaction p-value"]
     found = [
-        values(table.add_comparison(*words, to="Placebo", **more), "interaction")
+        values(table.add_comparison(*words, reference="Placebo", **more), "interaction")
         for more in ({}, {"strata": "sex"})
     ]
     first, second = (one["value"].item() for one in found)
@@ -245,7 +257,7 @@ def test_the_subgroup_can_stand_in_strata() -> None:
 
 def test_a_rank_test_of_terms_stops() -> None:
     table = of(two_arms()).table().add_count("resp", where={"resp": "Y"})
-    made = table.add_comparison("p-value", to="Placebo", tests="wilcoxon")
+    made = table.add_comparison("p-value", reference="Placebo", tests="wilcoxon")
     stops(lambda: made, "'wilcoxon' fits no row")
 
 
@@ -265,7 +277,7 @@ def test_a_number_that_can_be_a_class_has_one_note() -> None:
     data["place"] = data["site"].map({"A": 701, "B": 702, "C": 703})
     table = of(data).table().add_summary("chg", stats="mean")
     found = notes(
-        table.add_comparison("difference (ci)", to="Placebo", covariates="place")
+        table.add_comparison("difference (ci)", reference="Placebo", covariates="place")
     )
     assert [one for one in found if "used as a number" in one] == [
         "place is used as a number. For classes name it in levels=."
@@ -282,7 +294,9 @@ def test_many_notes_about_excluded_subjects_become_one() -> None:
 
     def excluded(*some: str) -> list[str]:
         table = of(data).table().add_summary(*some, stats="mean")
-        made = table.add_comparison("difference (ci)", to="Placebo", covariates="base")
+        made = table.add_comparison(
+            "difference (ci)", reference="Placebo", covariates="base"
+        )
         return [one for one in notes(made) if one.startswith("Excluded")]
 
     end = "with missing values."
@@ -309,13 +323,15 @@ def test_a_stratum_that_changes_names_both_values_in_their_order() -> None:
     events = pd.DataFrame({"id": people["id"].repeat(2), "term": "Rash"})
     events["room"] = ["A", "B"] * len(people)
     table = of(people).table(events).add_count("term")
-    made = table.add_comparison("difference (ci)", to="Placebo", strata="room")
+    made = table.add_comparison("difference (ci)", reference="Placebo", strata="room")
     stops(lambda: made, "room changes within a subject, from A to B")
 
 
 def test_explain_takes_the_treatments_alone() -> None:
     """The heading begins with "Difference" here, to tell it from the odds ratio."""
     table = of(two_arms()).table().add_count("resp", where={"resp": "Y"})
-    table = table.add_comparison("difference (90% ci)", "odds ratio (ci)", to="Placebo")
+    table = table.add_comparison(
+        "difference (90% ci)", "odds ratio (ci)", reference="Placebo"
+    )
     found = table.explain("Y", "High minus Placebo")
     assert found.text == table.explain("Y", "difference (90% ci)").text

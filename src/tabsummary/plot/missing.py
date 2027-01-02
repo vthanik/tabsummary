@@ -39,12 +39,12 @@ def missing(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
-    most: int = 15,
+    top: int = 15,
     sort: str | Sequence[str] | None = None,
     ascending: bool | Sequence[bool] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -61,7 +61,7 @@ def missing(
             subject and visit. After ``ts.subject_data``, a subject without any row
             counts as missing.
         columns: Variables to check, for example ``["cholesterol", "triglycerides"]``.
-            Only empty cells are missing. Name codes such as 999 in ``missing``.
+            Only empty cells are missing. Name codes such as 999 in ``na_values``.
             Default: all variables with missing values.
         x: Variable with the visit, for example ``"AVISIT"``. The figure then shows at
             which visits the value is missing. A visit without a row counts as missing.
@@ -69,19 +69,19 @@ def missing(
         by: Variable with the groups, for example ``"TRT01A"``. Each has its own counts.
         id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"SAFFL": "Y"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
-        most: Number of patterns with a row of their own, the most common first. The
+        top: Number of patterns with a row of their own, the most common first. The
             others share the last row.
-        sort: Order of the patterns from top to bottom: ``"subjects"``, the most common
+        sort: Order of the patterns from top to bottom: ``"frequency"``, the most common
             first, or ``"missing"``, by the number of missing values, the pattern with
-            the fewest first. A list such as ``["missing", "subjects"]`` has both.
-            Default: ``"subjects"``.
+            the fewest first. A list such as ``["missing", "frequency"]`` has both.
+            Default: ``"frequency"``.
         ascending: Direction of ``sort``. ``True``: smallest number first. It does not
-            change which patterns ``most`` chooses.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+            change which patterns ``top`` chooses.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups or of the visits.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: ``True`` adds a group with all subjects.
@@ -106,12 +106,12 @@ def missing(
     if isinstance(data, list | tuple) and columns is None:
         data, columns = None, data
     data, columns = _read.split_first(data, columns)
-    if isinstance(most, bool) or not isinstance(most, int) or most < 1:
-        raise InputError("most=: write how many patterns get a row, 15.")
-    order = _rows.rules(sort, ascending, "subjects", ("subjects", "missing"))
+    if isinstance(top, bool) or not isinstance(top, int) or top < 1:
+        raise InputError("top=: write how many patterns get a row, 15.")
+    order = _rows.rules(sort, ascending, "frequency", ("frequency", "missing"))
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     asked = _read.question("missing", data, words)
     draft = Draft(asked.people.notes)
@@ -121,7 +121,7 @@ def missing(
         found = _of_visits(asked, columns, x, draft)
     if not found.columns:
         raise InputError("missing(): no value is missing, so there is nothing to draw.")
-    found.count(asked, most, order)
+    found.count(asked, top, order)
     return Figure._of(_Picture(found, draft, asked, x is not None).spec())
 
 
@@ -159,7 +159,7 @@ class _Found:
 
         def place(i: int) -> list[Any]:
             return [
-                turned(sizes[i], up is True) if word == "subjects"
+                turned(sizes[i], up is True) if word == "frequency"
                 else turned(kinds[i].sum(), up is not False) for word, up in rules
             ]  # fmt: skip
 

@@ -28,7 +28,7 @@ prints a difference of 0.0779, with the limits -0.0271 and 0.1830:
 ```python
 import tabsummary as ts
 
-ts.stat.risk_difference([36, 12], out_of=[154, 77], method="wald")
+ts.stat.risk_difference([36, 12], denominator=[154, 77], method="wald")
 ```
 
 The output is on [the CAMIS

@@ -73,7 +73,7 @@ def test_each_segment_is_as_wide_as_its_count_and_lies_outside_its_part(
 ) -> None:
     data = pl.from_pandas(ROWS) if engine == "polars" else ROWS
     columns = ["system", "term", "grade"]
-    found = rings(sunburst(data, columns, smallest=0)._layout_of())
+    found = rings(sunburst(data, columns, combine_below=0)._layout_of())
     assert len(found) == 3
     start = {(): 0.0}
     for ring in range(3):
@@ -139,7 +139,7 @@ SMALL = pd.DataFrame(
 
 
 def test_small_segments_are_combined_within_their_part_and_a_note_counts_them() -> None:
-    plot = sunburst(SMALL, ["a", "b"], smallest=0.035, unit="events")
+    plot = sunburst(SMALL, ["a", "b"], combine_below=0.035, unit="events")
     second = plot.numbers.query("ring == 2")
     # p, q and r are combined. All segments of Tiny are small, so it stays whole.
     pieces = [*zip(second["inside"], second["name"], second["count"], strict=True)]
@@ -148,17 +148,17 @@ def test_small_segments_are_combined_within_their_part_and_a_note_counts_them() 
         "Other = 3 small segments with 6 events.",
         "1 segment is not subdivided because all parts are below 3.5% of the total.",
     )
-    whole = sunburst(SMALL, ["a", "b"], smallest=0)
+    whole = sunburst(SMALL, ["a", "b"], combine_below=0)
     assert (whole.numbers["ring"] == 2).sum() == 7
     # The limit itself is not below the limit, and one small segment keeps its name.
-    edge = sunburst(SMALL, ["a", "b"], smallest=0.02).numbers["name"].tolist()
+    edge = sunburst(SMALL, ["a", "b"], combine_below=0.02).numbers["name"].tolist()
     assert edge == ["Big", "Tiny", "x", "p", "q", "r", "u", "Other"]
 
 
 def test_other_can_be_a_category_of_the_data() -> None:
     """What is combined had the same name, so two segments could not be told apart."""
     data = SMALL.replace({"x": "Other"})
-    names = sunburst(data, ["a", "b"], smallest=0.035).numbers["name"].tolist()
+    names = sunburst(data, ["a", "b"], combine_below=0.035).numbers["name"].tolist()
     assert names == ["Big", "Tiny", "Other", "All others"]
 
 
@@ -182,7 +182,7 @@ def test_the_first_ring_has_at_most_eight_names() -> None:
 
 
 def test_each_group_has_a_picture_with_its_own_rows(tmp_path: Any) -> None:
-    plot = sunburst(ROWS, ["system", "term"], id="id", out_of=PEOPLE, by="arm")
+    plot = sunburst(ROWS, ["system", "term"], id="id", subject_data=PEOPLE, by="arm")
     both = ROWS.merge(PEOPLE, on="id")
     colors = []
     for one, arm in zip(plot._pages(), ["Drug", "Placebo"], strict=True):
@@ -229,7 +229,7 @@ def test_levels_give_the_order_and_other_values_are_counted_in_a_note() -> None:
 
 
 def test_an_outer_segment_is_lighter_and_the_legend_goes_by_size() -> None:
-    plot = sunburst(ROWS, ["system", "term", "grade"], smallest=0)
+    plot = sunburst(ROWS, ["system", "term", "grade"], combine_below=0)
     page, looks = plot._layout_of(), plot._looks()
     light = {
         m.own["tint"]: sum(int(c[i : i + 2], 16) for i in (1, 3, 5))
@@ -255,7 +255,7 @@ def test_many_names_have_places_below_each_other() -> None:
     data = pd.DataFrame(
         {"a": ["Big"] * 2000 + ["Small"] * 60, "b": ["x"] * 2000 + names}
     )
-    page = sunburst(data, ["a", "b"], smallest=0)._layout_of()
+    page = sunburst(data, ["a", "b"], combine_below=0)._layout_of()
     assert not faults(page)
     assert "".join(texts(page, "data_labels")).count("Number") == 60
 
@@ -272,7 +272,7 @@ def test_nothing_is_cut_off_or_lies_over_another_text(groups: int, count: int) -
             "c": rng.choice(["p", "q", LONG], 500),
         }
     )  # fmt: skip
-    plot = sunburst(data, ["a", "b", "c"][:count], smallest=0)
+    plot = sunburst(data, ["a", "b", "c"][:count], combine_below=0)
     for one in (plot, plot.font(fontsize=5), plot.font(fontsize=12).layout(width=9)):
         page = one._layout_of()
         assert not faults(page)
@@ -283,7 +283,7 @@ def test_nothing_is_cut_off_or_lies_over_another_text(groups: int, count: int) -
 @pytest.mark.parametrize("more", ["", " and a longer name of this term"])
 def test_a_text_within_the_rings_lies_in_its_segment(more: str) -> None:
     data = ROWS.assign(term=ROWS["term"] + more)
-    page = sunburst(data, ["system", "term", "grade"], smallest=0)._layout_of()
+    page = sunburst(data, ["system", "term", "grade"], combine_below=0)._layout_of()
     middle = center(page)
     shapes = [np.column_stack([m.x, m.y]) for m in segments(page)]
     outer = max(np.hypot(*(s - middle).T).max() for s in shapes)
@@ -305,7 +305,7 @@ def test_a_text_within_the_rings_lies_in_its_segment(more: str) -> None:
 def test_no_line_to_a_name_runs_over_the_rings(small: int) -> None:
     names = ["x"] * 80 + ["y"] * 56 + ["z"] * 40 + [f"Sign {i}" for i in range(small)]
     data = pd.DataFrame({"a": ["Skin"] * len(names), "b": names})
-    page = sunburst(data, ["a", "b"], smallest=0)._layout_of()
+    page = sunburst(data, ["a", "b"], combine_below=0)._layout_of()
     middle = center(page)
     outer = max(np.hypot(m.x - middle[0], m.y - middle[1]).max()
                 for m in segments(page))  # fmt: skip
@@ -354,7 +354,7 @@ def test_the_methods_change_what_they_name() -> None:
     page = plot.data_labels(visible=False)._layout_of()
     assert not texts(page, "data_labels") and not page.notes
     assert not [m for m in page.marks if m.part == "lines"]
-    page = plot.texts({"Red": "Redness", "events": "reports"})._layout_of()
+    page = plot.replace_text({"Red": "Redness", "events": "reports"})._layout_of()
     assert "reports" in texts(page) and any("Redness (" in t for t in texts(page))
     share = 100 * (ROWS["system"] == "Skin").mean()
     assert plot.alt.startswith("Rings of parts. 300 events. First ring: ")
@@ -377,8 +377,12 @@ def test_the_legend_has_a_title_if_the_column_has_a_label() -> None:
         (["system", "term", "grade", "id"], {}, "write two or three variables"),
         (["system", "system"], {}, "a variable is listed twice"),
         (["system", "trem"], {}, "Did you mean 'term'"),
-        (["system", "term"], {"smallest": 2}, "proportion from 0 to 0.5, not 2"),
-        (["system", "term"], {"smallest": True}, "write a proportion from 0 to 0.5"),
+        (["system", "term"], {"combine_below": 2}, "proportion from 0 to 0.5, not 2"),
+        (
+            ["system", "term"],
+            {"combine_below": True},
+            "write a proportion from 0 to 0.5",
+        ),
         (["system", "term"], {"unit": 3}, "unit=: write a word"),
     ],
 )
@@ -398,15 +402,17 @@ def test_what_does_not_fit_the_figure_stops_with_help() -> None:
     with pytest.raises(InputError, match="no axes"):
         plot.y_axis(label="n")
     many = ROWS.assign(term=[f"Sign {i}" for i in range(300)])
-    with pytest.raises(InputError, match="smallest= combines more"):
-        sunburst(many, ["system", "term"], smallest=0).layout(height=4)._layout_of()
+    with pytest.raises(InputError, match="combine_below= combines more"):
+        sunburst(many, ["system", "term"], combine_below=0).layout(
+            height=4
+        )._layout_of()
 
 
 def test_the_notes_count_the_small_parts_of_each_picture() -> None:
     data = pd.DataFrame({"id": range(230), "a": "Skin", "b": "Red"})
     data["arm"] = ["Drug"] * 100 + ["Placebo"] * 130
     data.loc[[0, 1, 2, 100, 101], "b"] = ["p", "q", "r", "p", "q"]
-    plot = sunburst(data, ["a", "b"], id="id", by="arm", smallest=0.02)
+    plot = sunburst(data, ["a", "b"], id="id", by="arm", combine_below=0.02)
     first, second = (one._layout_of().notes for one in plot._pages())
     assert first == ("Other = 3 small segments with 3 subjects.",)
     assert second == ("Other = 2 small segments with 2 subjects.",)

@@ -468,7 +468,7 @@ class _Subdistribution:
         return loglik, self.x_event - self.deaths @ mean, info
 
     def residuals(self, beta: Floats) -> Floats:
-        """Eta + psi of Fine and Gray, section 3, for each subject, by time."""
+        """Eta + psi of Fine and Gray, row group 3, for each subject, by time."""
         _, r = self._risk(beta)
         sums = self._sums(np.column_stack([np.ones(self.n), self.x]) * r[:, None])
         mean = sums[:, 1:] / sums[:, :1]

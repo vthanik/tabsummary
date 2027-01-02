@@ -83,7 +83,7 @@ def test_means_and_intervals_as_r():
     plot = figure(CURVE, "resp", x="dose", id="id")
     means = [want(f"mean {d}") for d in DOSES]
     np.testing.assert_allclose(points(plot), np.c_[DOSES, [m[0] for m in means]])
-    (bars,) = drawn(plot, "intervals")
+    (bars,) = drawn(plot, "error_bars")
     np.testing.assert_allclose(np.c_[bars.y, bars.y2], [m[1:] for m in means])
     np.testing.assert_allclose(plot.numbers[list(THREE)], means)
     assert plot.numbers["n"].tolist() == [12] * len(DOSES)
@@ -221,7 +221,7 @@ def test_groups_and_a_drug_apart():
         i = table.index(sex)
         assert table[i + 1 : i + 7] == [str(v) for v in counts[sex]]
     assert page.plots[0].x.texts[-2:] == ["10", "Active\ndrug"]
-    asides = {m.aside for m in drawn(plot, "intervals")}
+    asides = {m.aside for m in drawn(plot, "error_bars")}
     assert len(asides) == 2 and sum(asides) == pytest.approx(0)
     apart = plot.numbers[plot.numbers["apart"] == "Active drug"]
     assert len(apart) == 2 and apart["x"].isna().all()
@@ -273,7 +273,7 @@ def test_single_subjects_can_be_added():
 @pytest.mark.parametrize("by", [None, "sex"])
 def test_added_subjects_stand_beside_the_interval(by):
     plot = figure(trial(), "y", x="dose", by=by).add_points(y="y")
-    for bar in drawn(plot, "intervals"):
+    for bar in drawn(plot, "error_bars"):
         group = bar.group if by else ""
         cloud = next(m for m in drawn(plot, "points", group=group) if m.key)
         assert bar.aside - cloud.aside > 2
@@ -381,7 +381,7 @@ def test_one_to_twelve_groups(groups, scale):
 
 def test_groups_stand_beside_each_other():
     plot = figure(made(400), "y", x="dose", by="arm").x_axis(scale="log")
-    asides = {m.aside for m in drawn(plot, "intervals")}
+    asides = {m.aside for m in drawn(plot, "error_bars")}
     assert len(asides) == 2 and sum(asides) == pytest.approx(0)
 
 

@@ -40,7 +40,7 @@
 
     It applies to all scores of the figure.
 
-`best_cut`
+`youden`
 :   If `True`, marks the cutoff with the largest sum of sensitivity and specificity (Youden index), and
     prints it with its sensitivity and specificity, for example `≥ 2`. The cutoff is chosen from these
     data, so it will perform worse in new data. It treats false positives and false negatives as equally
@@ -100,7 +100,7 @@ test. With three or more scores, there is no test.
 ### `.add_stats()`: which results are printed
 
 Possible names are `"n"`, `"events"` and `"area"`, with two scores also `"difference"`, and with
-`best_cut=True` also `"best cut"`, `"sensitivity"` and `"specificity"`. A dictionary sets your own label,
+`youden=True` also `"best cutoff"`, `"sensitivity"` and `"specificity"`. A dictionary sets your own label,
 and `loc` puts the results into a corner of the plot:
 
 ```python
@@ -129,13 +129,13 @@ ts.plot.roc(
 )
 ```
 
-### `best_cut=`: the best cutoff
+### `youden=`: the best cutoff
 
 The symbol marks the cutoff with the largest sum of sensitivity and specificity. Specificity is the
 proportion of subjects without the event who are below the cutoff:
 
 ```python
-ts.plot.roc(liver, "bilirubin", event=died, best_cut=True, labels=names)
+ts.plot.roc(liver, "bilirubin", event=died, youden=True, labels=names)
 ```
 
 `plot.numbers` has a row for every cutoff, so you can look up another one, here all with a sensitivity of at
@@ -248,5 +248,5 @@ ts.plot.roc(liver, ["bilirubin", "copper"], event=died, by="sex")
 The best cutoff must be asked for:
 
 ```{.python .error}
-ts.plot.roc(liver, "bilirubin", event=died).add_stats("best cut")
+ts.plot.roc(liver, "bilirubin", event=died).add_stats("best cutoff")
 ```

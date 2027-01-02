@@ -29,24 +29,28 @@ def printed(table: ts.Table) -> str:
     ],
 )
 def test_a_comma_in_the_format_separates_the_thousands(stats: str, text: str) -> None:
-    table = ts.table(COUNTS, id=ts.ROW, columns="arm").add_summary("x", stats=stats)
+    table = ts.table(COUNTS, one_row_per_subject=True, columns="arm").add_summary(
+        "x", stats=stats
+    )
     assert text in printed(table).replace("\N{MINUS SIGN}", "-")
 
 
 def test_precision_takes_the_same_format() -> None:
-    table = ts.table(COUNTS, id=ts.ROW, columns="arm").add_summary("x", stats="max")
+    table = ts.table(COUNTS, one_row_per_subject=True, columns="arm").add_summary(
+        "x", stats="max"
+    )
     assert "1,234,567.3" in printed(table.precision(max=",.1f"))
 
 
 def test_a_decimal_comma_turns_the_separator_into_a_point() -> None:
-    table = ts.table(COUNTS, id=ts.ROW, columns="arm").add_summary(
+    table = ts.table(COUNTS, one_row_per_subject=True, columns="arm").add_summary(
         "x", stats="{max:,.1f}"
     )
-    assert "1.234.567,3" in printed(table.texts(decimal_mark=","))
+    assert "1.234.567,3" in printed(table.formats(decimal_mark=","))
 
 
 def test_excel_keeps_a_number_with_a_separator_as_a_number(tmp_path: Path) -> None:
-    table = ts.table(COUNTS, id=ts.ROW, columns="arm").add_summary(
+    table = ts.table(COUNTS, one_row_per_subject=True, columns="arm").add_summary(
         "x", stats="{max:,.1f}"
     )
     table.save(tmp_path / "t.xlsx")

@@ -15,7 +15,7 @@ import polars as pl
 import pytest
 from pilot import pilot
 from reference import SEX
-from table_data import heading, only_page, row, rows
+from table_data import heading, only_page, ordered, row, rows
 
 import tabsummary as ts
 
@@ -52,7 +52,7 @@ def week8(**words: Any) -> Any:
 
 
 def test_two_laboratory_tests() -> None:
-    table = week8(sections="PARAMCD").add_summary(
+    table = week8(row_groups="PARAMCD").add_summary(
         "AVAL", stats=["n", "mean (sd)", "geometric mean", "median (min, max)"]
     )
     page = only_page(table)
@@ -71,7 +71,7 @@ def test_two_laboratory_tests() -> None:
 
 
 def test_geometric_statistics_of_r() -> None:
-    table = week8(sections="PARAMCD").add_summary(
+    table = week8(row_groups="PARAMCD").add_summary(
         "AVAL",
         where={"PARAMCD": "ALT"},
         stats=["cv", "geometric mean (ci)", "geometric sd", "geometric cv"],
@@ -90,10 +90,10 @@ def test_the_journal_table_of_the_lung_cancer_data() -> None:
     data = pytest.importorskip("lifelines.datasets").load_lung()
     data = data.rename(columns={"wt.loss": "loss", "ph.ecog": "ecog"})
     levels = SEX | {"ecog": {"ECOG 2 or more": ">=2"}}
-    table = ts.table(data, id=ts.ROW, columns="sex", levels=levels)
+    table = ts.table(data, one_row_per_subject=True, columns="sex", levels=levels)
     table = table.add_summary("age", stats="mean (sd)")
     table = table.add_summary("loss", stats=["median (q1, q3)", "missing"])
-    table = table.add_count("ecog", percent_of=ts.NON_MISSING, stats="n/N (%)")
+    table = table.add_count("ecog", denominator="with_value", stats="n/N (%)")
     table = table.add_comparison("p-value").precision(sd=".1f", percent=".0%", p=".2f")
     page = only_page(table)
     found = [[*c] for _, c in page.rows if any(c)]
@@ -133,7 +133,7 @@ def test_events_beside_subjects_and_percent_of_those_with_an_event() -> None:
     page = only_page(events().add_count("AEDECOD", stats="n (%) [events]"))
     assert row(page, "PRURITUS") == ["8 (9.3) [11]", "21 (25.0) [31]", "26 (31.0) [38]"]
     assert row(page, "HYPERHIDROSIS") == ["2 (2.3) [2]", "4 (4.8) [5]", "8 (9.5) [10]"]
-    table = events(percent_of=ts.WITH_RECORD)
+    table = events(denominator="with_record")
     page = only_page(table.add_count("AEDECOD"))
     assert row(page, "PRURITUS") == ["8 (12.3)", "21 (27.3)", "26 (34.2)"]
     page = only_page(table.add_count("AEDECOD", stats="n/N (%)"))
@@ -163,10 +163,10 @@ def again() -> pd.DataFrame:
     return found.assign(ARM=found["TRT01A"].map(names))
 
 
-@pytest.mark.parametrize("sort", [ts.FREQUENCY, "High Dose", None])
+@pytest.mark.parametrize("sort", ["frequency", "High Dose", None])
 def test_the_order_of_all_rows(sort: str | None) -> None:
     """Classes, then terms: the most frequent first, equal ones from A to Z."""
-    table = events().add_count("AEDECOD", inside="AEBODSYS", sort=sort)
+    table = events().add_count("AEDECOD", inside="AEBODSYS", **ordered(sort))
     data = again()
     if sort in ARMS:
         size = data[data["ARM"] == sort].groupby

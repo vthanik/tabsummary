@@ -85,7 +85,7 @@ def concat(tables: Mapping[str, Table] | Sequence[Table]) -> Table:
     first._asked.check_columns([step for part in parts for step in part.steps])
     start = replace(first._parts[0], steps=(), calls=(), heading=None, place=0)
     return first._with(
-        _parts=(start, *parts), _is_concat=True,
+        _parts=(start, *parts), _is_concat=True, _layout=_layout(blocks),
         _heard=set().union(*(one._heard for _, one in blocks)),
         _common=tuple(dict.fromkeys(x for _, one in blocks for x in one._common)),
         _used=frozenset().union(*(one._used for _, one in blocks)),
@@ -162,8 +162,8 @@ def _below(own: list[Part], text: str, name: str, place: int) -> list[Part]:
         return [replace(part, place=place + part.place) for part in own]
     if above := [part.heading for part in own if part.heading]:
         raise InputError(
-            f"concat(): {name} has the line {above[0]!r} above an N or the sections of "
-            "one step, and only one line can stand there. Leave one of them out: "
+            f"concat(): {name} has the line {above[0]!r} above an N or the row groups "
+            "of one step, and only one line can stand there. Leave one of them out: "
             f'write "" in place of {written(text)}, or no label= in the step.'
         )
     if len({part.own_unit for part in own}) > 1 or (
@@ -214,6 +214,36 @@ def _check_same(one: Table, first: Table, name: str, of: str) -> None:
     _check_subjects(one, first, split, f"concat(): {name}", of)
 
 
+def _layout(blocks: Sequence[Block]) -> Any:
+    """``layout=`` of all blocks. One may have row groups that another has not."""
+    whole, *_ = said = [one._layout for _, one in blocks]
+    if all(one == whole for one in said):
+        return whole
+    each: dict[str, tuple[str, str]] = {}
+    for i, (text, one) in enumerate(blocks):
+        name = _name(text, i)
+        if one._layout == "tabular":
+            other = next(k for k, x in enumerate(said) if x != "tabular")
+            raise InputError(
+                f'concat(): {name} has layout="tabular", and '
+                f"{_name(blocks[other][0], other)} has not. All blocks stand in the "
+                "same columns, so write the same in both."
+            )
+        groups = [x for part in one._parts for x in part.row_groups]
+        its = {} if isinstance(one._layout, str) else one._layout
+        for group in groups:
+            form = its.get(group, "compact")
+            before, where = each.setdefault(group, (form, name))
+            if before != form:
+                raise InputError(
+                    f"concat(): {group} has a column of its own in "
+                    f"{name if form == 'tabular' else where}, and not in "
+                    f"{where if form == 'tabular' else name}. Write the same layout= "
+                    "in both."
+                )
+    return {name: form for name, (form, _) in each.items()}
+
+
 def _theme(table: Table) -> Any:
     """What the theme of its study says."""
     ours = table._study_theme
@@ -246,7 +276,7 @@ def _check_subjects(
         )
     if have.id is None or want.id is None:
         raise InputError(
-            f"{name} has other data than {of}, and with id=ts.ROW nobody knows if they "
+            f"{name} has other data than {of}, and without id= nobody knows if they "
             "are the same subjects. Write id= with the variable of the subject."
         )
     groups = [x for x in split if x in have.table.names and x in want.table.names]

@@ -9,7 +9,7 @@ import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 plot = ts.plot.survival(
-    lung, time="days", event={"died": 1}, by="sex", time_unit="days", show_in="months"
+    lung, time="days", event={"died": 1}, by="sex", time_unit="days", display_unit="months"
 )
 plot
 ```
@@ -71,7 +71,7 @@ plot.theme("journal").font(fontsize=10)
 ```
 
 A theme of your own comes from `tabreport`, so tables and figures of a report share it. A figure takes its
-font, the look of its title and footnotes, and the words of its `.texts()`:
+font, the look of its title and footnotes, and the words of its `.replace_text()`:
 
 ```python
 import tabreport as tr
@@ -133,6 +133,18 @@ Four decimals, for a trial with a significance level of 0.025. The table beside 
 
 ```python
 plot.add_comparison("p-value").precision(p=".4f")
+```
+
+`estimate` is the word for the estimates and limits of a forest plot:
+
+```python
+results = pd.DataFrame({
+    "label": ["Women", "Men"],
+    "estimate": [0.52, 0.66],
+    "conf_low": [0.31, 0.43],
+    "conf_high": [0.86, 1.02],
+})
+ts.plot.forest(results, measure="Hazard ratio").precision(estimate=".1f")
 ```
 
 A number of decimals is no format:

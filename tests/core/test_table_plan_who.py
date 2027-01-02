@@ -25,6 +25,7 @@ from table_data import (
     n_percent,
     only_page,
     order,
+    ordered,
     pilot,
     pilot_safety,
     place,
@@ -46,25 +47,32 @@ def words_of(function) -> set[str]:
 
 
 def test_each_step_has_the_words_of_the_plan_and_no_other():
-    table = {"data", "where", "columns", "sections", "subgroups", "pages", "total",
-             "percent_of", "per_subject", "levels", "labels", "count_stats",
-             "summary_stats", "missing"}  # fmt: skip
+    table = {"data", "where", "columns", "row_groups", "subgroups", "pages", "total",
+             "denominator", "denominator_by", "per_subject", "levels", "labels",
+             "count_stats", "summary_stats", "na_values", "layout", "stats_in_columns",
+             "variables_in_columns"}  # fmt: skip
     assert words_of(safety().table) == table
-    assert words_of(ts.table) == table | {"id", "weight"}
+    assert words_of(ts.table) == table | {
+        "id",
+        "one_row_per_subject",
+        "count_rows",
+        "weight",
+    }
     one = safety().table()
-    records = {"data", "where", "per_subject", "sections"}
+    records = {"data", "where", "per_subject", "row_groups"}
     assert words_of(one.add_count) == records | {
-        "inside", "rows", "yes", "label", "stats", "percent_of", "at_risk", "at_least",
-        "top", "sort", "id",
+        "inside", "rows", "yes", "label", "stats", "denominator", "denominator_by",
+        "at_risk", "at_least", "top", "sort", "sort_by", "id", "count_rows",
     }  # fmt: skip
-    assert words_of(one.add_summary) == records | {"stats", "label", "id"}
+    assert words_of(one.add_summary) == records | {"stats", "label", "id", "count_rows"}
     assert words_of(ts.concat) == {"tables"}
 
 
 def test_subject_data_has_the_words_of_the_plan_and_no_other():
     assert words_of(ts.subject_data) == {
-        "data", "id", "by", "where", "levels", "labels", "crossover", "count_stats",
-        "summary_stats", "missing",
+        "data", "id", "one_row_per_subject", "by", "where", "levels", "labels",
+        "crossover", "count_stats",
+        "summary_stats", "na_values",
     }  # fmt: skip
 
 
@@ -189,7 +197,7 @@ def test_n_stands_below_the_treatment_and_not_below_a_grade():
 
 
 def test_splitting_by_visit_does_not_change_n():
-    table = safety().table(VISITS, where={"param": "Weight"}, sections="visit")
+    table = safety().table(VISITS, where={"param": "Weight"}, row_groups="visit")
     page = only_page(table.add_summary("value"))
     assert n_of(page) == {"Placebo": 4, "Drug": 5}  # S04 and S09 missed week 10
 
@@ -344,7 +352,7 @@ def test_missing_is_the_last_column():
 
 
 def test_missing_is_the_last_section():
-    table = safety().table(sections="race").add_count(rows="Anybody")
+    table = safety().table(row_groups="race").add_count(rows="Anybody")
     page = only_page(table.add_count(rows="Men", where={"sex": "M"}))
     assert len(rows(page, "Anybody")) == 3
     assert [c[0] for c in rows(page, "Anybody")] == ["1 (100)", "2 (100)", "1 (100)"]
@@ -451,7 +459,7 @@ def test_the_highest_is_looked_for_in_each_row():
 def test_the_highest_is_looked_for_on_each_page_and_in_each_section():
     """S07 is 66 at week 2 and 71 at week 10, S05 has a pulse of 80."""
     data = VISITS.assign(tens=VISITS["value"] // 10)
-    table = safety().table(data, pages="param", sections="visit",
+    table = safety().table(data, pages="param", row_groups="visit",
                            per_subject={"tens": "highest"})  # fmt: skip
     table = table.add_count(rows="60 to 69", where={"tens": 6})
     table = table.add_count(rows="70 to 79", where={"tens": 7})
@@ -622,7 +630,7 @@ def test_a_class_stays_with_one_of_its_terms_and_keeps_all_its_subjects():
 
 
 def test_sort_by_frequency_uses_all_treatments_and_the_classes_first():
-    table = safety().table(EVENTS).add_count("term", inside="class", sort=ts.FREQUENCY)
+    table = safety().table(EVENTS).add_count("term", inside="class", sort="frequency")
     # Nervous system 6: Headache 5, Dizziness 2. Allergy 5: Rash 3, Itching 2.
     assert order(only_page(table), *CLASSES, *TERMS) == [
         "Nervous system", "Headache", "Dizziness", "Allergy", "Rash", "Itching",
@@ -631,17 +639,17 @@ def test_sort_by_frequency_uses_all_treatments_and_the_classes_first():
 
 def test_sort_by_one_treatment():
     def found(sort):
-        table = safety().table(EVENTS).add_count("term", sort=sort)
+        table = safety().table(EVENTS).add_count("term", **ordered(sort))
         return order(only_page(table), "Rash", "Itching")
 
     assert found("Placebo") == ["Itching", "Rash"]  # 2 and 1
     assert found("Drug") == ["Rash", "Itching"]  # 2 and 0
-    assert found(ts.FREQUENCY) == ["Rash", "Itching"]  # 3 and 2
+    assert found("frequency") == ["Rash", "Itching"]  # 3 and 2
 
 
 def test_sort_works_on_each_page_alone():
     table = safety().table(EVENTS, pages="region", where={"term": [
-        "Rash", "Itching"]}).add_count("term", sort=ts.FREQUENCY)  # fmt: skip
+        "Rash", "Itching"]}).add_count("term", sort="frequency")  # fmt: skip
     asia, europe = table.pages
     assert order(asia, "Rash", "Itching")[0] == "Itching"  # S03, and nobody has Rash
     assert order(europe, "Rash", "Itching") == ["Rash", "Itching"]  # 3 and 1
@@ -650,7 +658,7 @@ def test_sort_works_on_each_page_alone():
 def test_100_percent_of_a_row_is_its_total_within_the_treatment():
     table = safety().table(EVENTS, columns=["arm", "grade"], levels={"grade": GRADES},
                            per_subject={"grade": "highest"},
-                           percent_of=ts.ROW, count_stats="n/N (%)")  # fmt: skip
+                           denominator="row_total", count_stats="n/N (%)")  # fmt: skip
     page = only_page(table.add_count("term"))
     # Headache: S01 S03 | S05 S06 S07
     assert row(page, "Headache")[:2] == ["1/2 (50.0)", "1/2 (50.0)"]
@@ -660,13 +668,13 @@ def test_100_percent_of_a_row_is_its_total_within_the_treatment():
 def test_a_row_total_of_nobody_prints_0_of_0():
     table = safety().table(EVENTS, columns=["arm", "grade"], levels={"grade": GRADES},
                            per_subject={"grade": "highest"},
-                           percent_of=ts.ROW, count_stats="n/N (%)")  # fmt: skip
+                           denominator="row_total", count_stats="n/N (%)")  # fmt: skip
     page = only_page(table.add_count("term"))
     assert row(page, "Itching")[3:] == ["0/0 (-)"] * 3  # nobody on Drug
 
 
 def test_a_section_with_another_n_prints_it():
-    page = only_page(safety().table(EVENTS, sections="sex").add_count("term"))
+    page = only_page(safety().table(EVENTS, row_groups="sex").add_count("term"))
     assert rows(page, "Headache")[0] == ["1 (50.0)", "3 (100)"]  # women, 2 and 3
     first = page.rows[0]  # the line of the women
     said = " ".join([first[0], *first[1]])
@@ -748,8 +756,8 @@ def test_a_condition_as_a_text_stops_and_shows_the_dictionary(where):
     ("wrong", "right"),
     [
         ("footnote", "add_footnote"),
-        ("header", "column_labels|page_header"),
-        ("spanner", "column_labels"),
+        ("header", "column_headers|page_header"),
+        ("spanner", "column_headers"),
         ("add_p", "add_comparison"),
     ],
 )
@@ -769,11 +777,15 @@ def test_a_subject_condition_in_the_table_stops_and_shows_both_ways():
 
 
 def test_a_table_without_subject_data_must_say_who_a_row_is():
-    stops(lambda: ts.table(EVENTS).add_count("term"), 'id="', "id=ts.ROW")
+    stops(
+        lambda: ts.table(EVENTS).add_count("term"), 'id="', "one_row_per_subject=True"
+    )
 
 
 def test_each_row_can_be_one_person():
-    page = only_page(ts.table(SUBJECTS, id=ts.ROW, columns="sex").add_count("stage"))
+    page = only_page(
+        ts.table(SUBJECTS, one_row_per_subject=True, columns="sex").add_count("stage")
+    )
     assert n_of(page) == {"F": 6, "M": 4}  # S10 is a woman
     assert cell(page, "IV", "F") == "2 (33.3)"  # S06 S07
 
@@ -787,7 +799,9 @@ def test_a_table_without_subject_data_counts_the_ids_that_it_has():
 def test_table_1_of_the_plan_with_the_lung_data():
     lung = pilot("lung")
     table = (
-        ts.table(lung, id=ts.ROW, columns="sex", labels={"age": "Age (years)"})
+        ts.table(
+            lung, one_row_per_subject=True, columns="sex", labels={"age": "Age (years)"}
+        )
         .add_summary("age", stats="mean (sd)")
         .add_count(rows="ECOG 2 or more", where={"ecog": ">=2"})
     )

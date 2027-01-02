@@ -62,19 +62,23 @@ def test_a_censored_time_has_its_mark_at_both_ends_of_a_range() -> None:
 
 @pytest.mark.parametrize("unit", ["Days", "day", " DAYS "])
 def test_a_unit_can_be_written_in_other_ways(unit: str) -> None:
-    page = only_page(survival(time_unit=unit, at=1, stats=["at risk"]))
+    page = only_page(survival(time_unit=unit, times=1, stats=["at risk"]))
     assert row(page, "At 1 day") == ["4", "4"]
-    months = survival(time_unit=unit, show_in="Month", stats=["median"])
+    months = survival(time_unit=unit, display_unit="Month", stats=["median"])
     assert "1 month = 30.4375 days." in only_page(months).notes
 
 
 def test_a_unit_of_the_user_prints_and_is_never_converted() -> None:
-    page = only_page(survival(time_unit="cycles", at=2, stats="at risk"))
+    page = only_page(survival(time_unit="cycles", times=2, stats="at risk"))
     assert row(page, "At 2 cycles") == ["4", "3"]
-    same = survival(time_unit="cycles", show_in="cycles", stats=["median"])
+    same = survival(time_unit="cycles", display_unit="cycles", stats=["median"])
     assert "days, cycles" in names(same)
-    stops(lambda: survival(time_unit="cycles", show_in="months"), "cycles", "days")
-    stops(lambda: survival(show_in="cycles"), "show_in= must be one of", "cycles")
+    stops(lambda: survival(time_unit="cycles", display_unit="months"), "cycles", "days")
+    stops(
+        lambda: survival(display_unit="cycles"),
+        "display_unit= must be one of",
+        "cycles",
+    )
     stops(lambda: survival(time_unit=1), 'time_unit="days"')
 
 
@@ -94,7 +98,7 @@ def test_a_unit_of_the_user_prints_and_is_never_converted() -> None:
 def test_the_length_of_a_month_is_noted_if_it_is_used(
     have: str, want: str | None, note: str | None
 ) -> None:
-    page = only_page(survival(time_unit=have, show_in=want, stats="median"))
+    page = only_page(survival(time_unit=have, display_unit=want, stats="median"))
     assert [x for x in page.notes if "days." in x] == [note] * (note is not None)
 
 
@@ -107,7 +111,7 @@ def test_n_of_the_events_holds_only_subjects_with_a_time() -> None:
 def test_a_subject_without_a_time_in_two_sections_is_one_subject() -> None:
     lost = TTE.assign(days=TTE["days"].where(TTE["id"] != "S1"))
     both = pd.concat([lost.assign(end="Death"), lost.assign(end="Relapse")])
-    page = only_page(survival(both, {"sections": "end"}, stats="median"))
+    page = only_page(survival(both, {"row_groups": "end"}, stats="median"))
     assert "Excluded: 1 subject with missing time or event status." in page.notes
 
 
@@ -198,7 +202,7 @@ def test_the_times_are_read_once(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(Data, "floats", floats)
     few = EVENTS.assign(day=1, visit=["a", "b", "c", "d"])
-    table = study().table(few, sections="visit", total=True)
+    table = study().table(few, row_groups="visit", total=True)
     said = {**RATE, "count": "subjects", "until": "day"}
     assert table.add_rate("term", **said).pages
     assert seen.count("days on drug") <= 2, seen  # to check it, and to calculate
@@ -291,7 +295,7 @@ def test_save_returns_the_table(tmp_path: Path) -> None:
 
 
 def test_one_row_for_each_section_names_its_variable() -> None:
-    table = study().table(TTE, sections="cnsr").add_summary("age", stats=["mean"])
+    table = study().table(TTE, row_groups="cnsr").add_summary("age", stats=["mean"])
     assert "age, mean" in str(table)
 
 
@@ -304,7 +308,11 @@ def test_the_kind_of_a_model_and_statistics_in_capitals() -> None:
             "reference": {"arm": "A"}}  # fmt: skip
 
     def table(kind: str, stats: Any) -> str:
-        return str(ts.table(data, id=ts.ROW).add_model(kind, stats=stats, **said))
+        return str(
+            ts.table(data, one_row_per_subject=True).add_model(
+                kind, stats=stats, **said
+            )
+        )
 
     small = table("linear", ["n", "estimate (90% ci)", "estimate (se)", "p-value"])
     assert table(
@@ -324,9 +332,9 @@ def test_the_name_of_a_survival_step_stands_there_once() -> None:
     assert names(rows) == ["age, mean", "days", "Events, n (%)", "Median", "Q1, Q3"]
     alone = first.add_survival(**SURVIVAL, stats=["median"])
     assert names(alone) == ["age, mean", "days", "Median"]
-    across = study().table(TTE, columns=["arm", ts.STATS]).add_summary(
+    across = study().table(TTE, columns="arm", stats_in_columns=True).add_summary(
         "age", stats="mean").add_survival(
-        **SURVIVAL, at=3, stats=["median", "at risk"])  # fmt: skip
+        **SURVIVAL, times=3, stats=["median", "at risk"])  # fmt: skip
     assert names(across) == ["age", "days", "At 3 days"]
 
 
@@ -341,7 +349,7 @@ def test_two_steps_of_one_variable_have_one_heading() -> None:
     assert names(three) == ["age", "Mean", "SD", "Median", "n"]
     p = two.add_comparison("p-value")
     assert sum(cells[-1] != "" for _, cells in only_page(p).rows) == 1
-    ratio = only_page(both.add_comparison("hazard ratio (ci)", to="A"))
+    ratio = only_page(both.add_comparison("hazard ratio (ci)", reference="A"))
     assert len([x for x, _ in ratio.rows if "azard" in x]) == 1
 
 
@@ -369,7 +377,7 @@ def test_one_statistic_is_named_once(stats: Any) -> None:
 def test_a_dictionary_in_stats_has_labels_and_no_columns() -> None:
     """Else each column would silently get the statistics of all of them."""
     data = pd.DataFrame({"age": [61, 70], "weight": [70.5, 81], "sex": ["F", "M"]})
-    table = ts.table(data, id=ts.ROW)
+    table = ts.table(data, one_row_per_subject=True)
     each = {"age": "mean (sd)", "weight": "median (q1, q3)"}
     stops(
         lambda: table.add_summary("age", "weight", stats=each),
@@ -387,6 +395,8 @@ def test_a_dictionary_with_a_function_shows_a_step_to_write() -> None:
     data = pd.DataFrame({"age": [61, 70], "weight": [70.5, 81]})
     each = {"age": lambda x: x.max(), "weight": "mean"}
     stops(
-        lambda: ts.table(data, id=ts.ROW).add_summary("age", "weight", stats=each),
+        lambda: ts.table(data, one_row_per_subject=True).add_summary(
+            "age", "weight", stats=each
+        ),
         re.escape('.add_summary("weight", stats="mean")'),
     )

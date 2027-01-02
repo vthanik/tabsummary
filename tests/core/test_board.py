@@ -22,7 +22,11 @@ def write(text, values=None, look=None, **have):
 
 def share(n, of):
     values = {"n": n, "N": of, "percent": 100 * n / of if of else None}
-    return {"values": values | {"percent ci": (1.0, 2.0)}, "count": n, "out_of": of}
+    return {
+        "values": values | {"percent ci": (1.0, 2.0)},
+        "count": n,
+        "denominator": of,
+    }
 
 
 @pytest.mark.parametrize(

@@ -46,7 +46,7 @@ def test_the_method_of_a_corrected_p_names_the_correction():
     three = pd.DataFrame({"id": range(9), "arm": list("AAABBBCCC")})
     three["x"] = [1.0, 2, 3, 3, 4, 6, 5, 7, 8]
     table = ts.subject_data(three, id="id", by="arm").table().add_summary("x")
-    numbers = table.add_comparison("p-value", to="A", correct_for="holm").numbers
+    numbers = table.add_comparison("p-value", reference="A", p_adjust="holm").numbers
     methods = {*numbers[numbers["statistic"] == "p"]["method"]}
     assert methods == {"Welch t test, Holm"}
 

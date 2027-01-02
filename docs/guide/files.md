@@ -1,7 +1,7 @@
 # Save to PDF, Word, RTF and Excel
 
 `.save()` writes a table to files. It lays the table out on pages, with its title, its footnotes and its page
-numbers, and repeats the column labels on every page.
+numbers, and repeats the column headers on every page.
 
 ```python
 import pandas as pd
@@ -105,7 +105,7 @@ laboratory = (
         adlb,
         where={"PARAMCD": ["ALT", "CREAT"]},
         pages="PARAM",
-        sections="AVISIT",
+        row_groups="AVISIT",
         levels={"AVISIT": "AVISITN"},
     )
     .add_summary("AVAL", stats=["n", "mean (sd)"])
@@ -118,7 +118,7 @@ laboratory
 
 If you leave the value out of the title, it is printed above the table. In Excel, each value has a sheet.
 
-With a variable of the subjects, such as `pages="SEX"`, N in the column labels is the number of women or men in each
+With a variable of the subjects, such as `pages="SEX"`, N in the column headers is the number of women or men in each
 treatment.
 
 The complete examples: [one page for each laboratory test](../examples/one-page-each.md), [one page for each
@@ -162,7 +162,7 @@ both.save("tables.pdf", "tables.docx", "tables.rtf", "tables.xlsx")
 
 ## Tables that are too long
 
-A long table continues on the next page. The title, the column labels and the footnotes are printed on every
+A long table continues on the next page. The title, the column headers and the footnotes are printed on every
 page. If a page ends inside a class, the next one repeats the name of the class with `(continued)`. You do not
 have to set anything:
 
@@ -170,7 +170,7 @@ have to set anything:
 adae = pd.read_csv("data/adae.csv")
 events = (
     safety.table(adae, where={"TRTEMFL": "Y"})
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="3%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="3%", sort="frequency")
     .title("Table 4", "Adverse events by class and term")
     .page(fontsize=10)
 )
@@ -179,8 +179,8 @@ events
 
 | You want | Write |
 |---|---|
-| Your own word | `.texts({"(continued)": "(cont.)"})` |
-| Only the name of the class | `.texts({"(continued)": ""})` |
+| Your own word | `.replace_text({"(continued)": "(cont.)"})` |
+| Only the name of the class | `.replace_text({"(continued)": ""})` |
 | No page break inside a class, if the class fits on one page | `.page_breaks(keep_together=True)` |
 
 This is the same in PDF, Word and RTF files. If you add lines by hand in Word, a page can get too long, and Word
@@ -239,7 +239,7 @@ In `python` or `ipython`, enter the name of the table. It is shown as text:
     >>> import pandas as pd
     >>> import tabsummary as ts
     >>> patients = pd.read_csv("data/lung.csv")
-    >>> table = ts.table(patients, id=ts.ROW, columns="sex").add_summary("age")
+    >>> table = ts.table(patients, one_row_per_subject=True, columns="sex").add_summary("age")
     >>> table
     ────────────────────────────────────
                    Men          Women
@@ -261,7 +261,7 @@ In `python` or `ipython`, enter the name of the table. It is shown as text:
 
     In [3]: patients = pd.read_csv("data/lung.csv")
 
-    In [4]: table = ts.table(patients, id=ts.ROW, columns="sex").add_summary("age")
+    In [4]: table = ts.table(patients, one_row_per_subject=True, columns="sex").add_summary("age")
 
     In [5]: table
     Out[5]:

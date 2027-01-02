@@ -5,6 +5,7 @@ A figure is a function of `ts.plot`, or of the subjects of a study: `safety.plot
 | The user wants | Function |
 |---|---|
 | Survival curves with the numbers at risk | `.plot.survival` |
+| The percent who had the event, which rises from 0 | `.plot.survival(..., curve="events")` |
 | Hazard ratios in subgroups, effects with intervals | `.plot.forest`, with the numbers of a table |
 | Means at each visit | `.plot.means` |
 | A line for each subject | `.plot.lines` |
@@ -12,14 +13,15 @@ A figure is a function of `ts.plot`, or of the subjects of a study: `safety.plot
 | Best change in tumor size | `.plot.waterfall` |
 | Time on treatment, a lane for each subject | `.plot.swimmer` |
 | Change in tumor size over time | `.plot.spider` |
-| Competing events | `.plot.cumulative_incidence` |
+| Competing events: another event can come first, so that the first one cannot happen any more | `.plot.cumulative_incidence` |
 | Hazard over time | `.plot.hazard` |
 | Adverse events with the risk difference | `.plot.dots` |
 | Two groups back to back, event by event | `.plot.butterfly` |
 | Difference and p-value of every event | `.plot.volcano` |
 | Percentages or means as colored cells, correlations | `.plot.heatmap` |
 | Percent in each category, on spokes | `.plot.radar` |
-| Percent in each category | `.plot.bars` |
+| Percent in each category | `.plot.bars(data, "AESEV")` |
+| The most frequent adverse events | `.plot.bars(adae, "AEDECOD", top=8)`. `top` and `at_least="5%"` also work in `dots`, `butterfly`, `heatmap`, `radar` and `volcano` |
 | Distribution | `.plot.boxplot`, `.plot.histogram`, `.plot.ecdf` |
 | Two numbers | `.plot.scatter`, `.plot.pairs` |
 | Response at each dose, with a fitted curve | `.plot.dose_response` |
@@ -58,16 +60,25 @@ trial = ts.subject_data(
 )
 curves = (
     trial.plot.survival(adtte, time="AVAL", event={"CNSR": 0}, where={"PARAMCD": "OS"})
-    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", "p-value", reference="Chemotherapy")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )
 ```
 
-`at=[12, 24]` in `trial.plot.survival(...)` prints the percent without the event at these
+`times=[12, 24]` in `trial.plot.survival(...)` prints the percent without the event at these
 times beside the names. `.add_stats("median", "at 12")` chooses what is printed.
 
-The numbers at risk stand below the ticks of the axis: `"every 3"` prints them every 3 months.
+`curve="events"` draws the percent who had the event, which rises from 0:
+
+```python
+deaths = trial.plot.survival(
+    adtte, time="AVAL", event={"CNSR": 0}, where={"PARAMCD": "OS"}, curve="events"
+)
+```
+
+The number at risk is printed by default, below the ticks of the axis: `.x_axis(ticks="every 3")` prints it every 3
+months. `.axis_table("at risk", "events")` prints more rows.
 
 ## Forest plot of subgroups
 
@@ -78,7 +89,7 @@ For "65 or older", make the variable first with pandas.
 table = (
     trial.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE"])
     .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, stats="events/n")
-    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", reference="Chemotherapy")
 )
 figure = ts.plot.forest(table, favors=("New drug better", "Chemotherapy better"))
 ```
@@ -102,16 +113,20 @@ figure = safety.plot.means(
 )
 ```
 
-`.add_comparison("p-value", to="Placebo")` prints a row of p-values for each other group below the visits, also in
+`.add_comparison("p-value", reference="Placebo")` prints a row of p-values for each other group below the visits, also in
 `boxplot` and `bars`. `survival` takes `"hazard ratio (ci)"` too, and `dots` `"difference (ci)"`. P-values of a model: `.add_table(data, text="p")`, one row of `data` for each group and visit.
 
+`stats` says what the points and the bars are: `"mean (ci)"`, the default, `"mean (sd)"`, `"mean (se)"` or
+`"median (q1, q3)"`. The number of subjects at each visit is printed
+below the axis by default.
+
 `.bands()` draws the intervals as shaded areas instead of error bars, also in `concentration` and `hazard`;
-`.bands().intervals()` draws both.
+`.bands().error_bars()` draws both.
 
 ## Drug concentration
 
-The groups are those of the subjects. `below` says what to do with a value below the limit of the laboratory, and
-`below_where` which rows these are:
+The groups are those of the subjects. `below_lloq` says what to do with a value below the limit of the laboratory, and
+`below_lloq_where` which rows these are:
 
 ```python
 adpc = pd.read_csv("data/adpc.csv")
@@ -124,12 +139,32 @@ figure = (
         "AVAL",
         x="HOUR",
         stats="mean (sd)",
-        below="zero",
-        below_where={"AVALC": "<BLQ"},
+        below_lloq="zero",
+        below_lloq_where={"AVALC": "<BLQ"},
     )
     .x_axis(label="Hours")
     .y_axis(label="Concentration (ug/mL)", scale="log")
 )
+```
+
+## Forest plot of finished numbers
+
+A data frame with one row for each estimate. `p_value` prints the p-values at the right, and `columns` more variables
+beside the names. The axis is logarithmic for a ratio:
+
+```python
+numbers = pd.DataFrame(
+    {
+        "who": ["All", "Women", "Men"],
+        "ratio": [0.71, 0.65, 0.80],
+        "from": [0.52, 0.41, 0.51],
+        "to": [0.97, 1.03, 1.25],
+        "p": [0.031, 0.067, 0.33],
+    }
+)
+figure = ts.plot.forest(
+    numbers, label="who", estimate="ratio", conf_low="from", conf_high="to", p_value="p", measure="Hazard ratio"
+).precision(estimate=".2f")
 ```
 
 ## Forest plot with several results in a row
@@ -147,7 +182,7 @@ models = pd.DataFrame(
     }
 )
 figure = ts.plot.forest(
-    models, label="factor", estimate="odds", low="from", high="to", measure="Odds ratio",
+    models, label="factor", estimate="odds", conf_low="from", conf_high="to", measure="Odds ratio",
     by="model", levels={"model": ["Crude", "Adjusted"]},
 )
 ```
@@ -178,12 +213,12 @@ The longest lane is at the top. `sort` takes variables, and `levels` with the id
 order. The waterfall plot has the same words:
 
 ```python
-figure = trial.plot.swimmer("TRTDURM", color="BOR", sort=["BOR", "TRTDURM"], ascending=[True, False])
+figure = trial.plot.swimmer("TRTDURM", color="BOR", sort_by=["BOR", "TRTDURM"], ascending=[True, False])
 figure = trial.plot.swimmer("TRTDURM", levels={"USUBJID": ["C-028", "C-010"]})
 ```
 
-Other words for `sort`: `ts.FREQUENCY`, `ts.EVENTS` or `ts.ALPHABET` in `bars`, `dots`, `butterfly`,
-`heatmap` and `radar`, `ts.ALPHABET` in `waterfall` and `swimmer`, `ts.START` or `ts.ALPHABET` in `timeline`.
+Other words for `sort`: `"frequency"`, `"events"` or `"alphabetical"` in `bars`, `dots`, `butterfly`,
+`heatmap` and `radar`, `"alphabetical"` in `waterfall` and `swimmer`, `"start"` or `"alphabetical"` in `timeline`.
 In all of these, the name of a variable works too. `upset` has `"subjects"` and `"sets"`, and `missing` has
 `"subjects"` and `"missing"`.
 
@@ -211,14 +246,14 @@ figure = trial.plot.spider(adtr, "PCHG", x="MONTH", color="BOR")
 
 ## Names of subjects beside their points
 
-`named` takes a list of ids in `scatter`, `shift`, `hys_law` and `boxplot`, and it needs `id` outside a study. In a box
+`label_points` takes a list of ids in `scatter`, `shift`, `hys_law` and `boxplot`, and it needs `id` outside a study. In a box
 plot, `"outliers"` names every value beyond the whiskers. In `hys_law`, the possible cases have their names without it.
 In `volcano`, it takes events, or a number for the smallest p-values.
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
 figure = safety.plot.boxplot(
-    adlb, "AVAL", where={"PARAMCD": "ALT", "AVISIT": "Week 8"}, named="outliers"
+    adlb, "AVAL", where={"PARAMCD": "ALT", "AVISIT": "Week 8"}, label_points="outliers"
 )
 ```
 
@@ -243,7 +278,7 @@ the part. A method returns a new figure, so keep the result: `figure = figure.le
 | Numbers below the plot | `.axis_table("at risk", "events")` |
 | Printed statistics | `.add_stats(visible=False)` |
 | Decimals of the p-values | `.precision(p=".4f")`; default three |
-| Texts | `.texts({"Number at risk": "Patients at risk"})`; an empty text removes it |
+| Texts | `.replace_text({"Number at risk": "Patients at risk"})`; an empty text removes it |
 | Letters | `.font("Arial", fontsize=8)` |
 | Size | `.layout(width=7, height=4.5)` in inches, or `width="89mm"` |
 | Grid and border | `.grid()`, `.grid(visible=False)`, `.borders()` |
@@ -282,7 +317,7 @@ both = ts.plot.combine([[curves, trial.plot.waterfall("BESTCHG")]], letters=True
 both.layout(width="183mm").save("figure-1.pdf")
 ```
 
-`widths=[2, 1]` shares the room in a row and `heights=[2, 1]` the room of the rows. `.layout()` of the combined figure
+`width_ratios=[2, 1]` shares the room in a row and `height_ratios=[2, 1]` the room of the rows. `.layout()` of the combined figure
 sets the size of the whole; a `.layout(width=, height=)` of a single figure is not used, with a warning.
 
 ## Save a figure

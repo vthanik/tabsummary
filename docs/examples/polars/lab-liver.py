@@ -14,7 +14,7 @@ both = enzyme.join(bilirubin, on="USUBJID", suffix="_BILI")
 both = both.filter((pl.col("ADY") - pl.col("ADY_BILI")).abs() <= 1)
 
 (
-    safety.table(limits, total=True, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    safety.table(limits, total=True, denominator="with_record", count_stats="n/N (%)")
     .add_count(
         label="ALT or AST",
         where={"PARAMCD": ["ALT", "AST"]},

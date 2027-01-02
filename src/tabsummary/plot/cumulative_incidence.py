@@ -35,17 +35,17 @@ def cumulative_incidence(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    at: float | Sequence[float] | str | None = None,
+    times: float | Sequence[float] | str | None = None,
     competing_curves: bool = False,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
-    show_in: Literal["days", "weeks", "months", "years"] | None = None,
+    display_unit: Literal["days", "weeks", "months", "years"] | None = None,
     empty: Literal["no"] | None = None,
     confidence: float | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -56,10 +56,10 @@ def cumulative_incidence(
     estimate). Use it if another event can prevent the event of interest, for example
     death before a relapse. 1 minus Kaplan-Meier would be too high in this case. The
     legend shows the events and the p-value of Gray's test of all groups.
-    ``.add_comparison("hazard ratio (ci)", "p-value", to="Placebo")`` prints the
+    ``.add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")`` prints the
     subdistribution hazard ratios of Fine and Gray, and Gray's test of each pair
     instead. To change a part, call the method with its name:
-    ``.legend("upper left")``, ``.bands()``, ``.intervals(at=[6, 12])``.
+    ``.legend("upper left")``, ``.bands()``, ``.error_bars(times=[6, 12])``.
 
     Args:
         data: Data frame with one row for each subject.
@@ -74,26 +74,27 @@ def cumulative_incidence(
         by: Variable with the groups. Each gets a curve.
         id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"PARAMCD": "RELAPSE"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: So many plots in one picture. The others are in the next pictures,
             with the same axes.
-        at: Time, or list of times, at which the legend shows the cumulative incidence
-            with its interval, in the unit of the axis, for example ``at=[12, 24]``.
+        times: Time, or list of times, at which the legend shows the cumulative
+            incidence with its interval, in the unit of the axis, for example
+            ``times=[12, 24]``.
         competing_curves: If ``True``, also draws the cumulative incidence of the
             competing events, as thin dashed lines.
         time_unit: Unit of the time in the data.
-        show_in: Unit to convert the times to. Requires ``time_unit``. A month has
+        display_unit: Unit to convert the times to. Requires ``time_unit``. A month has
             30.4375 days.
         empty: Meaning of an empty cell in the variables of ``event`` and ``competing``.
             Such a subject is censored, and a note counts them. ``"no"`` confirms that
             no event occurred, and removes the note.
         confidence: Confidence level of all intervals, between 0 and 1. Default: 0.95.
             It can also stand in a word: ``.add_stats("at 12 (90% ci)")``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects.
@@ -119,9 +120,10 @@ def cumulative_incidence(
     others, other = _condition(competing, "competing=", {"status": 2})
     said = {
         "time": time, "event": main[0], "by": by, "id": id, "where": where,
-        "panels": panels, "empty": "no", "time_unit": time_unit, "show_in": show_in,
-        "at": at, "confidence": confidence, "out_of": out_of, "levels": levels,
-        "total": total or None, "labels": labels,
+        "panels": panels, "empty": "no", "time_unit": time_unit,
+        "display_unit": display_unit, "times": times, "confidence": confidence,
+        "subject_data": subject_data, "levels": levels, "total": total or None,
+        "labels": labels,
     }  # fmt: skip
     ask = _times.asked("cumulative_incidence", data, said)
     kind, unclear = _kinds(ask, main, others, empty)
@@ -158,7 +160,7 @@ def _condition(
         if word == "competing=":
             more = (
                 " Without competing events the right figure is "
-                "ts.plot.survival(..., one_minus=True)."
+                'ts.plot.survival(..., curve="events").'
             )
         raise InputError(
             f"cumulative_incidence(): {word} write the variable and the value that "
@@ -389,7 +391,7 @@ def _spec(
             g: (c.time, 100 * c.conf_low, 100 * c.conf_high)
             for g in groups if (c := curves.get((panel, g)))
         }  # fmt: skip
-        return _times.intervals(here, {g: look[g].line for g in groups}, at)
+        return _times.error_bars(here, {g: look[g].line for g in groups}, at)
 
     last = max([0.0, *(float(c.time[-1]) for c in curves.values())]) or 1.0
     x = _times.time_axis(times, last)
@@ -437,7 +439,7 @@ def _spec(
 _NEEDS = {
     "at": _times.NEEDS_TIME, "incidence": _times.NEEDS_TIME, P: "groups, by=",
     "hazard ratio": "a comparison. Write "
-    '.add_comparison("hazard ratio (ci)", to="Placebo")',
+    '.add_comparison("hazard ratio (ci)", reference="Placebo")',
 }  # fmt: skip
 """What a statistic needs that is not there."""
 
@@ -455,7 +457,7 @@ def _y_axis(lines: Sequence[_Line], label: str) -> Axis:
     high = max([0.0, *(float(np.nanmax(h)) for h in ends if not np.isnan(h).all())])
     return Axis(
         label, low=0.0, high=min(100.0, 1.04 * top), exact=True, most=6, grid=True,
-        percent=True, reach={"bands": high, "intervals": high},
+        percent=True, reach={"bands": high, "error_bars": high},
     )  # fmt: skip
 
 
@@ -487,6 +489,8 @@ def _rows(line: _Line) -> list[dict[str, Any]]:
             "censored": int(c.censored[i]), "incidence": float(c.incidence[i]),
             "conf_low": float(c.conf_low[i]), "conf_high": float(c.conf_high[i]),
             "drawn": 100 * float(c.incidence[i]),
+            "drawn_low": 100 * float(c.conf_low[i]),
+            "drawn_high": 100 * float(c.conf_high[i]),
         }
         for event, c in (("event", line.curve), ("competing", line.other))
         if c is not None

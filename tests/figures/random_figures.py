@@ -51,7 +51,9 @@ def random_figure(seed: int) -> tuple[Any, list[str]]:
             labels={"t": name(r.choice([1, 3, 9]))},
         )  # fmt: skip
         if len(groups) > 1 and r.random() < 0.5:
-            plot = plot.add_comparison("hazard ratio (ci)", "p-value", to=groups[0])
+            plot = plot.add_comparison(
+                "hazard ratio (ci)", "p-value", reference=groups[0]
+            )
     else:
         places = r.choice(
             [

@@ -723,7 +723,7 @@ class _Satterthwaite(Solution):
 
 class _KenwardRoger(_Satterthwaite):
     def joint(self, rows: Floats) -> tuple[float, float, float | None, float]:
-        """The scaled F test of Kenward and Roger, section 3 of the paper."""
+        """The scaled F test of Kenward and Roger, row group 3 of the paper."""
         chi, size = wald(rows, self.beta, self.cov)
         if size == 0:
             return NAN, 0, NAN, NAN

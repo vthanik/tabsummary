@@ -15,7 +15,7 @@ patients = pd.read_csv("data/intensive_care.csv")
 (
     ts.table(
         patients,
-        id=ts.ROW,
+        one_row_per_subject=True,
         columns="death",
         total="All patients",
         levels={"death": {"Survived": 0, "Died": 1}},
@@ -34,7 +34,7 @@ patients = pd.read_csv("data/intensive_care.csv")
         stats="mean (sd)",
     )
     .add_missing()
-    .add_comparison("standardized difference", "p-value", to="Survived")
+    .add_comparison("standardized difference", "p-value", reference="Survived")
     .precision(mean=".2f", sd=".2f", percent=".2f")
     .theme("journal")
     .page(orientation="landscape")

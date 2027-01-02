@@ -20,7 +20,8 @@ safety = ts.subject_data(
 (
     safety.table(
         adae,
-        columns=["TRT01A", ts.STATS],
+        columns="TRT01A",
+        stats_in_columns=True,
         where={"TRTEMFL": "Y"},
         labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     )
@@ -33,7 +34,7 @@ safety = ts.subject_data(
         per="100 years",
         stats=["events", "years", "{rate:.1f}"],
         at_least="12%",
-        sort=ts.FREQUENCY,
+        sort="frequency",
     )
     .title(
         "Table 14.3.1.11",

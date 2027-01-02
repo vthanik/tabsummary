@@ -13,7 +13,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._board import Board, Have
 from .._errors import InputError, one_of
 from .._groups import Group, many
-from .._package_words import FigurePercentWord, N, SortRule
+from .._package_words import FigureDenominator, SortNames, SortRules
 from .._precision import Look
 from .._print import rounded
 from .._words import Pattern, read, read_cells
@@ -31,14 +31,14 @@ from ._comparison import (
     p_notes,
 )
 from ._counted import GROUP
+from ._decimals import p_printed
 from ._levels import part_styles, severity
 from ._measure import Font, lines, width
 from ._own import Source, both_names, inside
-from ._p_value import p_printed
 from ._parts import parts_of
 from ._read import in_text, level_of, people_text
 from ._spec import Axis, Below, Entry, Labels, Mark, Panel, PartNote, Spec, no_values
-from ._terms import Count, Term, Terms, read_terms
+from ._terms import Count, Term, Terms, read_panels
 from ._times import NE
 from ._visits import group_name
 from .figure import WIDE, Figure, of_study
@@ -60,8 +60,9 @@ def bars(
     *,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
@@ -69,13 +70,16 @@ def bars(
     stats: str = "percent",
     horizontal: bool | None = None,
     at_least: int | str | None = None,
-    sort: SortRule | None = None,
+    top: int | None = None,
+    sort: SortRules | None = None,
+    sort_by: SortNames | None = None,
     ascending: bool | Sequence[bool] | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
-    percent_of: str | FigurePercentWord = N,
+    denominator: FigureDenominator | None = None,
+    denominator_by: str | None = None,
     percent_ci: str = "wilson",
     confidence: float | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -86,20 +90,22 @@ def bars(
     value has a bar for each group, and the number stands at the bar. A subject with the
     same event several times is counted once.
 
-    To change a part, call the method with its name: ``.intervals()`` adds the
+    To change a part, call the method with its name: ``.error_bars()`` adds the
     confidence intervals, ``.group("Placebo", color="gray")`` colors a group,
     ``.data_labels(visible=False)`` removes the numbers.
 
     Args:
         data: Data frame with one row for each subject, or one row for each event. For
             events, the figure also needs all subjects, from ``ts.subject_data`` or with
-            ``id`` and ``out_of``.
+            ``id`` and ``subject_data``.
         column: Variable to count, for example ``"BOR"`` or ``"AEDECOD"``.
         by: Variable with the groups, for example ``"TRT01A"``. Their bars stand side by
             side.
         id: Variable that identifies the subject, for example ``"USUBJID"``.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         where: Selects rows, for example ``where={"SAFFL": "Y"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value, for example
             ``"SEX"``. The variable of ``by`` gives a plot for each group.
@@ -117,20 +123,26 @@ def bars(
             the bars, otherwise horizontal.
         at_least: Shows only categories that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the categories: ``ts.FREQUENCY``, ``ts.EVENTS``, ``ts.ALPHABET``,
-            the name of a group or a list of these. Default: the order of ``levels``, or
-            a known order such as CR, PR, SD, PD, or most subjects first.
-            ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS`` counts all events.
+        top: Shows only the most frequent categories over all groups, ``top=8`` for
+            eight of them. Those as frequent as the last one are shown too.
+        sort: Order of the categories:
+            ``"frequency"``, most subjects first, ``"events"``, most events first, or
+            ``"alphabetical"``. Default: the order of ``levels``, or a known order such
+            as CR, PR, SD, PD, or most subjects first.
+        sort_by: In place of ``sort``: the name of a group, whose largest number stands
+            first, a variable with numbers, or a list of these.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
-        percent_of: What 100% is: ``ts.N``, ``ts.WITH_RECORD`` or a variable of the
-            subjects, for example ``"STAGE"``.
+        denominator: What 100% is: ``"column_n"``, all subjects of the group, which is
+            the default, or ``"with_record"``, those with a row in the data.
+        denominator_by: A variable of the subjects in its place, such as ``"STAGE"``:
+            100% is the subjects with the same value of it.
         percent_ci: Method of the confidence interval: ``"wilson"``, ``"exact"``,
             ``"wald"`` or another one of the tables.
-        confidence: Confidence level of ``.intervals()``, between 0 and 1, if ``stats``
+        confidence: Confidence level of ``.error_bars()``, between 0 and 1, if ``stats``
             names no interval. Default: 0.95.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the categories, groups and panels, for example
             ``{"BOR": ["CR", "PR", "SD", "PD"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
@@ -149,7 +161,7 @@ def bars(
         >>> trial = pd.DataFrame(
         ...     {"arm": ["A", "A", "B", "B"], "answer": ["yes", "no", "yes", "yes"]}
         ... )
-        >>> plot = ts.plot.bars(trial, "answer", by="arm")
+        >>> plot = ts.plot.bars(trial, "answer", one_row_per_subject=True, by="arm")
         >>> plot.numbers["percent"].tolist()
         [50.0, 100.0, 50.0, 0.0]
     """
@@ -165,8 +177,9 @@ def bars(
         raise InputError('stack=: write True, or one variable such as "severity".')
     if horizontal not in (None, True, False):
         raise InputError(f"horizontal=: write True or False, not {horizontal!r}.")
-    if stack is True and at_least is not None:
-        raise InputError("at_least=: with stack=True all parts must be there.")
+    for word, value in (("at_least", at_least), ("top", top)):
+        if stack is True and value is not None:
+            raise InputError(f"{word}=: with stack=True all parts must be there.")
     if percent_ci != "wilson":
         from ..stat.shares import SHARE_INTERVALS
 
@@ -176,12 +189,15 @@ def bars(
         named=own is not None,
     )  # fmt: skip
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels, "panels": panels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels, "panels": panels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
     options = {
-        "at_least": at_least, "sort": sort, "ascending": ascending, "at_risk": at_risk,
-        "percent_of": percent_of, "confidence": level,
+        "at_least": at_least, "top": top,
+        "sort": sort, "sort_by": sort_by, "ascending": ascending,
+        "at_risk": at_risk, "denominator": denominator,
+        "denominator_by": denominator_by, "confidence": level,
         "stack": stack if isinstance(stack, str) else None,
     }  # fmt: skip
     terms, notes, names, apart = _counted(data, column, words, options)
@@ -199,7 +215,7 @@ def bars(
         return chart
 
     chart = chart_of()
-    if (why := chart.needs().get("intervals")) and (
+    if (why := chart.needs().get("error_bars")) and (
         own or percent_ci != "wilson" or confidence is not None
     ):
         word = "confidence" if percent_ci == "wilson" else "percent_ci"
@@ -248,21 +264,16 @@ def _counted(
 ) -> tuple[Terms, list[str], list[str], bool]:
     """The counts, their notes, the categories, and: is each group a panel?"""
 
-    def read() -> tuple[Terms, Any]:
-        return read_terms(
+    def read() -> tuple[Terms, Any, list[str]]:
+        return read_panels(
             "bars", data, column, words, line="bar", known_order=True, **options
         )
 
-    terms, draft = read()
+    terms, draft, names = read()
     apart = [words["panels"]] == [*terms.asked.people.by]
     if apart:  # the groups themselves, with those that combine others
         words = {**words, "panels": None}
-        terms, draft = read()
-    names = list(dict.fromkeys(t.name for t in terms.lines))
-    if options["at_least"] is not None and len(terms.panels) > 1:
-        # What is frequent in one panel is shown in all of them.
-        options = {**options, "at_least": None}
-        terms = read()[0]
+        terms, draft, names = read()
     row = "Each subject is counted once in each row and can be in more than one row."
     notes = [n.replace(row, row.replace("row", "bar")) for n in draft.notes]
     return terms, notes, names, apart
@@ -274,7 +285,7 @@ class _Bar:
     name: str
     group: str
     n: int
-    out_of: int
+    denominator: int
     at: int
     """Its place on the axis."""
     side: int
@@ -326,7 +337,9 @@ class _Bars:
         """Without a line there is nobody, of as many as in the other lines."""
         g = self.members[group]
         term = self.found.get((block, name)) or Term(name)
-        count = term.counts.get(g.key) or Count(0, self.terms.out_of(block, g, name))
+        count = term.counts.get(g.key) or Count(
+            0, self.terms.denominator(block, g, name)
+        )
         parts = {v: term.parts.get(v, {}).get(g.key, 0) for v in self.terms.levels}
         return count, parts
 
@@ -337,7 +350,9 @@ class _Bars:
         for i, name in enumerate(self.names):
             for k, group in enumerate(groups):
                 count, parts = self._count(block, name, group)
-                out.append(_Bar(panel, name, group, count.n, count.out_of, i, k, parts))
+                out.append(
+                    _Bar(panel, name, group, count.n, count.denominator, i, k, parts)
+                )
         return out
 
     def _whole(self, panel: str) -> list[_Bar]:
@@ -346,14 +361,14 @@ class _Bars:
         block, groups = self.panels[panel]
         for i, group in enumerate(groups):
             each = {v: self._count(block, v, group)[0] for v in self.names}
-            if len({c.out_of for c in each.values()}) > 1:
+            if len({c.denominator for c in each.values()}) > 1:
                 raise InputError(
                     "stack=True: the parts of a bar need the same 100%, and here each "
-                    "has its own. Leave out stack=, or write percent_of=ts.N "
+                    f"has its own. Leave out stack=, or write denominator={GROUP} "
                     "without at_risk=."
                 )
             n, of = sum(c.n for c in each.values()), max(
-                (c.out_of for c in each.values()), default=0)  # fmt: skip
+                (c.denominator for c in each.values()), default=0)  # fmt: skip
             self._only_one_each(block, self.members[group], n)
             parts = {v: c.n for v, c in each.items()}
             out.append(_Bar(panel, "", group, n, of, i, 0, parts))
@@ -383,7 +398,7 @@ class _Bars:
         slot = ((72 * WIDE - 50) / across - 14) / slots
         self.texts = [*self.slots]
         if self.stack is True and count == 1:
-            self.texts = [f"{b.group}\n(N = {b.out_of})" for b in self.bars]
+            self.texts = [f"{b.group}\n(N = {b.denominator})" for b in self.bars]
         names = [lines(t, font, slot - 4) for t in self.texts]
         fits = SHARE * slot / self.crowd >= 6 and all(
             len(v) <= 3 and max(width(x, font) for x in v) <= slot - 4 for v in names
@@ -413,7 +428,7 @@ class _Bars:
 
     def _marks(self, panel: str) -> list[Mark]:
         here = [b for b in self.bars if b.panel == panel]
-        if not any(b.out_of for b in here):
+        if not any(b.denominator for b in here):
             return [no_values(*self._axes())]
         out: list[Mark] = []
         groups = [*dict.fromkeys(b.group for b in here)]
@@ -427,7 +442,9 @@ class _Bars:
                 bars = [b for b in here if b.group == group or not self.shaded]
                 bars = [b for b in bars if b.parts[level]]
                 a = np.array([start[id(b)] for b in bars])
-                size = np.array([self._size(b.parts[level], b.out_of) for b in bars])
+                size = np.array(
+                    [self._size(b.parts[level], b.denominator) for b in bars]
+                )
                 start |= {id(b): v for b, v in zip(bars, a + size, strict=True)}
                 if not bars:
                     continue
@@ -444,8 +461,8 @@ class _Bars:
                 ]
                 inside = [b for b, k in zip(bars, some, strict=True) if k]
                 if inside:
-                    texts = [self._text(b.parts[level], b.out_of) for b in inside]
-                    raw = [(b.parts[level], b.out_of) for b in inside]
+                    texts = [self._text(b.parts[level], b.denominator) for b in inside]
+                    raw = [(b.parts[level], b.denominator) for b in inside]
                     out.append(
                         self._rectangles("data_labels", "text", inside, a[some],
                                          (a + size)[some], group=name, texts=texts,
@@ -461,7 +478,7 @@ class _Bars:
     def _plain(self, group: str, bars: Sequence[_Bar]) -> list[Mark]:
         """The bars of one group, with their intervals and numbers."""
         some = [b for b in bars if b.n]
-        size = np.array([self._size(b.n, b.out_of) for b in some])
+        size = np.array([self._size(b.n, b.denominator) for b in some])
         out = []
         if some:
             tips = [self._tip(b) for b in some]
@@ -473,19 +490,20 @@ class _Bars:
         if known:
             low, high = np.array([self.limits[id(b)] for b in known]).T
             out.append(
-                self._rectangles("intervals", "segments", known, low, high, group=group,
-                                 own={"color": INK, "linewidth": 0.9}, caps=5.0)
+                self._rectangles("error_bars", "segments", known, low, high,
+                                 group=group, own={"color": INK, "linewidth": 0.9},
+                                 caps=5.0)
             )  # fmt: skip
         return [*out, self._ends(group, bars)]
 
     def _ends(self, group: str, bars: Sequence[_Bar]) -> Mark:
         """The number at the end of each bar."""
-        bars = [b for b in bars if b.out_of]
-        size = np.array([self._size(b.n, b.out_of) for b in bars])
-        texts = [self._text(b.n, b.out_of) for b in bars]
+        bars = [b for b in bars if b.denominator]
+        size = np.array([self._size(b.n, b.denominator) for b in bars])
+        texts = [self._text(b.n, b.denominator) for b in bars]
         return self._rectangles("data_labels", "text", bars, 0 * size, size,
                                 group=group, texts=texts, at_bar="end",
-                                raw=[(b.n, b.out_of) for b in bars])  # fmt: skip
+                                raw=[(b.n, b.denominator) for b in bars])  # fmt: skip
 
     def _fill(self, name: str, level: int = 0) -> dict[str, Any]:
         """The color of a group or a part. A shade goes from the color to white."""
@@ -510,7 +528,7 @@ class _Bars:
         self.limits = self._intervals(method, confidence)
         tests = self._tests(how) if how else []
         parts, needs = parts_of("bars"), self.needs()
-        parts["axis_table"], parts["intervals"] = bool(self.tested), limits
+        parts["axis_table"], parts["error_bars"] = bool(self.tested), limits
         x, y = self._axes()
         size = (0.0, 0.0) if self.level else (self.wide, WIDEST)
         panels = [
@@ -531,21 +549,23 @@ class _Bars:
             legend_title=self._stack_label() if not self.shaded else "", needs=needs,
             numbers=tuple(self._numbers()), beside=beside, horizontal=self.level,
             statistics=(*self._statistics(method), *tests), data=self.terms.asked.data,
-            part_notes=() if "intervals" in needs else (self._about(method),),
+            part_notes=() if "error_bars" in needs else (self._about(method),),
             labels=Labels("n" if self.stats == "n" else "percent", self._all_of()),
         )  # fmt: skip
         return Figure._of(spec)._with(_own=self._source())
 
     def _axes(self) -> tuple[Axis, Axis]:
         """Of the names and of the numbers, as x and y."""
-        most = max((self._size(b.n, b.out_of) for b in self.bars), default=0.0)
+        most = max((self._size(b.n, b.denominator) for b in self.bars), default=0.0)
         percent = self.stats == "percent"
         full = percent and (self.stack is True or most > 96 or not most)
         value = Axis(
             "Subjects (%)" if percent else "Number of subjects",
             high=100.0 if full else most or 10.0, exact=full, flat=True, grid=True,
             percent=percent, most=6,
-            reach={"intervals": max((v[1] for v in self.limits.values()), default=0.0)},
+            reach={
+                "error_bars": max((v[1] for v in self.limits.values()), default=0.0),
+            },
         )  # fmt: skip
         names = Axis(
             "" if self.stack is True else self._title(), "names",
@@ -564,11 +584,11 @@ class _Bars:
         """Parts that this figure cannot have as it is asked for."""
         out = {}
         if self.stack:
-            out["intervals"] = (
+            out["error_bars"] = (
                 "an interval belongs to a bar that is not divided. Leave out stack=."
             )
         elif self.stats == "n":
-            out["intervals"] = (
+            out["error_bars"] = (
                 'the interval is that of a percent. Write stats="percent".'
             )
         if self.stack is True:
@@ -620,7 +640,7 @@ class _Bars:
 
     def _explain(self) -> None:
         """What 100% is, where neither a legend nor a name says it."""
-        if lost := sum(b.out_of - b.n for b in self.bars) * (self.stack is True):
+        if lost := sum(b.denominator - b.n for b in self.bars) * (self.stack is True):
             self.notes.append(
                 f"Remainder of the bar = {many(lost, 'subject')} with missing "
                 f"{in_text(self.terms.label)}."
@@ -638,7 +658,7 @@ class _Bars:
 
     def _all_of(self) -> str:
         """What 100% of a label is, where the axis does not count in percent."""
-        if self.stats != "n" or self.terms.asked.options["percent_of"] != GROUP:
+        if self.stats != "n" or self.terms.asked.options["whole"] != GROUP:
             return ""
         if len(self.all) > 1 or len(self.panels) > 1:
             return "the subjects in each group"
@@ -674,7 +694,8 @@ class _Bars:
     def _tip(self, bar: _Bar, part: str = "") -> str:
         n = bar.parts[part] if part else bar.n
         name = ", ".join(t for t in (bar.name, bar.group, part) if t)
-        return f"{name}: {n} of {bar.out_of} ({rounded(100 * n / bar.out_of, 1)}%)"
+        percent = rounded(100 * n / bar.denominator, 1)
+        return f"{name}: {n} of {bar.denominator} ({percent}%)"
 
     def _rows(self) -> list[tuple[_Bar, str, str, int]]:
         """Each number that is drawn: its bar, category, part and count."""
@@ -689,9 +710,10 @@ class _Bars:
         for bar, name, part, n in self._rows():
             row: dict[str, Any] = {
                 "panel": bar.panel, "name": name, "group": bar.group, "part": part,
-                "n": n, "N": bar.out_of, "percent": Count(n, bar.out_of).percent,
+                "n": n, "N": bar.denominator,
+                "percent": Count(n, bar.denominator).percent,
             }  # fmt: skip
-            if "intervals" not in self.needs():
+            if "error_bars" not in self.needs():
                 low, high = self.limits.get(id(bar), (None, None))
                 row |= {"conf_low": low, "conf_high": high}
             out.append(row)
@@ -724,9 +746,9 @@ class _Bars:
             out = []
             for v in at:
                 b = cells[panel, group, round(v)]
-                percent = Count(b.n, b.out_of).percent
-                have = Have({"n": b.n, "N": b.out_of, "percent": percent}, b.n,
-                            b.out_of)  # fmt: skip
+                percent = Count(b.n, b.denominator).percent
+                have = Have({"n": b.n, "N": b.denominator, "percent": percent}, b.n,
+                            b.denominator)  # fmt: skip
                 out.append(board.write(pattern, have, kind="figure"))
             return out
 
@@ -751,20 +773,20 @@ class _Bars:
     def _about(self, method: str) -> PartNote:
         level = f"{100 * self.terms.asked.confidence:.10g}% CI"
         text = f"Error bars = {level} for the percentage ({self._method(method)})."
-        return PartNote("intervals", text)
+        return PartNote("error_bars", text)
 
     def _intervals(
         self, method: str, confidence: float
     ) -> dict[int, tuple[float, float]]:
         """By bar. Nothing where both ends are the same, such as Wald at 100%."""
-        if "intervals" in self.needs():
+        if "error_bars" in self.needs():
             return {}
         from ..stat.shares import proportion  # it loads scipy, which is slow
 
         out = {}
         for bar in self.bars:
-            if bar.out_of:
-                found = proportion(bar.n, bar.out_of, method, confidence)
+            if bar.denominator:
+                found = proportion(bar.n, bar.denominator, method, confidence)
                 assert found.conf_low is not None and found.conf_high is not None
                 if found.conf_low < found.conf_high:
                     out[id(bar)] = 100 * found.conf_low, 100 * found.conf_high
@@ -793,12 +815,12 @@ class _Bars:
                 if group != second:
                     continue
                 a = bars[panel, name, first]
-                if not b.out_of:
+                if not b.denominator:
                     continue
                 call: Any = chi_square if how.test == "chi-square" else fisher
                 p, row = None, NOT_ESTIMABLE
-                if a.out_of:
-                    found = call([a.n, b.n], out_of=[a.out_of, b.out_of])
+                if a.denominator:
+                    found = call([a.n, b.n], denominator=[a.denominator, b.denominator])
                     p = found.p_value
                 if p is not None and p == p:
                     row = {

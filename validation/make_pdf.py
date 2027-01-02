@@ -283,7 +283,7 @@ def table_of(d: pd.DataFrame, size: float = 7, **words: Any) -> tr.Report:
         wrong = d.wrong.str.split("|")
         red = {f"red {s}": [s in w for w in wrong] for s in SOURCES}
         d = d.assign(**red, red=d.wrong != "")
-    return paper(tr.Report(d, **words), size).column_labels(valign="bottom")
+    return paper(tr.Report(d, **words), size).column_headers(valign="bottom")
 
 
 def red(report: tr.Report, d: pd.DataFrame) -> tr.Report:
@@ -370,7 +370,7 @@ def first_page(lines: Lines) -> tr.Report:
         "ours": "tabsummary",
         "same": "Same?",
     }
-    r = table_of(pd.DataFrame([call, *body]), 9.5).column_labels(labels)
+    r = table_of(pd.DataFrame([call, *body]), 9.5).column_headers(labels)
     heads = {w for i, w in enumerate(title) if i == 0 or title[i - 1] == ""}
     r = r.title(*(bold_line(w) if w in heads else said(w) for w in title), **PLAIN)
     r = r.add_footnote(bold_line(notes[0]), *map(said, notes[1:]))
@@ -405,19 +405,19 @@ def totals_page(groups: dict[str, list[Line]], calls: Calls) -> tr.Report:
     for s in SOURCES:
         labels[NAMES[s]] = {f"{s} {k}": k for k in (EQUAL, DIFFERENT, SKIPPED)}
         numbers += labels[NAMES[s]]
-    r = table_of(d, 7.5, row_labels="topic", sections="group")
-    r = r.column_labels(row_labels="Topic").row_labels(width=3.0).column_labels(labels)
+    r = table_of(d, 7.5, row_labels="topic", row_groups="group")
+    r = r.row_labels(header="Topic", width=3.0).column_headers(labels)
     r = titled(
         r,
         "Table 1. How many numbers we compared",
         "Each number of tabsummary against the same number of SAS, R and Python. "
         f"SAS manual: printed by somebody else. SAS run: SAS {SAS_RUN}.",
     )
-    r = r.section_labels(own_column=False).blank_lines(visible=False)
+    r = r.blank_lines(visible=False)
     r = r.cells(rows={"topic": "Together"}, bold=True)
     r = r.borders("above", rows={"topic": "Together"}, **LIGHT)
     r = r.cells(columns=numbers, align="right")
-    r = r.column_labels(columns=numbers, align="right")
+    r = r.column_headers(columns=numbers, align="right")
     return r.add_footnote(
         "Different: we know the reason, wholly or in part. Table 4 gives every "
         "reason with its count. If a number differs without a reason, this paper "
@@ -435,8 +435,8 @@ def tests_pages(
     calls: Calls, lines: Lines, numbers: dict[tuple[str, str], int]
 ) -> tr.Report:
     d = rows_of(calls, lines, numbers)
-    r = table_of(d, sections="method").section_labels(own_column=True)
-    r = r.column_labels({k: v[0] for k, v in COLUMNS.items()})
+    r = table_of(d, row_groups="method", layout="tabular")
+    r = r.column_headers({k: v[0] for k, v in COLUMNS.items()})
     r = titled(
         r.page_breaks(keep_together="block"),
         "Table 2. Test by test: the call and the number in SAS, R, Python and "
@@ -448,7 +448,7 @@ def tests_pages(
         r = r.cells(columns=k, width=width)
     values = [*SOURCES, "us"]
     r = r.cells(columns=values, align="right")
-    r = r.column_labels(columns=values, align="right")
+    r = r.column_headers(columns=values, align="right")
     r = r.cells(rows={"grey": True}, columns="test", color=GREY)
     r = r.borders("above", rows={"first": True}, **LIGHT).blank_lines(visible=False)
     return red(r, d).add_footnote(
@@ -469,7 +469,7 @@ def weighted_page(lines: Lines) -> tr.Report:
     plot = ts.plot.survival(
         data, time="lenfol", event={"fstat": 1}, by="afb", id="id",
         levels={"afb": {"No atrial fibrillation": 0, "Atrial fibrillation": 1}},
-        time_unit="days", show_in="months",
+        time_unit="days", display_unit="months",
     )  # fmt: skip
     plot = (
         plot.x_axis(label="Months after the heart attack", ticks="every 12")
@@ -533,7 +533,7 @@ def pilot_page(
     tables = len({x.place for x in total})
     d = pd.DataFrame(body)
     r = titled(
-        table_of(d, 7.5).column_labels(labels),
+        table_of(d, 7.5).column_headers(labels),
         "Table 3. The public CDISC pilot study: the printed report against ours",
         "A clinical study that was made public to show how a submission looks. Its "
         f"report was made with SAS. We took {len(total)} numbers from {tables} tables "
@@ -545,7 +545,7 @@ def pilot_page(
         r = r.cells(columns=k, width=w)
     values = [*SOURCES, "ours"]
     r = r.cells(columns=values, align="right")
-    r = r.column_labels(columns=values, align="right")
+    r = r.column_headers(columns=values, align="right")
     r = r.borders("above", rows={"first": True}, **LIGHT)
     return red(r, d).add_footnote(
         "Same? no (1): the red number differs from ours, and Table 4 gives reason 1. "
@@ -595,7 +595,7 @@ def reasons_page(lines: list[Line], numbers: dict[tuple[str, str], int]) -> tr.R
     }  # fmt: skip
     c = {s: sum(len(m) for (w, _), m in found.items() if w == s) for s in SOURCES}
     r = titled(
-        table_of(pd.DataFrame(body), 8).column_labels(labels),
+        table_of(pd.DataFrame(body), 8).column_headers(labels),
         "Table 4. Every kind of difference, and why",
         f"A SAS manual differs from us in {c['SAS']} numbers, our SAS run in "
         f"{c['SAS run']}, R in {c['R']}, a Python package in {c['Python']}. A reason "
@@ -648,14 +648,14 @@ def left_out_page(lines: list[Line]) -> tr.Report:
             )
     labels = {"why": "Why", "count": "Numbers", "where": "Examples"}
     r = titled(
-        table_of(pd.DataFrame(body), sections="kind").column_labels(labels),
+        table_of(pd.DataFrame(body), row_groups="kind").column_headers(labels),
         "Table 5. What we did not compare",
         "An empty place is not a pass. Each one has its reason here.",
     )
-    r = r.section_labels(own_column=False).blank_lines(visible=False)
+    r = r.blank_lines(visible=False)
     r = r.cells(columns="why", width=6.8).cells(columns="where", width=3.2)
     r = r.cells(columns="count", width=0.8, align="right")
-    return r.column_labels(columns="count", align="right")
+    return r.column_headers(columns="count", align="right")
 
 
 def limits_page() -> tr.Report:
@@ -699,7 +699,7 @@ def limits_page() -> tr.Report:
     ]  # fmt: skip
     d = pd.DataFrame(body, columns=["head", "text"])
     r = table_of(d.assign(first=(d["head"] != "") & (d.index > 0)), 9)
-    r = r.column_labels({"head": "", "text": ""}).column_labels(visible=False)
+    r = r.column_headers({"head": "", "text": ""}).column_headers(visible=False)
     r = titled(r, "What is not proven, and how you run it yourself")
     r = r.cells(columns="head", width=1.7, bold=True).cells(columns="text", width=9.1)
     return r.borders("above", rows={"first": True}, **LIGHT)
@@ -757,12 +757,12 @@ def sources_page(lines: list[Line], calls: Calls) -> tr.Report:
         )
     labels = {"address": "Address (https://)", "examples": "Examples"}
     r = titled(
-        table_of(pd.DataFrame(body), sections="who").column_labels(labels),
+        table_of(pd.DataFrame(body), row_groups="who").column_headers(labels),
         "Table 6. Where the published numbers and the data come from",
         "Only data and results were taken, no text and no programs. An example with a "
         "star stands in Table 2 or Table 3.",
     )
-    r = r.section_labels(own_column=False).blank_lines(visible=False)
+    r = r.blank_lines(visible=False)
     return r.cells(columns="address", width=5.0).cells(columns="examples", width=5.8)
 
 

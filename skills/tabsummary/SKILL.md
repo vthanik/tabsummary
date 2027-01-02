@@ -18,8 +18,8 @@ compatibility: Python 3.11 or later, with pandas or Polars
 `import tabsummary as ts`. You start a table, add its rows step by step, and save it. The package counts, runs the
 tests and writes notes that name the methods. The default methods follow SAS.
 
-Do not guess a word from another library: look it up in this skill, or run
-`python -c "import tabsummary as ts; help(ts.Table.add_count)"`. The help has every word with its default. The website
+Do not guess a parameter from another library: look it up in this skill, or run
+`python -c "import tabsummary as ts; help(ts.Table.add_count)"`. The help has every parameter with its default. The website
 has examples of each one: <https://vthanik.github.io/tabsummary/reference/table/add_count.html>, with the name of the
 step in the address.
 
@@ -57,7 +57,7 @@ print(table)
 table.save("table.pdf", "table.docx", "table.rtf", "table.xlsx")
 ```
 
-This is a complete table: N in the column labels, the treatment of `by` in the columns, and the usual statistics. Add only what
+This is a complete table: N in the column headers, the treatment of `by` in the columns, and the usual statistics. Add only what
 the user asks for, such as an order, printed names, other statistics, titles and footnotes:
 
 ```python
@@ -93,13 +93,13 @@ events = (
         labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     )
     .add_count(rows={"Any adverse event": {}, "Serious": {"AESER": "Y"}})
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort="frequency")
 )
 print(events)
 ```
 
-For one data frame without a study, write `ts.table(data, id=...)`. `id` is the variable with the subject, or `ts.ROW`
-if each row is one person:
+For one data frame without a study, write `ts.table(data, id=...)`. `id` is the variable with the subject. If each row is
+another person and no variable says who, write `one_row_per_subject=True`. To count rows, such as events, write `count_rows=True`:
 
 ```python
 lung = pd.read_csv("data/lung.csv")
@@ -120,19 +120,21 @@ print(ts.table(lung, id="patient", columns="sex").add_summary("age", stats="mean
 5. **Check two numbers with plain pandas**, one N and one count.
 6. **Save it**, or give the printed table in the answer.
 
-## The words of `table()`
+## The parameters of `table()`
 
-| Word | What to give |
+| Parameter | What to give |
 |---|---|
 | first argument | The records: events, visits, laboratory values. Leave it out for a table about the subjects themselves |
-| `id` | Only in `ts.table()`: the variable with the subject, or `ts.ROW` |
-| `columns` | What stands side by side, the outer one first: `["TRT01A", "SEX"]`. `ts.STATS` puts the statistics side by side, `ts.VARIABLES` the numeric variables |
-| `sections` | A label for each value above its rows: `["PARAM", "AVISIT"]` |
+| `id` | Only in `ts.table()`: the variable with the subject. In its place: `one_row_per_subject=True`, or `count_rows=True` to count events |
+| `columns` | What stands side by side, the outer one first: `["TRT01A", "SEX"]`. |
+| `stats_in_columns`, `variables_in_columns` | `True`: each statistic, or each variable of `.add_summary()`, has a column of its own |
+| `layout` | `"compact"` (default): all names at the left in one column. `"tabular"`: each level in a column of its own. `{"AVISIT": "tabular"}`: only this variable of `row_groups` |
+| `row_groups` | A name for each value above its rows: `["PARAM", "AVISIT"]` |
 | `subgroups` | Variables of the subjects. The rows repeat for all subjects and for each value: `["SEX", "AGEGR1"]` |
 | `pages` | A page for each value: `"PARAM"` |
 | `where` | Which records: `{"TRTEMFL": "Y"}` |
 | `per_subject` | One value for each subject: `{"AETOXGR": "highest"}`, `"lowest"`, or for a text a list: `{"AESEV": ["MILD", "MODERATE", "SEVERE"]}`. The last one wins, so write the worst last. With a term in the rows, the worst is taken within each term. Or all classes of `levels` in a list: the highest class |
-| `percent_of` | What 100% is: `ts.N` (default), `ts.NON_MISSING`, `ts.WITH_RECORD`, `ts.ROW`, or a variable |
+| `denominator` | What 100% is: `"column_n"` (default), `"with_value"`, `"with_record"`, `"row_total"`. A variable stands in `denominator_by`: `denominator_by="BNRIND"` |
 | `total` | A column with all subjects: `"All patients"` |
 | `levels` | Order, names and classes of values: `{"SEX": {"Women": "F"}}`, `{"AGE": {"Below 65": "<65", "65 or older": ">=65"}}`, or another variable that has the order: `{"AVISIT": "AVISITN"}`. **The printed text first, then the value in the data** |
 | `labels` | Texts for variables: `{"AGE": "Age (years)"}` |
@@ -156,13 +158,13 @@ Variable names and values are case-sensitive.
 |---|---|
 | Subjects with a value or an event, "n (%)" | `.add_count("SEX")`, `.add_count(rows="Severe", where={"AESEV": "SEVERE"})` |
 | Rows that you write yourself, each with its condition | `.add_count(rows={"Any adverse event": {}, "Severe": {"AESEV": "SEVERE"}})`. `{}` counts everybody with a record |
-| One row for each of several yes/no variables | `.add_count(rows=["DTHFL", "EFFFL"])`, with the texts from `labels=`. `Y`, `1` and `True` are yes. Another value: `yes="Yes"`. The most frequent first: `sort=ts.FREQUENCY` |
+| One row for each of several yes/no variables | `.add_count(rows=["DTHFL", "EFFFL"])`, with the texts from `labels=`. `Y`, `1` and `True` are yes. Another value: `yes="Yes"`. The most frequent first: `sort="frequency"` |
 | One row for everybody with a record, then the values or terms below it | `rows=` in the same step: `.add_count("AEDECOD", inside="AEBODSYS", rows="Any adverse event")` |
 | Another name for the variable in one step | `label="Severity"` in the step. `label=False` leaves the name out. A text for all steps stands in `labels=` of the table |
 | Statistics of numbers | `.add_summary("AGE", stats="mean (sd)")`. One statistic as text stands in the row of the name. A list gives each statistic a row of its own, below the name, also a list with one: `stats=["mean (sd)"]` |
-| 999 or -9 stands for a missing value | `missing={"AGE": [999], "LB*": [-9]}` in `ts.subject_data` for the variables of the subjects, in `.table()` for those of the records, or in `ts.table`. Every figure takes the same word: `safety.plot.boxplot(adlb, "AVAL", missing={"AVAL": [-9]})`. Always with the variable |
+| 999 or -9 stands for a missing value | `na_values={"AGE": [999], "LB*": [-9]}` in `ts.subject_data` for the variables of the subjects, in `.table()` for those of the records, or in `ts.table`. Every figure takes the same word: `safety.plot.boxplot(adlb, "AVAL", na_values={"AVAL": [-9]})`. Always with the variable |
 | The limit stands in the data, such as 3 x ULN | `where={"AVAL": ">3*ANRHI"}`, also in `rows` and in the classes of `levels`. Only a number times a variable of the same data frame |
-| The data are counted already, one row for so many persons | `ts.table(counts, id=ts.ROW, weight="count")`. Whole numbers only |
+| The data are counted already, one row for so many persons | `ts.table(counts, columns="arm", weight="count")`, in place of `id`. Whole numbers only |
 | Many variables with similar names | `.add_summary("LB*", stats={"LB*": "median (q1, q3)"})`. A star stands for any letters, also in `.add_count("*FL")`, `rows=["*FL"]` and `levels={"LB*": [...]}`. The exact name comes before a pattern |
 | Rows from other data in one step | `.add_summary("AVAL", data=adlb, where={"PARAMCD": "ALT", "AVISIT": "Week 8"}, label="ALT at week 8")`. N stays |
 | One line above several steps, or several steps with other data | `ts.concat({"Baseline": table1, "Adverse events": table2})`. Title, footnotes and `.save()` come after it |
@@ -170,9 +172,9 @@ Variable names and values are case-sensitive.
 | Kaplan-Meier results | `.add_survival(time="AVAL", time_unit="months", event={"CNSR": 0})` |
 | Regression, ANCOVA, MMRM | `.add_model("logistic", event={"died": 1}, predictors=["age"])`. `per={"AGE": 10}` gives the estimate for 10 years, and `estimates=["crude", "adjusted"]` puts each predictor alone beside all together. Example below |
 | Numbers from another program | `.add_numbers(frame, rows="label", columns="arm", stats="{mean:.1f}")` |
-| Differences, ratios, p-values | `.add_comparison("difference (ci)", "p-value", to="Placebo")` |
+| Differences, ratios, p-values | `.add_comparison("difference (ci)", "p-value", reference="Placebo")` |
 | All variables of the subjects at once | `.add_all(categorical=["ICU"], stats={"Age": "median [q1, q3]"})`. Categories are counted, numbers summarized. `.add_all("Age", "ICU")` takes only these |
-| The number that is 100%, in a column | `.add_denominator()`, or with another label `.add_denominator(label="Patients")`. It needs `percent_of=` with a variable, such as `percent_of="BNRIND"`. A subject with an empty later value counts in it, one without a record does not |
+| The number that is 100%, in a column | `.add_denominator()`, or with another label `.add_denominator(label="Patients")`. It needs a 100% that is not N: `denominator_by="BNRIND"`, or a `denominator` other than `"column_n"`. A subject with an empty later value counts in it, one without a record does not |
 | The number of missing values of each variable, in a column | `.add_missing()`. Without it, `.add_count` prints a row "Missing" |
 | A note below the table | `.add_footnote("Text")`, with a mark at a row: `rows="Severe"` |
 
@@ -193,16 +195,18 @@ safety.table(labels={"TRT01A": "Treatment", "AGE": "Age (years)", "SEX": "Sex"})
 - **`stats` is written as the cell should look**: `"mean (sd)"`, `"median (q1, q3)"`, `"n (%)"`, `"n"`, `"events"`,
   `"% (90% exact ci)"`. One text gives one row, a list one row for each text. A dictionary has your labels:
   `{"Average": "mean"}`.
-- **`at_least`** is `"5%"` in at least one treatment, or a number of subjects. **`top=10`** prints the 10 most
-  frequent values. **`sort`** is `ts.FREQUENCY` (subjects), `ts.EVENTS` (all events), `ts.ALPHABET`, or
-  the label of one treatment. Grades below a term keep their order. All three also work with several `rows=`.
+- **`at_least`** is `"5%"` in at least one treatment, or a number of subjects. The percent is that of the cells. With
+  `denominator="row_total"` each row adds up to 100 %, so `"5%"` means 5 % of the subjects of a treatment (N). **`top=10`** prints the 10 most
+  frequent values. **`sort`** is `"frequency"` (subjects), `"events"` (all events) or `"alphabetical"`.
+  **`sort_by`** is the name of one treatment, `sort_by="Placebo"`, in place of `sort`. Grades below a term keep their order. All three also work with several `rows=`.
 - **`at_risk`** limits all rows of a step to those who can have them, `{"SEX": "M"}`, or one row:
   `{"Prostate cancer": {"SEX": "M"}}`.
 - **`.add_comparison`** holds for all rows of the table. The word carries the level and the method:
   `"difference (90% miettinen-nurminen ci)"`. `tests="fisher"` chooses the test, `covariates=["BASE"]` and `strata=["SITEID"]` adjust,
   `groups="High Dose"` limits the treatments, `groups=["High Dose", "Any dose"]` also compares a class of `levels=`
-  that combines several, `to=["Placebo", "Low Dose"]` has two references, `correct_for="holm"` corrects the p-values
-  of one row, or with `across="variables"` all of the table, and `each="row"` gives a p-value to each value of a
+  that combines several, `reference=["Placebo", "Low Dose"]` has two references, `p_adjust="holm"` corrects the p-values
+  of one row for the number of treatments, with `across="rows"` those of each treatment for the number of rows (terms,
+  variables), with `across="table"` all of them, and `each="row"` gives a p-value to each value of a
   variable. For ordered categories, `tests="row means"` or `"wilcoxon"` gives one p-value for the whole variable. The
   treatments must stand in the columns.
 
@@ -213,7 +217,7 @@ safety.table(labels={"TRT01A": "Treatment", "AGE": "Age (years)", "SEX": "Sex"})
 | `.add_summary` | `n`, `missing`, `mean`, `sd`, `se`, `median`, `q1`, `q3`, `iqr`, `min`, `max`, `range`, `sum`, `cv`, `geometric mean`, `geometric cv`, `p10` for a percentile. `"mean (ci)"` has an interval. Without `stats`: n, mean (SD), median, and min, max |
 | `.add_count` | `n`, `%`, `n/N (%)`, `events`, `n (%) [events]`, `% (ci)`, `cumulative n`, `cumulative %`. Without `stats`: `n (%)` |
 | `.add_rate` | `rate (ci)`, `n`, `n (%)`, `events`, `years` for the time at risk, `at risk` |
-| `.add_survival` | `events (%)`, `events/n`, `censored (%)`, `median (ci)`, `q1, q3`, `min, max`, `follow-up`, `mean time to 12 (ci)`, and for the times of `at`: `event-free (ci)`, `at risk`, `cumulative events` |
+| `.add_survival` | `events (%)`, `events/n`, `censored (%)`, `median (ci)`, `q1, q3`, `min, max`, `follow-up`, `mean time to 12 (ci)`, and for the times of `times=`: `event-free (ci)`, `at risk`, `cumulative events` |
 | `.add_model` | `n`, `events (%)`, `estimate (ci)`, `mean (ci)` for adjusted means, `p-value`. `estimate (se)` only if the estimate is no ratio, as in a linear model |
 
 Two words in one text need a sign between them: `"mean (sd)"` or `"min, max"`, and not `"mean sd"`.
@@ -229,32 +233,33 @@ Two words in one text need a sign between them: `"mean (sd)"` or `"min, max"`, a
 | Any of them | `p-value`, and with `subgroups` `interaction p-value` | The same subjects in both treatments: `paired t test`, `signed rank`, `mcnemar` |
 
 One call can have words for several kinds of rows: `"difference (ci)"` for the means and `"odds ratio (ci)"` for the
-percentages. Without `to`, a p-value compares all treatments at once.
+percentages. Without `reference`, a p-value compares all treatments at once.
 
 ## The steps that change the look
 
 | Step | Example |
 |---|---|
 | Decimals | `.precision(mean=".2f", percent=".0f")`. P-values have three; for a level of 0.025 write `.precision(p=".4f")`, in figures too |
-| Labels of the columns, "N" | `.column_labels({"High Dose": "81 mg"}, n_text="n = {n}")` |
-| Labels of a comparison or a model | `.column_labels({"difference (ci)": "Difference (95% CI)", "p-value": "P"})`: the words of the step |
-| First column | `.column_labels(row_labels="Characteristic").row_labels(width="40%")` |
-| The values in a second column beside their variable | `.level_labels(own_column=True).column_labels({"variable": "Variable", "level": "Level"})` |
-| Names of the sections | `.section_labels(own_column=True)` puts them in a column of their own |
-| Names of the statistics | `.stat_labels({"n (%)": "No. (%)"})`, `.stat_labels(visible=False)` leaves them out where another name stands. Of different statistics only the one with the most rows goes: `Sex, n (%)` becomes `Sex`, `Age, mean (SD)` stays, and a note says "n (%) where no other statistic is named.", `.stat_labels(own_column=True)` gives them a column |
-| N beside a section or a subgroup, "Women (N=53)" | It follows `n_text` of `.column_labels()`. Only there: `.section_labels(n_text="{n}")` or `.section_labels(n=False)` |
+| Column headers, "N" | `.column_headers({"High Dose": "81 mg"}, n_text="n = {n}")` |
+| One header over several columns | A dictionary inside: `.column_headers({"Active": {"Low Dose": "Low", "High Dose": "High"}})` |
+| Column headers of a comparison or a model | `.column_headers({"difference (ci)": "Difference (95% CI)", "p-value": "P"})`: the words of the step |
+| First column | `.row_labels(header="Characteristic", width="40%")`. With `layout="tabular"` a list, one header for each column: `header=["Variable", "Level"]`. A column of a row group is named in `.column_headers({"AVISIT": "Visit"})` |
+| The names of row groups and variables in columns of their own | `layout="tabular"` in `table()` |
+| Look of the names of row groups | `.row_groups(bold=True)`. This also holds for the classes of `inside=`. For one variable `.row_groups("AVISIT", italic=True)` |
+| Names of the statistics | `.stat_labels({"n (%)": "No. (%)"})`, `.stat_labels(visible=False)` leaves them out where another name stands. Of different statistics only the one with the most rows goes: `Sex, n (%)` becomes `Sex`, `Age, mean (SD)` stays, and a note says "n (%) where no other statistic is named." |
+| N beside a row group or a subgroup, "Women (N=53)" | It follows `n_text` of `.column_headers()`. Only there: `.row_groups(n_text="{n}")` or `.row_groups(n=False)` |
 | Cells | `.cells(rows="Severe", bold=True)`, `.cells(when="zero", text="0 (0.0)")` |
 | Color by value | `.cells(when={"percent": ">=20"}, bold=True, background="#F6C9C0")`. Name the number: `percent`, `n`, `mean`, and `p` for a p-value |
 | Lines | `.borders("between rows", color="gray")` |
 | Empty lines | They come by themselves between the rows of two steps. `.blank_lines(after="AVISIT")`, `.blank_lines(visible=False)` |
-| Any printed text | `.texts({"Missing": "Unknown"})` |
-| A decimal comma, 1,5 | `.texts(decimal_mark=",")`; texts of the data stay |
-| Words on a page without records | `.no_data("No subject had an event.", valign="middle")`, `column_labels=False` leaves out the labels. For a `where` that no record fulfills yet: `levels={"AESER": ["Y", "N"]}` in `table()` |
+| A row label, a cell or a note | `.replace_text({"Missing": "Unknown"})` |
+| A decimal comma, 1,5 | `.formats(decimal_mark=",")`; texts of the data stay |
+| Words on a page without records | `.no_data("No subject had an event.", valign="middle")`, `column_headers=False` leaves out the column headers. For a `where` that no record fulfills yet: `levels={"AESER": ["Y", "N"]}` in `table()` |
 | Whole look | `.theme("journal")` for articles. Without it: Courier New 9 pt for study reports |
 | One look for the whole study | `safety = safety.theme(ours)` with `ours = tr.Theme().font("Arial", fontsize=9).precision(mean=".2f")`: all tables, listings and figures have it, and the steps of a table win |
 | Paper | `.page(size="a4", orientation="portrait", margins=1, fontsize=8, width="100%", align="left")` |
 | Page breaks | `.page_breaks(keep_together=True)`, `column_groups=[["Placebo"], ["High Dose"]]`, `repeat_columns=` |
-| Margins of the page | `.page_header(left="Study ABC-123", right="Page {page} of {pages}")`, `.page_footer(...)` |
+| Lines at the top and bottom edge of the paper | `.page_header(left="Study ABC-123", right="Page {page} of {pages}")`, `.page_footer(...)` |
 | Files | `.save("t.pdf", "t.docx", "t.rtf", "t.xlsx")`. `"t.tex"` is LaTeX for an article. `data=True` also saves the numbers as CSV |
 
 The steps can stand in any order. `.theme("journal")` never overwrites another step.
@@ -262,13 +267,13 @@ The steps can stand in any order. `.theme("journal")` never overwrites another s
 ```python
 events = (
     events.precision(percent=".0f")
-    .column_labels({"High Dose": "81 mg"}, n_text="n = {n}")
-    .column_labels(row_labels="Class and term")
+    .column_headers({"High Dose": "81 mg"}, n_text="n = {n}")
+    .row_labels(header="Class and term")
     .row_labels(width="40%")
     .cells(rows="Any adverse event", bold=True)
     .borders("between rows", color="gray")
     .blank_lines(visible=False)
-    .texts({"Serious": "Serious adverse event"})
+    .replace_text({"Serious": "Serious adverse event"})
     .theme("journal")
     .page(size="a4", orientation="portrait", margins=1, fontsize=9)
     .page_breaks(keep_together=True)
@@ -316,7 +321,7 @@ tr.Report(
 )
 ```
 
-`tr.Report(frame, row_labels="label", indent="level", sections="PARAM", pages="SEX")` lays out a data frame of finished
+`tr.Report(frame, row_labels="label", indent="level", row_groups="PARAM", pages="SEX")` lays out a data frame of finished
 texts, such as a listing. For a figure it takes `width`, `height`, `align` and `alt`. Its skill has more.
 
 ## Other functions
@@ -325,9 +330,9 @@ texts, such as a listing. For a figure it takes `width`, `height`, `align` and `
 |---|---|
 | A look at raw data | `ts.describe(data)`; one variable in full `ts.describe(data, "race")`; by group `ts.describe(data, "race", by="sex")` |
 | The same as a file | `ts.describe(data).save("overview.xlsx")`. An id and free text print only how many different values they have. The file is not anonymous: counts of 1 and the smallest and largest value stand in it |
-| A listing of records, such as serious events | `safety.listing(adae, columns=["USUBJID", "AGE", "AEDECOD"], where={"AESER": "Y"}, sections="TRT01A")`, then `.title()` and `.save()` as for a table |
+| A listing of records, such as serious events | `safety.listing(adae, columns=["USUBJID", "AGE", "AEDECOD"], where={"AESER": "Y"}, row_groups="TRT01A")`, then `.title()` and `.save()` as for a table |
 | A listing with a page for each treatment | `safety.listing(adae, columns=["USUBJID", "AEDECOD"], pages="TRT01A").title("Adverse events", "Treatment: {TRT01A}")`. The braces print the value of the page |
-| A listing with several variables in one column | A list in the list: `columns=[["AEBODSYS", "AEDECOD"], ["ASTDY", "AENDY"]]`, `sections=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]]`. Each variable prints on its own line, with a slash at its end, and the label too |
+| A listing with several variables in one column | A list in the list: `columns=[["AEBODSYS", "AEDECOD"], ["ASTDY", "AENDY"]]`, `row_groups=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]]`. Each variable prints on its own line, with a slash at its end, and the label too |
 | Correlations | `ts.correlations(data, ["age", "weight"])` |
 | One statistic | `ts.stat.t_test(a, b)`; `ts.stat.find("hazard")` lists the names |
 | A figure | `safety.plot.means(...)`, see `references/figures.md` |
@@ -356,12 +361,12 @@ Never send rows of patient data to a website or another service. The package wor
 | `safety.table().add_count("AEDECOD")` | `safety.table(adae).add_count("AEDECOD")`: the variable stands in the events |
 | `safety.table(adae, where={"SEX": "F"})` | `where={"SEX": "F"}` in `ts.subject_data()`, so N counts women only |
 | `ts.table(adae).add_count(...)` | `id="USUBJID"` is missing. Better: `ts.subject_data(adsl, ...)`, so N has the subjects without an event too |
-| `stats="N"`, `stats="mean (std)"` | N stands in the column label. `stats="mean (sd)"` |
+| `stats="N"`, `stats="mean (std)"` | N stands in the column header. `stats="mean (sd)"` |
 | A subject counts in several grades or severities, or the table stops for that reason | `per_subject={"AETOXGR": "highest"}` in `table()`. For a text: `{"AESEV": ["MILD", "MODERATE", "SEVERE"]}` |
 | `event="CNSR"` | `event={"CNSR": 0}`: the value that means the event happened |
-| `.add_comparison("difference (ci)")` | `to="Placebo"` is missing |
-| `.footnote()`, `.header()`, `.spanner()`, `.add_p()` | `.add_footnote()`, `.column_labels()`, `.add_comparison("p-value")` |
-| A percentage of all subjects for a measurement that some never had | `percent_of=ts.WITH_RECORD` or `ts.NON_MISSING` |
+| `.add_comparison("difference (ci)")` | `reference="Placebo"` is missing |
+| `.footnote()`, `.header()`, `.spanner()`, `.add_p()` | `.add_footnote()`, `.column_headers()`, `.add_comparison("p-value")` |
+| A percentage of all subjects for a measurement that some never had | `denominator="with_record"` or `"with_value"` |
 | Counting rows with `value_counts()` for "n (%)" | `.add_count()` counts each subject once. For records: `stats="events"` |
 | Calculating a row by hand | One more row in `.add_count(rows={...})` |
 | `.add_count(label="Any adverse event")` | `.add_count(rows="Any adverse event")`. `label` is another name for a variable, `rows` is a row with numbers |
@@ -371,7 +376,7 @@ Never send rows of patient data to a website or another service. The package wor
 | `.add_part("Safety")`, `.add_heading("Safety")` | `label="Safety"` in the step below it. Above several steps: `ts.concat({"Safety": ...})` |
 | `ts.concat` with one step in each block | `label=` in each step, and `data=` if a step has other data |
 | A title or a footnote in a block of `ts.concat` | After it: `ts.concat({...}).title("Table 1")` |
-| `percent_of=ts.WITH_RECORD` and the condition in `where` | `rows={"High": {"ANRIND": "HIGH"}}`. `where` also decides who is 100% |
+| `denominator="with_record"` and the condition in `where` | `rows={"High": {"ANRIND": "HIGH"}}`. `where` also decides who is 100% |
 | The same `stats=` in every step | `count_stats=` or `summary_stats=` in `.table()` |
 | Hiding a warning | Read it: it says what is wrong with the table |
 

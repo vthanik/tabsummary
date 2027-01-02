@@ -42,11 +42,11 @@ UPPER = "(times the upper limit of normal)"
 NEEDED = {
     "y": 'y="result" for the variable with the values',
     "id": 'id="subject" for the variable with the subject',
-    "test": 'test="test" for the variable with the names of the tests',
+    "parameter": 'parameter="test" for the variable with the names of the tests',
     "liver": 'liver=["ALT", "AST"] for the liver enzymes in it',
     "bilirubin": 'bilirubin="BILI" for the total bilirubin in it',
-    "upper": 'upper="upper_limit" for the variable with the upper limit of normal, or '
-    "upper=1 if the values are multiples of it already",
+    "uln": 'uln="upper_limit" for the variable with the upper limit of normal, or '
+    "uln=1 if the values are multiples of it already",
 }
 """What to write for each argument that has no default."""
 
@@ -56,22 +56,22 @@ def hys_law(
     data: IntoDataFrame | None = None,
     y: str | None = None,
     *,
-    test: str | None = None,
+    parameter: str | None = None,
     liver: str | Sequence[str] | None = None,
     bilirubin: str | None = None,
-    upper: str | float | None = None,
+    uln: str | float | None = None,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     time: str | None = None,
     within_days: float | None = None,
     limits: tuple[float, float] = (3, 2),
-    named: str | Sequence[str] | None = None,
-    out_of: Any = None,
+    label_points: str | Sequence[str] | None = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -93,19 +93,19 @@ def hys_law(
             other tests. Exclude visits before treatment with ``where``.
         y: Variable with the measured values, for example ``"AVAL"``. The highest value
             of each subject is used.
-        test: Variable with the name of the test, for example ``test="PARAMCD"``.
-            ``liver`` and ``bilirubin`` refer to its values.
+        parameter: Variable with the name of the test, for example
+            ``parameter="PARAMCD"``. ``liver`` and ``bilirubin`` refer to its values.
         liver: Liver enzyme, or a list such as ``["ALT", "AST"]``. For alkaline
             phosphatase, ``liver="ALP"``, the upper right quadrant is called "Both
             high", because Hy's law is about ALT and AST.
-        bilirubin: Name of total bilirubin in the variable of ``test``, for example
+        bilirubin: Name of total bilirubin in the variable of ``parameter``, for example
             ``bilirubin="BILI"``. Do not use direct bilirubin.
-        upper: Upper limit of normal, by which all values are divided: a variable such
-            as ``upper="ANRHI"``, or 1 if the values are multiples already.
+        uln: Upper limit of normal, by which all values are divided: a variable such
+            as ``uln="ANRHI"``, or 1 if the values are multiples already.
         by: Variable with the groups, for example ``"TRT01A"``.
         id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"AVISITN": ">1"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
@@ -120,10 +120,10 @@ def hys_law(
         limits: Thresholds as multiples of the upper limit of normal, for the liver
             enzyme (greater than or equal) and for bilirubin (greater than). The
             default, ``(3, 2)``, is the usual definition of Hy's law.
-        named: Subjects with their id beside the point, for example ``named=["1015",
-            "1022"]``. Default: those in the upper right quadrant. ``named=[]`` names
-            nobody.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        label_points: Subjects with their id beside the point, for example
+            ``label_points=["1015", "1022"]``. Default: those in the upper right
+            quadrant. ``label_points=[]`` names nobody.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"ARM": ["Placebo", "Low Dose"]}``.
         labels: Labels for your variables, for example ``{"ARM": "Treatment"}``.
@@ -145,36 +145,36 @@ def hys_law(
         ...     }
         ... )
         >>> plot = ts.plot.hys_law(
-        ...     labs, "value", id="id", test="test", liver="ALT", bilirubin="BILI",
-        ...     upper="uln", time="day",
+        ...     labs, "value", id="id", parameter="test", liver="ALT", bilirubin="BILI",
+        ...     uln="uln", time="day",
         ... )
         >>> plot.numbers["possible"].to_list()
         [True, False]
     """
     data, y = _read.split_first(data, y)
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
     }  # fmt: skip
     asked = _read.question("hys_law", data, words)
     given = {
-        "y": y, "id": asked.people.id, "test": test, "liver": liver,
-        "bilirubin": bilirubin, "upper": upper,
+        "y": y, "id": asked.people.id, "parameter": parameter, "liver": liver,
+        "bilirubin": bilirubin, "uln": uln,
     }  # fmt: skip
     _check_needed(given)
-    assert test is not None and liver is not None  # for mypy
+    assert parameter is not None and liver is not None  # for mypy
     y = _read.column(asked, y, 'y, such as "result".')
     if time is None and within_days is not None:
         raise InputError(
             'within_days= needs time=, the variable with the day, such as time="day".'
         )
     names = [liver] if isinstance(liver, str) else [text_of(v) for v in liver]
-    test = asked.data.need(test, "test=")
+    parameter = asked.data.need(parameter, "parameter=")
     for word, said in (("liver=", names), ("bilirubin=", [text_of(bilirubin)])):
-        _known(asked, test, said, word)
+        _known(asked, parameter, said, word)
     tests = (
-        asked.data.where({test: names}, "liver="),
-        asked.data.where({test: bilirubin}, "bilirubin="),
+        asked.data.where({parameter: names}, "liver="),
+        asked.data.where({parameter: bilirubin}, "bilirubin="),
     )
     if (tests[0] & tests[1]).any():
         raise InputError("hys_law(): bilirubin= names a test that is in liver= too.")
@@ -184,8 +184,8 @@ def hys_law(
     if time is not None:
         day = asked.data.floats(asked.data.need(time, "time="))
         chart.within = WITHIN if within_days is None else within_days
-    chart.read(_multiples(asked, y, upper, tests[0] | tests[1]), day, tests)
-    chart.name(named)
+    chart.read(_multiples(asked, y, uln, tests[0] | tests[1]), day, tests)
+    chart.name(label_points)
     return Figure._of(chart.spec())
 
 
@@ -223,16 +223,14 @@ def _multiples(asked: Ask, y: str, upper: Any, rows: Mask) -> Floats:
     """
     value = asked.data.finite(y, "y")
     if isinstance(upper, str):
-        top = asked.data.finite(asked.data.need(upper, "upper="), "upper=")
+        top = asked.data.finite(asked.data.need(upper, "uln="), "uln=")
     elif isinstance(upper, int | float) and not isinstance(upper, bool) and upper > 0:
         top = np.full(len(value), float(upper))
     else:
-        raise InputError(
-            f"upper=: write a variable or a number above 0, not {upper!r}."
-        )
+        raise InputError(f"uln=: write a variable or a number above 0, not {upper!r}.")
     value, top = np.where(rows, value, np.nan), np.where(rows, top, np.nan)
     if (top <= 0).any():
-        raise InputError("upper=: an upper limit is 0 or less.")
+        raise InputError("uln=: an upper limit is 0 or less.")
     if (value < 0).any():
         raise InputError("hys_law(): a value is below 0.")
     return np.asarray(value / top)

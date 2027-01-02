@@ -73,7 +73,7 @@ def test_in_a_block_it_is_the_same() -> None:
 
 
 def test_in_each_section_it_is_the_same() -> None:
-    table = events(sections="class").add_count(rows=ANY)
+    table = events(row_groups="class").add_count(rows=ANY)
     table = table.add_count(rows="Serious", where=SERIOUS).add_count("sev")
     found = [line.split(",")[0].strip() for line in printed(table)]
     assert found[:6] == ["Allergy", ANY, "Serious", "", "MILD", "MODERATE"]
@@ -88,8 +88,8 @@ def test_finished_numbers_are_a_block() -> None:
 
 def test_the_values_beside_their_variable() -> None:
     """The heading stands in its own column, and the line above it stays."""
-    table = safety().table().add_count(rows="All").add_count("sex")
-    lines = str(table.level_labels(own_column=True)).splitlines()
+    table = safety().table(layout="tabular").add_count(rows="All")
+    lines = str(table.add_count("sex").add_count("stage")).splitlines()
     at = next(i for i, line in enumerate(lines) if line.startswith("All"))
     assert not lines[at + 1].strip() and lines[at + 2].startswith("sex")
 
@@ -109,7 +109,7 @@ def test_a_study_of_one_row_each_is_one_block() -> None:
 
 
 def ts_table(data: Any) -> Any:
-    table = ts.table(data, id=ts.ROW)
+    table = ts.table(data, one_row_per_subject=True)
     for name in ("age", "weight"):
         table = table.add_summary(name, stats="median")
     return table.add_count(rows="All")

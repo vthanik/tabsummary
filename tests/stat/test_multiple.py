@@ -61,7 +61,7 @@ LOADINGS = {
 
 
 def adjusted(p: list[float], method: str) -> dict[str, float]:
-    return {str(i): v for i, v in enumerate(M.adjust_p(p, method), 1)}
+    return {str(i): v for i, v in enumerate(M.p_adjust(p, method), 1)}
 
 
 def compared(run: Callable[[float], list[Answer]], pairs: bool) -> dict[str, float]:
@@ -154,27 +154,27 @@ def test_every_case_has_an_expected_value() -> None:
 
 @pytest.mark.parametrize("method", METHODS)
 def test_a_missing_p_value_stays_and_does_not_count(method: str) -> None:
-    plain = M.adjust_p(FEW, method)
-    got = M.adjust_p([math.nan, *FEW[:3], None, *FEW[3:]], method)
+    plain = M.p_adjust(FEW, method)
+    got = M.p_adjust([math.nan, *FEW[:3], None, *FEW[3:]], method)
     assert math.isnan(got[0]) and math.isnan(got[4])
     assert got[1:4] + got[5:] == plain
 
 
 @pytest.mark.parametrize("method", METHODS)
 def test_the_order_of_the_input_is_kept(method: str) -> None:
-    turned = M.adjust_p(FEW[::-1], method)[::-1]
-    assert turned == pytest.approx(M.adjust_p(FEW, method))
+    turned = M.p_adjust(FEW[::-1], method)[::-1]
+    assert turned == pytest.approx(M.p_adjust(FEW, method))
 
 
 @pytest.mark.parametrize("method", METHODS)
 def test_edges_of_adjusted_p(method: str) -> None:
-    assert M.adjust_p([], method) == []
-    assert all(math.isnan(p) for p in M.adjust_p([None, math.nan], method))
-    assert M.adjust_p([0.03], method) == pytest.approx([0.03])
-    assert M.adjust_p([0.0, 1.0, 1.0], method) == pytest.approx([0, 1, 1])
-    assert M.adjust_p([1e-60, 1.0], method)[0] > 0
+    assert M.p_adjust([], method) == []
+    assert all(math.isnan(p) for p in M.p_adjust([None, math.nan], method))
+    assert M.p_adjust([0.03], method) == pytest.approx([0.03])
+    assert M.p_adjust([0.0, 1.0, 1.0], method) == pytest.approx([0, 1, 1])
+    assert M.p_adjust([1e-60, 1.0], method)[0] > 0
     p = np.random.default_rng(1).uniform(size=60)
-    for raw, fixed in zip(p, M.adjust_p(p, method), strict=True):
+    for raw, fixed in zip(p, M.p_adjust(p, method), strict=True):
         assert raw <= fixed <= 1
 
 
@@ -194,16 +194,16 @@ def closed_test(p: list[float]) -> list[float]:
 @pytest.mark.parametrize("seed", range(5))
 def test_hommel_is_the_closed_simes_test(seed: int) -> None:
     p = [float(v) for v in np.random.default_rng(seed).uniform(size=7) ** 2]
-    assert M.adjust_p(p, "hommel") == pytest.approx(closed_test(p))
+    assert M.p_adjust(p, "hommel") == pytest.approx(closed_test(p))
 
 
 def test_wrong_p_values_are_named() -> None:
     with pytest.raises(InputError, match="between 0 and 1"):
-        M.adjust_p([0.1, 1.2])
+        M.p_adjust([0.1, 1.2])
     with pytest.raises(InputError, match="between 0 and 1"):
-        M.adjust_p([-0.1])
+        M.p_adjust([-0.1])
     with pytest.raises(InputError, match="holm"):
-        M.adjust_p([0.1], "hlom")
+        M.p_adjust([0.1], "hlom")
 
 
 # ---- The two distributions --------------------------------------------------
@@ -338,7 +338,7 @@ def test_the_general_integral_at_the_edges() -> None:
 
 def test_too_many_factors_stop_with_help() -> None:
     noise = np.random.default_rng(1).normal(size=(12, 12))
-    with pytest.raises(InputError, match=r'too long.*correct_for="holm"'):
+    with pytest.raises(InputError, match=r'too long.*p_adjust="holm"'):
         M.largest_t_tails([1.0], 40, noise @ noise.T, np.ones(12))
 
 
@@ -477,7 +477,7 @@ def test_speed() -> None:
     start = time.perf_counter()
     M.dunnett(groups, 0)
     M.tukey(groups)
-    M.adjust_p(rng.uniform(size=1_000_000))
+    M.p_adjust(rng.uniform(size=1_000_000))
     assert time.perf_counter() - start < 2
 
 

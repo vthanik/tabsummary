@@ -37,7 +37,7 @@ def survival(*words, **more):
     return (
         TWO.table(subgroups=["sex", "stage"], **more)
         .add_survival(time="time", time_unit="months", event={"died": 1})
-        .add_comparison(*asked, to="Placebo")
+        .add_comparison(*asked, reference="Placebo")
     )
 
 
@@ -57,7 +57,7 @@ def behind(table, name):
 
 
 def drawn(plot):
-    return plot.numbers[["estimate", "low", "high"]].to_numpy(float)
+    return plot.numbers[["estimate", "conf_low", "conf_high"]].to_numpy(float)
 
 
 def test_subgroups_stand_in_one_row_each():
@@ -68,7 +68,7 @@ def test_subgroups_stand_in_one_row_each():
         ("Stage", 0), ("II", 1), ("III", 1), ("IV", 1),
     ]  # fmt: skip
     np.testing.assert_allclose(drawn(plot), behind(table, "hazard ratio"))
-    assert [*plot.numbers["section"]] == ["", *["Sex"] * 2, *["Stage"] * 3]
+    assert [*plot.numbers["row_group"]] == ["", *["Sex"] * 2, *["Stage"] * 3]
     counts = PEOPLE[PEOPLE["arm"] != "Low"].groupby("sex")["id"].count()
     assert [*plot.numbers["weight"]][:3] == [160, counts["Men"], counts["Women"]]
 
@@ -117,7 +117,7 @@ def model(table, kind, *predictors, **more):
 
 
 def against(table, *words, **more):
-    return table.add_comparison(*words, to="Placebo", **more)
+    return table.add_comparison(*words, reference="Placebo", **more)
 
 
 def everyone():
@@ -153,17 +153,17 @@ CASES = {
         TWO.table().add_rate(rows="Deaths", count="subjects", time="time",
                              time_unit="years", where={"died": 1}, per="100 years"),
         "rate ratio (ci)", "p-value")),
-    "sections": ("minus Placebo", lambda: against(
-        TWO.table(VISITS, sections="visit").add_summary("pain", "sleep"),
+    "row_groups": ("minus Placebo", lambda: against(
+        TWO.table(VISITS, row_groups="visit").add_summary("pain", "sleep"),
         "difference (ci)")),
     "sections and subgroups": ("minus Placebo", lambda: against(
-        TWO.table(VISITS, sections="visit", subgroups="sex").add_summary("pain"),
+        TWO.table(VISITS, row_groups="visit", subgroups="sex").add_summary("pain"),
         "difference (ci)")),
     "blocks": ("minus Placebo", lambda: against(ts.concat({
         "Start": TWO.table().add_summary("age"),
         "End": TWO.table().add_summary("weight")}), "difference (ci)")),
     "survival below the groups": ("Hazard ratio", lambda: against(
-        ALL.table(sections="sex").add_survival(**DIED),
+        ALL.table(row_groups="sex").add_survival(**DIED),
         "hazard ratio (ci)", "p-value")),
     "logistic model": ("Odds ratio", lambda: model(
         everyone(), "logistic", "age", "stage")),
@@ -196,7 +196,7 @@ def test_the_figure_prints_the_cells_of_its_table(name):
     for panel, own in plot.numbers.groupby("panel", sort=False):
         n = table.numbers
         n = n[n["group"] == panel] if plot.numbers["panel"].nunique() > 1 else n
-        shown = own[["estimate", "low", "high"]].dropna().to_numpy(float)
+        shown = own[["estimate", "conf_low", "conf_high"]].dropna().to_numpy(float)
         want = [n[n["statistic"] == statistic + k]["value"].dropna().to_numpy(float)
                 for k in ("", " ci low", " ci high")]  # fmt: skip
         assert_rows(shown, np.column_stack(want))
@@ -244,11 +244,11 @@ def count(arms=("Placebo", "High"), **rows):
 
 def in_subgroups(source=TWO, stats="events/n", unit=None, **more):
     """One row for each sex, if ``stats`` is no list."""
-    times = {"time_unit": "months"} | ({"show_in": unit} if unit else {})
+    times = {"time_unit": "months"} | ({"display_unit": unit} if unit else {})
     return (
         source.table(**({"subgroups": ["sex"]} | more))
         .add_survival(time="time", event={"died": 1}, stats=stats, **times)
-        .add_comparison("hazard ratio (ci)", to="Placebo")
+        .add_comparison("hazard ratio (ci)", reference="Placebo")
     )
 
 
@@ -267,23 +267,25 @@ AMOUNTS = {
     "counts": (
         lambda: TWO.table(subgroups=["sex"])
         .add_count(rows="Died", where={"died": 1}, stats="n/N (%)")
-        .add_comparison("risk ratio (ci)", to="Placebo"), OF_TWO),
+        .add_comparison("risk ratio (ci)", reference="Placebo"), OF_TWO),
     "three arms": (
         lambda: in_subgroups(ALL),
         [count(("Placebo", arm), **x) for arm in ("High", "Low")
          for x in ({}, {"sex": "Men"}, {"sex": "Women"})]),
     "two comparisons": (
         lambda: in_subgroups().add_comparison(
-            "hazard ratio (ci)", to="Placebo", covariates=["age"]), OF_TWO * 2),
+            "hazard ratio (ci)", reference="Placebo", covariates=["age"]), OF_TWO * 2),
     "columns of statistics": (
-        lambda: in_subgroups(stats=["events", "n"], columns=["arm", ts.STATS]),
+        lambda: in_subgroups(
+            stats=["events", "n"], columns="arm", stats_in_columns=True
+        ),
         OF_TWO),
-    "sections": (
-        lambda: in_subgroups(sections="stage"),
+    "row_groups": (
+        lambda: in_subgroups(row_groups="stage"),
         [count(stage=x, **y) for x in STAGES
          for y in ({}, {"sex": "Men"}, {"sex": "Women"})]),
     "sections of lists": (
-        lambda: in_subgroups(sections="stage", stats=["events/n"]),
+        lambda: in_subgroups(row_groups="stage", stats=["events/n"]),
         [count(stage=x, **y) for x in STAGES
          for y in ({}, {"sex": "Men"}, {"sex": "Women"})]),
     "arms inside another column": (
@@ -312,7 +314,7 @@ def test_subgroups_of_one_page_count_the_subjects_of_this_page():
     table = (
         TWO.table(data, subgroups=["sex"], pages="visit", where={"visit": "Week 8"})
         .add_count(rows="Died", where={"died": 1}, stats="n/N (%)")
-        .add_comparison("risk ratio (ci)", to="Placebo")
+        .add_comparison("risk ratio (ci)", reference="Placebo")
     )
     assert [*ts.plot.forest(table).numbers["weight"]] == OF_TWO
 
@@ -321,7 +323,7 @@ def test_means_of_several_variables_are_named_by_the_variable():
     table = (
         TWO.table()
         .add_summary("age", "weight", stats=["mean (sd)", "median"])
-        .add_comparison("difference (ci)", to="Placebo")
+        .add_comparison("difference (ci)", reference="Placebo")
     )
     plot = ts.plot.forest(table)
     assert rows(plot) == [("Age", 0), ("weight", 0)]
@@ -331,7 +333,7 @@ def test_means_of_several_variables_are_named_by_the_variable():
 
 def test_several_treatments_are_beside_each_other():
     table = ALL.table(subgroups="sex").add_summary("age").add_comparison(
-        "difference (ci)", to="Placebo"
+        "difference (ci)", reference="Placebo"
     )  # fmt: skip
     plot = ts.plot.forest(table)
     assert [p.name for p in plot._spec.panels] == ["High", "Low"]
@@ -356,7 +358,9 @@ def test_the_terms_of_a_model_keep_their_reference():
 
 def test_two_kinds_of_estimates_need_a_choice():
     table = TWO.table(subgroups="sex").add_count(rows="Old", where={"age": ">=65"})
-    table = table.add_comparison("risk ratio (ci)", "difference (ci)", to="Placebo")
+    table = table.add_comparison(
+        "risk ratio (ci)", "difference (ci)", reference="Placebo"
+    )
     with pytest.raises(InputError, match='measure="risk ratio"'):
         ts.plot.forest(table)
     ratio = ts.plot.forest(table, measure="risk ratio")
@@ -369,7 +373,7 @@ def test_two_kinds_of_estimates_need_a_choice():
 def test_means_and_percentages_have_no_common_axis():
     table = TWO.table().add_summary("age").add_count("sex")
     with pytest.raises(InputError, match="means and percentages"):
-        ts.plot.forest(table.add_comparison("difference (ci)", to="Placebo"))
+        ts.plot.forest(table.add_comparison("difference (ci)", reference="Placebo"))
 
 
 def test_what_a_table_cannot_draw_is_said():
@@ -381,7 +385,7 @@ def test_what_a_table_cannot_draw_is_said():
     with pytest.raises(InputError, match="2 pages"):
         ts.plot.forest(
             TWO.table(pages="sex").add_summary("age").add_comparison(
-                "difference (ci)", to="Placebo")
+                "difference (ci)", reference="Placebo")
         )  # fmt: skip
     for word in ({"label": "sex"}, {"where": {"sex": "Men"}}, {"panels": "sex"}):
         with pytest.raises(InputError, match="knows its rows and columns already"):
@@ -389,14 +393,14 @@ def test_what_a_table_cannot_draw_is_said():
     with pytest.raises(InputError, match=re.escape('"hazard ratio (90% ci)"')):
         ts.plot.forest(survival(), confidence=0.9)
     with pytest.raises(InputError, match=re.escape('.precision(hazard_ratio=".3f")')):
-        ts.plot.forest(survival(), decimals=3)
+        ts.plot.forest(survival()).precision(estimate=".3f")
 
 
 def test_estimates_below_the_treatments_are_a_row_for_each():
     table = (
         ALL.table()
-        .add_survival(time="time", time_unit="months", event={"died": 1}, at=[12])
-        .add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+        .add_survival(time="time", time_unit="months", event={"died": 1}, times=[12])
+        .add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
     )
     plot = ts.plot.forest(table)
     assert rows(plot) == [("High against Placebo", 0), ("Low against Placebo", 0)]
@@ -436,7 +440,7 @@ def test_the_columns_say_what_they_show(name, head):
         ("means in subgroups", [
             ("All subjects", 0), ("Age", 1), ("weight", 1), ("Sex", 0), ("Men", 1),
             ("Age", 2), ("weight", 2), ("Women", 1), ("Age", 2), ("weight", 2)]),
-        ("sections", [
+        ("row_groups", [
             ("Week 4", 0), ("pain", 1), ("sleep", 1),
             ("Week 8", 0), ("pain", 1), ("sleep", 1)]),
         ("blocks", [("Start", 0), ("Age", 1), ("End", 0), ("weight", 1)]),
@@ -450,7 +454,9 @@ def test_the_rows_have_the_names_of_the_table(name, want):
 
 
 def test_a_row_with_one_pair_of_groups_has_the_name_of_its_section():
-    table = against(TWO.table(sections="sex").add_survival(**DIED), "hazard ratio (ci)")
+    table = against(
+        TWO.table(row_groups="sex").add_survival(**DIED), "hazard ratio (ci)"
+    )
     plot = ts.plot.forest(table)
     assert rows(plot) == [("Men", 0), ("Women", 0)]
     assert column(plot, "estimate") == cells(table, "Hazard ratio")
@@ -477,7 +483,7 @@ def test_the_heading_of_an_interaction_does_not_repeat_the_groups():
 
 def test_the_same_variable_in_two_models_has_two_headings():
     found = ts.plot.forest(CASES["two models"][1]()).numbers
-    assert [*dict.fromkeys(found["section"])] == [
+    assert [*dict.fromkeys(found["row_group"])] == [
         "Crude", "Crude, Stage", "Adjusted", "Adjusted, Stage", "Adjusted, Sex",
     ]  # fmt: skip
 
@@ -508,7 +514,9 @@ def test_the_choice_of_a_measure_keeps_the_two_groups_at_the_axis():
 
 def test_own_texts_and_decimals_of_the_table():
     table = survival("hazard ratio (ci)", "p-value")
-    table = table.texts({"Women": "Female"}).precision(hazard_ratio=".3f", p=".4f")
+    table = table.replace_text({"Women": "Female"}).precision(
+        hazard_ratio=".3f", p=".4f"
+    )
     plot = ts.plot.forest(table)
     said = texts(plot._layout_of(), "text_columns")
     assert "Female" in said and "Women" not in said
@@ -519,7 +527,7 @@ def test_own_texts_and_decimals_of_the_table():
 
 def test_a_decimal_comma_of_the_figure():
     plain = ts.plot.forest(survival("hazard ratio (ci)", "p-value"))
-    comma = texts(plain.texts(decimal_mark=",")._layout_of(), "text_columns")
+    comma = texts(plain.formats(decimal_mark=",")._layout_of(), "text_columns")
     want = [t.replace(",", ";").replace(".", ",") for t in column(plain, "estimate")]
     assert {*want} <= {*comma}
     assert not [t for t in comma if re.search(r"\d\.\d", t)]
@@ -528,8 +536,8 @@ def test_a_decimal_comma_of_the_figure():
 def test_the_word_for_decimals_is_one_that_the_table_takes():
     """The message named ``difference_at=``, and the table refused it."""
     table = against(TWO.table().add_survival(**DIED), "difference at 6 (ci)")
-    with pytest.raises(InputError, match="decimals=") as error:
-        ts.plot.forest(table, decimals=3)
+    with pytest.raises(InputError, match="texts of its table") as error:
+        ts.plot.forest(table).precision(estimate=".3f")
     word = re.search(r'\.precision\((\w+)="(.+?)"\)', str(error.value))
     (text,) = cells(table.precision(**{word[1]: word[2]}), "Difference at")
     assert len(text.split()[0].partition(".")[2]) == 3
@@ -565,9 +573,9 @@ def test_a_note_on_a_statistic_stands_only_below_a_figure_with_this_statistic():
 
     for split in ({"subgroups": "sex"}, {}):
         table = TWO.table(**split).add_survival(
-            time="time", time_unit="months", event={"died": 1}, at=6,
+            time="time", time_unit="months", event={"died": 1}, times=6,
             stats=["events", *times],
-        ).add_comparison("hazard ratio (ci)", to="Placebo")  # fmt: skip
+        ).add_comparison("hazard ratio (ci)", reference="Placebo")  # fmt: skip
         assert all(a in str(table) for a in about)
         plot = ts.plot.forest(table)
         assert starts(plot.notes) == []
@@ -575,5 +583,7 @@ def test_a_note_on_a_statistic_stands_only_below_a_figure_with_this_statistic():
     medians = TWO.table(subgroups="sex").add_survival(
         time="time", time_unit="months", event={"died": 1}, stats="median (ci)"
     )
-    plot = ts.plot.forest(medians.add_comparison("hazard ratio (ci)", to="Placebo"))
+    plot = ts.plot.forest(
+        medians.add_comparison("hazard ratio (ci)", reference="Placebo")
+    )
     assert starts(plot.notes) == ["Kaplan-Meier estimates"]

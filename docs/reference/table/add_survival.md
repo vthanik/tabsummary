@@ -26,9 +26,9 @@ the event are censored. The method uses their time as far as it is known.
 :   Unit of the time in the data, for example `time_unit="days"`. Needed. It stands in the labels, such as
     "At 180 days". Any other text, such as `"cycles"`, prints as it is.
 
-`show_in`
+`display_unit`
 :   Unit that prints, if it is another one: `"days"`, `"weeks"`, `"months"` or `"years"`. A month has 30.4375 days
-    and a year 365.25 days, and a note says so. The times in `at` and in `"mean time to 12"` are then in this unit
+    and a year 365.25 days, and a note says so. The times in `times` and in `"mean time to 12"` are then in this unit
     too. Default: the unit of the data.
 
 `event`
@@ -41,12 +41,12 @@ the event are censored. The method uses their time as far as it is known.
     Look at the row of the events in your table. A number that is far too high means that 0 and 1 are the wrong way
     round. Subjects without a time, or with an empty cell in this variable, are excluded, and a note counts them.
 
-`at`
+`times`
 :   Times with a row of their own, in the unit that prints.
 
-    - One number or a list, for example `at=365` or `at=[6, 12]`.
-    - Equal steps up to the last time of the data, for example `at="every 6"`. 0 is not included.
-    - Equal steps from one time to another, for example `at="0 to 24 by 6"`. Both ends are included.
+    - One number or a list, for example `times=365` or `times=[6, 12]`.
+    - Equal steps up to the last time of the data, for example `times="every 6"`. 0 is not included.
+    - Equal steps from one time to another, for example `times="0 to 24 by 6"`. Both ends are included.
 
     A time after the last follow-up of a treatment prints NE. Default: no such rows.
 
@@ -60,12 +60,12 @@ the event are censored. The method uses their time as far as it is known.
     - `"min, max"`: shortest and longest time. A plus sign marks a censored one.
     - `"follow-up"`: median follow-up time, from the reverse Kaplan-Meier method.
     - `"mean time to 12 (ci)"`: mean event-free time up to 12, that is, the area under the curve.
-    - `"event-free (ci)"` or `"event-free (se)"`: percentage without the event at each time in `at`.
-    - `"at risk"`: subjects under observation at each time in `at`.
-    - `"cumulative events"`: subjects with the event up to each time in `at`.
+    - `"event-free (ci)"` or `"event-free (se)"`: percentage without the event at each time in `times`.
+    - `"at risk"`: subjects under observation at each time in `times`.
+    - `"cumulative events"`: subjects with the event up to each time in `times`.
 
     The interval is a 95% interval. Another level stands in the word, for example `"median (90% ci)"`. Default:
-    events, censored, median and quartiles, and `"event-free (ci)"` if there are times in `at`.
+    events, censored, median and quartiles, and `"event-free (ci)"` if there are times in `times`.
 
 `where`
 :   Uses only these records in this step, for example `where={"PARAMCD": "OS"}`. The conditions are written as in
@@ -85,9 +85,9 @@ the event are censored. The method uses their time as far as it is known.
     `per_subject={"CUTOFF": "highest"}`. It is written as in [`table`](../table.md), and replaces
     the rule of the table for this variable. Default: as in the table.
 
-`sections`
-:   Variables with a label for each value inside this step, for example `sections="PARAM"`. `[]` is a step without the
-    sections of the table. Default: the sections of the table.
+`row_groups`
+:   Variables with a name for each value inside this step, for example `row_groups="PARAM"`. `[]` is a step without the
+    row groups of the table. Default: the row groups of the table.
 
 `label`
 :   The name of the variable with the time in this step.
@@ -107,7 +107,7 @@ import pandas as pd
 import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
-patients = ts.table(lung, id=ts.ROW, columns="sex", labels={"days": "Survival"})
+patients = ts.table(lung, one_row_per_subject=True, columns="sex", labels={"days": "Survival"})
 ```
 
 ### `time=`: the variable with the time
@@ -125,7 +125,7 @@ patients.add_survival(time="days", time_unit="days", event={"died": 1})
 
 ```python
 in_weeks = ts.table(
-    lung.assign(weeks=lung["days"] / 7), id=ts.ROW, columns="sex", labels={"weeks": "Survival"}
+    lung.assign(weeks=lung["days"] / 7), one_row_per_subject=True, columns="sex", labels={"weeks": "Survival"}
 )
 in_weeks.add_survival(time="weeks", time_unit="weeks", event={"died": 1})
 ```
@@ -156,24 +156,24 @@ patients.add_survival(
 
 The text in the step wins over `labels` of the table. [Which text wins](add_count.md#label-the-line-above-the-rows)
 
-### `show_in=`: another unit in the table
+### `display_unit=`: another unit in the table
 
 The data are in days, and the table is in months:
 
 ```python
 patients.add_survival(
-    time="days", time_unit="days", show_in="months", event={"died": 1}
+    time="days", time_unit="days", display_unit="months", event={"died": 1}
 )
 ```
 
-### `at=`: the percentage without the event at a time
+### `times=`: the percentage without the event at a time
 
 The percentage alive after 180 and 365 days. The times are in the unit that prints, so they would be months with
-`show_in="months"`:
+`display_unit="months"`:
 
 ```python
 patients.add_survival(
-    time="days", time_unit="days", event={"died": 1}, at=[180, 365]
+    time="days", time_unit="days", event={"died": 1}, times=[180, 365]
 )
 ```
 
@@ -186,7 +186,7 @@ time alive during the first 12 months:
 patients.add_survival(
     time="days",
     time_unit="days",
-    show_in="months",
+    display_unit="months",
     event={"died": 1},
     stats=["events/n", "median (90% ci)", "min, max", "follow-up", "mean time to 12 (ci)"],
 )
@@ -194,21 +194,21 @@ patients.add_survival(
 
 ### A row for each time
 
-With `ts.STATS` in `columns` the numbers of each time stand beside each other:
+With `stats_in_columns=True` the numbers of each time stand beside each other:
 
 ```python
 (
-    ts.table(lung, id=ts.ROW, columns=["sex", ts.STATS]).add_survival(
+    ts.table(lung, one_row_per_subject=True, columns="sex", stats_in_columns=True).add_survival(
         time="days",
         time_unit="days",
         event={"died": 1},
-        at="every 180",
+        times="every 180",
         stats=["at risk", "cumulative events", "event-free (ci)"],
     )
 )
 ```
 
-### `sections=`: a label for each value
+### `row_groups=`: a name for each value
 
 `adtte` has two rows for each subject of a simulated cancer trial: overall survival and survival without
 progression. `CNSR` is 0 for an event. A label for each endpoint keeps them apart:
@@ -220,13 +220,13 @@ efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"}
 months = {"time": "AVAL", "time_unit": "months", "event": {"CNSR": 0}}
 (
     efficacy.table(adtte, labels={"AVAL": "Time"})
-    .add_survival(sections="PARAM", at=12, **months)
-    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+    .add_survival(row_groups="PARAM", times=12, **months)
+    .add_comparison("hazard ratio (ci)", "p-value", reference="Chemotherapy")
 )
 ```
 
 `months` is a dictionary with the words that several examples share. `**months` passes them on. If all steps of the
-table need these labels, write `sections` in [`table`](../table.md).
+table need these labels, write `row_groups` in [`table`](../table.md).
 
 ### `where=`: use only some records
 

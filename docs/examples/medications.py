@@ -14,7 +14,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(adcm, labels={"CMCLAS": "Class", "CMDECOD": "Medication"})
     .add_count(rows="Any other medication")
-    .add_count("CMDECOD", inside="CMCLAS", at_least=3, sort=ts.FREQUENCY)
+    .add_count("CMDECOD", inside="CMCLAS", at_least=3, sort="frequency")
     .title(
         "Table 14.1.7",
         "Concomitant medications taken by at least 3 patients in any group",

@@ -64,26 +64,28 @@ TABLES = {
     "summary and count": lambda s: s.table().add_summary("age").add_count("sex"),
     "class and term": lambda s: s.table(EVENTS).add_count("term", inside="cls"),
     "pages": lambda s: s.table(EVENTS, pages="sex").add_count("term", inside="cls"),
-    "sections": lambda s: s.table(EVENTS, sections=["visit", "cls"]).add_count("term"),
-    "sections with their own N": lambda s: s.table(EVENTS, sections="sex").add_count(
+    "row_groups": lambda s: s.table(EVENTS, row_groups=["visit", "cls"]).add_count(
+        "term"
+    ),
+    "sections with their own N": lambda s: s.table(EVENTS, row_groups="sex").add_count(
         "term"
     ),
     "a section of one row": lambda s: s.table(
-        SUBJECTS, sections="sex", columns=["arm", ts.STATS]
+        SUBJECTS, row_groups="sex", columns="arm", stats_in_columns=True
     ).add_summary("age", stats=["n", "mean"]),
     "one row for each visit": lambda s: s.table(
-        EVENTS, sections=["cls", "visit"], columns=["arm", ts.STATS]
+        EVENTS, row_groups=["cls", "visit"], columns="arm", stats_in_columns=True
     ).add_summary("grade", stats=["n", "mean"]),
     "subgroups": lambda s: s.table(subgroups=["sex"]).add_summary("age"),
     "blocks": lambda s: ts.concat(
         {
             "Baseline": s.table().add_summary("age"),
-            "Safety": s.table(EVENTS, sections="visit").add_count("term"),
+            "Safety": s.table(EVENTS, row_groups="visit").add_count("term"),
         }
     ),
     "a block with one row for each section": lambda s: ts.concat(
         {
-            "Women and men": s.table(sections="sex").add_summary("age", stats="mean"),
+            "Women and men": s.table(row_groups="sex").add_summary("age", stats="mean"),
             "Safety": s.table(EVENTS).add_count(rows="Any event"),
         }
     ),
@@ -123,7 +125,7 @@ def test_n_stands_below_the_treatment_and_changes_with_the_page(study):
 
 
 def test_steps_find_rows_by_the_columns_of_the_data(study):
-    table = study.table(EVENTS, sections="visit").add_count("term", inside="cls")
+    table = study.table(EVENTS, row_groups="visit").add_count("term", inside="cls")
     table = table.cells(rows={"cls": "Heart"}, bold=True)
     bold = {bare(r.cells[0].plain): r.cells[1].look.bold for r in pages(table)[0].body
             if len(r.cells) > 1}  # fmt: skip
@@ -152,7 +154,7 @@ def test_a_condition_reads_the_number_and_not_the_text(study):
 
 
 def test_blank_lines_after_each_visit(study):
-    table = study.table(EVENTS, sections="visit").add_count("term")
+    table = study.table(EVENTS, row_groups="visit").add_count("term")
     empty = [not any(c.plain for c in row.cells) for row in pages(table)[0].body]
     assert sum(empty) == 1
     none = table.blank_lines(visible=False)
@@ -174,7 +176,7 @@ def test_notes_of_all_pages_stand_once_and_short_forms_last():
     stage = ["I", "II"] * 4
     data = SUBJECTS.assign(age=[61, None, 58, None, 55, 66, 71, 39], stage=stage)
     study = ts.subject_data(data, id="id", by="arm")
-    table = study.table(pages="sex").add_count("stage", percent_of=ts.NON_MISSING)
+    table = study.table(pages="sex").add_count("stage", denominator="with_value")
     table = table.add_summary("age", stats="mean")
     assert [len(page.notes) for page in table.pages] == [1, 2]
     table = table.add_footnote("Safety population.", {"AE": "adverse event"})
@@ -195,7 +197,7 @@ def test_the_notes_of_the_table_come_first(study):
 
 
 def test_rows_stand_below_their_heading(study):
-    table = study.table(EVENTS, sections="visit").add_count("term", inside="cls")
+    table = study.table(EVENTS, row_groups="visit").add_count("term", inside="cls")
     lines = repr(table).splitlines()
     at = {line.strip().split("  ")[0]: len(line) - len(line.lstrip()) for line in lines}
     assert (at["Week 4"], at["Skin"], at["Rash"]) == (0, 2, 4)
@@ -246,7 +248,7 @@ def test_a_column_of_the_data_can_have_any_name(name):
 def test_the_column_with_the_100_percent_holds_no_percentages():
     data = pd.DataFrame({"id": [1, 2, 3], "before": [0, 0, 1], "after": [0, 1, 1]})
     study = ts.subject_data(SUBJECTS, id="id", by="arm")
-    table = study.table(data, pages="arm", columns="after", percent_of="before")
+    table = study.table(data, pages="arm", columns="after", denominator_by="before")
     page = pages(table.add_count("before").add_denominator())[0]
     assert headings(page)[-1][1:] == ["N", "0\nn (%)", "1\nn (%)"]
     assert body(page)[0] == ["0", "2", "1(50.0)", "1(50.0)"]

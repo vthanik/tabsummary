@@ -150,9 +150,9 @@ treatments of a table with means and percentages, [`.add_comparison()`](add_comp
     `per_subject={"AVISITN": "highest"}`. It is written as in [`table`](../table.md), and replaces
     the rule of the table for this variable. Default: as in the table.
 
-`sections`
-:   Variables with a label for each value inside this step, for example `sections="race"`. `[]` is a step without the
-    sections of the table. Default: the sections of the table.
+`row_groups`
+:   Variables with a name for each value inside this step, for example `row_groups="race"`. `[]` is a step without the
+    row groups of the table. Default: the row groups of the table.
 
 ## Examples
 
@@ -174,7 +174,7 @@ labels = {
     "ecog": "ECOG score",
 }
 mothers = ts.table(births, id="mother", labels=labels)
-patients = ts.table(lung, id=ts.ROW, labels=labels)
+patients = ts.table(lung, one_row_per_subject=True, labels=labels)
 ```
 
 ### `"logistic"`: yes or no
@@ -471,7 +471,7 @@ mothers.add_model(
 )
 ```
 
-For other labels, write `.column_labels({"Crude": "Unadjusted"})` after the step.
+For other labels, write `.column_headers({"Crude": "Unadjusted"})` after the step.
 
 ### `show=`: print one predictor
 
@@ -508,15 +508,15 @@ low = {
 )
 ```
 
-### `sections=`: a label for each value
+### `row_groups=`: a name for each value
 
-`sections` makes a model for each value of a variable. So you need not write a step for each race:
+`row_groups` makes a model for each value of a variable. So you need not write a step for each race:
 
 ```python
-mothers.add_model("logistic", sections="race", **low)
+mothers.add_model("logistic", row_groups="race", **low)
 ```
 
-If the table has sections and one step needs none, write `sections=[]`.
+If the table has row groups and one step needs none, write `row_groups=[]`.
 
 ### `data=`: rows from another data frame
 
@@ -557,11 +557,11 @@ mothers.add_model(
 )
 ```
 
-With the usual columns, [`column_labels`](look.md#column_labels) changes one label. Write the word of the column,
+With the usual columns, [`column_headers`](look.md#column_headers) changes one label. Write the word of the column,
 "estimate (ci)" or the name of the estimate:
 
 ```python
-mothers.add_model("logistic", show="smokes", **low).column_labels(
+mothers.add_model("logistic", show="smokes", **low).column_headers(
     {"odds ratio (ci)": "OR (95% CI)"}
 )
 ```

@@ -6,7 +6,7 @@ the parameters and shows examples to copy.
 {{boxes}}
 
 Every figure is also a method of the result of [`ts.subject_data`](../subject_data.md):
-`patients.plot.waterfall(...)`. The parameters `id`, `by` and `out_of` are then set.
+`patients.plot.waterfall(...)`. The parameters `id`, `by` and `subject_data` are then set.
 
 To change what you see, such as the legend, an axis or a color, call [a method of the
 figure](../figure.md): `plot.legend("upper right")`. [Guide to figures](../../guide/figures.md)
@@ -19,8 +19,12 @@ These parameters choose the rows and the groups. They mean the same in every fig
 
 `id`
 :   Variable that identifies the subject: `id="USUBJID"`. Required if a subject has several rows, if
-    you use `out_of`, or if the figure draws a line for each subject. Not needed after
+    you use `subject_data`, or if the figure draws a line for each subject. Not needed after
     [`ts.subject_data`](../subject_data.md).
+
+`one_row_per_subject`
+:   `True` in place of `id`, if each row of the data is another person and no variable says who. A figure that counts subjects
+    stops if you write neither `id` nor this nor `subject_data`, because a person with two rows would count twice.
 
 `by`
 :   Variable that defines the groups, for example the treatment. Each group has its own color, and in
@@ -34,8 +38,8 @@ These parameters choose the rows and the groups. They mean the same in every fig
     A subject without a group is excluded, and a note counts them. The order of the groups also sets
     their colors. It comes from `levels`, or else from the [data](../../guide/order.md).
 
-`out_of`
-:   Data frame with all subjects, one row each: `out_of=adsl`. Use it if `data` does not contain the
+`subject_data`
+:   Data frame with all subjects, one row each: `subject_data=adsl`. Use it if `data` does not contain the
     groups, or lacks the subjects without an event. The two are joined on the `id` variable. Not
     needed after `ts.subject_data`.
 
@@ -59,11 +63,11 @@ These parameters choose the rows and the groups. They mean the same in every fig
     After `ts.subject_data`, a variable of the subjects, such as the sex, belongs in the `where` of
     `ts.subject_data`.
 
-`missing`
+`na_values`
 :   Values that stand for a missing one, always with their variable, for example `{"AVAL": [-9], "LB*": [999]}`. They
     become empty before every `where`, also in a data frame inside a part such as `marks`, and a note says how many
-    of them the data of the figure have. It is the same word as in [a table](../table.md#missing-values-that-stand-for-a-missing-one).
-    Codes of the subjects stand in [`ts.subject_data`](../subject_data.md#missing-values-that-stand-for-a-missing-one),
+    of them the data of the figure have. It is the same parameter as in [a table](../table.md#na_values-values-that-stand-for-a-missing-one).
+    Codes of the subjects stand in [`ts.subject_data`](../subject_data.md#na_values-values-that-stand-for-a-missing-one),
     once for all tables and figures.
 
 `levels`
@@ -145,7 +149,7 @@ unknown = adsl.assign(TRT01A=adsl["TRT01A"].where(adsl.index >= 10))
 ts.plot.boxplot(unknown, "AGE", id="USUBJID", by="TRT01A")
 ```
 
-### `out_of=`: groups from another data frame
+### `subject_data=`: groups from another data frame
 
 `advs` does not contain the treatment. It is taken from `adsl` for the same `USUBJID`:
 
@@ -158,7 +162,7 @@ ts.plot.boxplot(
     where=pressure,
     id="USUBJID",
     by="TRT01A",
-    out_of=adsl,
+    subject_data=adsl,
 )
 ```
 
@@ -208,13 +212,13 @@ youngest and the oldest subjects together:
 ts.plot.boxplot(adsl, "AGE", id="USUBJID", by="TRT01A", where={"AGE": [">80", "<60"]})
 ```
 
-### `missing=`: values that stand for a missing one
+### `na_values=`: values that stand for a missing one
 
-Here, the value -9 says that nobody measured the blood pressure. Without `missing`, it would be drawn as a pressure:
+Here, the value -9 says that nobody measured the blood pressure. Without `na_values`, it would be drawn as a pressure:
 
 ```python
 coded = advs.assign(AVAL=advs["AVAL"].where(advs["AVAL"] >= 100, -9))
-safety.plot.boxplot(coded, "AVAL", x="AVISIT", where=pressure, missing={"AVAL": [-9]})
+safety.plot.boxplot(coded, "AVAL", x="AVISIT", where=pressure, na_values={"AVAL": [-9]})
 ```
 
 ### `levels=`: order, names and combined groups

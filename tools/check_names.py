@@ -81,7 +81,7 @@ def wrong_in(code: str, known: dict[str, set[str]]) -> Iterator[str]:
     for name in re.findall(r"(?:^|(?<=[\s)]))\.([a-z]\w*)", texts.sub("''", code)):
         if name not in {*known, *OTHERS, *ENDINGS} and not name.endswith("_"):
             yield f".{name}"
-    part = re.match(r"[a-z]\w*=(?!=)", code)  # a part of a call, such as `id=ts.ROW`
+    part = re.match(r"[a-z]\w*=(?!=)", code)  # a part such as `count_rows=True`
     try:
         tree = ast.parse(f"x({code})" if part else "x" * (code[0] == ".") + code)
     except SyntaxError:

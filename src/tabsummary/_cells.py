@@ -1,8 +1,8 @@
 """Who is counted in a cell, and what 100 % is.
 
-A cell stands where several conditions meet: its page, its section, its column and its
+A cell stands where several conditions meet: its page, its row group, its column and its
 row. Each condition is a `Cut`: a set of subjects, which gives N, and a set of records,
-which gives the count. The order is always the same: page and section, the filter of
+which gives the count. The order is always the same: page and row group, the filter of
 the table, the condition of the row, one value for each subject, and then the count.
 """
 
@@ -171,6 +171,8 @@ class Records:
         self.table = copy(people.table)
         self.table.labels = {**people.table.labels, **(labels or {})}
         self.own_unit = False
+        self.own_people = False
+        """Has the step an ``id=`` of its own that is the one of the subjects?"""
         """Are the "subjects" here something else, such as events: ``id=`` of a step?"""
         self.own = data is None
         """Is the subject data itself the source of the records?"""
@@ -285,8 +287,8 @@ class Records:
 
     @property
     def counts_records(self) -> bool:
-        """Is each record counted for itself, ``id=ts.ROW``?"""
-        return self.own_unit or self.people.id is None
+        """Is each record counted for itself, ``count_rows=True``?"""
+        return self.people.counts_rows or (self.own_unit and not self.own_people)
 
     def label(self, name: str) -> str:
         return (self.data if name in self.data.names else self.table).label(name)
@@ -296,7 +298,7 @@ class Records:
         return (self.data if name in self.data.names else self.table).labels.get(name)
 
     def emptied(self, name: str, used: Sequence[Sequence[Rules | None]]) -> Any:
-        """What ``missing=`` took out of a variable, in the records that are used.
+        """What ``na_values=`` took out of a variable, in the records that are used.
 
         ``used``: the conditions of each step with the variable. One on the variable
         itself leaves out each of its codes, so it does not act here.
@@ -446,7 +448,7 @@ class Records:
                     f"{step}: subject {self.person(int(rows[unlike[0]]))!r} has "
                     f"several records with the chosen value of {self.pick[0]}, and "
                     f"{name} differs in them. Choose one record with where= or "
-                    "sections=."
+                    "row_groups=."
                 )
         return rows[np.sort(first)]
 
@@ -500,16 +502,19 @@ class Records:
             mask = self.meets({name: rules[name]}, "where=")
             if (mask | (self.subject < 0)).all():
                 continue  # it holds for every subject, so N is right
-            if self.table.weighed:
+            if self.table.weighed or self.people.counts_rows:
                 line = filter_line(self.table, name, rules[name], mask)
+                all_, word = ("records", "count_rows=True") if (
+                    self.people.counts_rows) else ("persons", "weight=")  # fmt: skip
                 raise InputError(
                     f"where=: {name} says who is counted, and where= in table() "
-                    "filters records only, so N would still count all persons. With "
-                    f"weight= filter the data frame first{line}. To count only them in "
+                    f"filters records only, so N would still count all {all_}. With "
+                    f"{word} filter the data frame first{line}. To count only them in "
                     "one row, write the same where= in add_count() or add_summary()."
                 )
             if self.people.single:
-                who = "id=" + (repr(self.people.id) if self.people.id else "ts.ROW")
+                id = self.people.id
+                who = f"id={id!r}" if id else "one_row_per_subject=True"
                 raise InputError(
                     f"where=: {name} says who is counted, and where= in table() "
                     "filters records only, so N would still count all subjects. To "
@@ -925,8 +930,8 @@ class Records:
             new = dict.fromkeys(None if x in codes else v
                                 for x, v in zip(texts, said, strict=True))  # fmt: skip
             raise InputError(
-                f"{word}: {code!r} of {name} is a missing value, because missing= says "
-                "so. For the missing values write None: "
+                f"{word}: {code!r} of {name} is a missing value, because na_values= "
+                "says so. For the missing values write None: "
                 f"{word}{ {name: [*new]} }."
             )
         if lost := [text for text in map(text_of, values) if text not in texts]:

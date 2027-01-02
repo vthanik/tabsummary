@@ -24,7 +24,9 @@ SMALL = re.compile(r"(\d+) segments? (?:is|are) too small to be labeled\.")
 
 def bars():
     order = {"answer": [*"ABCD"], "week": [*SHARES]}
-    plot = ts.plot.bars(DATA, "week", stack="answer", levels=order)
+    plot = ts.plot.bars(
+        DATA, "week", one_row_per_subject=True, stack="answer", levels=order
+    )
     return plot.y_axis(limits=(0, 100))
 
 
@@ -81,7 +83,7 @@ def test_a_new_text_for_such_a_note():
     page = in_report(bars())[0].figure._layout_of(5, 2.2)
     (note,) = (n for n in page.notes if SMALL.search(n))
     plot = bars().layout(width=5, height=2.2)
-    drawing, _ = in_report(plot.texts({note: "Small ones: no number."}))
+    drawing, _ = in_report(plot.replace_text({note: "Small ones: no number."}))
     assert "Small ones: no number." in texts_of(drawing.draw(5, 2.2))
 
 
@@ -106,7 +108,9 @@ def test_a_report_as_pdf(tmp_path, paper):
 def many_bars():
     table = pd.DataFrame([{"term": f"t{i:02}", "arm": arm}
                           for i in range(16) for arm in "ABC"])  # fmt: skip
-    return ts.plot.bars(table, "term", by="arm", horizontal=False)
+    return ts.plot.bars(
+        table, "term", one_row_per_subject=True, by="arm", horizontal=False
+    )
 
 
 def many_cells():
@@ -123,7 +127,7 @@ def close_doses():
 
 def thin_bands():
     people = pd.DataFrame({"first": ["A"] * 90 + ["B"] * 3, "last": ["A"] * 93})
-    return ts.plot.sankey(people, ["first", "last"])
+    return ts.plot.sankey(people, ["first", "last"], one_row_per_subject=True)
 
 
 @pytest.mark.parametrize(("make", "sizes"), [

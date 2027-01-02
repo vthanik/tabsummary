@@ -23,7 +23,7 @@ people = (
 )
 events = safety.table(
     adae, where={"TRTEMFL": "Y"}, labels={"AEDECOD": "Preferred term"}
-).add_count("AEDECOD", at_least="12%", sort=ts.FREQUENCY)
+).add_count("AEDECOD", at_least="12%", sort="frequency")
 bars = safety.plot.dots(
     adae,
     "AEDECOD",
@@ -31,7 +31,7 @@ bars = safety.plot.dots(
     levels={"TRT01A": ["Placebo", "High Dose"]},
     at_least="12%",
     labels={"AEDECOD": "Adverse event"},
-).add_comparison("difference (ci)", to="Placebo")
+).add_comparison("difference (ci)", reference="Placebo")
 reports = [
     people.title("Table 14.1.9", "Age and sex", "Safety population"),
     events.title(

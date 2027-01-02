@@ -44,7 +44,9 @@ def curves():
         read("cancer_adtte"), time={"AVAL": "Months"}, event={"CNSR": 0},
         where={"PARAMCD": "OS"},
     )  # fmt: skip
-    return overall.add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+    return overall.add_comparison(
+        "hazard ratio (ci)", "p-value", reference="Chemotherapy"
+    )
 
 
 def ends(placed):
@@ -140,9 +142,9 @@ def test_names_at_the_lines_need_no_legend(means):
 
 
 def test_widths(means, ages):
-    _, (a, b) = ts.plot.combine([means, ages], widths=[2, 1])._sheet()
+    _, (a, b) = ts.plot.combine([means, ages], width_ratios=[2, 1])._sheet()
     assert a.page.width == pytest.approx(2 * b.page.width)
-    _, placed = ts.plot.combine([[means, ages], [ages]], widths=[2, 1])._sheet()
+    _, placed = ts.plot.combine([[means, ages], [ages]], width_ratios=[2, 1])._sheet()
     assert placed[2].page.width == pytest.approx(7.2 * 72)
 
 
@@ -180,7 +182,7 @@ def test_the_plots_of_both_figures_are_drawn(tmp_path, means, ages):
     assert both.save(path) is both
     assert both.save(path, tmp_path / "both.html") is both
     text = path.read_text()
-    assert 'data-part="intervals"' in text
+    assert 'data-part="error_bars"' in text
     assert 'data-part="boxes"' in text
 
 
@@ -225,8 +227,8 @@ def test_on_a_page_of_a_report(tmp_path, means, ages):
             {},
             r"a table is not a figure.*ts\.plot\.forest\(table\)",
         ),
-        ("two", {"widths": [1]}, "a number above 0 for each figure of a row"),
-        ("two", {"widths": [1, 0]}, "a number above 0"),
+        ("two", {"width_ratios": [1]}, "a number above 0 for each figure of a row"),
+        ("two", {"width_ratios": [1, 0]}, "a number above 0"),
     ],
 )
 def test_errors(ages, figures, words, text):

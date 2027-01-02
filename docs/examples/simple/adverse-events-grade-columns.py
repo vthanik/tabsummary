@@ -31,7 +31,7 @@ table = safety.table(
 
 # The rows: first all subjects with an event, then the terms in their class
 table = table.add_count(rows="Any adverse event")
-table = table.add_count("AEDECOD", inside="AEBODSYS", sort=ts.FREQUENCY)
+table = table.add_count("AEDECOD", inside="AEBODSYS", sort="frequency")
 
 table = table.title(
     "Table 14.3.1.6",

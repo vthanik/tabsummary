@@ -27,7 +27,7 @@ size stand beside each other, and the subgroups below them:
 ```python
 curves = (
     patients.plot.survival(adtte, where={"PARAMCD": "OS"}, **death)
-    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", reference="Chemotherapy")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )
@@ -35,7 +35,7 @@ change = patients.plot.waterfall("BESTCHG").y_axis(label="Best change (%)")
 subgroups = (
     patients.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE"])
     .add_survival(**death)
-    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", reference="Chemotherapy")
 )
 effects = ts.plot.forest(subgroups)
 
@@ -83,11 +83,11 @@ before you combine them.
 `.layout()` sets the size of the whole figure. The letters keep their size. A journal page is often 183 mm wide:
 
 ```{.python .skip}
-both = ts.plot.combine([[curves, change]], letters=True, widths=[3, 2])
+both = ts.plot.combine([[curves, change]], letters=True, width_ratios=[3, 2])
 both.layout(width="183mm").save("figure-1.pdf")
 ```
 
-`widths=[3, 2]` makes the first figure wider than the second, 3 to 2. `heights=[2, 1]` does the same for the rows. If
+`width_ratios=[3, 2]` makes the first figure wider than the second, 3 to 2. `height_ratios=[2, 1]` does the same for the rows. If
 the figures have no room, the message says which width is enough.
 
 ## Put it in a report

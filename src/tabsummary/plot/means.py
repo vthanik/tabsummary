@@ -48,18 +48,18 @@ def means(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    low: str | float | None = None,
-    high: str | float | None = None,
+    lln: str | float | None = None,
+    uln: str | float | None = None,
     stats: str = "mean (ci)",
-    relative_to: str | bool | None = None,
-    intervals: Literal["both", "upper"] = "both",
+    reference: str | bool | None = None,
+    error_bars: Literal["both", "upper"] = "both",
     apart: str | Sequence[str] | Mapping[str, str] | None = None,
     confidence: float | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -86,7 +86,7 @@ def means(
             checked that a subject has one value at each place. Without it, each row
             counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value, for example
             ``"PARAM"``.
@@ -94,26 +94,26 @@ def means(
             list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: So many plots in one picture. The others are in the next pictures,
             with the same axes.
-        low: Lower limit of normal, a number or a variable, for example ``low="lower"``.
+        lln: Lower limit of normal, a number or a variable, for example ``lln="lower"``.
             Each panel gets a dashed line at its own limit. A panel whose values have
             different limits is an error, because one line would be wrong.
-        high: Upper limit of normal, for example ``high=40``.
+        uln: Upper limit of normal, for example ``uln=40``.
         stats: Estimate and interval: ``"mean (ci)"``, ``"mean (se)"``, ``"mean (sd)"``,
             ``"median (q1, q3)"``, ``"median (ci)"``, ``"geometric mean (ci)"``, or
             without an interval ``"mean"``. A note says what the error bars are. The
             level stands in the word: ``"mean (90% ci)"``.
-        relative_to: Reference group, for example ``"Placebo"``. The figure then shows
+        reference: Reference group, for example ``"Placebo"``. The figure then shows
             how much each other group differs from it: the difference of the means, the
             Hodges-Lehmann estimate for medians, or the ratio of the geometric means.
             ``True`` uses the first group. P-values are in ``plot.results``, and
             ``.axis_table("n", "p-value")`` prints them below the axis.
-        intervals: ``"upper"`` draws only the upper half of each error bar.
+        error_bars: ``"upper"`` draws only the upper half of each error bar.
         apart: Visits that are no point in time, such as the last value of each subject.
             They stand at the right, behind a dotted line, for example
             ``apart="End of treatment"``. ``{"Last value": "99"}`` gives a new name.
-        confidence: Confidence level of the comparison with ``relative_to``, between 0
+        confidence: Confidence level of the comparison with ``reference``, between 0
             and 1, if ``stats`` names no interval. Default: 0.95.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, places and panels, for example
             ``{"AVISIT": ["Baseline", "Week 8"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
@@ -136,39 +136,39 @@ def means(
         >>> plot.numbers["value"].tolist()
         [5.5, 8.0]
     """
-    upper = one_of(intervals, ("both", "upper"), "intervals") == "upper"
+    upper = one_of(error_bars, ("both", "upper"), "error_bars") == "upper"
     show = replace(read_show(stats), up=upper)
     if apart is not None and x is None:
         raise InputError("apart=: name the variable with the visits, x=.")
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells(
         "means", data, y, x, panels, words, apart=apart,
         confidence=_read.level_of(
             "means", f'stats="{show.centre} ({{}}% ci)"', show.pattern.level,
-            confidence, named=relative_to in (None, False),
+            confidence, named=reference in (None, False),
         ),
     )  # fmt: skip
     ref = None
-    if relative_to not in (None, False):
-        ref = _reference(seen, relative_to)
-        if low is not None or high is not None:
+    if reference not in (None, False):
+        ref = _reference(seen, reference)
+        if lln is not None or uln is not None:
             raise InputError(
-                "low= and high= are limits of the values, and here the figure shows "
-                "how much the groups differ. Leave them out, or leave out relative_to=."
+                "lln= and uln= are limits of the values, and here the figure shows "
+                "how much the groups differ. Leave them out, or leave out reference=."
             )
     # The first test fits what is drawn.
     tests = (
         ("wilcoxon", "t test") if show.centre == "median" else ("t test", "wilcoxon")
     )
-    no = "relative_to= compares with a group already. "
+    no = "reference= compares with a group already. "
     no += '.axis_table("n", "p-value") prints its p-values.'
 
     def draw(how: Comparison | None) -> Figure:
         chart = _Means(seen, [*notes], x, show, ref)
-        chart.normal = limits_of(seen, chart.note, low=low, high=high)
+        chart.normal = limits_of(seen, chart.note, lln=lln, uln=uln)
         return chart.figure(how)
 
     return comparable_cells(draw, seen, x, tests, "" if ref is None else no)
@@ -176,14 +176,14 @@ def means(
 
 def _reference(seen: Visits, said: Any) -> Group:
     if seen.names == ["All"]:
-        raise InputError("relative_to=: name the variable with the groups, by=.")
+        raise InputError("reference=: name the variable with the groups, by=.")
     if said is True:
         return seen.groups[0]
     for group in seen.groups:
         if group_name(group) == said:
             return group
     raise InputError(
-        f"relative_to=: there is no group {said!r}. "
+        f"reference=: there is no group {said!r}. "
         + nearest(said, seen.names, "The groups are")
     )
 
@@ -218,7 +218,7 @@ class _Means(Visited):
             drawn = [g for g in drawn if not (g.members & ref.members).any()]
             if not drawn:
                 raise InputError(
-                    f"relative_to=: no group can be compared with {group_name(ref)!r}."
+                    f"reference=: no group can be compared with {group_name(ref)!r}."
                 )
             self.note(_read.not_compared(ref, seen.groups))
         self.drawn = [group_name(g) for g in drawn]
@@ -301,7 +301,7 @@ class _Means(Visited):
         else:
             parts["lines"] = self._ordered()
         if not self._bars():
-            del parts["intervals"]
+            del parts["error_bars"]
         if self._needs():
             del parts["bands"]
         out = [
@@ -408,7 +408,7 @@ class _Means(Visited):
                     [(p.at, p.value, p.low, p.high) for p in some]
                 ).T
                 bars.append(
-                    Mark("intervals", "segments", at, value if up else low,
+                    Mark("error_bars", "segments", at, value if up else low,
                          at, high, group=g, own=color, caps=5.0,
                          caps_at="end" if up else "both",
                          aside=self.aside[g], tip=of, unless="bands")
@@ -470,7 +470,7 @@ class _Means(Visited):
                    if p.answer and p.answer.conf_method}  # fmt: skip
             of = f" ({', '.join(how)})" if how else ""
             text = f"{{Bars}} = {level * 100:.10g}% CI for the comparison{of}."
-        return [PartNote("intervals", text)] if text else []
+        return [PartNote("error_bars", text)] if text else []
 
     def _numbers(self) -> list[dict[str, Any]]:
         return [

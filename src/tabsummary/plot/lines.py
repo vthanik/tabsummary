@@ -37,16 +37,16 @@ def lines(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    low: str | float | None = None,
-    high: str | float | None = None,
+    lln: str | float | None = None,
+    uln: str | float | None = None,
     highlight: str | float | Sequence[str | float] | None = None,
     stats: str | None = None,
     apart: str | Sequence[str] | Mapping[str, str] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -66,7 +66,7 @@ def lines(
         by: Variable with the groups, for example ``"TRT01A"``. Each has its own color.
         id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value. With the
             variable of ``id``, each subject gets its own plot.
@@ -74,10 +74,10 @@ def lines(
             list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: So many plots in one picture. The others are in the next pictures,
             with the same axes.
-        low: Lower limit of normal, a number or a variable, for example ``low="lower"``.
+        lln: Lower limit of normal, a number or a variable, for example ``lln="lower"``.
             Each panel gets a dashed line at its own limit. A panel whose values have
             different limits is an error, because one line would be wrong.
-        high: Upper limit of normal, for example ``high=40``.
+        uln: Upper limit of normal, for example ``uln=40``.
         highlight: Subjects whose lines stand out, for example ``highlight=[24, 35]``.
             They are thicker and have their name, all others are gray.
         stats: Adds a thick line for each group: ``"mean"``, ``"median"`` or
@@ -85,7 +85,7 @@ def lines(
         apart: Visits that are no point in time, such as the highest value of each
             subject. They stand at the right, behind a dotted line, for example
             ``apart="Highest"``. ``{"Highest": "99"}`` gives a new name.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, places and panels, for example
             ``{"AVISIT": ["Baseline", "Week 8"]}``.
         labels: Labels for your variables, for example ``{"AVAL": "ALT (U/L)"}``.
@@ -113,8 +113,8 @@ def lines(
             "bars use ts.plot.means()."
         )
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
     }  # fmt: skip
     if x is None:
         raise InputError('lines(): name the variable with the times, such as x="week".')
@@ -127,7 +127,7 @@ def lines(
             'lines(): name the variable with the subject, such as id="id".'
         )
     chart = _Lines(seen, notes, x, show, highlight)
-    chart.normal = limits_of(seen, chart.note, low=low, high=high)
+    chart.normal = limits_of(seen, chart.note, lln=lln, uln=uln)
     return chart.figure()
 
 

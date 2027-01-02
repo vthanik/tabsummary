@@ -30,7 +30,7 @@ def p_of(sex, arm):
 
 
 def test_each_page_has_the_p_values_of_its_own_data():
-    plot = draw().add_comparison("p-value", to="A").add_bracket()
+    plot = draw().add_comparison("p-value", reference="A").add_bracket()
     found = over(plot)
     assert [len(v) for v in found] == [2, 2]
     for sex, page in zip("FM", found, strict=True):
@@ -49,7 +49,7 @@ def test_a_look_is_for_the_bracket_on_every_page():
 
 
 def test_the_text_can_name_the_page():
-    plot = draw().add_comparison("p-value", to="A")
+    plot = draw().add_comparison("p-value", reference="A")
     new = over(plot.add_bracket("A", "B", text="{sex}: p = {p-value}"))
     assert [v[0][:7] for v in new] == ["F: p = ", "M: p = "]
     assert over(draw().add_bracket("A", "B", text="Only {sex}")) == [
@@ -61,5 +61,5 @@ def test_the_text_can_name_the_page():
 
 def test_a_page_without_one_of_the_groups_has_no_bracket_for_it():
     data = PEOPLE[(PEOPLE["sex"] == "M") | (PEOPLE["arm"] != "B")]
-    plot = draw(data).add_comparison("p-value", to="A").add_bracket()
+    plot = draw(data).add_comparison("p-value", reference="A").add_bracket()
     assert [len(v) for v in over(plot)] == [1, 2]

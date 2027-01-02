@@ -27,7 +27,7 @@ figure = (
         event={"CNSR": 0},
         where={"PARAMCD": "OS"},
     )
-    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", "p-value", reference="Chemotherapy")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )

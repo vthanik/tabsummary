@@ -22,7 +22,7 @@ efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"}
         time="AVAL",
         time_unit="months",
         event={"CNSR": 0},
-        at=[6, 9, 12],
+        times=[6, 9, 12],
         stats=[
             "events (%)",
             "censored (%)",
@@ -38,7 +38,7 @@ efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"}
             "ci",
         ],
     )
-    .add_comparison("difference at 12 (ci)", to="Chemotherapy")
+    .add_comparison("difference at 12 (ci)", reference="Chemotherapy")
     .title(
         "Table 14.2.4",
         "Progression-free survival at fixed time points",

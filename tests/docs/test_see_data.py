@@ -56,7 +56,8 @@ def files(see: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
 
 
 TABLE = (
-    'ts.table(people, columns="ARM", id=ts.ROW).add_count("SEX").add_summary("AGE")\n'
+    'ts.table(people, columns="ARM", one_row_per_subject=True)'
+    '.add_count("SEX").add_summary("AGE")\n'
 )
 
 
@@ -162,7 +163,8 @@ def test_the_data_of_one_step_are_seen(files: Any) -> None:
 
 def test_data_without_a_name_and_in_a_function_are_seen(see: Any, files: Any) -> None:
     [people] = files(
-        'ts.table(people.assign(B=1), columns="ARM", id=ts.ROW).add_count("SEX")\n'
+        'ts.table(people.assign(B=1), columns="ARM", one_row_per_subject=True)'
+        '.add_count("SEX")\n'
     )
     [change] = people.changes
     assert (change.name, change.new) == ("", ["B"])
@@ -170,7 +172,8 @@ def test_data_without_a_name_and_in_a_function_are_seen(see: Any, files: Any) ->
     [people] = files(
         "def one(sex):\n"
         '    some = people[people["SEX"] == sex]\n'
-        '    return ts.table(some, columns="ARM", id=ts.ROW).add_count("SEX")\n'
+        '    return ts.table(some, columns="ARM", one_row_per_subject=True)'
+        '.add_count("SEX")\n'
         'one("F"), one("M")\n'
     )
     assert [(c.name, len(c.data)) for c in people.changes] == [("some", 5)]
@@ -322,7 +325,8 @@ def test_the_variable_that_sorts_another_is_shown(see: Any, files: Any) -> None:
     [people] = files(TABLE)
     assert people.columns == ["ARM", "ARMN", "AGE", "SEX"]
     assert "<code>ARMN</code> sorts <code>ARM</code>." in see.before([people])
-    levels = TABLE.replace("id=", 'levels={"ARM": ["B", "A"]}, id=')
+    levels = TABLE.replace("one_row", 'levels={"ARM": ["B", "A"]}, one_row')
+    assert levels != TABLE
     [people] = files(levels)
     assert people.columns == ["ARM", "AGE", "SEX"]
 
@@ -337,7 +341,8 @@ def test_what_a_merge_brings_is_shown_if_the_program_uses_it(
     people, more = files(
         'more = pd.read_csv("data/more.csv")\n'
         'all_ = people[["ID", "ARM", "AGE"]].merge(more, on="ID", how="left")\n'
-        'ts.table(all_, columns="ARM", id=ts.ROW).add_summary("DOSE", "AGE")\n'
+        'ts.table(all_, columns="ARM", one_row_per_subject=True)'
+        '.add_summary("DOSE", "AGE")\n'
     )
     [change] = people.changes
     assert (more.changes, change.new, change.other) == ([], ["DOSE"], [])
@@ -351,7 +356,7 @@ def test_a_new_order_of_the_rows_does_not_hide_their_file(files: Any) -> None:
     """Rows 5 to 8 are now called 0 to 3, and are still rows 5 to 8."""
     [people] = files(
         'some = people[people["ID"] > 4].reset_index(drop=True)\n'
-        'ts.table(some, id=ts.ROW).add_summary("AGE")\n'
+        'ts.table(some, one_row_per_subject=True).add_summary("AGE")\n'
     )
     [change] = people.changes
     assert (change.rows, [*change.data["ID"]]) == ([5, 6, 7, 8], [5, 6, 7, 8])
@@ -363,7 +368,7 @@ def test_a_merge_after_a_filter_keeps_the_numbers_of_the_rows(
     [people] = files(
         'dose = pd.DataFrame({"ARM": ["B"], "DOSE": [10]})\n'
         'some = people[people["AGE"] > 40].merge(dose)\n'
-        'ts.table(some, id=ts.ROW).add_summary("DOSE")\n'
+        'ts.table(some, one_row_per_subject=True).add_summary("DOSE")\n'
     )
     [change] = people.changes
     assert (change.made, change.new, change.rows) == (None, ["DOSE"], [4, 6, 8])
@@ -446,7 +451,7 @@ def test_a_variable_of_the_program_is_new_also_if_it_makes_the_groups(
     [people] = files(
         'people["ODD"] = people["ID"] % 2\n'
         'top = people.groupby(["TEST", "ODD"], as_index=False)["VALUE"].max()\n'
-        'ts.table(top, id=ts.ROW).add_summary("VALUE")\n'
+        'ts.table(top, one_row_per_subject=True).add_summary("VALUE")\n'
     )
     top = people.changes[-1]
     assert (top.key, top.new) == (["TEST", "ODD"], ["ODD", "VALUE"])
@@ -533,7 +538,7 @@ def test_a_merge_of_all_rows_of_both_files_is_followed(see: Any, files: Any) -> 
     out = files(
         'every = pd.read_csv("data/every.csv")[:2]\n'
         'all_ = every.merge(people[people["ID"] != 1], on="ID", how="outer")\n'
-        'ts.table(all_, id=ts.ROW).add_summary("VALUE", "AGE")\n'
+        'ts.table(all_, one_row_per_subject=True).add_summary("VALUE", "AGE")\n'
     )
     after = see.after(out)
     assert "<code>all_</code>: 5 new rows. You see" in after
@@ -558,7 +563,7 @@ def test_a_merge_is_followed_with_its_own_names(files: Any) -> None:
     _, people = files(
         'every = pd.read_csv("data/every.csv").assign(VALUE=1, VALUE_x=2)\n'
         'every = every.merge(people, on="ID", suffixes=("", "_y"))\n'
-        'ts.table(every, id=ts.ROW).add_summary("VALUE")\n'
+        'ts.table(every, one_row_per_subject=True).add_summary("VALUE")\n'
     )[::-1]
     assert people.changes == []
 
@@ -637,7 +642,7 @@ def test_a_subject_without_rows_in_one_file_is_no_example(files: Any) -> None:
 def test_rows_of_no_subject_show_some_new_rows(see: Any, files: Any) -> None:
     [people] = files(
         'each = people.groupby("ARM", as_index=False).agg(N=("ID", "size"))\n'
-        'ts.table(each, id=ts.ROW).add_summary("N")\n'
+        'ts.table(each, one_row_per_subject=True).add_summary("N")\n'
     )
     [each] = people.changes
     assert numbers(each) == [[1, 3, 5, 7], [2, 4, 6, 8]]
@@ -646,10 +651,11 @@ def test_rows_of_no_subject_show_some_new_rows(see: Any, files: Any) -> None:
 
 def test_numbers_that_come_from_no_row_are_calculated(see: Any, files: Any) -> None:
     out = files(
-        'table = ts.table(people, columns="ARM", id=ts.ROW).add_summary("AGE")\n'
-        "ts.table(table.numbers, id=ts.ROW).add_count('statistic')\n"
+        'table = ts.table(people, columns="ARM", one_row_per_subject=True)'
+        '.add_summary("AGE")\n'
+        "ts.table(table.numbers, one_row_per_subject=True).add_count('statistic')\n"
         'hand = pd.DataFrame({"N": [len(people)]})\n'
-        'ts.table(hand, id=ts.ROW).add_summary("N")\n'
+        'ts.table(hand, one_row_per_subject=True).add_summary("N")\n'
     )
     after = see.after(out)
     assert after.count("The numbers in them are calculated.") == 2
@@ -674,7 +680,7 @@ def test_rows_put_together_from_one_file_stop(files: Any) -> None:
 LOOP = (
     'for sex in ("F", "M"):\n'
     '    some = people[people["SEX"] == sex]\n'
-    '    ts.table(some, columns="ARM", id=ts.ROW).add_count("SEX")\n'
+    '    ts.table(some, columns="ARM", one_row_per_subject=True).add_count("SEX")\n'
 )
 
 
@@ -780,7 +786,7 @@ def test_one_name_for_different_data_stops(files: Any) -> None:
 def test_a_change_that_the_page_can_not_show_stops(files: Any) -> None:
     """The program never writes ``AGE``, so the variable is not on the page."""
     made = 'data = people.assign(**{"A" + "GE": 1})\n'
-    table = 'ts.table(data, columns="ARM", id=ts.ROW).add_count("SEX")\n'
+    table = 'ts.table(data, columns="ARM", one_row_per_subject=True).add_count("SEX")\n'
     for some in ("", "data = data[2:]\n"):
         with pytest.raises(ValueError, match=r"AGE of 'data' has other values.*Write"):
             files(made + some + table)
@@ -803,7 +809,8 @@ def test_the_build_runs_a_program_with_and_without_labels(
     Path("data/more.csv").write_text(PEOPLE, "utf-8")
     code = (
         f"{START}import tabreport as tr\n{step}\n"
-        'report = tr.Report(ts.table(people, id=ts.ROW).add_summary("AGE", "OLD"))\n'
+        'report = tr.Report(ts.table(people, one_row_per_subject=True)'
+        '.add_summary("AGE", "OLD"))\n'
     )
     Path("small.py").write_text(f"{code}report.save('small.pdf')\n", "utf-8")
     names: dict[str, Any] = {}

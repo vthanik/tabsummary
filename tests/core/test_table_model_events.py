@@ -21,7 +21,7 @@ REST = {k: v for k, v in LOW.items() if k != "event"}
 
 
 def birth(event: Any, data: Any = DATA, **said: Any) -> Any:
-    table = ts.table(data, id=ts.ROW, labels=LABELS)
+    table = ts.table(data, one_row_per_subject=True, labels=LABELS)
     return table.add_model("logistic", event=event, **{**REST, **said})
 
 
@@ -60,7 +60,7 @@ def test_a_single_predictor_has_its_name_below_each_outcome(
 
 
 def test_a_slope_of_logarithms_names_its_predictor() -> None:
-    table = ts.table(DATA, id=ts.ROW).add_model(
+    table = ts.table(DATA, one_row_per_subject=True).add_model(
         "linear", value=["bwt", "lwt"], predictors="age", per={"age": 5}, log=True,
         classes=[], stats="estimate",
     )  # fmt: skip
@@ -98,7 +98,7 @@ def test_each_model_has_its_own_subjects() -> None:
     lost = DATA.assign(small=DATA["small"].where(~first))
     notes = only_page(birth(["low", "small"], lost)).notes
     assert (
-        "Model (Below 3 kg): 180 of 189 records. Missing values: Below 3 kg (9)."
+        "Model (Below 3 kg): 180 of 189 subjects. Missing values: Below 3 kg (9)."
         in notes
     )
     assert not [n for n in notes if n.startswith("Model (Low")]

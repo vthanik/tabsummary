@@ -53,7 +53,7 @@ EVENTS = pd.DataFrame(
 
 
 def event_bars(data: Any = EVENTS, column: str = "term", **words: Any) -> Any:
-    words = {"id": "id", "by": "arm", "out_of": PEOPLE, **words}
+    words = {"id": "id", "by": "arm", "subject_data": PEOPLE, **words}
     return ts.plot.bars(data, column, **words)
 
 

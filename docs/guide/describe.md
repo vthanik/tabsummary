@@ -45,7 +45,7 @@ step:
 ```
 
 Variables of yes and no, such as a medical history, stand in a list. Each gets one row that counts the yes, and
-`sort=ts.FREQUENCY` puts the most frequent one first:
+`sort="frequency"` puts the most frequent one first:
 
 ```python
 mothers = ts.table(
@@ -54,29 +54,29 @@ mothers = ts.table(
     columns="race",
     labels={"low_weight": "Low birth weight", "smokes": "Smoker"},
 )
-mothers.add_count(rows=["low_weight", "smokes"], yes="yes", sort=ts.FREQUENCY)
+mothers.add_count(rows=["low_weight", "smokes"], yes="yes", sort="frequency")
 ```
 
 `Y`, `1` and `True` need no `yes=`. The conditions are written as in `where`. [Select rows with `where`](order.md#select-rows-with-where) shows every type.
 
 ## Choose what 100% is
 
-100% is N, all subjects in the column, unless you write something else in `percent_of`:
+100% is N, all subjects in the column, unless you write something else in `denominator`:
 
 | Value | 100% is |
 |---|---|
 | Nothing | N, all subjects in the column. The row "Missing" has a percent too |
-| `percent_of=ts.NON_MISSING` | The subjects with a value |
-| `percent_of=ts.ROW` | The total of the row over all columns |
-| `percent_of=ts.WITH_RECORD` | The subjects with a record, for example those who came to the visit |
-| `percent_of="stage"`, a variable | The subjects with the same value of this variable |
+| `denominator="with_value"` | The subjects with a value |
+| `denominator="row_total"` | The total of the row over all columns |
+| `denominator="with_record"` | The subjects with a record, for example those who came to the visit |
+| `denominator_by="stage"`, a variable | The subjects with the same value of this variable |
 
 ```python
-patients.table().add_count("ecog", percent_of=ts.NON_MISSING)
+patients.table().add_count("ecog", denominator="with_value")
 ```
 
-Write it in `.table()` for all rows, or in one step for its rows only. The cells print the 100% if it is not N, and a
-note below the table says what it is.
+Write it in `.table()` for all rows, or in one step for its rows only. If 100% is not N, a
+note below the table says what it is, and `stats="n/N (%)"` prints the number in the cells.
 
 ## Show the missing values
 
@@ -91,7 +91,7 @@ patients.table().add_summary("weight_loss", stats=["mean (sd)", "missing"])
 
 ## Repeat the rows for each category
 
-`sections` makes a block for each value of a variable. N is counted again in each block:
+`row_groups` makes a row group for each value of a variable. N is counted again in each row group:
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -102,7 +102,7 @@ mothers = ts.subject_data(
     levels={"smokes": {"Smoker": "yes", "Not a smoker": "no"}},
     labels={"birth_weight": "Birth weight (g)", "race": "Race"},
 )
-mothers.table(sections="race").add_summary("birth_weight", stats=["n", "mean (sd)"])
+mothers.table(row_groups="race").add_summary("birth_weight", stats=["n", "mean (sd)"])
 ```
 
 `pages="race"` starts a page for each value instead, see [One page for each
@@ -111,15 +111,16 @@ value](subjects.md#one-page-for-each-value). `subgroups="race"` prints all subje
 
 ## Show the statistics in columns
 
-The word `ts.STATS` in `columns` puts them beside each other:
+`stats_in_columns=True` puts them beside each other:
 
 ```python
-mothers.table(sections="race", columns=ts.STATS).add_summary(
+mothers.table(row_groups="race", stats_in_columns=True).add_summary(
     "birth_weight", stats=["n", "mean", "sd", "median", "min", "max"]
 )
 ```
 
-`columns=["smokes", ts.STATS]` prints them below each group.
+The statistics stand below each group of `by`. To have the statistics alone in the columns, put the group into
+`row_groups`.
 
 ## Questions with the same answers
 
@@ -169,14 +170,14 @@ A frequency table shows how often each value occurs. It has up to four statistic
 
 ```python
 frequency = ["n", "%", "cumulative n", "cumulative %"]
-patients.table(columns=ts.STATS, percent_of=ts.NON_MISSING).add_count(
+patients.table(stats_in_columns=True, denominator="with_value").add_count(
     "ecog", stats=frequency
 )
 ```
 
 The third row shows that 99.6% of the patients have a score of 2 or less.
 
-Categories such as race or a reason have no natural order. `sort=ts.FREQUENCY` starts with the most frequent one, so
+Categories such as race or a reason have no natural order. `sort="frequency"` starts with the most frequent one, so
 the cumulative percent shows how much the first rows cover:
 
 ```python
@@ -184,8 +185,8 @@ adsl = pd.read_csv("data/adsl.csv")
 trial = ts.subject_data(
     adsl, id="USUBJID", labels={"DCSREAS": "Reason for discontinuation"}
 )
-trial.table(columns=ts.STATS, percent_of=ts.NON_MISSING).add_count(
-    "DCSREAS", stats=frequency, sort=ts.FREQUENCY
+trial.table(stats_in_columns=True, denominator="with_value").add_count(
+    "DCSREAS", stats=frequency, sort="frequency"
 )
 ```
 
@@ -195,7 +196,8 @@ To put rare values in one row, name them in `levels`, for example
 ## Correlations between measurements
 
 `ts.correlations` shows how strongly each pair of numeric variables is related, from -1 to 1. 0 means no relation. Name
-the variables in a list. The labels are the numbers of the rows:
+the variables in a list. Each column header is the number of a row: column 2 is the
+variable of row 2:
 
 ```python
 names = {

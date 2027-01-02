@@ -27,12 +27,12 @@ from ._words import (
 )
 
 NOTHING = "nothing"
-"""The kind of a row that only keeps the place of a page or section without records."""
+"""The kind of a row that only holds the place of a page or group without records."""
 NAMES = "\0"
 """The place of the names in a note on several models."""
 NUMBER_COLUMNS = (
     "kind", "row", "column", "level", "within", "group", "versus", "statistic", "value",
-    "text", "count", "out_of", "method", "confidence",
+    "text", "count", "denominator", "method", "confidence",
 )  # fmt: skip
 
 
@@ -59,7 +59,7 @@ class Have:
     values: dict[str, Any]
     """By name. An interval is a pair: ``"mean ci": (72.1, 78.3)``."""
     count: int | None = None
-    out_of: int | None = None
+    denominator: int | None = None
     places: _print.Places = field(default_factory=lambda: _print.Places(0, 1, 0))
     methods: Mapping[str, str] = field(default_factory=dict)
     effect: str | None = None
@@ -130,8 +130,8 @@ class Row:
     """The name that the user wrote, if ``label`` adds the statistic to it."""
     old: str = ""
     """The name before ``.stat_labels()``."""
-    stat: str = ""
-    """With ``.stat_labels(own_column=True)``: what stands beside the label."""
+    variable: str = ""
+    """The variable that it is about, for ``.row_labels("SEX")``."""
     why: dict[str, Callable[[], Any]] = field(default_factory=dict)
     """What stands behind a cell, for ``.explain()``."""
     numbers: dict[str, tuple[int, int]] = field(default_factory=dict)
@@ -255,6 +255,8 @@ class Board:
         self.count_text = COUNT
         self.cell_text = ""
         """What stands in the cells, below the N: ``"n (%) [events]"``."""
+        self.percent_of_n = ""
+        """What N counts, if it is 100 % in a row: "subjects" or "records"."""
 
     def note(self, text: str) -> None:
         if text not in self.notes:
@@ -308,7 +310,7 @@ class Board:
         base = {
             "kind": kind, "column": column, "level": level, "within": within,
             "group": group, "versus": versus, "count": have.count,
-            "out_of": have.out_of,
+            "denominator": have.denominator,
         }  # fmt: skip
         if pattern.call is not None:
             return self._own(pattern, have, base, rows)
@@ -381,7 +383,7 @@ class Board:
             return _print.p_value(float(value), said)
         part, whole = have.parts.get(slot.name, (None, None))
         if slot.name == "percent":
-            part, whole = have.count, have.out_of
+            part, whole = have.count, have.denominator
         if part is not None and whole and 0 <= part <= whole:
             return _print.percent(part, whole, said, own, short=short)
         decimals = default_places(said, own)
@@ -448,7 +450,7 @@ class Board:
         number = isinstance(value, int | float | np.number)
         made = have.parts.get(name) or have.made.get(name.partition(" ci")[0])
         if made is not None:
-            base = base | dict(zip(("count", "out_of"), made, strict=True))
+            base = base | dict(zip(("count", "denominator"), made, strict=True))
         self.numbers.append(
             base
             | {

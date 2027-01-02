@@ -14,7 +14,7 @@ from .._adjust import Units, units_of, without_stratum
 from .._ask import Ask, group_masks, listed
 from .._compare import Source, name_in_note
 from .._data import Floats
-from .._errors import InputError
+from .._errors import InputError, one_of
 from .._groups import SINGLE, Group
 from .._print import rounded
 from .._words import ci
@@ -37,18 +37,18 @@ def survival(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    at: float | Sequence[float] | str | None = None,
+    times: float | Sequence[float] | str | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
-    show_in: Literal["days", "weeks", "months", "years"] | None = None,
-    one_minus: bool = False,
+    display_unit: Literal["days", "weeks", "months", "years"] | None = None,
+    curve: Literal["survival", "events"] = "survival",
     empty: Literal["no"] | None = None,
     method: Literal["log-log", "log", "plain"] | None = None,
     confidence: float | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -57,9 +57,9 @@ def survival(
 
     The curve is the percent of subjects without the event over time. The legend shows
     the events and the median.
-    ``.add_comparison("hazard ratio (ci)", "p-value", to="Placebo")`` adds the hazard
-    ratio and the p-value of the log-rank test. To change a part, call the method with
-    its name: ``.legend("upper right")``, ``.bands()``,
+    ``.add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")`` adds the
+    hazard ratio and the p-value of the log-rank test. To change a part, call the method
+    with its name: ``.legend("upper right")``, ``.bands()``,
     ``.axis_table("at risk", "events")``.
 
     Args:
@@ -71,26 +71,29 @@ def survival(
         by: Variable with the groups. Each gets a curve.
         id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"PARAMCD": "OS"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: So many plots in one picture. The others are in the next pictures,
             with the same axes.
-        at: Time, or list of times, at which the legend shows the percent without the
-            event with its interval, in the unit of the axis, for example
-            ``at=[12, 24]``.
+        times: Time, or list of times, at which the legend shows the percent of the
+            curve with its interval, in the unit of the axis, for example
+            ``times=[12, 24]``.
         time_unit: Unit of the time in the data.
-        show_in: Unit to convert the times to. Requires ``time_unit``. A month has
+        display_unit: Unit to convert the times to. Requires ``time_unit``. A month has
             30.4375 days.
-        one_minus: If ``True``, draws the percent with the event, which rises from 0%.
+        curve: ``"survival"``: the percent without the event, which falls from 100%.
+            ``"events"``: the percent with the event, which rises from 0%. This is 1 -
+            S(t). If another event can come first, such as a death before a relapse, it
+            is too high: use ``ts.plot.cumulative_incidence()``.
         empty: Meaning of an empty cell in the variable of ``event``. ``"no"``: the
             event did not occur.
         method: Transformation for the confidence intervals of the curve and the median.
         confidence: Confidence level of all intervals, between 0 and 1. Default: 0.95.
             It can also stand in a word: ``.add_stats("median (90% ci)")``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects.
@@ -111,17 +114,18 @@ def survival(
     """
     said = {
         "time": time, "event": event, "by": by, "id": id, "where": where,
-        "panels": panels, "empty": empty, "at": at, "time_unit": time_unit,
-        "show_in": show_in,
-        "method": method, "confidence": confidence, "out_of": out_of, "levels": levels,
-        "total": total or None, "labels": labels,
+        "panels": panels, "empty": empty, "times": times, "time_unit": time_unit,
+        "display_unit": display_unit,
+        "method": method, "confidence": confidence, "subject_data": subject_data,
+        "levels": levels, "total": total or None, "labels": labels,
     }  # fmt: skip
+    rising = one_of(curve, ("survival", "events"), "curve") == "events"
     ask = _times.asked("survival", data, said)
     notes = _times.subject_notes(ask)
 
     def figure(ask: Ask, level: float | None) -> Figure:
         return comparable(
-            lambda how: Figure._of(_spec(ask, one_minus, how, [*notes])),
+            lambda how: Figure._of(_spec(ask, rising, how, [*notes])),
             ask.groups, statistics=("hazard ratio (ci)", P), tests=TESTS, strata=True,
             at_once=True, level=level,
             at_level=lambda v: figure(replace(ask, confidence=v, memo={}), v),
@@ -186,10 +190,8 @@ def _count(out: Statistics, line: _Line) -> None:
     out.add(line.place, "subjects", c.n, str(c.n))
 
 
-def _estimates(
-    out: Statistics, ask: Ask, lines: Sequence[_Line], one_minus: bool
-) -> None:
-    """The median and quartiles, and the percent at the times of ``at=``."""
+def _estimates(out: Statistics, ask: Ask, lines: Sequence[_Line], rising: bool) -> None:
+    """The median and quartiles, and the percent at the times of ``times=``."""
     times = tables.times_of(ask)
     decimals = tables._middle(ask, times.places).centre
     for line in lines:
@@ -199,7 +201,7 @@ def _estimates(
             out.estimate(line.place, name, found, decimals, shown=name == "median")
         for t in times.at:
             found = line.curve.at(t)[0]
-            if one_minus:
+            if rising:
                 found = found.with_(
                     estimate=1 - found.estimate, conf_low=1 - found.conf_high,
                     conf_high=1 - found.conf_low,
@@ -332,7 +334,7 @@ def _why(event: Floats, group: Any, name: str, ref: str) -> str:
 
 def _about(
     ask: Ask, notes: Sequence[str], how: Comparison | None, ref: Group | None,
-    at: Sequence[str], one_minus: bool,
+    at: Sequence[str], rising: bool,
 ) -> dict[str, tuple[str, ...]]:  # fmt: skip
     """The notes that are written only while their statistic is printed."""
     out: dict[str, tuple[str, ...]] = {}
@@ -353,7 +355,7 @@ def _about(
         out[_read.not_compared(ref, list(ask.groups))] = (RATIO, P)
         out[not_tested(apart)] = (P,)
     if at:
-        what = "with" if one_minus else "without"
+        what = "with" if rising else "without"
         out[f"At a given time: percentage {what} the event."] = tuple(at)
     return {note: what for note, what in out.items() if note}
 
@@ -373,12 +375,12 @@ def _label(ask: Ask, name: str) -> str:
 
 
 def _spec(
-    ask: Ask, one_minus: bool, how: Comparison | None, notes: list[str]
+    ask: Ask, rising: bool, how: Comparison | None, notes: list[str]
 ) -> Spec:  # fmt: skip
     times = tables.times_of(ask)
     lines = _lines(ask)
     done, ref = Statistics(), None
-    _estimates(done, ask, lines, one_minus)
+    _estimates(done, ask, lines, rising)
     panels = list(dict.fromkeys(v.panel for v in lines)) or [""]
     compared: list[str] = []
     if how is not None:
@@ -408,7 +410,7 @@ def _spec(
     if done.whole:
         heads[P] = "p-value, all groups"
     last = max([0.0, *(float(c.time[-1]) for c in curves.values())]) or 1.0
-    share = "With the event (%)" if one_minus else "Without the event (%)"
+    share = "With the event (%)" if rising else "Without the event (%)"
     x = _times.time_axis(times, last)
     y = Axis(share, low=0.0, high=100.0, exact=True, most=5, grid=True, percent=True)
 
@@ -417,26 +419,26 @@ def _spec(
 
     def intervals(panel: str, at: Sequence[float]) -> list[Mark]:
         here = {
-            g: (c.time, *_limits(c, one_minus)[1:])
+            g: (c.time, *_limits(c, rising)[1:])
             for g in names if (c := curves.get((panel, g)))
         }  # fmt: skip
-        return _times.intervals(here, {g: look[g].line for g in names}, at)
+        return _times.error_bars(here, {g: look[g].line for g in names}, at)
 
     estimates = f"Kaplan-Meier estimates with {level} ({ask.options['method']} method)."
     notes += [estimates, _times.NE]
-    if one_minus:
+    if rising:
         notes.append(
             "Percentage with the event = 100% minus the Kaplan-Meier estimate."
         )
-    about = _about(ask, compared, how, ref, [*at], one_minus)
+    about = _about(ask, compared, how, ref, [*at], rising)
     censored = any(c.censored.sum() for c in curves.values())
-    both = '"hazard ratio (ci)", "p-value", to="Placebo"'
+    both = '"hazard ratio (ci)", "p-value", reference="Placebo"'
     need = f"a comparison. Write .add_comparison({both})"
     return Spec(
         "survival", parts_of("survival"),
         tuple(
             Panel(p, tuple(m for v in lines if v.panel == p
-                           for m in _marks(v.curve, v.name, look[v.name], one_minus))
+                           for m in _marks(v.curve, v.name, look[v.name], rising))
                   or (no_values(x, y),), x, y)
             for p in panels
         ),
@@ -457,15 +459,15 @@ def _spec(
         alt=f"Kaplan-Meier curves, {x.label}, {_read.groups_text(names)}"
         if curves else "No data",
         numbers=tuple(
-            r for v in lines for r in _rows(v.curve, v.panel, v.name, one_minus)
+            r for v in lines for r in _rows(v.curve, v.panel, v.name, rising)
         ),
         statistics=tuple(done.rows), data=ask.data, intervals_at=intervals,
         level=level, without_interval={estimates: "Kaplan-Meier estimates."},
     )  # fmt: skip
 
 
-def _marks(c: Any, group: str, look: Style, one_minus: bool) -> list[Mark]:
-    share, low, high = _limits(c, one_minus)
+def _marks(c: Any, group: str, look: Style, rising: bool) -> list[Mark]:
+    share, low, high = _limits(c, rising)
     own = {"color": look.line}
     out = [
         Mark("bands", "area", c.time, _times.held(low), y2=_times.held(high),
@@ -484,20 +486,21 @@ def _marks(c: Any, group: str, look: Style, one_minus: bool) -> list[Mark]:
     return [*out, *_times.censored(c, share, group, look.line)]
 
 
-def _limits(c: Any, one_minus: bool) -> tuple[Floats, Floats, Floats]:
+def _limits(c: Any, rising: bool) -> tuple[Floats, Floats, Floats]:
     share, low, high = (100 * v for v in (c.survival, c.conf_low, c.conf_high))
-    return (100 - share, 100 - high, 100 - low) if one_minus else (share, low, high)
+    return (100 - share, 100 - high, 100 - low) if rising else (share, low, high)
 
 
-def _rows(c: Any, panel: str, group: str, one_minus: bool) -> list[dict[str, Any]]:
-    share = _limits(c, one_minus)[0]
+def _rows(c: Any, panel: str, group: str, rising: bool) -> list[dict[str, Any]]:
+    share, low, high = _limits(c, rising)
     return [
         {
             "panel": panel, "group": group, "time": float(c.time[i]),
             "at_risk": int(c.at_risk[i]), "events": int(c.events[i]),
             "censored": int(c.censored[i]), "survival": float(c.survival[i]),
             "conf_low": float(c.conf_low[i]), "conf_high": float(c.conf_high[i]),
-            "drawn": float(share[i]),
+            "drawn": float(share[i]), "drawn_low": float(low[i]),
+            "drawn_high": float(high[i]),
         }
         for i in range(len(c.time))
     ]  # fmt: skip

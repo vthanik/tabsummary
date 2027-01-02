@@ -67,7 +67,9 @@ def found(plot, word: str) -> float:
 @pytest.mark.parametrize("engine", ["pandas", "polars"])
 def test_points_are_start_and_later_value(take: str, engine: str) -> None:
     data = LATER if engine == "pandas" else pl.from_pandas(LATER)
-    plot = SUBJECTS.plot.shift(data, "value", baseline="first", take=take, time="day")
+    plot = SUBJECTS.plot.shift(
+        data, "value", baseline="first", per_subject=take, time="day"
+    )
     np.testing.assert_allclose(drawn(plot), np.unique(want(take), axis=0))
     numbers = plot.numbers if engine == "pandas" else plot.numbers.to_pandas()
     got = numbers.set_index("subject")[["baseline", "later"]].sort_index()
@@ -86,7 +88,7 @@ def test_start_can_be_rows() -> None:
 
 
 def test_who_became_high_and_low() -> None:
-    plot = SUBJECTS.plot.shift(LATER, "value", baseline="first", high=40, low=12)
+    plot = SUBJECTS.plot.shift(LATER, "value", baseline="first", uln=40, lln=12)
     pairs = want("highest").join(PEOPLE.set_index("id")["group"])
     seen = texts(plot)
     for name in ARMS:
@@ -100,7 +102,7 @@ def test_who_became_high_and_low() -> None:
 
 
 def test_own_limits_and_multiples() -> None:
-    plot = SUBJECTS.plot.shift(OWN, "value", baseline="first", high="top")
+    plot = SUBJECTS.plot.shift(OWN, "value", baseline="first", uln="top")
     pairs = want("highest").join(OWN.groupby("id")["top"].first())
     could = pairs[pairs["first"] <= pairs["top"]]
     assert found(plot, "high") == (could["value"] > could["top"]).sum()
@@ -109,7 +111,7 @@ def test_own_limits_and_multiples() -> None:
     hidden = plot.shading(visible=False)
     assert "Shaded" not in " ".join(hidden.notes)
     many = SUBJECTS.plot.shift(
-        OWN, "value", baseline="first", high="top", multiples=True
+        OWN, "value", baseline="first", uln="top", multiples=True
     )
     share = pairs[["first", "value"]].div(pairs["top"], axis=0)
     np.testing.assert_allclose(drawn(many), np.unique(share, axis=0))
@@ -132,7 +134,7 @@ def test_panels_count_their_own() -> None:
     halves = ["Week 2 to 8", "Week 12 to 26"]
     data = LATER.assign(half=np.where(LATER["week"] <= 8, *halves))
     plot = ts.plot.shift(
-        data, "value", id="id", baseline="first", high=40, panels="half"
+        data, "value", id="id", baseline="first", uln=40, panels="half"
     )
     results = plot.results
     for i, name in enumerate(halves):
@@ -165,7 +167,14 @@ PHUSE = pd.DataFrame(
 def test_each_side_is_counted_on_its_own_value(take: str, low: int, high: int) -> None:
     """The highest value counts for high, also if the lowest is drawn."""
     plot = ts.plot.shift(
-        PHUSE, "value", id="id", baseline="base", take=take, time="day", low=2, high=9
+        PHUSE,
+        "value",
+        id="id",
+        baseline="base",
+        per_subject=take,
+        time="day",
+        lln=2,
+        uln=9,
     )
     assert (found(plot, "low"), found(plot, "high")) == (low, high)
     row = plot.numbers.set_index("subject").loc["1"]
@@ -211,7 +220,7 @@ def test_odd_numbers_and_long_names(n: int, groups: int) -> None:
     x = np.round(rng.lognormal(3.2, 0.4, n), 1)
     data = pd.DataFrame({"id": range(n), "arm": arm, "x": x, "y": x[::-1]})
     more = {"by": "arm"} if n else {}
-    plot = ts.plot.shift(data, "y", id="id", baseline="x", high=40, low=5, **more)
+    plot = ts.plot.shift(data, "y", id="id", baseline="x", uln=40, lln=5, **more)
     assert len(plot.numbers) == n and (n or "No values" in texts(plot))
     assert not faults(plot)
 
@@ -220,10 +229,10 @@ def test_odd_numbers_and_long_names(n: int, groups: int) -> None:
     ("more", "message"),
     [
         ({"baseline": None}, "baseline= is the variable"),
-        ({"take": "last"}, 'take="last" needs time='),
-        ({"take": "first"}, "take"),
-        ({"multiples": True}, "needs high="),
-        ({"high": True}, "high=: write a variable or a number"),
+        ({"per_subject": "last"}, 'per_subject="last" needs time='),
+        ({"per_subject": "first"}, "per_subject"),
+        ({"multiples": True}, "needs uln="),
+        ({"uln": True}, "uln=: write a variable or a number"),
         ({"changes": 0}, "changes=: write a number other than 0"),
         ({}, "more than one baseline value: 1 and 2"),
     ],
@@ -232,3 +241,13 @@ def test_errors_say_what_to_write(more: dict, message: str) -> None:
     two = pd.DataFrame({"id": [1, 1], "x": [1, 2], "y": [3, 4]})
     with pytest.raises(InputError, match=message):
         ts.plot.shift(two, "y", id="id", **{"baseline": "x", **more})
+
+
+def test_the_numbers_hold_both_limits_also_as_multiples() -> None:
+    data = pd.DataFrame({"id": [1], "base": [20.0], "alt": [60.0]})
+    said = {"id": "id", "baseline": "base", "lln": 10, "uln": 40}
+    row = ts.plot.shift(data, "alt", **said).numbers.iloc[0]
+    assert (row["lln"], row["uln"]) == (10, 40)
+    row = ts.plot.shift(data, "alt", **said, multiples=True).numbers.iloc[0]
+    assert (row["lln"], row["uln"]) == (0.25, 1)
+    assert (row["baseline"], row["later"]) == (0.5, 1.5)

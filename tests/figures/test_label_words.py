@@ -43,7 +43,7 @@ def one_of_eight(**more: Any) -> Any:
     """1 of 8 is 12.5%: half up gives 13, and Python's own rounding 12."""
     rows = pd.DataFrame({"id": [0], "term": ["Rash"]})
     people = EIGHT.assign(arm="All")
-    return ts.plot.bars(rows, "term", id="id", out_of=people, **more)
+    return ts.plot.bars(rows, "term", id="id", subject_data=people, **more)
 
 
 @pytest.mark.parametrize("name", COUNTS)
@@ -106,7 +106,7 @@ def test_very_small_and_very_large_shares():
         pd.DataFrame({"id": range(2999), "term": "Rash"}),
         pd.DataFrame({"id": [1], "term": "Cough"}),
     ])  # fmt: skip
-    plot = ts.plot.bars(rows, "term", id="id", out_of=people).data_labels("n (%)")
+    plot = ts.plot.bars(rows, "term", id="id", subject_data=people).data_labels("n (%)")
     assert labels(plot) == ["2999 (>99.9)", "1 (<0.1)"]
 
 
@@ -268,7 +268,7 @@ def test_polars_a_study_a_table_and_a_page_of_several():
 
 
 def test_a_comma_as_decimal_mark():
-    plot = one_of_eight().data_labels("n (%)").texts(decimal_mark=",")
+    plot = one_of_eight().data_labels("n (%)").formats(decimal_mark=",")
     assert labels(plot) == ["1 (12,5)"]
 
 
@@ -277,7 +277,7 @@ def test_nobody():
     people = ts.subject_data(PEOPLE, id="id", by="arm")
     for name in ("bars", "heatmap", "sunburst"):
         what = (["term", "grade"],) if name == "sunburst" else ("term",)
-        plot = getattr(ts.plot, name)(none, *what, out_of=people)
+        plot = getattr(ts.plot, name)(none, *what, subject_data=people)
         assert "No values" in labels(plot.data_labels("n (%)")), name
 
 

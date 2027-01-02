@@ -30,7 +30,7 @@ def test_the_decimals_of_one_row() -> None:
 
 
 def test_the_decimals_of_one_section() -> None:
-    table = safety().table(sections="sex").add_summary("age", stats="mean")
+    table = safety().table(row_groups="sex").add_summary("age", stats="mean")
     page = only_page(table.precision(rows={"sex": "M"}, mean=".2f"))
     # F: 60, 65 and 62, 71, 68; M: 70, 81 and 55, 74
     assert rows(page, "age") == [["62.5", "67.0"], ["75.50", "64.50"]]
@@ -47,7 +47,7 @@ def test_a_wrong_step_stops_and_names_the_right_one() -> None:
     for wrong, right in {
         "footnote": "add_footnote",
         "add_p": "add_comparison",
-        "header": "column_labels",
+        "header": "column_headers",
         "adcount": "add_count",
     }.items():
         stops(lambda wrong=wrong: getattr(table, wrong), right)

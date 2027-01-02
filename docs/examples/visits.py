@@ -1,7 +1,7 @@
 """Visits attended
 
 For each planned visit, the subjects who came, who missed it, and whose treatment had already ended.
-`sections` makes a block for each visit. In each block, 100% is all subjects of the treatment.
+`row_groups` makes a block for each visit. In each block, 100% is all subjects of the treatment.
 """
 
 import numpy as np
@@ -28,7 +28,7 @@ visits["STATUS"] = np.select(
 (
     safety.table(
         visits,
-        sections="AVISIT",
+        row_groups="AVISIT",
         total=True,
         levels={"STATUS": status},
         labels={"AVISIT": "Visit", "STATUS": "Status"},

@@ -25,8 +25,8 @@
     others are combined into `Other`, or `All others` if your data have a category `Other`. Empty
     cells are shown as `Not recorded`.
 
-`smallest`
-:   Proportion of the whole below which segments are combined, from 0 to 0.5: `smallest=0.02` is 2%. Default: 1% for two rings, 2% for three. `0` combines nothing in the
+`combine_below`
+:   Proportion of the whole below which segments are combined, from 0 to 0.5: `combine_below=0.02` is 2%. Default: 1% for two rings, 2% for three. `0` combines nothing in the
     outer rings, but the inner ring still shows at most 8 categories and `Other`. A note gives the
     number of combined segments.
 
@@ -90,7 +90,7 @@ ts.plot.sunburst(
 )
 ```
 
-### `smallest=`: combine small parts
+### `combine_below=`: combine small parts
 
 Smaller parts are combined as `Other`. `0.02` is 2%. The default is 1% with two rings and 2%
 with three:
@@ -101,15 +101,15 @@ ts.plot.sunburst(
     ["AEBODSYS", "AEDECOD"],
     where={"TRTEMFL": "Y"},
     unit="events",
-    smallest=0.02,
+    combine_below=0.02,
 )
 ```
 
-`smallest=0` shows all parts, here for the adverse events of the skin and the eyes. The first
+`combine_below=0` shows all parts, here for the adverse events of the skin and the eyes. The first
 part starts at the top unless many names overlap there:
 
 ```python
-ts.plot.sunburst(adae, ["AEBODSYS", "AEDECOD"], where=skin, unit="events", smallest=0)
+ts.plot.sunburst(adae, ["AEBODSYS", "AEDECOD"], where=skin, unit="events", combine_below=0)
 ```
 
 ### `by=`: a picture for each group
@@ -129,7 +129,7 @@ pictures = safety.plot.sunburst(
     ["AEBODSYS", "AEDECOD"],
     where={"TRTEMFL": "Y"},
     unit="events",
-    smallest=0.03,
+    combine_below=0.03,
 )
 pictures
 ```
@@ -221,8 +221,8 @@ The figure requires at least two variables:
 ts.plot.sunburst(adae, "AEBODSYS")
 ```
 
-`smallest` is a proportion, not a percent:
+`combine_below` is a proportion, not a percent:
 
 ```{.python .error}
-ts.plot.sunburst(adae, ["AEBODSYS", "AEDECOD"], smallest=2)
+ts.plot.sunburst(adae, ["AEBODSYS", "AEDECOD"], combine_below=2)
 ```

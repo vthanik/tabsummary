@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from operator import attrgetter
 from typing import Any, Literal
 
 import numpy as np
@@ -22,6 +23,8 @@ from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Results, Spec, no_va
 from .figure import Figure, of_study
 from .scatter import LOOKS, _heaps
 
+LIMIT = {"low": "lln", "high": "uln"}
+"""What a subject became, and the limit of it."""
 TAKE = {"highest": "Highest", "lowest": "Lowest", "last": "Last"}
 
 
@@ -31,27 +34,27 @@ def shift(
     y: str | None = None,
     *,
     baseline: str | Mapping[str, Any] | None = None,
-    take: Literal["highest", "lowest", "last"] = "highest",
+    per_subject: Literal["highest", "lowest", "last"] = "highest",
     time: str | None = None,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    low: str | float | None = None,
-    high: str | float | None = None,
+    lln: str | float | None = None,
+    uln: str | float | None = None,
     multiples: bool = False,
     changes: float | Sequence[float] = (),
-    named: str | Sequence[str] | None = None,
-    out_of: Any = None,
+    label_points: str | Sequence[str] | None = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
     """Draw the value at baseline against a later value of each subject.
 
-    Points above the thin line are increases. With ``low`` and ``high``, the figure
+    Points above the thin line are increases. With ``lln`` and ``uln``, the figure
     counts the subjects who became low or high. Both axes are the same: what
     ``.x_axis(scale="log")`` says holds for both.
 
@@ -65,31 +68,32 @@ def shift(
             for both axes, so include the unit in ``labels``.
         baseline: Baseline value of each subject: a variable such as ``"BASE"``, or the
             rows that hold it, such as ``baseline={"AVISIT": "Baseline"}``.
-        take: Later value to show: ``"highest"``, ``"lowest"`` or ``"last"``.
+        per_subject: Later value to show: ``"highest"``, ``"lowest"`` or ``"last"``.
         time: Variable with the day or the number of the visit, for example ``"ADY"``.
-            Required for ``take="last"``. If ``baseline`` selects rows, only later
-            values are then used.
+            Required for ``per_subject="last"``. If ``baseline`` selects rows, only
+            later values are then used.
         by: Variable with the groups, for example ``"TRT01A"``.
         id: Variable that identifies the subject. Without it, each row counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: So many plots in one picture. The others are in the next pictures,
             with the same axes.
-        low: Lower limit of normal, a number or a variable, for example ``low=2.1``. The
+        lln: Lower limit of normal, a number or a variable, for example ``lln=2.1``. The
             figure then shows how many of those who were not low became low.
-        high: Upper limit of normal, for example ``high="ANRHI"``. If a limit differs
+        uln: Upper limit of normal, for example ``uln="ANRHI"``. If a limit differs
             between subjects, a band covers the range of the limits.
         multiples: If ``True``, divides the values of each subject by their upper limit
-            of normal, so that 2 means twice the limit. Requires ``high``.
+            of normal, so that 2 means twice the limit. Requires ``uln``.
         changes: Dotted lines at the same change for all subjects, for example
             ``changes=[-20, 20]``.
-        named: Subjects with their id beside the point, for example ``named=["1015",
-            "1022"]``. Requires ``id``. With ``panels``, in each plot.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        label_points: Subjects with their id beside the point, for example
+            ``label_points=["1015", "1022"]``. Requires ``id``. With ``panels``, in each
+            plot.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"ARM": ["Placebo", "Low Dose"]}``.
         labels: Labels for your variables, for example ``{"AVAL": "ALT (U/L)"}``.
@@ -106,28 +110,30 @@ def shift(
         >>> labs = pd.DataFrame(
         ...     {"id": [1, 1, 2, 2], "alt": [20, 55, 30, 28], "base": [18, 18, 31, 31]}
         ... )
-        >>> plot = ts.plot.shift(labs, "alt", id="id", baseline="base", high=40)
+        >>> plot = ts.plot.shift(labs, "alt", id="id", baseline="base", uln=40)
         >>> plot.numbers["later"].to_list()
         [55.0, 30.0]
     """
-    one_of(take, tuple(TAKE), "take")
-    if take == "last" and time is None:
-        raise InputError('shift(): take="last" needs time=, the day of each value.')
-    if multiples and high is None:
-        raise InputError("shift(): multiples=True needs high=, the upper limit.")
+    one_of(per_subject, tuple(TAKE), "per_subject")
+    if per_subject == "last" and time is None:
+        raise InputError(
+            'shift(): per_subject="last" needs time=, the day of each value.'
+        )
+    if multiples and uln is None:
+        raise InputError("shift(): multiples=True needs uln=, the upper limit.")
     data, y = _read.split_first(data, y)
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
     }  # fmt: skip
     asked = _read.question("shift", data, words)
     y = _read.column(asked, y, 'y, such as "result".')
-    chart = _Shift(asked, panels, take, {"low": low, "high": high})
+    chart = _Shift(asked, panels, per_subject, {"lln": lln, "uln": uln})
     chart.changes = _changes(changes)
     chart.read(y, baseline, time)
     if multiples:
         chart.divide()
-    chart.name(named)
+    chart.name(label_points)
     return Figure._of(chart.spec(asked.data.label(y)))
 
 
@@ -153,9 +159,9 @@ class _Pair:
     group: str
     baseline: float
     later: float
-    low: float
+    lln: float
     """The limits of normal of this subject, ``nan`` if there is none."""
-    high: float
+    uln: float
     lowest: float
     """The lowest and the highest value after baseline, whichever is drawn."""
     highest: float
@@ -170,9 +176,9 @@ class _Shift:
     """The subjects with their names. ``None``: nobody asked for names."""
 
     def __init__(
-        self, asked: Ask, panels: Any, take: str, limits: Mapping[str, Any]
+        self, asked: Ask, panels: Any, per_subject: str, limits: Mapping[str, Any]
     ) -> None:
-        self.asked, self.take, self.limits = asked, take, limits
+        self.asked, self.per_subject, self.limits = asked, per_subject, limits
         self.draft = Draft(asked.people.notes)
         self.names, self.group = _points.single_groups(asked)
         if not asked.people.by:
@@ -190,7 +196,7 @@ class _Shift:
         day = np.zeros(len(y))
         if time is not None:
             day = data.floats(data.need(time, "time="), "time=")
-        low, high = (limit(data, w, self.limits[w]) for w in ("low", "high"))
+        lln, uln = (limit(data, w, self.limits[w]) for w in ("lln", "uln"))
         first, later = self._baseline(baseline, y)
         use = (subject >= 0) & (self.group >= 0) & (self.panel >= 0)
         who = _read.subject_names(asked)
@@ -206,12 +212,12 @@ class _Shift:
             if np.isnan(begin) or not after.any():
                 reasons[[*reasons][int(not np.isnan(begin))]] += 1
                 continue
-            place = _place(y, day, after, self.take)
+            place = _place(y, day, after, self.per_subject)
             self.pairs.append(
                 _Pair(
                     who[s], self.panels[p], self.names[self.group[place]], begin,
-                    float(y[place]), _one(low[rows], who[s], "lower limit"),
-                    _one(high[rows], who[s], "upper limit"),
+                    float(y[place]), _one(lln[rows], who[s], "lower limit"),
+                    _one(uln[rows], who[s], "upper limit"),
                     float(y[after].min()), float(y[after].max()),
                 )
             )  # fmt: skip
@@ -250,13 +256,13 @@ class _Shift:
 
     def divide(self) -> None:
         """Multiples of the upper limit of each subject."""
-        some = [p for p in self.pairs if p.high > 0]
+        some = [p for p in self.pairs if p.uln > 0]
         if lost := len(self.pairs) - len(some):
             self.draft.note(f"Not shown: {lost} with no upper limit.")
         self.pairs = [
-            replace(p, high=1.0, **{
-                k: getattr(p, k) / p.high
-                for k in ("baseline", "later", "low", "lowest", "highest")
+            replace(p, uln=1.0, **{
+                k: getattr(p, k) / p.uln
+                for k in ("baseline", "later", "lln", "lowest", "highest")
             })
             for p in some
         ]  # fmt: skip
@@ -272,7 +278,7 @@ class _Shift:
         label += self.unit
         axis = self._axis()
         x = replace(axis, label=f"{label} at baseline")
-        y = replace(axis, label=f"{TAKE[self.take]} {label} after baseline")
+        y = replace(axis, label=f"{TAKE[self.per_subject]} {label} after baseline")
         heaps = {
             (panel, name): self._heaps(panel, name)
             for panel in self.panels for name in self.names
@@ -290,7 +296,7 @@ class _Shift:
                 for p in self.pairs if p.panel == panel and p.name in (self.named or ())
             )  # fmt: skip
             panels.append(Panel(panel, (*lines, *marks), x, y, square=True))
-        ends = {w: self._ends(w) for w in ("low", "high")}
+        ends = {w: self._ends(w) for w in ("lln", "uln")}
         refs = [Ref(a, at) for at in ends.values() if at for a in "xy"]
         title = _points.by_label(self.asked)
         many = _read.people_text(len({p.name for p in self.pairs}))
@@ -302,7 +308,8 @@ class _Shift:
                 for name in self.names
             ),
             results=self._results(), notes=tuple(self.draft.notes),
-            alt=f"{TAKE[self.take]} {label} after baseline versus baseline, {many}",
+            alt=f"{TAKE[self.per_subject]} {label} after baseline versus baseline, "
+                f"{many}",
             numbers=self._numbers(), statistics=self._statistics(),
             data=self.asked.data, refs=tuple(refs),
             needs={} if self.named is not None else {
@@ -315,7 +322,7 @@ class _Shift:
 
     def _axis(self) -> Axis:
         """Both axes go from the lowest to the highest value and limit."""
-        seen = [v for p in self.pairs for v in (p.baseline, p.later, p.low, p.high)
+        seen = [v for p in self.pairs for v in (p.baseline, p.later, p.lln, p.uln)
                 if v == v] or [0.0, 1.0]  # fmt: skip
         least = min((v for v in seen if v > 0), default=1.0)
         return Axis(low=min(seen), high=max(seen), least=least, grid=True)
@@ -387,7 +394,7 @@ class _Shift:
             line = "Dotted lines" if len(many) > 1 else "Dotted line"
             out.append(PartNote("reflines", f"{line} = change by "
                                             f"{' and '.join(many)}."))  # fmt: skip
-        for which, name in (("low", "lower"), ("high", "upper")):
+        for which, name in (("lln", "lower"), ("uln", "upper")):
             at = [_points.short(v) for v in ends[which]]
             what = f"{name} limit of normal ({' to '.join(at)})."
             if len(at) == 1:
@@ -412,14 +419,15 @@ class _Shift:
         drawn. With the last value, only that one counts.
         """
         sign, end = (1, "highest") if which == "high" else (-1, "lowest")
-        end = "later" if self.take == "last" else end
-        known = [p for p in pairs if getattr(p, which) == getattr(p, which)]
-        could = [p for p in known if sign * (p.baseline - getattr(p, which)) <= 0]
-        went = [p for p in could if sign * (getattr(p, end) - getattr(p, which)) > 0]
+        end = "later" if self.per_subject == "last" else end
+        limit_ = attrgetter(LIMIT[which])
+        known = [p for p in pairs if limit_(p) == limit_(p)]
+        could = [p for p in known if sign * (p.baseline - limit_(p)) <= 0]
+        went = [p for p in could if sign * (getattr(p, end) - limit_(p)) > 0]
         return len(went), len(could)
 
     def _results(self) -> Results:
-        have = [w for w in ("high", "low") if self.limits[w] is not None]
+        have = [w for w in ("high", "low") if self.limits[LIMIT[w]] is not None]
         texts = {}
         for panel in self.panels:
             for name in self.names:
@@ -433,7 +441,7 @@ class _Shift:
         about = {}
         for w, side, other in (("high", "above", "upper"), ("low", "below", "lower")):
             if w in have:
-                end = self.take if self.take == "last" else f"{w}est"
+                end = self.per_subject if self.per_subject == "last" else f"{w}est"
                 about[
                     f"Became {w} = {end} value after baseline {side} the {other} "
                     f"limit, among subjects not {side} it at baseline."
@@ -443,7 +451,7 @@ class _Shift:
         return Results(
             {"n": "n"} | {w: f"Became {w}" for w in have}, texts,
             ("n", *have) if self.pairs else (),
-            {w: f"{w}=, the limit" for w in ("high", "low") if w not in have}, about,
+            {w: f"{LIMIT[w]}=, the limit" for w in LIMIT if w not in have}, about,
         )  # fmt: skip
 
     def _statistics(self) -> list[dict[str, Any]]:
@@ -454,7 +462,7 @@ class _Shift:
                 own = self._of(panel, name)
                 found = {"n": len(own)}
                 for w in ("high", "low"):
-                    if self.limits[w] is not None:
+                    if self.limits[LIMIT[w]] is not None:
                         found[w], found[f"{w} of"] = self._became(own, w)
                 out += [
                     {"panel": panel, "group": name, "statistic": k, "value": float(n),
@@ -470,8 +478,8 @@ class _Shift:
         return [
             {
                 "panel": p.panel, "group": p.group, "subject": p.name,
-                "baseline": p.baseline, "later": p.later, "low": known(p.low),
-                "high": known(p.high), "lowest": p.lowest, "highest": p.highest,
+                "baseline": p.baseline, "later": p.later, "lln": known(p.lln),
+                "uln": known(p.uln), "lowest": p.lowest, "highest": p.highest,
             }
             for p in self.pairs
         ]  # fmt: skip
@@ -489,15 +497,15 @@ def _one(values: Floats, who: str, what: str) -> float:
     return float(different[0]) if len(different) else np.nan
 
 
-def _place(y: Floats, day: Floats, rows: Mask, take: str) -> int:
+def _place(y: Floats, day: Floats, rows: Mask, per_subject: str) -> int:
     """The row with the value to show."""
-    key = {"highest": y, "lowest": -y, "last": day}[take]
+    key = {"highest": y, "lowest": -y, "last": day}[per_subject]
     found = np.flatnonzero(rows)
     key = np.where(np.isnan(key[found]), -np.inf, key[found])
     best = found[key == key.max()]
-    if take == "last" and len(np.unique(y[best])) > 1:
+    if per_subject == "last" and len(np.unique(y[best])) > 1:
         raise InputError(
-            'take="last": a subject has two values at its last time. Choose one of '
-            "them with where=."
+            'per_subject="last": a subject has two values at its last time. Choose one '
+            "of them with where=."
         )
     return int(best[0])

@@ -7,7 +7,7 @@ Highest ALT (U/L) after baseline versus baseline, 187 subjects, 4.8 x 6 inches
 67 of 254 subjects are not shown: 2 with no baseline value, 65 with no later value.
 Became high = highest value after baseline above the upper limit, among subjects not above it at baseline.
 Thin line = no change. Shaded = upper limit of normal (32 to 43). Each subject is compared with its own limit. Larger symbols = 2 points at the same position.
-panel | group | subject | baseline | later | low | high | lowest | highest
+panel | group | subject | baseline | later | lln | uln | lowest | highest
  | Placebo | 01-701-1015 | 27 | 23 | nan | 34 | 17 | 23
  | High Dose | 01-701-1028 | 26 | 33 | nan | 35 | 24 | 33
  | High Dose | 01-701-1034 | 15 | 24 | nan | 32 | 15 | 24

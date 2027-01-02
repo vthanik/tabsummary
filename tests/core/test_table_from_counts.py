@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from pilot import ARMS, pilot
-from table_data import only_page, row
+from table_data import only_page, row, share_of
 
 import tabsummary as ts
 
@@ -52,7 +52,7 @@ def numbers(table: Any) -> dict[Cell, tuple[int, int]]:
     found = table.numbers
     found = found[found["statistic"] == "percent"]
     keys = zip(found["group"], found["within"], found["level"], strict=True)
-    out = dict(zip(keys, zip(found["count"], found["out_of"], strict=True),
+    out = dict(zip(keys, zip(found["count"], found["denominator"], strict=True),
                    strict=True))  # fmt: skip
     assert len(out) == len(found), "two numbers for one cell"
     return {k: (int(n), int(whole)) for k, (n, whole) in out.items()}
@@ -66,10 +66,10 @@ Base = Callable[[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame], int]
 BASES: dict[str, Base] = {
     # the subjects of the column, their events in this section, those of the same
     # class, and the events of the row in all treatments
-    ts.N: lambda people, events, near, every: who(people),
-    ts.NON_MISSING: lambda people, events, near, every: who(near),
-    ts.WITH_RECORD: lambda people, events, near, every: who(events),
-    ts.ROW: lambda people, events, near, every: who(every),
+    "column_n": lambda people, events, near, every: who(people),
+    "with_value": lambda people, events, near, every: who(near),  # of all classes
+    "with_record": lambda people, events, near, every: who(events),
+    "row_total": lambda people, events, near, every: who(every),
     "body": lambda people, events, near, every: who(near),
 }
 
@@ -81,7 +81,7 @@ def test_terms_within_their_class(seed: int, base: str, by_visit: bool) -> None:
     people, events = trial(seed)
     full = events.merge(people, on="id")
     table = ts.subject_data(people, id="id", by="arm").table(
-        events, sections="visit" if by_visit else None, total="All", percent_of=base
+        events, row_groups="visit" if by_visit else None, total="All", **share_of(base)
     )
     found = numbers(table.add_count("term", inside="body"))
     seen = 0
@@ -98,9 +98,9 @@ def test_terms_within_their_class(seed: int, base: str, by_visit: bool) -> None:
         if "body" in places:  # a term in its class
             known = every["term"]
             every = every[known.isna() if level == "Missing" else known == level]
-            if base == ts.NON_MISSING:
-                near = near[near["term"].notna()]
-        elif base == ts.NON_MISSING:
+            if base == "with_value":
+                near = events_of[events_of["term"].notna()]
+        elif base == "with_value":
             near = events_of  # each event has a class
         n = who(every[every["id"].isin(own["id"])])
         assert ours == (n, BASES[base](own, events_of, near, every)), (within, level)
@@ -116,13 +116,13 @@ def of_age(level: str, age: pd.Series) -> pd.Series:
 
 
 @pytest.mark.parametrize("seed", range(6))
-@pytest.mark.parametrize("base", [ts.N, ts.ROW, "sex", "age"])
+@pytest.mark.parametrize("base", ["column_n", "row_total", "sex", "age"])
 def test_events_within_classes_of_the_subjects(seed: int, base: str) -> None:
     """An age class has all its subjects in its 100 %, also those without events."""
     people, events = trial(seed)
     full = events.merge(people, on="id")
     table = ts.subject_data(people, id="id", by="arm").table(
-        events, total="All", sections="sex", percent_of=base, levels={"age": AGES}
+        events, total="All", row_groups="sex", **share_of(base), levels={"age": AGES}
     )
     found = numbers(table.add_count("term", inside="age"))
     seen = 0
@@ -138,7 +138,8 @@ def test_events_within_classes_of_the_subjects(seed: int, base: str) -> None:
             rows = rows[known.isna() if level == "Missing" else known == level]
         mine = rows[rows["id"].isin(own["id"])]
         whole = {
-            ts.N: own, "sex": own, "age": own[of_age(name, own["age"])], ts.ROW: rows,
+            "column_n": own, "sex": own, "age": own[of_age(name, own["age"])],
+            "row_total": rows,
         }[base]  # fmt: skip
         assert ours == (who(mine), who(whole)), (arm, within, level)
         seen += who(mine) > 0
@@ -147,13 +148,13 @@ def test_events_within_classes_of_the_subjects(seed: int, base: str) -> None:
 
 @pytest.mark.parametrize("seed", range(6))
 @pytest.mark.parametrize("pick", ["highest", "lowest"])
-@pytest.mark.parametrize("base", [ts.N, ts.WITH_RECORD, ts.ROW])
+@pytest.mark.parametrize("base", ["column_n", "with_record", "row_total"])
 def test_the_highest_grade_in_columns(seed: int, pick: str, base: str) -> None:
     """Each subject stands in one column of a row: the highest grade of that row."""
     people, events = trial(seed)
     full = events.merge(people, on="id")
     table = ts.subject_data(people, id="id", by="arm").table(
-        events, columns=["arm", "grade"], per_subject={"grade": pick}, percent_of=base
+        events, columns=["arm", "grade"], per_subject={"grade": pick}, **share_of(base)
     )
     made = table.add_count("body").numbers
     made = made[made["statistic"] == "percent"]
@@ -163,12 +164,12 @@ def test_the_highest_grade_in_columns(seed: int, pick: str, base: str) -> None:
         rows = full[(full["arm"] == arm) & (full["body"] == one.level)]
         top = rows.groupby("id")["grade"].agg("max" if pick == "highest" else "min")
         whole = {
-            ts.N: int((people["arm"] == arm).sum()),
-            ts.WITH_RECORD: who(full[full["arm"] == arm]),
-            ts.ROW: who(rows),
+            "column_n": int((people["arm"] == arm).sum()),
+            "with_record": who(full[full["arm"] == arm]),
+            "row_total": who(rows),
         }[base]
         want = (int((top == int(grade)).sum()), whole)
-        assert (one.count, one.out_of) == want, (arm, grade, one.level)
+        assert (one.count, one.denominator) == want, (arm, grade, one.level)
 
 
 @pytest.mark.parametrize("seed", range(4))
@@ -196,9 +197,9 @@ def test_subjects_without_events_are_in_100_percent_of_their_sex() -> None:
     events = pd.DataFrame({"id": [0, 1, 4], "term": "Rash"})
     data = ts.subject_data(people, id="id")
     above = data.table(
-        events, sections="sex", percent_of="sex", count_stats="n/N (%)"
+        events, row_groups="sex", denominator_by="sex", count_stats="n/N (%)"
     ).add_count("term")
-    inside = data.table(events, percent_of="sex", count_stats="n/N (%)").add_count(
+    inside = data.table(events, denominator_by="sex", count_stats="n/N (%)").add_count(
         "term", inside="sex"
     )
     for table in (above, inside):

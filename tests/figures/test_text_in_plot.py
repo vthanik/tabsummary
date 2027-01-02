@@ -192,7 +192,9 @@ def test_an_arrow_finds_its_row_in_a_forest_plot() -> None:
                          "because it goes on and on", "Men"],
         "hr": [0.6, 0.7, 0.8], "lo": [0.4, 0.5, 0.6], "hi": [0.9, 1.0, 1.2],
     })  # fmt: skip
-    plot = ts.plot.forest(rows, label="who", estimate="hr", low="lo", high="hi")
+    plot = ts.plot.forest(
+        rows, label="who", estimate="hr", conf_low="lo", conf_high="hi"
+    )
     page = plot.add_text("few", x=1.1, y="Women", arrow_to=(0.8, "Men"))._layout_of()
     (arrow,) = arrows(page)
     row = text_of(page, "Men").corners

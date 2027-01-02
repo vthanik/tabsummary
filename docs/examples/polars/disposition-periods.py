@@ -21,11 +21,14 @@ labels = {
 
 
 def periods(where=None):
-    return (
-        safety.table(adds, sections="PERIOD", where=where, levels=levels, labels=labels)
-        .section_labels(own_column=True)
-        .page_breaks(keep_together="PERIOD")
-    )
+    return safety.table(
+        adds,
+        row_groups="PERIOD",
+        where=where,
+        levels=levels,
+        labels=labels,
+        layout={"PERIOD": "tabular"},
+    ).page_breaks(keep_together="PERIOD")
 
 
 tables = [
@@ -34,7 +37,7 @@ tables = [
     .add_count("STATUS")
     .title("Table 14.1.2.2", "Subject status in each period", "Safety population"),
     periods(where={"STATUS": "Withdrawn"})
-    .add_count("SUBREAS", inside="REASON", sort=ts.FREQUENCY)
+    .add_count("SUBREAS", inside="REASON", sort="frequency")
     .title(
         "Table 14.1.2.3", "Reasons for withdrawal in each period", "Safety population"
     ),

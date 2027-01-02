@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-import tabreport as tr
 from table_data import EVENTS, SUBJECTS
 
 import tabsummary as ts
@@ -18,8 +17,8 @@ def ages() -> Any:
     return SAFETY.table().add_summary("age", stats="mean")
 
 
-def visits() -> Any:
-    table = SAFETY.table(EVENTS, sections="class")
+def visits(**words: Any) -> Any:
+    table = SAFETY.table(EVENTS, row_groups="class", **words)
     return table.add_count("term").add_count("sev")
 
 
@@ -32,21 +31,21 @@ def said(make: Any) -> str:
 @pytest.mark.parametrize(
     ("make", "right"),
     [
-        (lambda: ages().column_headings({"Drug": "D"}), ".column_labels()"),
-        (lambda: visits().section_headings("column"), ".section_labels()"),
-        (lambda: visits().row_group_labels(), ".section_labels()"),
+        (lambda: ages().column_headings({"Drug": "D"}), ".column_headers()"),
+        (lambda: visits().section_headings("column"), ".row_groups()"),
+        (lambda: visits().row_group_labels(), ".row_groups()"),
         (lambda: ages().stub(), ".row_labels()"),
-        (lambda: ages().stubhead("Age"), ".column_labels(row_labels="),
-        (lambda: ages().cols_label(), ".column_labels()"),
-        (lambda: ages().tab_spanner(), ".column_labels()"),
-        (lambda: ages().header(), ".column_labels()"),
-        (lambda: ages().row_labels("Age"), ".column_labels(row_labels="),
-        (lambda: ages().row_labels(heading="Age"), ".column_labels(row_labels="),
-        (lambda: ages().column_labels(headings={"Drug": "D"}), "labels="),
-        (lambda: visits().section_labels("column"), "own_column=True"),
-        (lambda: visits().section_labels(place="column"), "own_column=True"),
-        (lambda: ages().no_data(column_headings=False), "column_labels="),
-        (lambda: ages().borders("below headings"), "below column labels"),
+        (lambda: ages().stubhead("Age"), ".row_labels(header="),
+        (lambda: ages().cols_label(), ".column_headers()"),
+        (lambda: ages().tab_spanner(), ".column_headers()"),
+        (lambda: ages().header(), ".column_headers()"),
+        (lambda: ages().row_labels(heading="Age"), ".row_labels(header="),
+        (lambda: ages().column_headers(headings={"Drug": "D"}), "headers="),
+        (lambda: visits().row_groups(place="column"), 'layout="tabular"'),
+        (lambda: visits().row_groups(own_column=True), 'layout="tabular"'),
+        (lambda: visits().stat_labels(own_column=True), 'layout="tabular"'),
+        (lambda: ages().no_data(column_headings=False), "column_headers="),
+        (lambda: ages().borders("below headings"), "below column headers"),
         (lambda: ages().add_missing(heading="Empty"), 'label="Empty"'),
     ],
 )
@@ -55,51 +54,41 @@ def test_the_old_word_stops_and_shows_the_new_one(make: Any, right: str) -> None
 
 
 def test_the_text_above_the_row_labels_is_a_column_label() -> None:
-    text = repr(ages().column_labels(row_labels="Characteristic"))
+    text = repr(ages().row_labels(header="Characteristic"))
     assert "Characteristic" in text
 
 
-def test_a_column_label_and_the_text_above_the_rows_stand_in_one_step() -> None:
-    table = SAFETY.table().add_summary("age", stats="mean").add_count("sex")
-    table = table.level_labels(own_column=True)
-    first = table.column_labels({"level": "Level"}, row_labels="Variable")
-    other = table.column_labels({"level": "Level", "variable": "Variable"})
-    assert repr(first) == repr(other)
-    assert "Variable" in repr(first)
+def test_the_text_above_the_first_column_is_its_header() -> None:
+    table = SAFETY.table(layout="tabular").add_summary("age", stats="mean")
+    table = table.add_count("sex")
+    first = table.row_labels(header="Characteristic")
+    heads = [one.split() for one in repr(first).splitlines()[:4]]
+    assert ["Characteristic", "Mean"] not in heads  # no text above the last column
+    assert any(one[:1] == ["Characteristic"] for one in heads)
+    last = [
+        [x.split() for x in repr(one).splitlines()[-4:-1]] for one in (first, table)
+    ]
+    assert last[0] == last[1]
 
 
-def test_sections_get_a_column_of_their_own() -> None:
-    table = visits().section_labels(own_column=True)
-    lines = repr(table).splitlines()
-    assert any(one.startswith("Allergy") and "Rash" in one for one in lines) or any(
-        one.startswith("Allergy") and "term" in one for one in lines
-    )
-    assert repr(visits().section_labels(own_column=["class"])) == repr(table)
-    assert repr(visits().section_labels(own_column="class")) == repr(table)
-    assert repr(table.section_labels(own_column=False)) == repr(visits())
-    assert repr(table.section_labels(own_column=[])) == repr(visits())
-
-
-def test_a_section_that_folds_is_no_section_of_the_report() -> None:
-    """One row for each class: the class stands beside its numbers already."""
-    table = SAFETY.table(EVENTS, sections="class").add_count(rows="Any event")
-    for own in (True, "class", ["class"]):
-        assert repr(table.section_labels(own_column=own)) == repr(table)
-
-
-@pytest.mark.parametrize("own", [True, False, ["class"], "class", []])
-def test_the_values_keep_their_column_beside_sections(own: Any) -> None:
-    table = visits().level_labels(own_column=True).section_labels(own_column=own)
-    lines = repr(table).splitlines()
-    assert any("term" in one and "Itching" in one for one in lines), repr(table)
-    aside = any("Allergy" in one and "term" in one for one in lines)
-    assert aside == (own not in (False, []))
-
-
-def test_a_theme_has_the_same_words() -> None:
-    ours = tr.Theme().section_labels(own_column=True)
-    lines = repr(visits().theme(ours)).splitlines()
+@pytest.mark.parametrize("layout", ["tabular", {"class": "tabular"}])
+def test_row_groups_get_a_column_of_their_own(layout: Any) -> None:
+    lines = repr(visits(layout=layout)).splitlines()
     assert any(one.startswith("Allergy") and "term" in one for one in lines)
+    assert not any(
+        one.startswith("Allergy") and "term" in one
+        for one in repr(visits()).splitlines()
+    )
+
+
+def test_a_row_group_of_one_row_has_its_numbers_beside_it() -> None:
+    def made(**words: Any) -> Any:
+        table = SAFETY.table(EVENTS, row_groups="class", **words)
+        return table.add_count(rows="Any event")
+
+    assert "Allergy" in repr(made())
+    rows = [one.split() for one in repr(made(layout="tabular")).splitlines()]
+    assert any(one[:1] == ["Allergy"] and len(one) > 2 for one in rows)
 
 
 def test_the_column_of_empty_values_has_a_label() -> None:
@@ -112,9 +101,9 @@ def test_the_column_of_empty_values_has_a_label() -> None:
 
 
 def test_explain_reads_the_new_label() -> None:
-    table = ages().column_labels({"Drug": "New drug"})
+    table = ages().column_headers({"Drug": "New drug"})
     assert str(table.explain("age", "New drug")).startswith("age | New drug")
-    assert "label" in said(lambda: table.explain("age"))
+    assert "Write the column header too" in said(lambda: table.explain("age"))
 
 
 @pytest.mark.parametrize(

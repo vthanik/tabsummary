@@ -35,7 +35,7 @@ table = safety.table(
 # The rows: first the patients with any event, then the terms in their class,
 # only those that at least 5% of the patients had
 table = table.add_count(rows="Any event")
-table = table.add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort=ts.FREQUENCY)
+table = table.add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort="frequency")
 
 table = table.title(
     "Table 14.3.1.5",

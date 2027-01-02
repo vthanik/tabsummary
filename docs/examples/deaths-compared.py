@@ -46,7 +46,7 @@ events = (
 )
 (
     ts.concat({"": deaths, "Adverse events with a fatal outcome": events})
-    .add_comparison("difference (ci)", to="Chemotherapy")
+    .add_comparison("difference (ci)", reference="Chemotherapy")
     .title("Table 14.3.2.4", "Deaths with risk differences", "Safety population")
     .save(
         "deaths-compared.pdf",

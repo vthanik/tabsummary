@@ -10,7 +10,7 @@ import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 plot = ts.plot.survival(
-    lung, time="days", event={"died": 1}, by="sex", time_unit="days", show_in="months"
+    lung, time="days", event={"died": 1}, by="sex", time_unit="days", display_unit="months"
 )
 chicks = pd.read_csv("data/chicks.csv")
 weights = chicks.groupby(["diet", "day"], as_index=False)["weight"].agg(
@@ -32,17 +32,17 @@ own.add_line(y="mean")
 The hazard ratio and the p-value of women against men:
 
 ```python
-plot.add_comparison("hazard ratio (ci)", "p-value", to="Men")
+plot.add_comparison("hazard ratio (ci)", "p-value", reference="Men")
 ```
 
 The same comparison within each ECOG score. `strata` is for survival curves. The notes name the variables, and count
 the subjects without a value in them:
 
 ```python
-plot.add_comparison("hazard ratio (ci)", "p-value", to="Men", strata="ecog")
+plot.add_comparison("hazard ratio (ci)", "p-value", reference="Men", strata="ecog")
 ```
 
-One test of all groups at once needs no `to`:
+One test of all groups at once needs no `reference`:
 
 ```python
 plot.add_comparison("p-value")
@@ -55,7 +55,7 @@ adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 ages = safety.plot.boxplot("AGE")
-ages.add_comparison("p-value", to="Placebo", tests="t test")
+ages.add_comparison("p-value", reference="Placebo", tests="t test")
 ```
 
 `dots` gets a second plot with the difference, here with the method of Miettinen and Nurminen and a 90%
@@ -65,7 +65,7 @@ interval:
 events = safety.plot.dots(adae, "AEDECOD", at_least="15%")
 events.add_comparison(
     "difference (90% miettinen-nurminen ci)",
-    to="Placebo",
+    reference="Placebo",
     favors=("More with placebo", "More with the drug"),
 )
 ```
@@ -73,7 +73,7 @@ events.add_comparison(
 A group that does not exist:
 
 ```{.python .error}
-ages.add_comparison("p-value", to="placebo")
+ages.add_comparison("p-value", reference="placebo")
 ```
 
 ## `add_line`
@@ -277,8 +277,8 @@ compared = ts.plot.survival(
     event={"died": 1},
     by="sex",
     time_unit="days",
-    show_in="months",
-).add_comparison("hazard ratio (ci)", "p-value", to="Men")
+    display_unit="months",
+).add_comparison("hazard ratio (ci)", "p-value", reference="Men")
 compared.add_stats("hazard ratio", "p-value", loc="upper right", border=True)
 ```
 
@@ -299,7 +299,7 @@ The p-value of stage 4 above its two boxes:
 ```python
 liver = pd.read_csv("data/liver.csv")
 stages = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
-compared = stages.add_comparison("p-value", to="Placebo")
+compared = stages.add_comparison("p-value", reference="Placebo")
 compared.add_bracket("Placebo", "Drug", x=4)
 ```
 
@@ -319,7 +319,7 @@ In a horizontal figure the brackets stand at the right, and the place is `y`:
 
 ```python
 lying = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment", horizontal=True)
-lying.add_comparison("p-value", to="Placebo").add_bracket("Placebo", "Drug", y=4)
+lying.add_comparison("p-value", reference="Placebo").add_bracket("Placebo", "Drug", y=4)
 ```
 
 Your own text:

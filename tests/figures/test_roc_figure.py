@@ -149,7 +149,7 @@ def test_three_scores_have_no_test():
 
 
 def test_the_best_cutoff():
-    plot = ts.plot.roc(BOTH, "value", event=MALE, id="id", best_cut=True)
+    plot = ts.plot.roc(BOTH, "value", event=MALE, id="id", youden=True)
     yes = BOTH["sex"] == "M"
     index = {
         cut: (BOTH["value"] >= cut)[yes].mean() - (BOTH["value"] >= cut)[~yes].mean()
@@ -162,15 +162,15 @@ def test_the_best_cutoff():
     printed = said(plot)
     assert f"\N{GREATER-THAN OR EQUAL TO} {cut:g}" in printed
     assert f"{hit[yes].mean():.2f} {(~hit)[~yes].mean():.2f}" in printed
-    assert result(plot, "best cut").value == cut
+    assert result(plot, "best cutoff").value == cut
     assert "Youden index" in " ".join(plot.notes)
     assert "Youden index" not in " ".join(plot.points(visible=False).notes)
 
 
 @pytest.mark.filterwarnings("ignore:.*the area of")
 def test_a_low_score_keeps_its_sign_in_the_best_cutoff():
-    plot = ts.plot.roc(BOTH, "value", event=MALE, best_cut=True, event_when="low")
-    row = result(plot, "best cut")
+    plot = ts.plot.roc(BOTH, "value", event=MALE, youden=True, event_when="low")
+    row = result(plot, "best cutoff")
     assert row.value > 0 and row.text == f"\N{LESS-THAN OR EQUAL TO} {row.value:g}"
 
 
@@ -225,7 +225,7 @@ def test_a_note_explains_only_what_is_printed():
 
 
 def test_the_statistics_in_the_order_and_the_words_of_the_user():
-    plot = ts.plot.roc(BOTH, "value", event=MALE, by="group", best_cut=True)
+    plot = ts.plot.roc(BOTH, "value", event=MALE, by="group", youden=True)
     page = plot.add_stats({"area": "AUC"}, "n")._layout_of()
     heads = [t for t in texts(page, "add_stats") if t in ("AUC", "n", "Events")]
     assert heads == ["AUC", "n"]
@@ -236,20 +236,20 @@ def test_the_statistics_in_the_order_and_the_words_of_the_user():
 @pytest.mark.parametrize(
     ("word", "match"),
     [
-        ("aera", "Did you mean 'area'"), ("best_cut", "Did you mean 'best cut'"),
+        ("aera", "Did you mean 'area'"), ("best_cutoff", "Did you mean 'best cutoff'"),
         ("event", "Did you mean 'events'"),
     ],
 )  # fmt: skip
 def test_a_wrong_statistic(word, match):
-    plot = ts.plot.roc(BOTH, "value", event=MALE, best_cut=True)
+    plot = ts.plot.roc(BOTH, "value", event=MALE, youden=True)
     with pytest.raises(InputError, match=match):
         plot.add_stats(word)
 
 
 def test_a_part_that_was_not_calculated():
     plot = ts.plot.roc(BOTH, "value", event=MALE)
-    with pytest.raises(InputError, match=r"'best cut' needs best_cut=True"):
-        plot.add_stats("best cut")
+    with pytest.raises(InputError, match=r"'best cutoff' needs youden=True"):
+        plot.add_stats("best cutoff")
     with pytest.raises(InputError, match=r"points\(\): no cutoff was selected"):
         plot.points(marker="s")
 
@@ -274,7 +274,7 @@ def test_two_scores_with_the_same_label():
 
 def test_groups_differ_without_color_and_keep_their_look():
     data = made(90, groups=3)
-    ask = {"event": {"x": ">25"}, "by": "arm", "best_cut": True}
+    ask = {"event": {"x": ">25"}, "by": "arm", "youden": True}
     every = {m.group: m.own for m in marks(ts.plot.roc(data, "y", **ask), "points")}
     assert len({own["marker"] for own in every.values()}) == 3
     some = ts.plot.roc(data, "y", where={"arm": ["Group 1", "Group 3"]}, **ask)
@@ -305,8 +305,8 @@ def test_a_perfect_score_has_no_interval():
 
 def test_a_group_without_events_is_not_estimable():
     data = BOTH.assign(ill=(BOTH["sex"] == "M") & (BOTH["group"] == "Placebo"))
-    plot = ts.plot.roc(data, "value", event={"ill": True}, by="group", best_cut=True)
-    for word in ("area", "best cut", "sensitivity"):
+    plot = ts.plot.roc(data, "value", event={"ill": True}, by="group", youden=True)
+    for word in ("area", "best cutoff", "sensitivity"):
         row = result(plot, word, "Low dose")
         assert row.text == "NE" and np.isnan(row.value)
     assert not marks(plot, "lines", group="Low dose")
@@ -331,7 +331,7 @@ def test_odd_numbers_of_subjects(n, groups):
     data = made(n, groups)
     data["e"] = np.where(data["y"] + 20 * np.sin(data["id"]) > 25, "Y", "N")
     data.loc[0, "e"] = "Y"
-    plot = ts.plot.roc(data, "y", event={"e": "Y"}, by="arm", best_cut=True)
+    plot = ts.plot.roc(data, "y", event={"e": "Y"}, by="arm", youden=True)
     assert faults(plot._layout_of()) == []
 
 
@@ -350,7 +350,7 @@ def test_long_names(more, size):
     data["e"] = data["x"] > 25
     # Six statistics have no room on 3.5 inches. The error then names the width.
     best = "width" not in size
-    plot = ts.plot.roc(data, "y", event={"e": True}, best_cut=best, **more)
+    plot = ts.plot.roc(data, "y", event={"e": True}, youden=best, **more)
     if "fontsize" in size:
         plot = plot.font(fontsize=size["fontsize"])
     if "width" in size:

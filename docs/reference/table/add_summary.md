@@ -24,7 +24,7 @@ variable, use [`.add_count()`](add_count.md).
     data. Upper and lower case count. A pattern that no variable fits stops.
 
     If a subject has several values in one place of the table, such as one for each visit, say which one counts:
-    with `sections="AVISIT"` or `per_subject` in the [table](../table.md), or with `where`.
+    with `row_groups="AVISIT"` or `per_subject` in the [table](../table.md), or with `where`.
 
     A text variable with the unit, `WEIGHTU` or `WEIGHT_unit` for `WEIGHT`, is checked: two units in one cell of the
     table give a warning.
@@ -68,7 +68,7 @@ variable, use [`.add_count()`](add_count.md).
     [`table`](../table.md), and the `where` of the table applies too. The steps before and after this one do not change.
     Default: all records of the table.
 
-    - **N** in the label stays the same. The statistic `n` counts the values that are used.
+    - **N** in the column headers stays the same. The statistic `n` counts the values that are used.
     - **With `per_subject`**, `where` comes first. Then one value of each subject is chosen from the records that are
       left.
     - No note names the condition, so say it in `label` or in a footnote.
@@ -98,14 +98,18 @@ variable, use [`.add_count()`](add_count.md).
     `per_subject={"AVAL": "highest"}`. It is written as in [`table`](../table.md), and replaces
     the rule of the table for this variable. Default: as in the table.
 
-`sections`
-:   Variables with a label for each value inside this step, for example `sections="AVISIT"`. `[]` is a step without the
-    sections of the table. Default: the sections of the table.
+`row_groups`
+:   Variables with a name for each value inside this step, for example `row_groups="AVISIT"`. `[]` is a step without the
+    row groups of the table. Default: the row groups of the table.
 
 `id`
 :   What this step describes, if it is events and not subjects: the variable with the number of the event, for example
-    `id="AESEQ"`, or `id=ts.ROW` if each record is one event. A subject with three events then has three values, and the
-    number of events stands beside `label`. Default: the subjects.
+    `id="AESEQ"`. A subject with three events then has three values, and the number of events stands beside `label`.
+    Default: the subjects.
+
+`count_rows`
+:   `True` in place of `id`, if each record is one event and no variable has its number. This step then describes the
+    records, and a note says so.
 
 ## Examples
 
@@ -216,7 +220,7 @@ They are common for drug concentrations and are calculated from the logarithms o
 adpp = pd.read_csv("data/adpp.csv")
 high = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"TRT01A": "High Dose"})
 (
-    high.table(adpp, sections="PARAM", where={"PARAMCD": ["CMAX", "AUCLST"]})
+    high.table(adpp, row_groups="PARAM", where={"PARAMCD": ["CMAX", "AUCLST"]})
     .add_summary("AVAL", stats=["n", "geometric mean (geometric cv)", "geometric mean (ci)"])
 )
 ```
@@ -238,7 +242,7 @@ safety.table().add_summary("AGE", stats=["mean (sd)", half_range])
 
 ### `where=`: use only some records
 
-These are the weights of the women. `n` counts them, and N in the column label stays the same:
+These are the weights of the women. `n` counts them, and N in the column header stays the same:
 
 ```python
 safety.table().add_summary("WEIGHTBL", stats=["n", "mean (sd)"], where={"SEX": "F"})
@@ -321,9 +325,9 @@ after = {"PARAMCD": "ALT", "AVISITN": ">1"}
 )
 ```
 
-### `sections=`: a label for each value
+### `row_groups=`: a name for each value
 
-Only the second step has a label for each visit:
+Only the second step has a name for each visit:
 
 ```python
 (
@@ -333,26 +337,26 @@ Only the second step has a label for each visit:
         "AVAL",
         data=adlb,
         where={"PARAMCD": "ALT", "AVISIT": ["Baseline", "Week 24"]},
-        sections="AVISIT",
+        row_groups="AVISIT",
         label="Alanine aminotransferase (U/L)",
         stats=["n", "mean (sd)"],
     )
 )
 ```
 
-If the table has sections and one step needs none, write `sections=[]`:
+If the table has row groups and one step needs none, write `row_groups=[]`:
 
 ```python
 (
-    safety.table(adlb, sections="AVISIT", where={"PARAMCD": "ALT"}, labels={"AVAL": "Value"})
+    safety.table(adlb, row_groups="AVISIT", where={"PARAMCD": "ALT"}, labels={"AVAL": "Value"})
     .add_summary("AVAL", stats="mean (sd)")
-    .add_summary("AGE", data=adsl, stats="mean (sd)", sections=[])
+    .add_summary("AGE", data=adsl, stats="mean (sd)", row_groups=[])
 )
 ```
 
-### `id`: statistics of the events
+### `count_rows=` and `id`: statistics of the events
 
-With `id=ts.ROW`, each record of `adae` is one event. `ASTDY` is the day on which it began, so this is the first day of
+With `count_rows=True`, each record of `adae` is one event. `ASTDY` is the day on which it began, so this is the first day of
 all events, also of several events of one subject:
 
 ```python
@@ -361,11 +365,14 @@ safety.table().add_summary(
     "ASTDY",
     data=adae,
     where={"TRTEMFL": "Y"},
-    id=ts.ROW,
+    count_rows=True,
     label="Day on which the event began",
     stats=["n", "median (min, max)"],
 )
 ```
+
+If the data have a variable with the number of the event, name it in `id=`, for example `id="AESEQ"`, in place of
+`count_rows=True`.
 
 ### Dates
 
@@ -413,5 +420,5 @@ Several values for each subject:
 
 ```{.python .error}
 advs = pd.read_csv("data/advs.csv")
-print(safety.table(advs, sections="PARAM").add_summary("AVAL"))
+print(safety.table(advs, row_groups="PARAM").add_summary("AVAL"))
 ```

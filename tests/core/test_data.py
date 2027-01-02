@@ -319,6 +319,6 @@ def test_a_time_that_no_clock_shows_is_no_limit():
     data = Data(frame(t=["08:30", "23:10", "25:10"]))
     with pytest.warns(SummaryWarning, match="1 value of t is no valid time"):
         assert data.where({"t": ">=09:00"}, "where=").tolist() == [False, True, False]
-    table = ts.table(data.native, id=ts.ROW)
+    table = ts.table(data.native, one_row_per_subject=True)
     with pytest.raises(InputError, match="25:00"):
         _ = table.add_count(rows="Late", where={"t": ">=25:00"}).numbers

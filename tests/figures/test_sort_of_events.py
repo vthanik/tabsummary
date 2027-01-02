@@ -34,9 +34,9 @@ def test_both_directions(name: str) -> None:
         return [*dict.fromkeys(found[column])]
 
     up = ["Spot", "Dizzy", "Ache", "Rash", "Itch"]
-    assert order(sort=ts.FREQUENCY, ascending=True) == up
-    assert order(sort=ts.ALPHABET, ascending=False)[0] == "Spot"
-    assert order(sort=["B", "A"], ascending=[False, True])[:2] == ["Ache", "Itch"]
+    assert order(sort="frequency", ascending=True) == up
+    assert order(sort="alphabetical", ascending=False)[0] == "Spot"
+    assert order(sort_by=["B", "A"], ascending=[False, True])[:2] == ["Ache", "Itch"]
 
 
 def test_the_effect() -> None:
@@ -44,7 +44,7 @@ def test_the_effect() -> None:
 
     def order(**said: Any) -> list[str]:
         plot = STUDY.plot.dots(EVENTS, "term", **said)
-        plot = plot.add_comparison("difference (ci)", to="A")
+        plot = plot.add_comparison("difference (ci)", reference="A")
         return [*dict.fromkeys(plot.numbers["name"])]
 
     assert order(ascending=True) == ["Rash", "Dizzy", "Spot", "Itch", "Ache"]

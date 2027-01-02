@@ -172,6 +172,11 @@ def check_fits(name: str, text: str) -> None:
             f".precision(): {name} does not come from the decimals of your data. "
             "Write for example '.1f'."
         )
+    if kind == "p" and text.startswith(".0"):
+        raise InputError(
+            f".precision(): a p-value needs decimals, and {text!r} has none: 0.04 and "
+            "0.9 would both be <1. Write '.3f'."
+        )
     if kind not in (SHARE, "cv", "effect") and name != "ci":
         check_percent(name, text)
 

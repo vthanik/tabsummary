@@ -13,7 +13,7 @@ lung = pd.read_csv("data/lung.csv")
 table = (
     ts.table(
         lung,
-        id=ts.ROW,
+        one_row_per_subject=True,
         columns="sex",
         labels={"age": "Age (years)", "ecog": "ECOG score", "sex": "Sex"},
         levels={"ecog": [0, 1, 2, 3]},
@@ -69,11 +69,11 @@ between them:
 | `kind` | The kind of number, for example `summary`, `count`, `rate` or `comparison` |
 | `row` | The printed row with the labels above it, for example `ECOG score, n (%) > 2` |
 | `column`, `level` | The variable of your data, and its value. `level` is empty for a numeric variable such as `age` |
-| `within` | The section or the class above the row |
+| `within` | The row group or the class above the row |
 | `group`, `versus` | The column of the table, and what it is compared with. Two labels stand in one text, `Drug \| F` |
 | `statistic` | For example `mean`, `n`, `percent` or `p` |
 | `value`, `text` | The number without rounding, and as it is printed |
-| `count`, `out_of` | The two numbers behind a percent |
+| `count`, `denominator` | The two numbers behind a percent |
 | `method`, `confidence` | The method of an interval or a test, and its confidence level |
 
 Use `.numbers` to compare the table with the results of a second programmer, or to write a result into a
@@ -191,11 +191,11 @@ terms = pd.DataFrame({
     .add_numbers(
         terms, rows=["class", "term"], columns="arm", stats="{n:.0f} ({percent:.1f})"
     )
-    .column_labels(n={"Drug": 72, "Placebo": 86})
+    .column_headers(n={"Drug": 72, "Placebo": 86})
 )
 ```
 
-`column_labels(n=...)` prints the number of subjects below each label.
+`column_headers(n=...)` prints the number of subjects below each label.
 
 ### Add them to a table that is calculated here
 
@@ -229,7 +229,7 @@ finished = pd.DataFrame({
 
 own = (
     tr.Report(finished, row_labels="label")
-    .column_labels({"placebo": "Placebo", "drug": "Drug"}, n={"Placebo": 86, "Drug": 72})
+    .column_headers({"placebo": "Placebo", "drug": "Drug"}, n={"Placebo": 86, "Drug": 72})
     .title("Table 1", "Overview of adverse events")
 )
 own
@@ -239,7 +239,7 @@ It has the same steps for the look, the page and the files as every table here. 
 write the percentages, the brackets and the rounding, and the report cannot explain a cell. Choose it if the
 numbers must come from a program that is already validated.
 
-If the rows have labels, name their variable in `sections`:
+If the rows have labels, name their variable in `row_groups`:
 
 ```python
 frame = pd.DataFrame({
@@ -248,7 +248,7 @@ frame = pd.DataFrame({
     "Placebo": [8, 8, 1],
     "Drug": [25, 14, 3],
 })
-tr.Report(frame, row_labels="term", sections="class")
+tr.Report(frame, row_labels="term", row_groups="class")
 ```
 
 If the labels already stand in one variable, `indent` names a variable that says how far each label is

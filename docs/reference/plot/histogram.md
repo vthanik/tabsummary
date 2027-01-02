@@ -162,9 +162,7 @@ ts.plot.histogram(births, "age", binwidth=1, labels=mothers)
 `stats="n"` shows numbers instead of percents:
 
 ```python
-ts.plot.histogram(births, "age", by="smokes", stats="n", labels=mothers).texts(
-    {"no": "No smoking", "yes": "Smoking"}
-)
+ts.plot.histogram(births, "age", by="smokes", stats="n", labels=mothers).replace_text({"no": "No smoking", "yes": "Smoking"})
 ```
 
 ### Dates: a bar for each month

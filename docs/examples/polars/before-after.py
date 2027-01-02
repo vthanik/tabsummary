@@ -18,7 +18,7 @@ weights = weights.with_columns(change=pl.col("after") - pl.col("before"))
         "adjusted mean (se)",
         "difference (ci)",
         "p-value",
-        to="Usual care",
+        reference="Usual care",
         covariates=["before"],
     )
     .precision(".1f", p=".3f")

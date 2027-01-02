@@ -135,7 +135,7 @@ class Data:
         self.part_of: Data | None = None
         """All rows, if these are some of them. They say what a variable holds."""
         self.emptied: dict[str, tuple[list[Any], Codes]] = {}
-        """What ``missing=`` took out of each variable: the values, and for each row
+        """What ``na_values=`` took out of each variable: the values, and for each row
         which of them stood there, -1 for none."""
         self.weighed: tuple[str, str, dict[str, list[Any]]] | None = None
         """The variable of ``weight=``, which is gone, the note on it, and the values
@@ -509,7 +509,7 @@ class Data:
             return
         columns = " or ".join(self.limits_of(name, want, word))
         rows, is_ = f"{count} row{'' if count == 1 else 's'}", count == 1
-        if word not in ("where=", "below_where=", "rows=", ""):
+        if word not in ("where=", "below_lloq_where=", "rows=", ""):
             raise InputError(
                 f"{word}: {rows} with a value of {name} {'has' if is_ else 'have'} "
                 f"no {columns}, so nobody knows whether {want!r} is true. Fill the "
@@ -858,7 +858,7 @@ class Data:
         if any(same_value(want, one) for one in self.emptied.get(name, ((),))[0]):
             raise InputError(
                 f"{word}: {as_code(want)} of {name} is a missing value, because "
-                "missing= says so. For the missing values write None."
+                "na_values= says so. For the missing values write None."
             )
         if _other_kind(values, want):
             some = " and ".join(

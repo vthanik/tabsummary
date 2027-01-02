@@ -204,7 +204,9 @@ def test_results_are_the_counts() -> None:
 
 
 def test_the_text_that_describes_it() -> None:
-    plot = flow(pd.DataFrame({"arm": ["A", "B", "B"]}), by="arm")
+    plot = flow(
+        pd.DataFrame({"arm": ["A", "B", "B"]}), one_row_per_subject=True, by="arm"
+    )
     assert plot.alt == "Flow of 3 subjects: 3 randomized (A 1, B 2)"
 
 
@@ -214,12 +216,18 @@ def test_the_text_that_describes_it() -> None:
 def test_the_shortest_call_and_known_counts() -> None:
     data = study()
     inside = data[data["arm"].notna()]
-    short = drawn(flow(inside, by="arm")._layout_of())
+    short = drawn(flow(inside, one_row_per_subject=True, by="arm")._layout_of())
     assert [b[0].split(" (")[0] for b in short] == [
         "Randomized", "Allocated to Group 1", "Allocated to Group 2",
     ]  # fmt: skip
     n = len(inside)
-    known = flow(inside, by="arm", assessed=n + 21, excluded={"Declined": 21})
+    known = flow(
+        inside,
+        one_row_per_subject=True,
+        by="arm",
+        assessed=n + 21,
+        excluded={"Declined": 21},
+    )
     assert drawn(known._layout_of())[1] == ["Excluded (n = 21)", "Declined (n = 21)"]
 
 
@@ -236,7 +244,9 @@ def test_rows_order_and_names() -> None:
 def test_a_group_of_screen_failures_is_no_group() -> None:
     data = study()
     data["arm"] = data["arm"].fillna("Screen failure")
-    page = flow(data, by="arm", excluded={"arm": "Screen failure"})._layout_of()
+    page = flow(
+        data, one_row_per_subject=True, by="arm", excluded={"arm": "Screen failure"}
+    )._layout_of()
     assert len(places(page)) == 5
     assert "Screen failure" not in " ".join(texts(page))
 
@@ -244,7 +254,9 @@ def test_a_group_of_screen_failures_is_no_group() -> None:
 def test_a_missing_reason_is_said() -> None:
     data = study()
     data.loc[data["out"].eq("Declined").idxmax(), "out"] = None
-    box = counts(flow(data, by="arm", excluded="out")._layout_of())[1]
+    box = counts(
+        flow(data, one_row_per_subject=True, by="arm", excluded="out")._layout_of()
+    )[1]
     assert [*box][-1] == "Reason not recorded" and box["Reason not recorded"] == 1
     assert box.pop("Excluded") == sum(box.values())
 
@@ -252,11 +264,22 @@ def test_a_missing_reason_is_said() -> None:
 def test_several_analyses_and_left_out() -> None:
     data = study()
     data = data[data["arm"].notna()]
-    two = flow(data, by="arm", analyzed={"Safety": {"got": "Y"}, "All": {"id": ">0"}})
+    two = flow(
+        data,
+        one_row_per_subject=True,
+        by="arm",
+        analyzed={"Safety": {"got": "Y"}, "All": {"id": ">0"}},
+    )
     lines = drawn(two._layout_of())[-1]
     assert lines[0].startswith("Safety (n") and any(v.startswith("All") for v in lines)
     data = data.assign(why=np.where(data["used"] == "N", "No scan", None))
-    one = flow(data, by="arm", analyzed={"used": "Y"}, left_out="why")
+    one = flow(
+        data,
+        one_row_per_subject=True,
+        by="arm",
+        analyzed={"used": "Y"},
+        excluded_from_analysis="why",
+    )
     assert any("No scan" in v for v in drawn(one._layout_of())[-1])
 
 
@@ -264,7 +287,7 @@ def test_subject_data_polars_and_another_table() -> None:
     data = study()
     first = flow(data, by="arm", id="id", stopped="end").numbers
     subjects = ts.subject_data(data, id="id", by="arm")
-    assert flow(out_of=subjects, stopped="end").numbers.equals(first)
+    assert flow(subject_data=subjects, stopped="end").numbers.equals(first)
     other = flow(pl.from_pandas(data), by="arm", id="id", stopped="end").numbers
     assert isinstance(other, pl.DataFrame)
     assert other["subjects"].to_list() == list(first["subjects"])
@@ -293,7 +316,10 @@ def test_a_subject_in_lost_and_stopped_is_counted_once() -> None:
         ({"assessed": "60"}, "write a number"),
         ({"excluded": {"Declined": 3}}, "already hold"),
         ({"analyzed": {"id": ">0"}}, "is in analyzed=, but in no group"),
-        ({"analyzed": {"used": "Y"}, "left_out": {"id": ">0"}}, "was analyzed"),
+        (
+            {"analyzed": {"used": "Y"}, "excluded_from_analysis": {"id": ">0"}},
+            "was analyzed",
+        ),
         ({"received": {"got": "Y"}, "not_received": {"id": ">0"}}, "received the"),
         ({"stopped": {"B": {"id": 3}, "C": {"id": 3}}}, "two reasons"),
         ({"levels": {"arm": ["Group 1"]}}, "'Group 2' are in no group"),
@@ -355,10 +381,19 @@ def test_the_names_of_low_stages_are_whole() -> None:
     inside = data[data["arm"].notna()]
     lost = {"end": "Lost"}
     for plot in (
-        flow(inside, by="arm"),
-        flow(inside, by="arm", stopped=lost),
-        flow(inside, by="arm", stopped=lost).layout(height=3.5),
-        flow(data, by="arm", excluded="out", stopped=lost, analyzed={"used": "Y"}),
+        flow(inside, one_row_per_subject=True, by="arm"),
+        flow(inside, one_row_per_subject=True, by="arm", stopped=lost),
+        flow(inside, one_row_per_subject=True, by="arm", stopped=lost).layout(
+            height=3.5
+        ),
+        flow(
+            data,
+            one_row_per_subject=True,
+            by="arm",
+            excluded="out",
+            stopped=lost,
+            analyzed={"used": "Y"},
+        ),
     ):
         page = plot._layout_of()
         assert {"Enrollment", "Allocation"} <= set(texts(page, "panel_labels"))
@@ -416,7 +451,7 @@ def test_each_part_can_be_changed() -> None:
     page = (
         plot.boxes(color="#EEEEEE", linewidth=2).arrows(color="gray")
         .data_labels(fontsize=7, color="navy").panel_labels(fontsize=6)
-        .stripes(color="lightblue").texts({"Randomized": "Randomised"})
+        .stripes(color="lightblue").replace_text({"Randomized": "Randomised"})
         .title("Participants")._layout_of()
     )  # fmt: skip
     looks = {b.part: b.look for b in page.boxes}
@@ -430,26 +465,33 @@ def test_each_part_can_be_changed() -> None:
 
 
 def test_the_words_of_one_subject() -> None:
-    plot = flow(pd.DataFrame({"arm": ["A"], "ok": "Y"}), by="arm", analyzed={"ok": "Y"})
+    plot = flow(
+        pd.DataFrame({"arm": ["A"], "ok": "Y"}),
+        one_row_per_subject=True,
+        by="arm",
+        analyzed={"ok": "Y"},
+    )
     said = {"Randomized": "Randomised", "Analyzed": "Analysed", "Analysis": "End"}
-    page = plot.texts(said)._layout_of()
+    page = plot.replace_text(said)._layout_of()
     assert {"Randomised", "Analysed"} <= {k for box in counts(page) for k in box}
     assert "End" in texts(page, "panel_labels")
     assert plot.alt == "Flow of 1 subject: 1 randomized (A 1)"
     with pytest.raises(InputError, match="Did you mean 'Randomized"):
-        plot.texts({"Randomised": "x"}).notes  # noqa: B018
+        plot.replace_text({"Randomised": "x"}).notes  # noqa: B018
 
 
 def test_the_words_of_all_groups_change_together() -> None:
     plot = flow(study(), **FULL)
-    page = plot.texts({"Allocated to": "Planned for", "Group 1": "Drug"})._layout_of()
+    page = plot.replace_text(
+        {"Allocated to": "Planned for", "Group 1": "Drug"}
+    )._layout_of()
     said = " ".join(line for box in drawn(page) for line in box)
     assert "Planned for Drug (n" in said and "Planned for Group 2 (n" in said
-    one = plot.texts({"Allocated to": "In", "Allocated to Group 1": "Untreated"})
+    one = plot.replace_text({"Allocated to": "In", "Allocated to Group 1": "Untreated"})
     said = " ".join(line for box in drawn(one._layout_of()) for line in box)
     assert "Untreated (n" in said and "In Group 2 (n" in said
     with pytest.raises(InputError, match="Did you mean 'Allocated to"):
-        plot.texts({"Alocated to": "In"}).notes  # noqa: B018
+        plot.replace_text({"Alocated to": "In"}).notes  # noqa: B018
 
 
 def test_parts_can_be_hidden() -> None:

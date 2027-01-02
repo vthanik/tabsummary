@@ -1,8 +1,8 @@
 """Application site events, counted as events
 
 The other tables count each patient once. This one describes the events: each row of the data is one
-event, so a patient with three events counts three times. `id=ts.ROW` says so, and 100% is the number of
-events. `levels` makes classes of the duration for `add_count`. `add_summary` takes the days themselves.
+event, so a patient with three events counts three times. `count_rows=True` says so, and 100% is the
+number of events. `levels` makes classes of the duration for `add_count`. `add_summary` takes the days themselves.
 """
 
 import pandas as pd
@@ -11,13 +11,13 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv").merge(adsl[["USUBJID", "TRT01A", "SAFFL"]])
-events = adae[adae["AEDECOD"].str.startswith("Application site")].copy()
+chosen = adae["AEDECOD"].str.startswith("Application site")
+events = adae[chosen & (adae["SAFFL"] == "Y") & (adae["TRTEMFL"] == "Y")].copy()
 events["DURATION"] = events["AENDY"] - events["ASTDY"] + 1
-each_event = ts.subject_data(
+each_event = ts.table(
     events,
-    id=ts.ROW,  # one row for each event
-    by="TRT01A",
-    where={"SAFFL": "Y", "TRTEMFL": "Y"},
+    count_rows=True,  # one row for each event
+    columns="TRT01A",
     levels={
         "TRT01A": ["Placebo", "Low Dose", "High Dose"],
         "AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"},
@@ -35,8 +35,7 @@ each_event = ts.subject_data(
     },
 )
 (
-    each_event.table()
-    .add_count("AESEV")
+    each_event.add_count("AESEV")
     .add_summary("ASTDY", "DURATION", stats=["n", "mean (sd)", "median (min, max)"])
     .add_count("DURATION")
     .add_count(
@@ -45,7 +44,7 @@ each_event = ts.subject_data(
             "Not resolved": {"AEOUT": "NOT RECOVERED/NOT RESOLVED"},
         }
     )
-    .column_labels(n_text="{n} events")
+    .column_headers(n_text="{n} events")
     .add_footnote({"n": "number of events"})
     .title("Table 14.3.1.9", "Application site events", "Safety population")
     .save(

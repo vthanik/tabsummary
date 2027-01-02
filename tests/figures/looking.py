@@ -59,3 +59,17 @@ def texts(page: Page, part: str = "") -> list[Any]:
 def and_joined(groups, name, own):
     """For ``levels=``: the groups, and one more that combines some of them."""
     return {**{g: g for g in groups}, name: [*own]}
+
+
+RULES = ("column_n", "with_value", "with_record", "row_total")
+ORDERS = ("frequency", "events", "alphabetical", "start")
+
+
+def share_of(of: Any) -> dict[str, Any]:
+    """What 100 % is: a rule, or else the name of a variable."""
+    return {"denominator": of} if of is None or of in RULES else {"denominator_by": of}
+
+
+def ordered(by: Any) -> dict[str, Any]:
+    """The order of the rows: a rule, or else a name."""
+    return {"sort": by} if by is None or by in ORDERS else {"sort_by": by}

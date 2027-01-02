@@ -44,17 +44,17 @@ def shade_of(spec: Spec, looks: Looks) -> Shade | None:
     if spec.shades is None:
         return None
     own: Shades = spec.shades
-    said = looks.words("color_bar")
+    said = looks.words("colorbar")
     first, last = said.get("limits") or (None, None)
     low = own.low if first is None else float(first)
     high = own.high if last is None else float(last)
     if not low < high:
         raise InputError(
-            f"color_bar(): limits={said['limits']!r} leave nothing of the colors. "
+            f"colorbar(): limits={said['limits']!r} leave nothing of the colors. "
             f"They go from {own.low:g} to {own.high:g}."
         )
     if (wanted := said.get("ticks")) is not None:
-        where = "color_bar(): ticks="
+        where = "colorbar(): ticks="
         places, texts = _axes.ticks_of(wanted, low, high, where)
         near = 1e-9 * (high - low)
         keep = [low - near <= v <= high + near for v in places]
@@ -89,7 +89,7 @@ def _stops(
 
 
 def check(limits: Any, colors: Any) -> None:
-    """The words of ``color_bar()`` that need no figure to be wrong."""
+    """The words of ``colorbar()`` that need no figure to be wrong."""
 
     def number(v: Any) -> bool:
         return v is None or (isinstance(v, Real) and not isinstance(v, bool))
@@ -98,21 +98,21 @@ def check(limits: Any, colors: Any) -> None:
         two = isinstance(limits, tuple | list) and len(limits) == 2
         if not two or not all(map(number, limits)):
             raise InputError(
-                f"color_bar(): limits= are two numbers, (0, 50), not {limits!r}. None "
+                f"colorbar(): limits= are two numbers, (0, 50), not {limits!r}. None "
                 "leaves an end open: (0, None)."
             )
         if None not in limits and not limits[0] < limits[1]:
             raise InputError(
-                f"color_bar(): limits={limits!r}: write the smaller number first."
+                f"colorbar(): limits={limits!r}: write the smaller number first."
             )
     if colors is not None:
         if isinstance(colors, str) or len(colors) not in (2, 3):
             raise InputError(
-                'color_bar(): colors= are two colors, ["white", "darkgreen"], or three '
+                'colorbar(): colors= are two colors, ["white", "darkgreen"], or three '
                 'with that of the middle, ["navy", "white", "darkred"].'
             )
         for one in colors:
-            checked("color_bar()", "color", one)
+            checked("colorbar()", "color", one)
 
 
 def letters_on(color: str) -> str:

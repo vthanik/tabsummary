@@ -10,14 +10,14 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError
 from .._groups import many
-from .._package_words import FigurePercentWord, N, SortRule
+from .._package_words import FigureDenominator, SortNames, SortRules
 from . import _axes
 from ._colors import styles
 from ._layout import EVERYBODY
 from ._parts import parts_of
 from ._read import people_text
 from ._spec import Axis, Entry, Mark, Panel, Spec
-from ._terms import Count, Terms, read_terms
+from ._terms import Count, Terms, read_panels
 from ._visits import group_name
 from .figure import Figure, of_study
 
@@ -32,20 +32,24 @@ def radar(
     *,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     at_least: int | str | None = None,
-    sort: SortRule | Mapping[str, SortRule] | None = None,
+    top: int | None = None,
+    sort: SortRules | Mapping[str, SortRules] | None = None,
+    sort_by: SortNames | Mapping[str, SortNames] | None = None,
     ascending: bool
     | Sequence[bool]
     | Mapping[str, bool | Sequence[bool]]
     | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
-    percent_of: str | FigurePercentWord = N,
-    out_of: Any = None,
+    denominator: FigureDenominator | None = None,
+    denominator_by: str | None = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -63,14 +67,16 @@ def radar(
     Args:
         data: Data frame with one row for each event, or with one row for each subject.
             For events, the figure also needs all subjects, from ``ts.subject_data`` or
-            with ``id`` and ``out_of``.
+            with ``id`` and ``subject_data``.
         column: Variable to count, for example ``"AEDECOD"``. Each value has a spoke,
             clockwise from the top. At least 3 are needed.
         by: Variable with the groups, for example ``"TRT01A"``. Each has its line.
         id: Variable that identifies the subject, for example ``"USUBJID"``. A subject
             with the same event several times is counted once.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value, for example
             ``"SEX"``.
@@ -80,16 +86,22 @@ def radar(
             with the same axes.
         at_least: Shows only events that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the spokes, as in ``bars``: ``ts.FREQUENCY``, ``ts.EVENTS``,
-            ``ts.ALPHABET``, or the name of a group. Default: the order of ``levels``,
-            or most subjects first. ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS``
-            counts all events.
+        top: Shows only the most frequent events over all groups, ``top=8`` for eight
+            of them. Those as frequent as the last one are shown too.
+        sort: Order of the spokes:
+            ``"frequency"``, most subjects first, ``"events"``, most events first, or
+            ``"alphabetical"``. Default: the order of ``levels``, or most subjects
+            first.
+        sort_by: In place of ``sort``: the name of a group, whose largest number stands
+            first, a variable with numbers, or a list of these.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
-        percent_of: What 100% is: ``ts.N``, ``ts.WITH_RECORD``, or a variable of the
-            subjects.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        denominator: What 100% is: ``"column_n"``, all subjects of the group, which is
+            the default, or ``"with_record"``, those with a row in the data.
+        denominator_by: A variable of the subjects in its place, such as ``"STAGE"``:
+            100% is the subjects with the same value of it.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the spokes, groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects, for example ``"All patients"``.
@@ -108,27 +120,29 @@ def radar(
         >>> events = pd.DataFrame(
         ...     {"id": [1, 1, 2, 3], "term": ["Pain", "Fever", "Pain", "Chills"]}
         ... )
-        >>> plot = ts.plot.radar(events, "term", id="id", out_of=people)
+        >>> plot = ts.plot.radar(events, "term", id="id", subject_data=people)
         >>> plot.numbers["percent"].tolist()
         [50.0, 25.0, 25.0]
     """
     words = {
-        "by": by, "id": id, "where": where, "panels": panels, "out_of": out_of,
-        "levels": levels, "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "panels": panels,
+        "subject_data": subject_data, "levels": levels, "total": total,
+        "labels": labels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
     said: dict[str, Any] = {
-        "line": "spoke", "sort": sort, "ascending": ascending, "at_risk": at_risk,
-        "percent_of": percent_of,
+        "line": "spoke", "sort": sort, "sort_by": sort_by, "ascending": ascending,
+        "at_risk": at_risk, "denominator": denominator,
+        "denominator_by": denominator_by,
     }  # fmt: skip
-    terms, draft = read_terms("radar", data, column, words, at_least=at_least, **said)
-    names = list(dict.fromkeys(t.name for t in terms.lines))
-    if at_least is not None and len(terms.panels) > 1:
-        # What is frequent in one panel has its percent in all of them.
-        terms, _ = read_terms("radar", data, column, words, **said)
+    terms, draft, names = read_panels(
+        "radar", data, column, words, at_least=at_least, top=top, **said
+    )
     if len(names) < 3:
+        why = f" because of top={top}" if top is not None and top < 3 else ""
         raise InputError(
-            f"radar(): {terms.label} has {many(len(names), 'value')} to show, and a "
-            "radar plot needs at least 3. Write ts.plot.bars(...) instead."
+            f"radar(): {terms.label} has {many(len(names), 'value')} to show{why}, and "
+            "a radar plot needs at least 3. Write ts.plot.bars(...) instead."
         )
     return Figure._of(_Web(terms, draft, names).spec())
 
@@ -148,7 +162,7 @@ class _Web:
                 for name in names:
                     term = found.get((panel, name))
                     count = (
-                        Count(0, terms.out_of(panel, g, name))
+                        Count(0, terms.denominator(panel, g, name))
                         if term is None
                         else term.counts[g.key]
                     )
@@ -156,7 +170,7 @@ class _Web:
                     self.rows.append(
                         {
                             "panel": panel, "name": name, "group": group, "n": count.n,
-                            "N": count.out_of, "percent": count.percent,
+                            "N": count.denominator, "percent": count.percent,
                         }
                     )  # fmt: skip
                 self.counts[panel, group] = own
@@ -191,8 +205,8 @@ class _Web:
 
     def _end(self) -> float:
         """The outer ring is a round number."""
-        most = max((c.percent for v in self.counts.values() for c in v if c.out_of),
-                   default=0.0) or 100.0  # fmt: skip
+        every = (c for v in self.counts.values() for c in v if c.denominator)
+        most = max((c.percent for c in every), default=0.0) or 100.0
         ticks = _axes.good_ticks(0, most, 4)
         more = ticks[-1] < most
         return float(ticks[-1] + (ticks[1] - ticks[0]) * more)
@@ -204,9 +218,9 @@ class _Web:
             # A category without a subject at risk has no percent, and no point.
             share = np.array([c.percent for c in counts], float)
             tips = [
-                f"{spoke}, {name}: {c.n} of {c.out_of} "
+                f"{spoke}, {name}: {c.n} of {c.denominator} "
                 f"({self.draft.number(c.percent, 1)}%)"
-                if c.out_of
+                if c.denominator
                 else ""
                 for spoke, c in zip(self.names, counts, strict=True)
             ]

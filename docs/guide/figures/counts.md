@@ -29,17 +29,18 @@ cancer = pd.read_csv("data/cancer_adsl.csv")
 response = ts.plot.bars(
     cancer,
     "BOR",
+    id="USUBJID",
     by="TRT01P",
     labels={"BOR": "Best response"},
 )
-response.intervals()
+response.error_bars()
 ```
 
-`.intervals()` draws the confidence intervals. `.add_comparison()` prints the p-values below the bars, and
+`.error_bars()` draws the confidence intervals. `.add_comparison()` prints the p-values below the bars, and
 `.add_bracket()` puts one above two of them:
 
 ```python
-compared = response.add_comparison("p-value", to="Chemotherapy")
+compared = response.add_comparison("p-value", reference="Chemotherapy")
 compared.add_bracket("Chemotherapy", "New drug", x="PD", text="p = {p-value}")
 ```
 
@@ -49,6 +50,7 @@ compared.add_bracket("Chemotherapy", "New drug", x="PD", text="p = {p-value}")
 ts.plot.bars(
     cancer,
     "BOR",
+    id="USUBJID",
     by="TRT01P",
     stack=True,
     labels={"BOR": "Best response"},

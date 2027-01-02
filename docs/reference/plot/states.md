@@ -37,8 +37,8 @@
     sets suitable ticks. With `"days"`, the period from day 5 to day 7 has three days, and the next one
     starts at day 8. [Where a day is drawn](timeline.md#time_unit-where-a-day-is-drawn).
 
-`show_in`
-:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
+`display_unit`
+:   Unit to convert the times to, for example `time_unit="days", display_unit="months"`. Requires
     `time_unit`.
 
 ## Examples
@@ -108,9 +108,9 @@ ts.plot.states(
 ).x_axis(ticks=[0, 4, 4.5, 5, 10])
 ```
 
-### `time_unit=` and `show_in=`: another unit of time
+### `time_unit=` and `display_unit=`: another unit of time
 
-`time_unit` is the unit in the data, and `show_in` the one in the figure:
+`time_unit` is the unit in the data, and `display_unit` the one in the figure:
 
 ```python
 efficacy.plot.states(
@@ -120,7 +120,7 @@ efficacy.plot.states(
     end="end",
     levels=order,
     time_unit="months",
-    show_in="years",
+    display_unit="years",
 )
 ```
 

@@ -108,7 +108,7 @@ def test_each_block_uses_the_levels_that_it_has_columns_for() -> None:
 
 def test_levels_of_the_subject_data_keep_their_checks_where_they_are_used() -> None:
     data = LAB.assign(visit_n=[2, 10, 3, 10])
-    stops(lambda: by_visit().table(data, sections="visit").add_summary("value"),
+    stops(lambda: by_visit().table(data, row_groups="visit").add_summary("value"),
           "'Week 2' of visit has 2 values in visit_n")  # fmt: skip
     stops(lambda: by_visit().table(data).add_count("visit"), "2 values in visit_n")
     stops(lambda: by_visit().table(data).add_count(rows="A", where={"visit": "x"}),

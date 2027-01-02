@@ -24,7 +24,7 @@ SOC = [
 SHORT = {name: name.split()[0] for name in SOC}
 TWO = {"AEBODSYS": SOC}
 SAID = "100 % is the subjects with a"
-RECORD, KNOWN = ts.WITH_RECORD, ts.NON_MISSING
+RECORD, KNOWN = "with_record", "with_value"
 
 
 def events(**words: Any) -> Any:
@@ -43,26 +43,29 @@ def shares(table: Any) -> list[str]:
 @pytest.mark.parametrize(
     ("words", "step", "want"),
     [
-        ({"percent_of": RECORD}, {"sections": "AEBODSYS"}, "record of the same Class"),
-        ({"percent_of": RECORD, "sections": "AEBODSYS"}, {},
+        (
+            {"denominator": RECORD}, {"row_groups": "AEBODSYS"},
+            "record of the same Class",
+        ),
+        ({"denominator": RECORD, "row_groups": "AEBODSYS"}, {},
          "record of the same Class"),
-        ({"percent_of": RECORD, "sections": "SEX"}, {}, "record of the same SEX"),
-        ({"percent_of": RECORD, "sections": ["SEX", "AEBODSYS"]}, {},
+        ({"denominator": RECORD, "row_groups": "SEX"}, {}, "record of the same SEX"),
+        ({"denominator": RECORD, "row_groups": ["SEX", "AEBODSYS"]}, {},
          "record of the same SEX and Class"),
-        ({"percent_of": RECORD, "sections": "AEBODSYS"},
+        ({"denominator": RECORD, "row_groups": "AEBODSYS"},
          {"where": {"AESEV": ["MILD", "MODERATE"]}},
          "record of the same Class (AESEV: MILD or MODERATE)"),
-        ({"percent_of": KNOWN, "sections": "AEBODSYS"}, {},
+        ({"denominator": KNOWN, "row_groups": "AEBODSYS"}, {},
          "value in the same Class"),
-        ({"percent_of": "AEBODSYS", "sections": "AEBODSYS"}, {},
+        ({"denominator_by": "AEBODSYS", "row_groups": "AEBODSYS"}, {},
          "record of the same Class"),
-        ({"percent_of": RECORD, "pages": "AEBODSYS"}, {}, "record"),
-        ({"percent_of": RECORD, "pages": "SEX", "sections": "AEBODSYS"}, {},
+        ({"denominator": RECORD, "pages": "AEBODSYS"}, {}, "record"),
+        ({"denominator": RECORD, "pages": "SEX", "row_groups": "AEBODSYS"}, {},
          "record of the same Class"),
-        ({"percent_of": RECORD, "subgroups": "SEX"}, {}, "record"),
-        ({"percent_of": RECORD, "sections": "AEBODSYS", "subgroups": "SEX"}, {},
+        ({"denominator": RECORD, "subgroups": "SEX"}, {}, "record"),
+        ({"denominator": RECORD, "row_groups": "AEBODSYS", "subgroups": "SEX"}, {},
          "record of the same Class"),
-        ({"percent_of": RECORD}, {}, "record"),
+        ({"denominator": RECORD}, {}, "record"),
     ],
     ids=str,
 )  # fmt: skip
@@ -74,7 +77,7 @@ def test_the_note_on_100_percent_names_the_sections(
 
 
 def test_the_100_percent_is_what_the_note_says() -> None:
-    table = events(percent_of=RECORD, sections="AEBODSYS")
+    table = events(denominator=RECORD, row_groups="AEBODSYS")
     page = only_page(table.add_count(rows="Any", stats="n/N"))
     arm = ADSL.set_index("USUBJID")["TRT01A"]
     for name in SOC:
@@ -85,24 +88,24 @@ def test_the_100_percent_is_what_the_note_says() -> None:
 
 
 def test_a_row_of_a_condition_names_the_section_too() -> None:
-    table = events(percent_of=KNOWN, sections="AEBODSYS")
+    table = events(denominator=KNOWN, row_groups="AEBODSYS")
     one = table.add_count(rows={"Severe": {"AESEV": "SEVERE"}})
     value = f"{SAID} value of AESEV in the same AEBODSYS."
     assert shares(one) == [f"Percentages: {value}"]
     some = {k: {k: "Y"} for k in ("AESER", "AEACN", "AEREL")}
     data = TEAE.assign(AEACN="Y", AEREL="Y")
-    wide = pilot_safety().table(data, percent_of=KNOWN, sections="AEBODSYS")
+    wide = pilot_safety().table(data, denominator=KNOWN, row_groups="AEBODSYS")
     four = wide.add_count(rows={**some, "Severe": {"AESEV": "SEVERE"}})
     assert shares(four) == [f"Percentages: {SAID} value in the same AEBODSYS."]
 
 
 def test_a_filter_that_the_section_says_already_is_not_repeated() -> None:
-    table = pilot_safety().table(TEAE, percent_of=RECORD)
-    one = table.add_count("AESEV", sections="AEBODSYS", where=TWO)
+    table = pilot_safety().table(TEAE, denominator=RECORD)
+    one = table.add_count("AESEV", row_groups="AEBODSYS", where=TWO)
     assert shares(one) == [f"Percentages: {SAID} record of the same AEBODSYS."]
     rule = {**TWO, "AESEV": "SEVERE"}
     rows = {"Severe": rule}
-    known = table.add_count(rows=rows, sections="AEBODSYS", percent_of=KNOWN)
+    known = table.add_count(rows=rows, row_groups="AEBODSYS", denominator=KNOWN)
     value = "value of AESEV in the same AEBODSYS"
     assert shares(known) == [f"Percentages: {SAID} {value}."]
 
@@ -111,23 +114,25 @@ def test_a_section_that_joins_classes_keeps_the_filter() -> None:
     """In the section of both classes the filter says which one is meant."""
     first, _ = SHORT.values()
     levels = {"AEBODSYS": {first: first, "Both": list(SHORT.values())}}
-    table = events(percent_of=RECORD, levels=levels)
-    only = table.add_count("AESEV", sections="AEBODSYS", where={"AEBODSYS": first})
+    table = events(denominator=RECORD, levels=levels)
+    only = table.add_count("AESEV", row_groups="AEBODSYS", where={"AEBODSYS": first})
     same = f"record of the same AEBODSYS (AEBODSYS: {first})"
     assert shares(only) == [f"Percentages: {SAID} {same}."]
 
 
 def test_several_rows_in_sections_have_one_name_beside_other_rows() -> None:
-    table = events(percent_of=RECORD, labels={"AEBODSYS": "Class"}, sections="AEBODSYS")
+    table = events(
+        denominator=RECORD, labels={"AEBODSYS": "Class"}, row_groups="AEBODSYS"
+    )
     rows = {"Any": {}, "Severe": {"AESEV": "SEVERE"}}
-    made = table.add_count(rows=rows).add_count(label="All", rows=rows, sections=[])
+    made = table.add_count(rows=rows).add_count(label="All", rows=rows, row_groups=[])
     assert shares(made) == [
         f"Each Class: {SAID} record of the same Class.", f"All: {SAID} record."
     ]  # fmt: skip
 
 
 def test_a_variable_of_the_rows_stays_in_its_section() -> None:
-    table = events(percent_of="AEBODSYS", sections="AESEV")
+    table = events(denominator_by="AEBODSYS", row_groups="AESEV")
     made = table.add_count("AEDECOD", inside="AEBODSYS")
     same = "record of the same AESEV and AEBODSYS"
     assert shares(made) == [f"Percentages: {SAID} {same}."]
@@ -135,7 +140,7 @@ def test_a_variable_of_the_rows_stays_in_its_section() -> None:
 
 def test_a_variable_of_the_columns_is_named() -> None:
     once = {"AEBODSYS": "each", "AESEV": ORDER}
-    table = events(columns=["TRT01A", "AEBODSYS"], percent_of=RECORD, per_subject=once)
+    table = events(columns=["TRT01A", "AEBODSYS"], denominator=RECORD, per_subject=once)
     same = "record of the same AEBODSYS"
     assert shares(table.add_count("AESEV")) == [f"Percentages: {SAID} {same}."]
 
@@ -144,7 +149,11 @@ ORDER = ["MILD", "MODERATE", "SEVERE"]
 
 
 def test_a_section_that_per_subject_chooses_does_not_divide_the_100_percent() -> None:
-    words = {"percent_of": RECORD, "sections": "AESEV", "per_subject": {"AESEV": ORDER}}
+    words = {
+        "denominator": RECORD,
+        "row_groups": "AESEV",
+        "per_subject": {"AESEV": ORDER},
+    }
     table = events(count_stats="n/N (%)", **words).add_count(rows="Any")
     assert shares(table) == [f"Percentages: {SAID} record."]
     data = TEAE[TEAE["AEBODSYS"].isin(SOC)].drop_duplicates("USUBJID")
@@ -154,12 +163,12 @@ def test_a_section_that_per_subject_chooses_does_not_divide_the_100_percent() ->
 
 
 def test_explain_names_the_section_of_an_n() -> None:
-    table = pilot_safety().table(TEAE, sections="SEX").add_count(rows="Any")
+    table = pilot_safety().table(TEAE, row_groups="SEX").add_count(rows="Any")
     said = str(table.explain("F", "Placebo"))
     women = ((ADSL["SEX"] == "F") & (ADSL["SAFFL"] == "Y")
              & (ADSL["TRT01A"] == "Placebo")).sum()  # fmt: skip
     assert f"100 % is {women} subjects: all subjects of this column, page and " in said
-    assert "section" in said
+    assert "row group" in said
 
 
 # ---- who is not at risk
@@ -200,7 +209,7 @@ def test_each_page_has_its_own_number_of_subjects_not_at_risk() -> None:
     assert len(table.pages) == 2
 
 
-@pytest.mark.parametrize("word", ["sections", "subgroups"])
+@pytest.mark.parametrize("word", ["row_groups", "subgroups"])
 def test_the_sections_of_a_page_have_one_number_together(word: str) -> None:
     page = only_page(itching(**{word: "AGEGR1"}))
     who = f"Pruritus: {women()} subjects with it are not at risk"

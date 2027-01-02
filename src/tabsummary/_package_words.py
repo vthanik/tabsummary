@@ -1,140 +1,143 @@
-"""The words of the package that stand where the name of a variable can stand.
+"""The rules of the package, and the names of the data that can stand in their place.
 
-``columns=["arm", ts.STATS]``: everything in quotes is yours, and a word of the package
-starts with ``ts.``.
+A rule and a name never share a word of a call: ``denominator="row_total"`` is a rule,
+and ``denominator_by="BTOXGR"`` the name of a variable. `chosen` joins both to one
+value: a rule is a `Word` and a name a text, so no name can be taken for a rule.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Mapping, Sequence
+from difflib import get_close_matches
 from enum import Enum
-from typing import Any, Final, Literal
+from typing import Any, Literal
 
 from ._errors import InputError, bare
 
 
 class Word(Enum):
-    """A word of the package. It is no text, so it never means one of your variables.
+    """A rule. Its first text is what the user writes, the others are for the errors."""
 
-    - ``columns=ts.STATS``: each statistic has its own column.
-    - ``columns=ts.VARIABLES``: each numeric variable has its own column.
-    - ``sort=ts.FREQUENCY``: the most frequent first.
-    - ``sort=ts.EVENTS``: the most events first.
-    - ``sort=ts.ALPHABET``: from A to Z.
-    - ``sort=ts.START``: in a timeline, the earliest first.
-    - ``id=ts.ROW``: each row of the data is one subject.
-    - ``percent_of=ts.N``: 100 % is N, the subjects of the column.
-    - ``percent_of=ts.NON_MISSING``: 100 % is the subjects with a value.
-    - ``percent_of=ts.WITH_RECORD``: 100 % is the subjects with a record.
-    - ``percent_of=ts.ROW``: 100 % is the total of the printed row.
-
-    There are two ways to write it::
-
-        import tabsummary as ts                     # ts.STATS, ts.FREQUENCY
-
-        from tabsummary import FREQUENCY, STATS     # STATS, FREQUENCY
-    """
-
-    STATS = ("statistics",)
-    VARIABLES = ("variables",)
-    FREQUENCY = ("frequency", "subjects")
+    FREQUENCY = ("frequency", "subjects", "freq", "n")
     EVENTS = ("events",)
-    ALPHABET = ("alphabet", "alphabetical")
+    ALPHABETICAL = ("alphabetical", "alphabet", "a-z", "name", "label")
     START = ("start",)
-    ROW = ("row",)
-    N = ("N",)
-    NON_MISSING = ("non-missing",)
-    WITH_RECORD = ("with a record",)
-    # The value: the texts of former versions, only for the error that shows the word.
+    COLUMN_N = ("column_n", "column", "col", "N", "all")
+    WITH_VALUE = ("with_value", "non-missing", "value", "not_missing", "observed")
+    WITH_RECORD = ("with_record", "record", "records", "with_a_record")
+    ROW_TOTAL = ("row_total", "row")
+    EACH_ROW = ("each row",)
 
     def __str__(self) -> str:
-        return f"ts.{self.name}"
+        return f'"{self.value[0]}"'
 
     __repr__ = __str__
 
 
-STATS: Final = Word.STATS
-"""``columns=["arm", ts.STATS]``: each statistic has its own column, such as n and %."""
+DENOMINATORS = (Word.COLUMN_N, Word.WITH_VALUE, Word.WITH_RECORD, Word.ROW_TOTAL)
+FIGURE_DENOMINATORS = (Word.COLUMN_N, Word.WITH_RECORD)
+SORT_RULES = (Word.FREQUENCY, Word.EVENTS, Word.ALPHABETICAL)
 
-VARIABLES: Final = Word.VARIABLES
-"""``columns=ts.VARIABLES``: each variable of ``.add_summary()`` has its own column."""
-
-FREQUENCY: Final = Word.FREQUENCY
-"""``sort=ts.FREQUENCY``: the most frequent first, over all treatments.
-
-It counts subjects, and ``ts.EVENTS`` counts all events. Only in a table whose cells
-show nothing but events, ``ts.FREQUENCY`` counts these events.
-"""
-
-EVENTS: Final = Word.EVENTS
-"""``sort=ts.EVENTS``: the most events first, over all treatments.
-
-It counts all events, also several of one subject. ``ts.FREQUENCY`` counts subjects.
-"""
-
-ALPHABET: Final = Word.ALPHABET
-"""``sort=ts.ALPHABET``: from A to Z, or in a figure by the id of the subjects."""
-
-START: Final = Word.START
-"""``sort=ts.START``: in ``timeline``, the earliest first. This is the default."""
-
-ROW: Final = Word.ROW
-"""A row, of the data or of the table.
-
-``id=ts.ROW``: the data have no id, each row of the data is one subject.
-``percent_of=ts.ROW``: 100 % is the total of this row of the table, over all treatments.
-"""
-
-N: Final = Word.N
-"""``percent_of=ts.N``: 100 % is N, the subjects of the column. This is the default."""
-
-NON_MISSING: Final = Word.NON_MISSING
-"""``percent_of=ts.NON_MISSING``: 100 % is the subjects whose value is not missing."""
-
-WITH_RECORD: Final = Word.WITH_RECORD
-"""``percent_of=ts.WITH_RECORD``: 100 % is the subjects with a record in this column and
-section, such as a visit."""
-
-COLUMN_WORDS = (STATS, VARIABLES)
-SORT_WORDS = (FREQUENCY, EVENTS, ALPHABET)
-TIMELINE_WORDS = (START, ALPHABET)
-PERCENT_WORDS = (N, NON_MISSING, WITH_RECORD, ROW)
-
-ColumnWord = Literal[Word.STATS, Word.VARIABLES]
-SortWord = Literal[Word.FREQUENCY, Word.EVENTS, Word.ALPHABET]
-IdWord = Literal[Word.ROW]
-PercentWord = Literal[Word.N, Word.NON_MISSING, Word.WITH_RECORD, Word.ROW]
-FigurePercentWord = Literal[Word.N, Word.WITH_RECORD]
-_Counted = str | Literal[Word.FREQUENCY, Word.EVENTS, Word.ALPHABET]
-SortRule = _Counted | Sequence[_Counted]
-"""``sort=`` of a figure that counts, beside the names of variables."""
-_Subject = str | Literal[Word.ALPHABET]
-SubjectRule = _Subject | Sequence[_Subject]
-"""``sort=`` of a figure with one bar for each subject."""
-_Period = str | Literal[Word.START, Word.ALPHABET]
-PeriodRule = _Period | Sequence[_Period]
-"""``sort=`` of ``timeline``."""
+Denominator = Literal["column_n", "with_value", "with_record", "row_total"]
+FigureDenominator = Literal["column_n", "with_record"]
+SortRule = Literal["frequency", "events", "alphabetical"]
+SortRules = SortRule | Sequence[SortRule]
+PeriodRule = Literal["start", "alphabetical"]
+SortNames = str | Sequence[str]
+"""``sort_by=`` of a figure."""
 
 
-def read_word(
-    said: Any, allowed: tuple[Word, ...], known: Callable[[str], bool], where: str
-) -> Any:
-    """A word as the package writes it inside, ``"ts.ROW"``, or ``said`` itself.
+def chosen(
+    rule: Any, name: Any, allowed: tuple[Word, ...], word: str,
+    what: str = "a variable",
+) -> Any:  # fmt: skip
+    """What ``word=`` and ``word_by=`` say together: a `Word`, a name or None.
 
-    ``known``: is this text a variable of the data, or a label of the table?
+    In a figure both can be a list, or a dictionary with one of them for each variable.
+    ``what``: what a name can be there.
     """
-    if isinstance(said, Word):
-        if said in allowed:
-            return str(said)
+    if rule is None or name is None:
+        return _each(rule, allowed, word, what) if name is None else name
+    if isinstance(rule, Mapping) and isinstance(name, Mapping):
+        twice = [one for one in rule if one in name]
+        if not twice:
+            return {**_each(rule, allowed, word, what), **name}
+        more = f" for {twice[0]!r}"
+    else:
+        more = ""
+    raise InputError(
+        f"{word}= is a rule, and {word}_by= the name of {what}. "
+        f"Write only one of them{more}."
+    )
+
+
+def _each(said: Any, allowed: tuple[Word, ...], word: str, what: str) -> Any:
+    if isinstance(said, Mapping):
+        return {key: _each(one, allowed, word, what) for key, one in said.items()}
+    if isinstance(said, list | tuple) and said:
+        return [_each(one, allowed, word, what) for one in said]
+    for one in allowed:
+        if said is None or said == one.value[0]:
+            return None if said is None else one
+    ways = ", ".join(map(str, allowed))
+    if not isinstance(said, str):
+        raise InputError(f"{word}=: write {ways}, not {said!r}.")
+    if any(said == one.value[0] for one in Word):
+        raise InputError(f"{word}={said!r} has no meaning here. The rules are {ways}.")
+    if word == "sort":
+        not_a_direction(said)
+    near = meant(said, allowed)
+    raise InputError(
+        f"{word}=: {said!r} is no rule. "
+        + (f"Did you mean {word}={near}? " if near else f"The rules are {ways}. ")
+        + f'If {said!r} is {what}, write {word}_by="{said}".'
+    )
+
+
+def meant(said: object, allowed: tuple[Word, ...]) -> Word | None:
+    """The rule that somebody means who writes ``said``."""
+    if not isinstance(said, str):
+        return None
+    texts = {bare(text): one for one in reversed(allowed) for text in one.value}
+    near = get_close_matches(bare(said), texts, 1, 0.8)
+    return texts[near[0]] if near else None
+
+
+def not_a_direction(word: Any) -> None:
+    """``sort="descending"`` says a direction, but not what to sort."""
+    if word in ("ascending", "descending", "asc", "desc"):
         raise InputError(
-            f"{where} {said} has no meaning here. Write "
-            f"{', '.join(map(str, allowed))} or a text of your data."
+            "sort=: write the direction on its own: "
+            f"ascending={word.startswith('asc')}."
         )
-    if isinstance(said, str) and not known(said):
-        for word in allowed:
-            if bare(said) in map(bare, (*word.value, word.name, str(word))):
-                raise InputError(
-                    f"{where} {said!r} is not in your data. Did you mean {word}? "
-                    "Write it without quotes."
-                )
-    return said
+
+
+def rule_instead(name: object, allowed: tuple[Word, ...], word: str) -> str:
+    """For the error about a name that is not in the data: is it a rule?"""
+    rule = meant(name, allowed)
+    return f"Write {word}={rule} for this rule." if rule else ""
+
+
+def chosen_one(rule: Any, name: Any, allowed: tuple[Word, ...], word: str) -> Any:
+    """`chosen` for a table, which takes one rule or one name."""
+    for said, what in ((rule, word), (name, f"{word}_by")):
+        if isinstance(said, Mapping | list | tuple) or (
+            said is name and said is not None and not isinstance(said, str)
+        ):
+            ways = ", ".join(map(str, allowed)) if what == word else "one name as text"
+            raise InputError(f"{what}=: write {ways}, not {said!r}.")
+    what = "a treatment" if word == "sort" else "a variable"
+    return chosen(rule, name, allowed, word, what)
+
+
+def each_row_or_id(id: Any, **flags: Any) -> Any:
+    """``id=``, or `Word.EACH_ROW` if one of these words stands in its place."""
+    for word, said in flags.items():
+        if not isinstance(said, bool):
+            raise InputError(f"{word}=: write True or leave it out, not {said!r}.")
+    ways = [f"id={id!r}"] * (id is not None) + [f"{w}=True" for w in flags if flags[w]]
+    if len(ways) > 1:
+        raise InputError(
+            f"{' and '.join(ways)} both say who a row is. Write only one of them."
+        )
+    return id if id is not None or not ways else Word.EACH_ROW

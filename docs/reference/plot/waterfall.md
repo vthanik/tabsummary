@@ -47,22 +47,24 @@
     place of the subject. Select the bars with `where`, and set their order and names in `levels`.
 
 `sort`
-:   Order of the bars. Default: the highest bar at the left.
+:   `"alphabetical"`: the bars in the order of the ids. Default: the highest bar at the left.
 
-    - A variable of the subjects or of `data`, for example `sort="BOR"`, the best response. It needs one value
+`sort_by`
+:   Variable that sets the order of the bars. Write it in place of `sort`, not beside it.
+
+    - A variable of the subjects or of `data`, for example `sort_by="BOR"`, the best response. It needs one value
       for each subject. The responses are in their order CR, PR, SD, PD, and `levels` can set another one.
       Subjects with the same value stay in the default order. Subjects without a value are last, and a
       note counts them.
-    - `ts.ALPHABET`: by the id of the subjects.
-    - A list, for example `sort=["BOR", "BESTCHG"]`: by the first variable, and within its values by the next.
+    - A list, for example `sort_by=["BOR", "BESTCHG"]`: by the first variable, and within its values by the next.
 
     For an order of your own, list the subjects in `levels`, for example `levels={"USUBJID": ["C-024",
     "C-010"]}`. Only these are then shown.
 
 `ascending`
-:   Direction of `sort`. `True`, the default for a variable: the smallest value or the first category is at the
-    left. `False`: the largest. With a list in `sort`, one for each variable, for example `ascending=[True,
-    False]`. Without `sort`, `ascending=True` puts the lowest bar at the left.
+:   Direction of `sort` or `sort_by`. `True`, the default for a variable: the smallest value or the first category is at
+    the left. `False`: the largest. With a list in `sort_by`, one for each variable, for example `ascending=[True,
+    False]`. Without `sort` and `sort_by`, `ascending=True` puts the lowest bar at the left.
 
 `marks`
 :   Symbols at the end of the bars. The key is the name in the legend, and the value says which subjects have
@@ -147,12 +149,18 @@ stage3.plot.waterfall(
 )
 ```
 
-### `sort=`: the order of the bars
+### `sort=` and `sort_by=`: the order of the bars
 
 The bars of each response together, and within a response from the highest to the lowest:
 
 ```python
-stage3.plot.waterfall("BESTCHG", color="BOR", sort="BOR")
+stage3.plot.waterfall("BESTCHG", color="BOR", sort_by="BOR")
+```
+
+`sort="alphabetical"` puts the bars in the order of the ids:
+
+```python
+stage3.plot.waterfall("BESTCHG", color="BOR", sort="alphabetical")
 ```
 
 ### `ascending=`: turn the order around
@@ -167,7 +175,7 @@ With a variable in `sort`, the smallest value is first by default. `ascending=Fa
 the oldest subject:
 
 ```python
-stage3.plot.waterfall("BESTCHG", color="BOR", sort="AGE", ascending=False)
+stage3.plot.waterfall("BESTCHG", color="BOR", sort_by="AGE", ascending=False)
 ```
 
 ### `.add_refline()`: lines at +20% and -30%
@@ -318,7 +326,7 @@ stage3.plot.waterfall(scans, "PCHG", where={"MONTH": [2, 12]})
 A variable that is not in the data:
 
 ```{.python .error}
-stage3.plot.waterfall("BESTCHG", sort="RESPONSE")
+stage3.plot.waterfall("BESTCHG", sort_by="RESPONSE")
 ```
 
 An axis that would cut all bars:

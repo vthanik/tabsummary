@@ -59,7 +59,7 @@ NOUNS: Mapping[str, Noun] = {
         "Stripes",
         "A light ground behind every second row, so that the eye stays in its row.",
     ),
-    "color_bar": Noun(
+    "colorbar": Noun(
         "Color bar",
         "Which color belongs to which number, as a strip with ticks.",
     ),
@@ -119,7 +119,7 @@ NOUNS: Mapping[str, Noun] = {
     ),
     "means": Noun("Mean", "The average, as a symbol in the box."),
     "outliers": Noun("Outliers", "Single values beyond the whiskers."),
-    "intervals": Noun(
+    "error_bars": Noun(
         "Error bars",
         "The confidence interval of each estimate, as a line.",
     ),
@@ -182,7 +182,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "points": "The mean of a group at one time. On a log axis, a mean of 0 is an "
         "arrow at the edge.",
         "bands": "The standard deviation, or what stats= asks for, as an area.",
-        "intervals": "The standard deviation, or what stats= asks for, as a line.",
+        "error_bars": "The standard deviation, or what stats= asks for, as a line.",
         "reflines": "The limit of quantification, on a log axis.",
     },
     "cumulative_incidence": {
@@ -193,7 +193,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
     "hazard": {
         "lines": "The hazard of each group. It has one height in each interval.",
         "bands": "The confidence interval of each hazard, as an area.",
-        "intervals": "The confidence interval of each hazard, as a line.",
+        "error_bars": "The confidence interval of each hazard, as a line.",
     },
     "radar": {
         "lines": "The percents of one group, from spoke to spoke.",
@@ -210,7 +210,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
     "dots": {
         "points": "In the left plot, the percent of subjects in each group. In the "
         "right plot, how much a group differs.",
-        "intervals": "The confidence interval of each difference or ratio, as a line.",
+        "error_bars": "The confidence interval of each difference or ratio, as a line.",
         "text_columns": "The names of the events, the differences or ratios, and if "
         "you ask for them the counts of each group.",
         "reflines": "The line of no difference: 0, or 1 for a ratio.",
@@ -220,7 +220,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "points": "An event. The farther right, the more frequent it is than in the "
         "reference group, and the higher, the smaller its p-value.",
         "reflines": "No difference, as an upright line, and the p-value of p_line=.",
-        "data_labels": "The name of an event, from named=.",
+        "data_labels": "The name of an event, from label_points=.",
     },
     "butterfly": {
         "bars": "The length shows the percent or the number of subjects. In a stacked "
@@ -360,7 +360,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "lines": "Connects the means or percentages of one group. With fit=, only if "
         "you call .lines().",
         "points": "The mean of a group at one dose, or the percent with a response.",
-        "intervals": "The confidence interval of each point.",
+        "error_bars": "The confidence interval of each point.",
         "fit_lines": "The curve of the model in fit=.",
         "bands": "The confidence interval of the curve.",
         "reflines": "The line before the group in apart=, 0 for a change, and the "
@@ -370,7 +370,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
     },
     "roc": {
         "lines": "One curve for each group or score. Each point of it is a cutoff.",
-        "points": "The best cutoff of each curve, with best_cut=True.",
+        "points": "The best cutoff of each curve, with youden=True.",
         "reflines": "The line of a score that is no better than chance.",
         "add_stats": "The number of subjects and events, the area under each curve, "
         "and the difference between two scores.",
@@ -411,9 +411,9 @@ COLORS: Mapping[str, str] = {
     "add_stats": PINK, "add_footnote": OCHRE,
     "whiskers": BLUE, "boxes": GREEN, "medians": RUST, "means": PINK,
     "outliers": PURPLE, "brackets": OCHRE, "group": GRAY,
-    "stripes": OCHRE, "text_columns": BLUE, "intervals": TEAL, "points": PURPLE,
+    "stripes": OCHRE, "text_columns": BLUE, "error_bars": TEAL, "points": PURPLE,
     "bars": GREEN, "inner_bars": BLUE, "arrows": RUST, "marks": PINK,
-    "fit_lines": RUST, "cells": GREEN, "color_bar": OCHRE, "areas": GREEN,
+    "fit_lines": RUST, "cells": GREEN, "colorbar": OCHRE, "areas": GREEN,
 }  # fmt: skip
 """The color of each part: its line, its dot and its box. Two parts of one drawing on
 the page of the layout never have the same, or nobody could tell them apart."""

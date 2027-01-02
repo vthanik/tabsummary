@@ -20,7 +20,7 @@
 `data`
 :   Data frame with one row for each event. A subject with several rows is counted once. Subjects
     without an event are not in it, so the figure also needs all subjects, from `ts.subject_data` or
-    `out_of`.
+    `subject_data`.
 
     After `ts.subject_data`, you can leave it out to count a variable of the subjects themselves.
 
@@ -48,28 +48,35 @@
 :   Shows only events that reach this frequency in at least one group: a percent, `at_least="5%"`,
     or a number of subjects, `at_least=10`. Default: all events. A note states the limit.
 
-`sort`
-:   Order of the events, from top to bottom.
+`top`
+:   Shows only the most frequent events over all groups, for example `top=8` for eight of them. Those
+    as frequent as the last one are shown too, and a note says so.
 
-    - `ts.FREQUENCY`: most subjects first. This is the default.
-    - `ts.EVENTS`: most rows first. A subject can count several times.
-    - `ts.ALPHABET`: alphabetical.
-    - The name of one of your groups, for example `"Placebo"`: the highest percent in this group first.
-    - The name of a numeric variable of your data: the smallest value first.
-    - A list of these, for example `["Placebo", ts.ALPHABET]`: the second rule breaks ties of the first.
+`sort`
+:   Order of the events, by a rule.
+
+    - `"frequency"`: most subjects first. The default.
+    - `"events"`: most rows first. A subject can count several times.
+    - `"alphabetical"`: from A to Z.
+    - A list of these, for example `["frequency", "alphabetical"]`: the second rule decides where the first one
+      finds no difference.
 
     For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
     "Vomiting"]}`.
 
-    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events.
+`sort_by`
+:   Order of the events, by something that you name. Write it in place of `sort`, not beside it.
+
+    - The name of a group, for example `"Placebo"`: the highest percent in this group first.
+    - The name of a variable of your data: the smallest value first, and texts by the alphabet.
+    - A list of these, for example `["Placebo", "AEDECOD"]`: first by the group, and equal events by their name.
 
 `ascending`
-:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
-    above.
+:   Direction of `sort` or `sort_by`, as in pandas. Without it, each rule has the direction described above.
 
     - `True`: smallest number first, or A to Z.
     - `False`: largest number first, or Z to A.
-    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+    - A list with one value for each name, if `sort_by` is a list: `sort_by=["Placebo", "High Dose"],
       ascending=[False, True]`.
 
 `at_risk`
@@ -184,34 +191,42 @@ An integer is a number of subjects in at least one group:
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least=10)
 ```
 
-### `sort=`: sort the rows
+### `top=`: the most frequent events
 
-The default is `ts.FREQUENCY`, the number of subjects with the event. `ts.EVENTS` counts all
+The ten terms that the most subjects have, all groups together:
+
+```python
+safety.plot.butterfly(adae, "AEDECOD", where=began, top=10)
+```
+
+### `sort=` and `sort_by=`: sort the rows
+
+The default is `"frequency"`, the number of subjects with the event. `"events"` counts all
 events, including several of one subject. Application site irritation moves above rash, because fewer subjects
 had it, but more often:
 
 ```python
-safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort=ts.EVENTS)
+safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort="events")
 ```
 
-`ts.ALPHABET` sorts by name:
+`"alphabetical"` sorts by name:
 
 ```python
 safety.plot.butterfly(
-    adcm, "CMCLAS", sort=ts.ALPHABET, labels={"CMCLAS": "Medication class"}
+    adcm, "CMCLAS", sort="alphabetical", labels={"CMCLAS": "Medication class"}
 )
 ```
 
 The name of a group sorts by this group:
 
 ```python
-safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort="Placebo")
+safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort_by="Placebo")
 ```
 
-The second value of a list is used for ties:
+The second rule of a list is used for ties:
 
 ```python
-order = ["Placebo", ts.ALPHABET]
+order = ["frequency", "alphabetical"]
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort=order)
 ```
 
@@ -230,7 +245,7 @@ safety.plot.butterfly(adae, "AEDECOD", where=began, levels={"AEDECOD": stomach})
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", ascending=True)
 ```
 
-With a list in `sort`, write a list here too. Here, the highest percent with placebo is at the top, and equal
+With a list in `sort_by`, write a list here too. Here, the highest percent with placebo is at the top, and equal
 percents go from Z to A:
 
 ```python
@@ -239,7 +254,7 @@ safety.plot.butterfly(
     "AEDECOD",
     where=began,
     at_least="10%",
-    sort=["Placebo", ts.ALPHABET],
+    sort_by=["Placebo", "AEDECOD"],
     ascending=[False, False],
 )
 ```

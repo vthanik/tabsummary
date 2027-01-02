@@ -25,7 +25,7 @@ from . import _print
 from ._ask import names_people
 from ._data import Data, native_frame, text_of
 from ._date_texts import COMPLETE, FORMS, INCOMPLETE, TIME, WRONG, Form, forms_of
-from ._errors import InputError, need_dictionary
+from ._errors import InputError, with_labels
 from ._groups import _order, natural
 
 FEW = 10
@@ -84,7 +84,7 @@ def describe(
     """
     if nw.dependencies.is_pandas_dataframe(data):
         data = data.copy(deep=False)  # a column that is replaced later does not count
-    need_dictionary(labels, "labels=", '{"age": "Age (years)"}')
+    with_labels(labels)
     table = data if isinstance(data, Data) else Data(data, labels)
     said: list[Any] = []
     for one in variables:
@@ -915,8 +915,10 @@ class Same:
         return len(self.key) - self.different
 
 
-def _share(count: int, out_of: int) -> str:
-    return _print.percent(count, out_of, ".1f", short=False) if out_of else "-"
+def _share(count: int, denominator: int) -> str:
+    return (
+        _print.percent(count, denominator, ".1f", short=False) if denominator else "-"
+    )
 
 
 def _bar(count: int, most: int, length: int = 12) -> str:

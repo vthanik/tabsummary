@@ -14,8 +14,8 @@ from .._errors import InputError, one_of
 from . import _axes, _points, _read
 from ._base import Draft
 from ._colors import styles
+from ._decimals import p_printed
 from ._layout import EVERYBODY
-from ._p_value import p_printed
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Results, Spec, no_values
 from ._times import NE
@@ -37,11 +37,11 @@ def pairs(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] = "pearson",
     log: bool | Sequence[str] = False,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -61,7 +61,7 @@ def pairs(
             symbol and its own correlations.
         id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
@@ -69,7 +69,7 @@ def pairs(
             ``"spearman"`` and ``"kendall"`` use only the order of the values.
         log: ``True`` for log axes, or a list with the variables that need one,
             ``["ALT", "BILI"]``. The Pearson correlation then uses the logarithms.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups.
         labels: Labels for your variables, for example ``{"AGE": "Age (years)"}``.
 
@@ -94,8 +94,8 @@ def pairs(
     if isinstance(columns, Mapping):
         labels = {**(labels or {}), **columns}
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
     }  # fmt: skip
     asked = _read.question("pairs", data, words)
     names = [columns] if isinstance(columns, str) else [*(columns or [])]

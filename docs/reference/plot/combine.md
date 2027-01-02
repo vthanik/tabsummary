@@ -28,12 +28,12 @@
     Use letters if the figures leave out different subjects. Otherwise two notes with different numbers stand below
     each other, and nothing says which figure each one is about.
 
-`widths`
-:   How wide the figures of a row are, compared with each other: `widths=[2, 1]` makes the first one twice as
+`width_ratios`
+:   How wide the figures of a row are, compared with each other: `width_ratios=[2, 1]` makes the first one twice as
     wide. A row with another number of figures has equal widths. Default: equal widths.
 
-`heights`
-:   The same for the rows: `heights=[2, 1]` makes the first row twice as high as the second. Default: each row is as
+`height_ratios`
+:   The same for the rows: `height_ratios=[2, 1]` makes the first row twice as high as the second. Default: each row is as
     high as its figures need.
 
     The whole figure stays as high as it was. `.layout(height=)` changes that. If a row has too little room for its
@@ -46,7 +46,7 @@ A combined figure with these members:
 | | |
 |---|---|
 | `.save("figure.pdf")` | Saves it as PDF, PNG, SVG, TIFF, EPS or HTML. `dpi=600` sets the resolution of a PNG or TIFF |
-| `.title("Figure 1", "Weight")` | Writes a title for the whole, with the words of [`.title()`](../figure/legend-and-texts.md#title) of a figure |
+| `.title("Figure 1", "Weight")` | Writes a title for the whole, with the parameters of [`.title()`](../figure/legend-and-texts.md#title) of a figure |
 | `.theme("journal")` | Gives all figures one [theme](../figure/the-whole-figure.md#theme) |
 | `.font("Arial", fontsize=8)` | Sets the [font](../figure/the-whole-figure.md#font) of all texts |
 | `.layout(width="183mm", height="auto")` | Sets the size of the whole figure. Default: 7.2 inches wide, or more if the figures need it |
@@ -59,7 +59,7 @@ The title of a single figure stays above it. All other changes, such as an axis,
 combine them.
 
 The size that one of the figures has from its own `.layout(width=, height=)` is not used here, and a warning says so.
-Write `widths=` and `heights=`, and `.layout()` of the combined figure.
+Write `width_ratios=` and `height_ratios=`, and `.layout()` of the combined figure.
 
 ## Examples
 
@@ -99,16 +99,16 @@ Small letters, as some journals ask for:
 ts.plot.combine([[spread, points]], letters="a")
 ```
 
-### `widths=`: one figure wider than the other
+### `width_ratios=`: one figure wider than the other
 
 ```python
-ts.plot.combine([growth, spread], widths=[2, 1])
+ts.plot.combine([growth, spread], width_ratios=[2, 1])
 ```
 
-### `heights=`: one row higher than the other
+### `height_ratios=`: one row higher than the other
 
 ```python
-ts.plot.combine([[growth], [spread]], heights=[2, 1]).layout(height=6)
+ts.plot.combine([[growth], [spread]], height_ratios=[2, 1]).layout(height=6)
 ```
 
 ### `.title()`: a title for the whole
@@ -141,10 +141,10 @@ table = ts.table(births, id="mother", columns="smokes").add_summary("mother_weig
 ts.plot.combine([spread, table])
 ```
 
-`heights` has one number for each row, and here are two rows:
+`height_ratios` has one number for each row, and here are two rows:
 
 ```{.python .error}
-ts.plot.combine([[growth], [spread]], heights=[2, 1, 1])
+ts.plot.combine([[growth], [spread]], height_ratios=[2, 1, 1])
 ```
 
 Three figures beside each other need more room than this. The message says how much:

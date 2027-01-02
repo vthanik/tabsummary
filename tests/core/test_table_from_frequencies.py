@@ -27,14 +27,14 @@ HEART = pd.DataFrame(
 
 
 def frequencies(data: Any, **words: Any) -> Any:
-    table = ts.table(data, id=ts.ROW, columns=ts.STATS, **words)
+    table = ts.table(data, one_row_per_subject=True, stats_in_columns=True, **words)
     table = table.add_count("chol_status", stats=FOUR)
     return only_page(table.precision(percent=".2f", cumulative_percent=".2f"))
 
 
 @pytest.mark.parametrize("make", [pd.DataFrame, pl.from_pandas])
 def test_the_four_columns_of_proc_freq(make: Any) -> None:
-    page = frequencies(make(HEART), percent_of=ts.NON_MISSING)
+    page = frequencies(make(HEART), denominator="with_value")
     assert row(page, "Borderline") == ["1861", "36.80", "1861", "36.80"]
     assert row(page, "Desirable") == ["1405", "27.78", "3266", "64.58"]
     assert row(page, "High") == ["1791", "35.42", "5057", "100.00"]
@@ -52,7 +52,9 @@ def test_proc_freq_with_missing_counts_the_empty_values_in() -> None:
 
 def test_the_last_percent_is_not_a_sum_of_rounded_ones() -> None:
     data = pd.DataFrame({"g": list("abcdefh")})
-    page = only_page(ts.table(data, id=ts.ROW).add_count("g", stats="cumulative %"))
+    page = only_page(
+        ts.table(data, one_row_per_subject=True).add_count("g", stats="cumulative %")
+    )
     assert [text for _, (text,) in page.rows] == [
         "14.3", "28.6", "42.9", "57.1", "71.4", "85.7", "100",
     ]  # fmt: skip
@@ -60,7 +62,7 @@ def test_the_last_percent_is_not_a_sum_of_rounded_ones() -> None:
 
 def test_the_numbers_behind_have_the_full_values() -> None:
     data = pd.DataFrame({"kind": [*"aabbbcddd", None]})
-    table = ts.table(data, id=ts.ROW, percent_of=ts.NON_MISSING)
+    table = ts.table(data, one_row_per_subject=True, denominator="with_value")
     found = table.add_count("kind", stats="cumulative %").numbers
     found = found[found["statistic"] == "cumulative percent"]
     assert found["value"].tolist() == pytest.approx([200 / 9, 500 / 9, 600 / 9, 100])
@@ -75,8 +77,8 @@ def test_cumulative_numbers_at_each_visit() -> None:
             "answer": ["good", "poor", "poor", None, "good", "good", "poor", "poor"],
         }
     )
-    table = ts.table(data, id="id", sections="week", columns=ts.STATS,
-                     percent_of=ts.NON_MISSING)  # fmt: skip
+    table = ts.table(data, id="id", row_groups="week", stats_in_columns=True,
+                     denominator="with_value")  # fmt: skip
     page = only_page(table.add_count("answer", stats=FOUR))
     assert [cells for _, cells in page.rows if any(cells)] == [
         ["1", "33.3", "1", "33.3"], ["2", "66.7", "3", "100"],
@@ -137,7 +139,9 @@ def test_weeks_of_a_category_go_by_their_number(categories: Any) -> None:
     """A week that nobody has stays, if the category knows it."""
     weeks = pd.Series(["Week 12", "Week 4", "Week 12"])
     data = pd.DataFrame({"week": pd.Categorical(weeks, categories)})
-    page = only_page(ts.table(data, id=ts.ROW).add_count("week", stats="n"))
+    page = only_page(
+        ts.table(data, one_row_per_subject=True).add_count("week", stats="n")
+    )
     want = [("Week 4", "1"), ("Week 12", "2")] + [("Week 24", "0")] * bool(categories)
     assert [(text.strip(), n) for text, (n,) in page.rows] == want
 
@@ -183,7 +187,7 @@ def test_a_row_whose_named_rows_are_all_empty_does_not_disappear() -> None:
 # ---- a class of several values is 100 % as a whole
 
 
-@pytest.mark.parametrize("place", ["sections", "inside"])
+@pytest.mark.parametrize("place", ["row_groups", "inside"])
 def test_a_joined_class_is_100_percent_as_a_whole(place: str) -> None:
     """2 of 10 was 40.0 once: the 100 % held only the values of the counted rows."""
     shift = pd.DataFrame(
@@ -191,12 +195,12 @@ def test_a_joined_class_is_100_percent_as_a_whole(place: str) -> None:
          "to": ["G1"] * 2 + ["G0"] * 8}
     )  # fmt: skip
     said = {
-        "percent_of": "base",
+        "denominator_by": "base",
         "count_stats": "n/N (%)",
         "levels": {"base": {"Any": ["G0", "G1"], "G0": "G0"}},
     }
-    if place == "sections":
-        table = ts.table(shift, id="id", sections="base", **said).add_count("to")
+    if place == "row_groups":
+        table = ts.table(shift, id="id", row_groups="base", **said).add_count("to")
     else:
         table = ts.table(shift, id="id", **said).add_count("to", inside="base")
     shown = [cells[0] for text, cells in only_page(table).rows if text.strip() == "G1"]

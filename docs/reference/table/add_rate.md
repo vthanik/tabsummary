@@ -89,7 +89,7 @@ A rate is a fair comparison if the treatments were observed for different length
     - `"at risk"`: number of subjects with a known time.
     - Your own decimals, for example `"{rate:.1f}"`.
 
-    A list gives one row for each entry, or one column for each with `columns=ts.STATS` in the
+    A list gives one row for each entry, or one column for each with `stats_in_columns=True` in the
     [table](../table.md).
 
 `where`
@@ -107,15 +107,21 @@ A rate is a fair comparison if the treatments were observed for different length
     the subjects, never for the rate. Default: all rows.
 
 `sort`
-:   `ts.FREQUENCY` prints the row with the most subjects first, and the label of a treatment, such as
-    `"High Dose"`, the row with the most subjects there. With `count="events"` it is the row with the most events.
-    `ts.EVENTS` counts all events, also with `count="subjects"`, and `ts.ALPHABET` sorts from A to Z.
+:   Order of the rows, by a rule.
+
+    - `"frequency"`: the row with the most subjects first, or with the most events if `count="events"`.
+    - `"events"`: the row with the most events first, also with `count="subjects"`.
+    - `"alphabetical"`: from A to Z.
 
     With `inside`, a variable with an order keeps it, such as the grades below each term. The order comes from `levels`,
     from `per_subject`, or from the data: dates, an ordered category, or a variable with the numbers of the texts, such
     as `AESEVN`. `sort` then sorts the variables without an order. If all have one, it sorts the innermost.
 
     Default: the order of `levels`, or the order of the data.
+
+`sort_by`
+:   The name of one treatment, for example `sort_by="High Dose"`: the row with the most subjects there first. Write it in
+    place of `sort`, not beside it.
 
 `data`
 :   Another data frame for this step, for example `data=adae`. It is joined with the subjects, as in
@@ -130,9 +136,9 @@ A rate is a fair comparison if the treatments were observed for different length
     `per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]}`. It is written as in [`table`](../table.md), and replaces
     the rule of the table for this variable. Default: as in the table.
 
-`sections`
-:   Variables with a label for each value inside this step, for example `sections="AESEV"`. `[]` is a step without the
-    sections of the table. Default: the sections of the table.
+`row_groups`
+:   Variables with a name for each value inside this step, for example `row_groups="AESEV"`. `[]` is a step without the
+    row groups of the table. Default: the row groups of the table.
 
 ## Examples
 
@@ -303,19 +309,19 @@ events.add_rate(
 )
 ```
 
-### `sections=`: a label for each value
+### `row_groups=`: a name for each value
 
-The second step has a label for each severity:
+The second step has a name for each severity:
 
 ```python
 (
     events
     .add_rate(rows="Any adverse event", count="events", **days)
-    .add_rate("AEDECOD", sections="AESEV", count="events", at_least="12%", **days)
+    .add_rate("AEDECOD", row_groups="AESEV", count="events", at_least="12%", **days)
 )
 ```
 
-If the table has sections and one step needs none, write `sections=[]`.
+If the table has row groups and one step needs none, write `row_groups=[]`.
 
 ### `inside=`: preferred terms within their class
 
@@ -343,7 +349,15 @@ events.add_rate(
 )
 ```
 
-### `sort=`: the order of the rows
+### `sort=` and `sort_by=`: the order of the rows
+
+The term with the most subjects stands first, all treatments together:
+
+```python
+events.add_rate(
+    "AEDECOD", count="subjects", time="TRTDURD", time_unit="days", at_least="12%", sort="frequency"
+)
+```
 
 The term with the most events on the high dose stands first:
 
@@ -354,7 +368,7 @@ events.add_rate(
     time="TRTDURD",
     time_unit="days",
     at_least="12%",
-    sort="High Dose",
+    sort_by="High Dose",
 )
 ```
 

@@ -1,6 +1,6 @@
 # Change the look
 
-A table is ready to save without any of the steps on this page. They change its labels, texts, lines, colors
+A table is ready to save without any of the steps on this page. They change its column headers, texts, lines, colors
 and decimals. A step for the look never changes how a number is calculated.
 
 ```python
@@ -37,15 +37,16 @@ exception: of two steps that change the same thing, the last one counts.
 | You want to change | Step |
 |---|---|
 | Title, footnotes | [`title`](../reference/table/look.md#title), [`add_footnote`](../reference/table/look.md#add_footnote) |
-| Labels of the columns, N below them | [`column_labels`](../reference/table/look.md#column_labels) |
+| Column headers, N below them | [`column_headers`](../reference/table/look.md#column_headers) |
 | Width and look of the row labels | [`row_labels`](../reference/table/look.md#row_labels) |
-| The values of a variable in a column of their own | [`level_labels`](../reference/table/look.md#level_labels) |
-| Where the labels of sections stand | [`section_labels`](../reference/table/look.md#section_labels) |
+| Where the names at the left stand, in one column or in several | [`layout=`](../reference/table.md#layout-the-names-at-the-left) of `table` |
+| Look of the names of row groups, N beside them | [`row_groups`](../reference/table/look.md#row_groups) |
 | Names of the statistics | [`stat_labels`](../reference/table/look.md#stat_labels) |
 | Color, font style and place of cells | [`cells`](../reference/table/look.md#cells) |
 | Lines, empty lines | [`borders`](../reference/table/look.md#borders), [`blank_lines`](../reference/table/look.md#blank_lines) |
-| Any text of the table | [`texts`](../reference/table/look.md#texts) |
+| A row label, a cell or a note | [`replace_text`](../reference/table/look.md#replace_text) |
 | The words on a page without records | [`no_data`](../reference/table/look.md#no_data) |
+| A decimal comma, a dash in the intervals | [`formats`](../reference/table/look.md#formats) |
 | Decimals | [`precision`](../reference/table/precision.md) |
 | Paper, size of the text, page numbers | [`page`](../reference/table/look.md#page), [`page_header`](../reference/table/look.md#page_header), [`page_footer`](../reference/table/look.md#page_footer) |
 | Everything at once | [`theme`](../reference/table/look.md#theme) |
@@ -66,22 +67,22 @@ explains abbreviations, and this line is always the last one:
 
 Name the row as it is printed, here `BMI`.
 
-## Change labels and texts
+## Change column headers and texts
 
-`column_labels` takes the printed label and the text that you want. `\n` starts a line:
+`column_headers` takes the printed header and the text that you want. `\n` starts a line:
 
 ```python
 (
     table
-    .column_labels({"High Dose": "Drug\n81 mg", "Low Dose": "Drug\n54 mg"})
-    .column_labels(row_labels="Characteristic")
+    .column_headers({"High Dose": "Drug\n81 mg", "Low Dose": "Drug\n54 mg"})
+    .row_labels(header="Characteristic")
 )
 ```
 
 `n=False` leaves the number of subjects out, and `n_text` changes how it is written:
 
 ```python
-table.column_labels(n_text="n = {n}")
+table.column_headers(n_text="n = {n}")
 ```
 
 `stat_labels` changes the name of a statistic. Write the statistic as in `stats`, then your text:
@@ -90,18 +91,18 @@ table.column_labels(n_text="n = {n}")
 table.stat_labels({"mean (sd)": "Average (SD)"})
 ```
 
-`texts` replaces any other text of the table: a cell, a row label or a note. Give the whole text:
+`replace_text` replaces any other text of the table: a cell, a row label or a note. Give the whole text:
 
 ```python
-table.texts({"Women": "Female", "Men": "Male"})
+table.replace_text({"Women": "Female", "Men": "Male"})
 ```
 
 If no cell has this text, the table stops with a message, so a spelling mistake does not go unnoticed.
 
-## Put the names of sections in rows or in columns
+## Put the names of row groups in rows or in columns
 
-`sections=` repeats the rows of a table for each reaction, each visit or each laboratory test. The names of the
-sections can stand in rows or in columns. This table has two sections, the reaction and the dose:
+`row_groups=` repeats the rows of a table for each reaction, each visit or each laboratory test. The names of these
+row groups can stand in rows or in columns. This table has two levels, the reaction and the dose:
 
 ```python
 diary = pd.read_csv("data/vax_diary.csv")
@@ -111,46 +112,50 @@ vaccinated = ts.subject_data(
     by="TRT01A",
     levels={"TRT01A": ["Vaccine", "Placebo"]},
 )
-reactions = vaccinated.table(
-    diary,
-    sections=["REACTION", "DOSE"],
-    where={"REACTION": ["Pain", "Redness"]},
-    percent_of=ts.WITH_RECORD,
-    per_subject={"GRADE": "highest"},
-    labels={"REACTION": "Reaction", "DOSE": "Dose"},
-).add_count(
-    rows={
-        "Any grade": {"GRADE": ">=1"},
-        "Grade 2 or higher": {"GRADE": ">=2"},
-        "Grade 3": {"GRADE": 3},
-    }
-)
-reactions
+grades = {
+    "Any grade": {"GRADE": ">=1"},
+    "Grade 2 or higher": {"GRADE": ">=2"},
+    "Grade 3": {"GRADE": 3},
+}
+
+
+def reactions(layout):
+    return vaccinated.table(
+        diary,
+        row_groups=["REACTION", "DOSE"],
+        where={"REACTION": ["Pain", "Redness"]},
+        denominator="with_record",
+        per_subject={"GRADE": "highest"},
+        labels={"REACTION": "Reaction", "DOSE": "Dose"},
+        layout=layout,
+    ).add_count(rows=grades)
+
+
+reactions("compact")
 ```
 
-If you say nothing, each name has a row of its own, and the rows below it are indented.
-`.section_labels(own_column=True)` prints the names in columns:
+With `"compact"`, the default, each name has a row of its own, and the rows below it are indented. `"tabular"` prints the
+names in columns:
 
 ```python
-reactions.section_labels(own_column=True).column_labels(row_labels="Highest grade")
+reactions("tabular").row_labels(header="Highest grade")
 ```
 
-You can choose the place for each section. Here the reaction stands in a row and the dose in a column:
+You can choose the place for each variable. Here the reaction stands in a row and the dose in a column:
 
 ```python
-reactions.section_labels(own_column=["DOSE"]).column_labels(row_labels="Highest grade")
+reactions({"DOSE": "tabular"}).row_labels(header="Highest grade")
 ```
 
 | | Rows, the default | Columns |
 |---|---|---|
-| Use it for | Most tables | Listings, and two or more sections with short names |
+| Use it for | Most tables | Listings, and two or more levels with short names |
 | A long name, such as "Systolic blood pressure (mmHg)" | Has the whole line | Takes room from the numbers |
-| The number of subjects of a section, "Women (N=53)" | Stands below each treatment | Stands after the name, if it is the same for all treatments |
-| Width | Narrower | Wider: one more column for each section |
+| The number of subjects of a row group, "Women (N=53)" | Stands below each treatment | Stands after the name, if it is the same for all treatments |
+| Width | Narrower | Wider: one more column for each level |
 | Length | One more line for each name | Shorter |
 
-If your company always wants columns, write it once in a [theme](#make-a-theme-of-your-own):
-`tr.Theme().section_labels(own_column=True)`.
+`layout` is set for each table. A theme cannot hold it.
 
 ## Color cells
 
@@ -209,7 +214,7 @@ Check these places as well, before you give the table to others:
 ```python
 (
     table
-    .borders("above column labels", "below table", linewidth=1.5)
+    .borders("above column headers", "below table", linewidth=1.5)
     .borders("between rows", color="lightgray")
     .blank_lines(visible=False)
 )
@@ -217,7 +222,7 @@ Check these places as well, before you give the table to others:
 
 `"all"`, `"around"` and `"between columns"` are other places. `visible=False` in `borders` removes a line.
 
-In a table with sections, `blank_lines(after="AVISIT")` puts an empty line after each visit.
+In a table with row groups, `blank_lines(after="AVISIT")` puts an empty line after each visit.
 
 ## Choose a theme
 
@@ -248,15 +253,15 @@ This is what journals often ask for:
 | A real table that they can edit | `.save("table-1.docx")` |
 | One file for each table | One `.save()` for each table |
 | Abbreviations below the table | `.add_footnote({"SD": "standard deviation"})` |
-| The number of subjects only in the text | `.column_labels(n=False)` |
-| Balance between the groups instead of p-values | `.add_comparison("standardized difference", to="Placebo")` |
+| The number of subjects only in the text | `.column_headers(n=False)` |
+| Balance between the groups instead of p-values | `.add_comparison("standardized difference", reference="Placebo")` |
 | The width of one column | `.page(width="89mm")` |
 | Figures with 600 dots per inch | `.save("figure-1.docx", dpi=600)` |
 
 ```{.python .pages}
 article = (
     table
-    .add_comparison("standardized difference", to="Placebo", groups="High Dose")
+    .add_comparison("standardized difference", reference="Placebo", groups="High Dose")
     .add_footnote({"BMI": "body mass index", "SD": "standard deviation"})
     .theme("journal")
 )

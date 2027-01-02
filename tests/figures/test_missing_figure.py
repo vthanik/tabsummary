@@ -86,7 +86,7 @@ def below(plot) -> np.ndarray:
 
 
 def test_every_pattern_and_number_by_visit() -> None:
-    plot = PEOPLE.plot.missing(LABS, "value", x="week", most=500)
+    plot = PEOPLE.plot.missing(LABS, "value", x="week", top=500)
     people = read("plot_people").set_index("id")
     gone = spread(LABS, people.index)
     want = gone.value_counts()
@@ -155,7 +155,7 @@ def test_without_columns_all_with_a_gap() -> None:
 def test_a_subject_without_a_row_lacks_everything() -> None:
     people = read("plot_people")
     some = LABS[LABS["id"] != people["id"].iloc[0]]
-    plot = PEOPLE.plot.missing(some, "value", x="week", most=500)
+    plot = PEOPLE.plot.missing(some, "value", x="week", top=500)
     frame = plot.numbers
     all_gone = ", ".join(map(str, WEEKS))
     want = spread(some, people["id"]).all(axis=1).sum()
@@ -173,7 +173,7 @@ def test_rare_patterns_share_a_row() -> None:
     rng = np.random.default_rng(3)
     data = pd.DataFrame(np.where(rng.random((300, 8)) < 0.25, np.nan, 1.0))
     data.columns = [f"q{i}" for i in range(8)]
-    plot = ts.plot.missing(data, list(data.columns), most=5)
+    plot = ts.plot.missing(data, list(data.columns), top=5)
     want = data.isna().value_counts()
     assert len(grid(plot)) == 5
     assert f"{len(want) - 5} rarer patterns" in texts(plot._layout_of())
@@ -230,8 +230,8 @@ def test_wrong_questions() -> None:
         ts.plot.missing(LABS, ["value", "low"], x="week", id="id")
     with pytest.raises(InputError, match="each variable once"):
         ts.plot.missing(data, ["a", "a"], id="id")
-    with pytest.raises(InputError, match="most="):
-        ts.plot.missing(data, ["a"], id="id", most=0)
+    with pytest.raises(InputError, match="top="):
+        ts.plot.missing(data, ["a"], id="id", top=0)
     wide = pd.DataFrame(np.ones((5, 90)), columns=[f"c{i}" for i in range(90)])
     with pytest.raises(InputError, match=r"layout\(width="):
         ts.plot.missing(wide, [*wide.columns])._layout_of()
@@ -274,7 +274,7 @@ def test_the_percents_of_many_columns_are_turned() -> None:
     names = [f"q{i}" for i in range(36)]
     data = pd.DataFrame(np.where(rng.random((300, 36)) < 0.1, np.nan, 1.0))
     data.columns = names
-    plot = ts.plot.missing(data, names, most=4)
+    plot = ts.plot.missing(data, names, top=4)
     page = plot._layout_of()
     found = sorted((t.x, t) for t in page.texts if t.part == "axis_table")
     assert {t.rotation for _, t in found[1:]} == {90}

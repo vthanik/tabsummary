@@ -49,7 +49,7 @@ def test_no_data_sets_the_words_of_an_empty_page() -> None:
     women, men = finished(by_sex().no_data(WORDS, valign="middle"))
     assert said(men) == [[WORDS]] and men.body[0].height > 100
     assert women == finished(by_sex())[0]
-    bare = finished(by_sex().no_data(column_labels=False))[1]
+    bare = finished(by_sex().no_data(column_headers=False))[1]
     assert [row.kind for row in bare.header] == ["section"]
 
 
@@ -59,13 +59,13 @@ def test_every_empty_page_has_the_words_and_its_label() -> None:
     assert [one.header[0].cells[0].plain[:6] for one in pages] == ["sex: F", "sex: M"]
 
 
-@pytest.mark.parametrize("sections", [None, "serious"])
-def test_a_block_without_records_has_the_words_below_its_text(sections: Any) -> None:
-    nobody = safety().table(EVENTS.iloc[:0], sections=sections)
+@pytest.mark.parametrize("row_groups", [None, "serious"])
+def test_a_block_without_records_has_the_words_below_its_text(row_groups: Any) -> None:
+    nobody = safety().table(EVENTS.iloc[:0], row_groups=row_groups)
     age = safety().table().add_summary("age", stats="mean")
     table = ts.concat({"": age, "Events": nobody.add_count("term")})
     assert said(finished(table)[0])[-2:] == [["Events"], ["No data", "", ""]]
-    table = table.no_data(WORDS, valign="middle", column_labels=False)
+    table = table.no_data(WORDS, valign="middle", column_headers=False)
     (made,) = finished(table)
     assert said(made)[-2:] == [["Events"], [WORDS, "", ""]] and len(made.header) == 1
     assert labels(only_page(table))[-1] == "No data"  # of the table, before its look
@@ -74,13 +74,13 @@ def test_a_block_without_records_has_the_words_below_its_text(sections: Any) -> 
 def test_the_old_way_stops_and_shows_the_new_one() -> None:
     for table in (by_sex(), by_sex(EVENTS.iloc[:0]), by_sex(EVENTS)):
         with pytest.raises(tr.ReportError, match=r'Write \.no_data\("Nobody\."\)'):
-            repr(table.texts({"No data": "Nobody."}))
+            repr(table.replace_text({"No data": "Nobody."}))
 
 
 def test_steps_that_name_rows_do_not_stop_a_table_without_data() -> None:
     """One program is for many tables."""
     table = by_sex(EVENTS.iloc[:0]).cells(rows="Rash", bold=True)
-    assert repr(table.texts({"Rash": "Exanthema"})).count("No data") == 2
+    assert repr(table.replace_text({"Rash": "Exanthema"})).count("No data") == 2
 
 
 @pytest.mark.parametrize("kind", ["pdf", "docx", "rtf", "xlsx", "html", "md"])

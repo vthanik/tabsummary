@@ -110,7 +110,7 @@ def test_each_score_can_have_its_own_direction() -> None:
 
 def test_the_reference_is_named_if_its_curve_is_hidden() -> None:
     plot = FIGURES["survival"]().add_comparison(
-        "hazard ratio (ci)", "p-value", to="Arm A"
+        "hazard ratio (ci)", "p-value", reference="Arm A"
     )
     assert "Reference group: Arm A." not in plot.notes
     plot = plot.group("Arm A", visible=False)
@@ -120,7 +120,7 @@ def test_the_reference_is_named_if_its_curve_is_hidden() -> None:
 def test_limits_below_zero_are_no_ratio() -> None:
     data = pd.DataFrame({"who": ["A"], "hr": [0.8], "lo": [-0.2], "hi": [1.6]})
     with pytest.raises(InputError, match="or a limit is below 0"):
-        ts.plot.forest(data, label="who", estimate="hr", low="lo", high="hi")
+        ts.plot.forest(data, label="who", estimate="hr", conf_low="lo", conf_high="hi")
 
 
 # ---- axes and numbers below them
@@ -163,9 +163,9 @@ def test_points_and_their_line_move_aside_together(line_first: bool) -> None:
         own = own.add_line(y="mean")
     moved = {
         part: {m.group: m.aside for m in marks(own, part)}
-        for part in ("lines", "points", "intervals")
+        for part in ("lines", "points", "error_bars")
     }
-    assert moved["lines"] == moved["points"] == moved["intervals"]
+    assert moved["lines"] == moved["points"] == moved["error_bars"]
     assert len({*moved["lines"].values()}) == 3
 
 
@@ -223,15 +223,15 @@ def test_the_look_of_a_line_that_is_not_there_is_an_error() -> None:
     curves.add_refline(x=50).reflines(color="red")._layout_of()
     ts.plot.forest(
         pd.DataFrame({"who": ["A"], "hr": [0.8], "lo": [0.5], "hi": [1.6]}),
-        label="who", estimate="hr", low="lo", high="hi",
+        label="who", estimate="hr", conf_low="lo", conf_high="hi",
     ).reflines(color="red")  # fmt: skip
 
 
 def test_the_interval_of_a_bar_stays_black() -> None:
-    plot = FIGURES["bars"](confidence=0.95).intervals()
+    plot = FIGURES["bars"](confidence=0.95).error_bars()
     plot = plot.group("Arm A", color="gray")
-    looks, (one, *_) = plot._looks(), marks(plot, "intervals")
-    seen = {**one.own, **looks.look("intervals", "Arm A", own=one.own)}
+    looks, (one, *_) = plot._looks(), marks(plot, "error_bars")
+    seen = {**one.own, **looks.look("error_bars", "Arm A", own=one.own)}
     assert seen["color"] == one.own["color"]
     bar = marks(plot, "bars")[0]
     assert looks.look("bars", "Arm A", own=bar.own)["color"] == "gray"
@@ -286,8 +286,11 @@ def test_words_of_other_tools_name_words_that_exist() -> None:
     [
         (lambda: FIGURES["boxplot"]().boxes(width=1), "linewidth= is the width"),
         (lambda: FIGURES["means"]().points(size=2), "Write markersize="),
-        (lambda: FIGURES["means"]().group("Arm A", label="A"), r"\.texts\("),
-        (lambda: swimmer().texts({"Ongoing": "On"})._layout_of(), r"'Ongoing \(4\)'"),
+        (lambda: FIGURES["means"]().group("Arm A", label="A"), r"\.replace_text\("),
+        (
+            lambda: swimmer().replace_text({"Ongoing": "On"})._layout_of(),
+            r"'Ongoing \(4\)'",
+        ),
         (lambda: ts.plot.combine([OTHERS["flow"]()], letters="lower"), "letters="),
     ],
 )

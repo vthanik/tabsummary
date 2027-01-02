@@ -13,7 +13,8 @@ from .._ask import Ask
 from .._data import Floats, Mask, text_of
 from .._errors import InputError, nearest
 from .._groups import many
-from .._package_words import SubjectRule
+from .._order import sort_of
+from .._package_words import SortNames, Word
 from . import _events, _marks, _one_subject, _read, _rows
 from ._base import even_pages
 from ._colors import EDGE, Style, styles
@@ -77,15 +78,16 @@ def swimmer(
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    sort: SubjectRule | None = None,
+    sort: Literal["alphabetical"] | None = None,
+    sort_by: SortNames | None = None,
     ascending: bool | Sequence[bool] | None = None,
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
-    show_in: Literal["days", "weeks", "months", "years"] | None = None,
-    out_of: Any = None,
+    display_unit: Literal["days", "weeks", "months", "years"] | None = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -125,24 +127,25 @@ def swimmer(
             list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: Number of lanes in one picture. Default: up to 20, divided evenly. A
             report gets a page for each picture.
-        sort: Order of the lanes: a variable of the subjects, for example
-            ``sort="response"``, a list, or ``ts.ALPHABET`` for the ids. Default:
-            the longest lane first, and this also decides between equal values.
-        ascending: Direction of ``sort``. ``True``: smallest value first, or the first
-            level. A list has a value for each variable. Without ``sort``,
+        sort: ``"alphabetical"``: the lanes in the order of the ids. Default: the
+            longest lane first, which also decides between equal values of ``sort_by``.
+        sort_by: In place of ``sort``: a variable of the subjects, for example
+            ``sort_by="response"``, or a list.
+        ascending: The direction. ``True``: smallest value first, or the first level. A
+            list has a value for each variable. Without ``sort`` and ``sort_by``,
             ``ascending=True`` puts the shortest lane first.
         id: Variable that identifies the subject, for example ``id="patient"``.
         by: Variable with the group of the subject, for example ``by="arm"``. It sets
             the color, unless there is ``color``.
         where: Selects rows, for example ``where={"arm": "Drug"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         time_unit: Unit of the time in the data, for example ``time_unit="months"``. It
             stands in the label of the axis. With days and a start, a bar includes its
             last day.
-        show_in: Unit to convert the times to, for example ``show_in="months"``. A month
-            has 30.4375 days.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        display_unit: Unit to convert the times to, for example
+            ``display_unit="months"``. A month has 30.4375 days.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the values of a variable, for example
             ``levels={"dose": ["Low", "High"]}``. A list for the variable in ``id``
             chooses the subjects and their order.
@@ -171,19 +174,20 @@ def swimmer(
     if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
         raise InputError(f"per_page=: write a number of lanes, 25, not {per_page!r}.")
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels, "marks": marks,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels, "marks": marks,
     }  # fmt: skip
     asked = _read.question("swimmer", data, words, bars, color, inner_bars)
-    time, clock = _read.time_of(time_unit, show_in), _events.Clock()
+    time, clock = _read.time_of(time_unit, display_unit), _events.Clock()
     for text in asked.people.notes:
         clock.note(text)
     kinds = [_read_bars(asked, bars, color, "bars", time, clock)]
     if inner_bars is not None:
         kinds.append(_read_bars(asked, inner_bars, None, "inner_bars", time, clock))
     if clock.dated["x"]:
-        _read.no_unit(time_unit, show_in, None)
-    figure = _Swimmer(asked, kinds, time, clock, panels, sort, ascending)
+        _read.no_unit(time_unit, display_unit, None)
+    order = sort_of(sort, sort_by, (Word.ALPHABETICAL,))
+    figure = _Swimmer(asked, kinds, time, clock, panels, order, ascending)
     figure.read_events(marks, ongoing)
     figure.read_columns(columns)
     label = "Date" if clock.dated["x"] else _label(asked, bars, time)
@@ -208,7 +212,7 @@ def _read_bars(
         for key in said:
             if key not in KEYS:
                 raise InputError(
-                    f"{word}: {key!r} is not known. {nearest(key, KEYS, 'Words are')}"
+                    f"{word}: {key!r} is not known. {nearest(key, KEYS)}"
                 )
         if said.get("end") is None:
             raise InputError(f'{word}: name the variable with the "end".')

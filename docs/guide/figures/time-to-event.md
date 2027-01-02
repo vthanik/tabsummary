@@ -29,7 +29,7 @@ plot = (
         event={"CNSR": 0},
         where={"PARAMCD": "OS"},
     )
-    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", "p-value", reference="Chemotherapy")
     .x_axis(label="Months", ticks="every 6")
     .y_axis(label="Alive (%)")
 )
@@ -56,18 +56,18 @@ chemotherapy group in gray, shades the confidence intervals and marks the first 
 | Change | Code |
 |---|---|
 | Set the [tick marks](../figures.md#tick-marks-on-an-axis) | `.x_axis(ticks="every 6")`, `"0 to 24 by 6"`, `[0, 3, 12, 24]` or `{"Start": 0, "1 year": 12}` |
-| Show the confidence intervals | `.bands()`, or `.intervals(at=[6, 12, 24])` for bars at these times |
+| Show the confidence intervals | `.bands()`, or `.error_bars(times=[6, 12, 24])` for bars at these times |
 | Choose the statistics | `.add_stats("median", "hazard ratio")`. Also `"events"` and `"p-value"` |
-| Print the percent alive after 1 and 2 years | `at=[12, 24]` in `plot.survival(...)`, in the unit of the axis |
+| Print the percent alive after 1 and 2 years | `times=[12, 24]` in `plot.survival(...)`, in the unit of the axis |
 | Print 90% intervals | `.add_stats("median (90% ci)")`, or `confidence=0.9` in `plot.survival(...)` |
-| Compare the groups within strata | `.add_comparison("hazard ratio (ci)", to="Chemotherapy", strata="STAGE")` |
+| Compare the groups within strata | `.add_comparison("hazard ratio (ci)", reference="Chemotherapy", strata="STAGE")` |
 | Print the statistics in the plot | `.add_stats("hazard ratio", "p-value", loc="lower left")` |
 | Show only the names of the groups | `.add_stats(visible=False)` |
 | Remove the legend | `.legend(visible=False)` |
 | Change the rows below the curves | `.axis_table("at risk", "events")`, or `.axis_table(visible=False)` for none |
 | Change the marks of the censored subjects | `.censored(marker="open circle")`, or `.censored(visible=False)` for none |
 | Remove the dotted lines at the median | `.medians(visible=False)` |
-| Write another word | `.texts({"Censored": "Lost to follow-up"})` |
+| Write another word | `.replace_text({"Censored": "Lost to follow-up"})` |
 
 [All parts of the survival figure](../../reference/plot/survival.md#parts)
 
@@ -102,7 +102,7 @@ stopped = ts.plot.cumulative_incidence(
     event={"Discontinued due to an adverse event": {"DCSREAS": "Adverse event"}},
     competing={"discontinued for another reason": {"DCSREAS": other}},
     empty="no",
-    at=84,
+    times=84,
     time_unit="days",
 ).x_axis(label="Days", ticks="every 28", limits=(0, 196))
 stopped
@@ -110,15 +110,15 @@ stopped
 
 `event` is the event of interest, and `competing` the events that prevent it. The reason is empty for
 subjects who completed the study, and `empty="no"` says that this means no event. They are censored at their
-last observation. `at=84` prints the incidence at day 84. Gray's test compares all groups.
+last observation. `times=84` prints the incidence at day 84. Gray's test compares all groups.
 
 To compare each dose with placebo, add a step:
-`.add_comparison("hazard ratio (ci)", "p-value", to="Placebo")`. The parts are changed as in a survival figure:
+`.add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")`. The parts are changed as in a survival figure:
 
 ```python
 (
     stopped.add_stats("at 84", "p-value")
-    .intervals(at=[56, 112, 168])
+    .error_bars(times=[56, 112, 168])
     .axis_table("at risk", "events")
 )
 ```
@@ -139,10 +139,10 @@ patients.plot.hazard(
     where={"PARAMCD": "OS"},
     time_unit="months",
     width=6,
-).intervals()
+).error_bars()
 ```
 
-`.intervals()` adds the confidence intervals. They are wide where few subjects are left.
+`.error_bars()` adds the confidence intervals. They are wide where few subjects are left.
 
 ## Parameters
 

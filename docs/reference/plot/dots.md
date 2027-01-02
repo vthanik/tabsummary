@@ -20,46 +20,53 @@
 `data`
 :   Data frame with one row for each event. A subject with several rows is counted once. Subjects
     without an event are not in it, so the figure also needs all subjects, from `ts.subject_data` or
-    `out_of`.
+    `subject_data`.
 
 `column`
 :   Variable with the name of the event, for example `"AEDECOD"`. Each value becomes a row of the figure.
     Empty cells have the row [`Missing`](bars.md#missing-values).
 
-`sections`
-:   Variable with the class of the event: `sections="AEBODSYS"`. Each class is shown as a bold label
+`row_groups`
+:   Variable with the class of the event: `row_groups="AEBODSYS"`. Each class is shown as a bold name
     with its events below it, and `sort` applies within each class. Default: one list.
 
 `at_least`
 :   Shows only events that reach this frequency in at least one group: a percent, `at_least="5%"`,
     or a number of subjects, `at_least=10`. Default: all events. A note states the limit.
 
-`sort`
-:   Order of the events, from top to bottom.
+`top`
+:   Shows only the most frequent events over all groups, for example `top=8` for eight of them. Those
+    as frequent as the last one are shown too, and a note says so. With `row_groups`, the most frequent ones within
+    each class.
 
-    - `ts.FREQUENCY`: most subjects first. Default. After `.add_comparison()`, the default is the largest
+`sort`
+:   Order of the events, by a rule.
+
+    - `"frequency"`: most subjects first. The default. After `.add_comparison()`, the default is the largest
       difference or ratio first.
-    - `ts.EVENTS`: most rows first. A subject can count several times.
-    - `ts.ALPHABET`: alphabetical.
-    - The name of one of your groups, for example `"High Dose"`: the highest percent in this group
-      first.
-    - The name of a numeric variable of your data: the smallest value first.
-    - A list of these, for example `["High Dose", ts.ALPHABET]`: the second rule breaks ties of the first.
-    - With `sections`, a dictionary with a rule for the classes and one for the events within them, for
-      example `{"AEBODSYS": ts.ALPHABET, "AEDECOD": ts.FREQUENCY}`.
+    - `"events"`: most rows first. A subject can count several times.
+    - `"alphabetical"`: from A to Z.
+    - A list of these, for example `["frequency", "alphabetical"]`: the second rule decides where the first one
+      finds no difference.
+    - With `row_groups`, a dictionary with a rule for the classes and one for the events within them, for
+      example `{"AEBODSYS": "alphabetical", "AEDECOD": "frequency"}`.
 
     For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
     "Vomiting"]}`.
 
-    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events.
+`sort_by`
+:   Order of the events, by something that you name. Write it in place of `sort`, not beside it.
+
+    - The name of a group, for example `"High Dose"`: the highest percent in this group first.
+    - The name of a variable of your data: the smallest value first, and texts by the alphabet.
+    - A list of these, for example `["High Dose", "AEDECOD"]`: first by the group, and equal events by their name.
 
 `ascending`
-:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
-    above.
+:   Direction of `sort` or `sort_by`, as in pandas. Without it, each rule has the direction described above.
 
     - `True`: smallest number first, or A to Z.
     - `False`: largest number first, or Z to A.
-    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+    - A list with one value for each name, if `sort_by` is a list: `sort_by=["Placebo", "High Dose"],
       ascending=[False, True]`.
     - A dictionary with the same variables, if `sort` is a dictionary, for example
       `{"AEBODSYS": False}`.
@@ -142,7 +149,7 @@ confidence interval. The largest difference is at the top:
 ```python
 frequent = {"where": {"TRTEMFL": "Y"}, "at_least": "12%"}
 events = safety.plot.dots(adae, "AEDECOD", **frequent)
-events.add_comparison("difference (ci)", to="Placebo")
+events.add_comparison("difference (ci)", reference="Placebo")
 ```
 
 A figure of two groups is easier to read. `levels` selects them:
@@ -150,20 +157,20 @@ A figure of two groups is easier to read. `levels` selects them:
 ```python
 two = {**frequent, "levels": {"TRT01A": ["Placebo", "High Dose"]}}
 events = safety.plot.dots(adae, "AEDECOD", **two)
-events.add_comparison("difference (ci)", to="Placebo")
+events.add_comparison("difference (ci)", reference="Placebo")
 ```
 
 The risk ratio is one percent divided by the other, so 2 means twice as many subjects:
 
 ```python
-events.add_comparison("risk ratio (ci)", to="Placebo")
+events.add_comparison("risk ratio (ci)", reference="Placebo")
 ```
 
 The odds ratio is the ratio of the odds, the number of subjects with the event divided by the
 number without it. Ratios are drawn on a log axis. If nobody in a group had the event, there is no ratio:
 
 ```python
-events.add_comparison("odds ratio (ci)", to="Placebo")
+events.add_comparison("odds ratio (ci)", reference="Placebo")
 ```
 
 `favors` writes below the axis what each side means:
@@ -171,7 +178,7 @@ events.add_comparison("odds ratio (ci)", to="Placebo")
 ```python
 events.add_comparison(
     "difference (ci)",
-    to="Placebo",
+    reference="Placebo",
     favors=("More with placebo", "More with high dose"),
 )
 ```
@@ -180,7 +187,7 @@ The level and the method stand inside the brackets. The default is 95%, with the
 difference:
 
 ```python
-events.add_comparison("difference (90% wald ci)", to="Placebo")
+events.add_comparison("difference (90% wald ci)", reference="Placebo")
 ```
 
 | Statistic | Methods, the default first |
@@ -205,10 +212,18 @@ safety.plot.dots(
 )
 ```
 
-### `sections=`: the events below their class
+### `top=`: the most frequent events
+
+The ten terms that the most subjects have, all groups together:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", sections="AEBODSYS", **two)
+safety.plot.dots(adae, "AEDECOD", where={"TRTEMFL": "Y"}, top=10)
+```
+
+### `row_groups=`: the events below their class
+
+```python
+safety.plot.dots(adae, "AEDECOD", row_groups="AEBODSYS", **two)
 ```
 
 Medications below their class:
@@ -217,39 +232,39 @@ Medications below their class:
 safety.plot.dots(
     adcm,
     "CMDECOD",
-    sections="CMCLAS",
+    row_groups="CMCLAS",
     at_least="8%",
     labels={"CMDECOD": "Medication"},
 )
 ```
 
-### `sort=`: sort the rows
+### `sort=` and `sort_by=`: sort the rows
 
-`ts.FREQUENCY` places the most frequent event at the top. It is the default without a comparison:
+`"frequency"` places the most frequent event at the top. It is the default without a comparison:
 
 ```python
-by_number = safety.plot.dots(adae, "AEDECOD", sort=ts.FREQUENCY, **two)
-by_number.add_comparison("difference (ci)", to="Placebo")
+by_number = safety.plot.dots(adae, "AEDECOD", sort="frequency", **two)
+by_number.add_comparison("difference (ci)", reference="Placebo")
 ```
 
-`ts.EVENTS` counts all events, including several of one subject. Application site irritation moves above rash,
+`"events"` counts all events, including several of one subject. Application site irritation moves above rash,
 because fewer subjects had it, but more often:
 
 ```python
 more = {**two, "at_least": "10%"}
-safety.plot.dots(adae, "AEDECOD", sort=ts.EVENTS, **more)
+safety.plot.dots(adae, "AEDECOD", sort="events", **more)
 ```
 
-`ts.ALPHABET` sorts by name:
+`"alphabetical"` sorts by name:
 
 ```python
-safety.plot.dots(addv, "DVTERM", sort=ts.ALPHABET, labels={"DVTERM": "Deviation"})
+safety.plot.dots(addv, "DVTERM", sort="alphabetical", labels={"DVTERM": "Deviation"})
 ```
 
 The name of a group sorts by the percent of this group:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", sort="High Dose", **two)
+safety.plot.dots(adae, "AEDECOD", sort_by="High Dose", **two)
 ```
 
 The second value of a list is used for ties. A dictionary sets the order for each variable, here
@@ -259,8 +274,8 @@ the classes by name and the events by number:
 safety.plot.dots(
     adae,
     "AEDECOD",
-    sections="AEBODSYS",
-    sort={"AEBODSYS": ts.ALPHABET, "AEDECOD": [ts.FREQUENCY, ts.ALPHABET]},
+    row_groups="AEBODSYS",
+    sort={"AEBODSYS": "alphabetical", "AEDECOD": ["frequency", "alphabetical"]},
     **two,
 )
 ```
@@ -277,7 +292,7 @@ safety.plot.dots(
         "TRT01A": ["Placebo", "High Dose"],
         "AEDECOD": ["Nausea", "Vomiting", "Diarrhoea"],
     },
-).add_comparison("difference (ci)", to="Placebo")
+).add_comparison("difference (ci)", reference="Placebo")
 ```
 
 ### `ascending=`: turn the order around
@@ -312,7 +327,7 @@ safety.plot.dots(
 [`data_labels`](../figure/legend-and-texts.md#data_labels) prints each percent beside its dot, in the color of the group:
 
 ```python
-plot = events.add_comparison("difference (ci)", to="Placebo")
+plot = events.add_comparison("difference (ci)", reference="Placebo")
 plot.data_labels()
 ```
 
@@ -361,7 +376,7 @@ safety.plot.dots(adae, "AEDECOD", per_page=3, **two)
 
 ### Without `ts.subject_data`
 
-`out_of` is the data frame with all subjects. It is required because subjects without an event
+`subject_data` is the data frame with all subjects. It is required because subjects without an event
 are not in `adae`:
 
 ```python
@@ -370,7 +385,7 @@ ts.plot.dots(
     "AEDECOD",
     id="USUBJID",
     by="TRT01A",
-    out_of=adsl,
+    subject_data=adsl,
     where={"TRTEMFL": "Y"},
     at_least="15%",
 )
@@ -381,19 +396,19 @@ ts.plot.dots(
 A method that does not exist:
 
 ```{.python .error}
-events.add_comparison("difference (newcomb ci)", to="Placebo")
+events.add_comparison("difference (newcomb ci)", reference="Placebo")
 ```
 
-Without `out_of`, the denominator is unknown:
+Without `subject_data`, the denominator is unknown:
 
 ```{.python .error}
 ts.plot.dots(adae.merge(adsl), "AEDECOD", id="USUBJID", by="TRT01A")
 ```
 
-`to` must be one of your groups:
+`reference` must be one of your groups:
 
 ```{.python .error}
-events.add_comparison("difference (ci)", to="placebo")
+events.add_comparison("difference (ci)", reference="placebo")
 ```
 
 An axis without its name, because there are two:

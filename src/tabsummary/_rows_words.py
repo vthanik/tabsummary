@@ -10,9 +10,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ._arrange import BASES, KNOWN, RECORD
+from ._arrange import KNOWN, RECORD, WHOLE
 from ._cells import Records
 from ._errors import InputError, nearest, need_dictionary
+from ._package_words import Word
 
 Rows = dict[str, Mapping[str, Any]]
 """The text of each row and its condition."""
@@ -255,8 +256,15 @@ def check_has_rows(label: Any, rows: Rows, step: str) -> None:
 # ---- 100 %
 
 
+def said_as(of: Word | str) -> str:
+    """What 100 % is, as the user writes it: ``denominator_by="sex"``."""
+    if isinstance(of, Word):
+        return f"denominator={of}"
+    return f"denominator_by={written(of)}"
+
+
 def check_one_whole(
-    records: Records, label: str | None, names: Sequence[str], of: str,
+    records: Records, label: str | None, names: Sequence[str], of: Word | str,
     at_risk: Mapping[str, Any], step: str,
 ) -> None:  # fmt: skip
     """One row for everybody needs one 100 %, and not another one for each value."""
@@ -264,10 +272,10 @@ def check_one_whole(
         return
     own = f".{step}(rows={written(label)}"
     if of in names or of == KNOWN:
-        more = ", percent_of=ts.N)" if step == "add_count" else ", ...)"
-        said = of if of == KNOWN else written(of)
+        more = f", denominator={WHOLE})" if step == "add_count" else ", ...)"
+        said = said_as(of)
         raise InputError(
-            f"{step}(): percent_of={said} depends on the value of "
+            f"{step}(): {said} depends on the value of "
             f"{of if of in names else names[-1]}, and the row {label!r} counts "
             f"everybody. Write this row as a step of its own: {own}{more}."
         )
@@ -282,16 +290,16 @@ def check_one_whole(
 
 
 def check_not_itself(
-    records: Records, rows: Rows, where: Any, of: str, step: str
+    records: Records, rows: Rows, where: Any, of: Word | str, step: str
 ) -> None:
     """Who is counted in the only row would also be who is 100 %."""
     text = next(iter(rows), "")
-    of_records = of == RECORD or (of not in BASES and not records.of_subject(of))
+    of_records = of == RECORD or (isinstance(of, str) and not records.of_subject(of))
     if not of_records or not where or len(rows) != 1 or rows[text]:
         return
-    right, said = written({text: dict(where)}), of if of == RECORD else written(of)
+    right, said = written({text: dict(where)}), said_as(of)
     raise InputError(
-        f"{step}(): with percent_of={said} the subjects that meet where= are "
+        f"{step}(): with {said} the subjects that meet where= are "
         f"100 %, so {text!r} would always be 100 %. For its share of all with a "
         f"record write the condition of the row: rows={right}."
     )

@@ -93,7 +93,7 @@ def test_a_pattern_says_the_digits():
 
 def test_halves_go_away_from_zero_in_a_pattern():
     data = pd.DataFrame({"x": [2, 3], "y": [-2, -3], "z": [1.005, 1.005]})
-    table = ts.table(data, id=ts.ROW)
+    table = ts.table(data, one_row_per_subject=True)
     said = {"x": ("{mean:.0f}", "3"), "y": ("{mean:.0f}", "-3"),
             "z": ("{mean:.2f}", "1.01")}  # fmt: skip
     for name, (pattern, want) in said.items():
@@ -222,7 +222,7 @@ def test_events_count_records_and_not_subjects():
 
 def test_subjects_and_events_in_one_table():
     said = {"stats": ["n (%)", "events"]}
-    table = safety().table(EVENTS, columns=["arm", ts.STATS])
+    table = safety().table(EVENTS, columns="arm", stats_in_columns=True)
     page = only_page(table.add_count("term", **said))
     assert row(page, "Rash") == ["1 (25.0)", "2", "2 (40.0)", "3"]
     assert [c[0] for c in page.columns] == ["Placebo\n(N=4)"] * 2 + ["Drug\n(N=5)"] * 2
@@ -239,14 +239,18 @@ BIG = pd.DataFrame({"x": ["a"] + ["b"] * 2999, "all": "yes"})
 
 
 def test_a_rare_event_never_prints_0_and_a_frequent_one_never_100():
-    page = only_page(ts.table(BIG, id=ts.ROW).add_count("x").add_count("all"))
+    page = only_page(
+        ts.table(BIG, one_row_per_subject=True).add_count("x").add_count("all")
+    )
     assert row(page, "a") == ["1 (<0.1)"]
     assert row(page, "b") == ["2999 (>99.9)"]
     assert row(page, "yes") == ["3000 (100)"]
 
 
 def test_without_decimals_it_is_less_than_1_and_more_than_99():
-    table = ts.table(BIG, id=ts.ROW).add_count("x", stats="{n} ({percent:.0f})")
+    table = ts.table(BIG, one_row_per_subject=True).add_count(
+        "x", stats="{n} ({percent:.0f})"
+    )
     page = only_page(table)
     assert row(page, "a") == ["1 (<1)"]
     assert row(page, "b") == ["2999 (>99)"]
@@ -254,7 +258,7 @@ def test_without_decimals_it_is_less_than_1_and_more_than_99():
 
 def test_a_percent_rounds_a_half_up():
     data = pd.DataFrame({"x": ["a"] + ["b"] * 15})
-    page = only_page(ts.table(data, id=ts.ROW).add_count("x"))
+    page = only_page(ts.table(data, one_row_per_subject=True).add_count("x"))
     assert row(page, "a") == ["1 (6.3)"]  # 6.25, Python alone prints 6.2
     assert row(page, "b") == ["15 (93.8)"]  # 93.75
 
@@ -290,24 +294,24 @@ def test_levels_make_classes_of_a_number():
 def test_levels_can_name_the_column_with_the_order():
     data = VISITS.assign(visit=VISITS["visit"].replace({"Week 2": "Start",
                                                         "Week 10": "End"}))  # fmt: skip
-    table = safety().table(data, where={"param": "Weight"}, sections="visit",
+    table = safety().table(data, where={"param": "Weight"}, row_groups="visit",
                            levels={"visit": "visit_n"})  # fmt: skip
     page = only_page(table.add_summary("value", stats=["n", "mean"]))
     assert rows(page, "Mean") == [["71.5", "75.0"], ["70.0", "74.3"]]  # 2, then 10
 
 
-# ---- percent_of
+# ---- denominator
 
 
 def test_100_percent_is_n_if_nothing_is_said():
     a = only_page(safety().table(EVENTS).add_count("term"))
-    b = only_page(safety().table(EVENTS, percent_of=ts.N).add_count("term"))
+    b = only_page(safety().table(EVENTS, denominator="column_n").add_count("term"))
     assert a.rows == b.rows
     assert row(a, "Headache") == ["2 (50.0)", "3 (60.0)"]
 
 
 def test_100_percent_can_be_those_with_a_known_value_and_prints_it():
-    table = safety().table(percent_of=ts.NON_MISSING, count_stats="n/N (%)")
+    table = safety().table(denominator="with_value", count_stats="n/N (%)")
     page = only_page(table.add_count("race"))
     # Placebo: S01 S02 white, S03 Asian, S04 not known
     assert row(page, "White")[0] == "2/3 (66.7)"
@@ -319,7 +323,7 @@ def test_100_percent_can_be_those_with_a_record_and_prints_it():
     page = only_page(
         safety()
         .table(events)
-        .add_count("term", percent_of=ts.WITH_RECORD, stats="n/N (%)")
+        .add_count("term", denominator="with_record", stats="n/N (%)")
     )
     # S04 and S09 have no event at all
     assert row(page, "Headache") == ["2/3 (66.7)", "3/4 (75.0)"]
@@ -330,7 +334,7 @@ def test_100_percent_can_be_those_with_a_record_and_prints_it():
 def test_100_percent_can_be_a_column():
     """Those with the same class: S01 S02 S03 and S05 S08 for the allergies."""
     table = safety().table(EVENTS, count_stats="n/N (%)")
-    table = table.add_count("term", inside="class", percent_of="class")
+    table = table.add_count("term", inside="class", denominator_by="class")
     page = only_page(table)
     assert row(page, "Rash") == ["1/3 (33.3)", "2/2 (100)"]
     assert row(page, "Headache") == ["2/3 (66.7)", "3/3 (100)"]
@@ -338,16 +342,16 @@ def test_100_percent_can_be_a_column():
 
 def test_percent_of_the_table_holds_for_all_rows_and_a_row_can_say_another():
     events = EVENTS[EVENTS["id"] != "S04"]
-    table = safety().table(events, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    table = safety().table(events, denominator="with_record", count_stats="n/N (%)")
     table = table.add_count("term")
-    page = only_page(table.add_count(rows="Any event", percent_of=ts.N))
+    page = only_page(table.add_count(rows="Any event", denominator="column_n"))
     assert cell(page, "Headache", "Drug") == "3/4 (75.0)"
     assert cell(page, "Any event", "Drug") == "4/5 (80.0)"
 
 
 def test_an_unknown_percent_of_stops():
-    stops(lambda: safety().table(EVENTS).add_count("term", percent_of="everybody"),
-          "percent_of", "everybody")  # fmt: skip
+    stops(lambda: safety().table(EVENTS).add_count("term", denominator_by="everybody"),
+          "denominator", "everybody")  # fmt: skip
 
 
 # ---- at_risk
@@ -419,7 +423,7 @@ def test_the_filter_of_a_step_ends_with_the_step():
 
 def test_a_step_can_have_its_own_sections():
     table = safety().table(EVENTS).add_count(rows="Any").add_count(
-        rows={"Any by sex": {}, "Severe by sex": {"grade": 3}}, sections="sex",
+        rows={"Any by sex": {}, "Severe by sex": {"grade": 3}}, row_groups="sex",
         label="By sex",
     )  # fmt: skip
     page = only_page(table)

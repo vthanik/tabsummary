@@ -15,7 +15,7 @@ row the men:
 
 ```python
 events = [[22, 19], [23, 9]]
-out_of = [[35, 53], [37, 33]]
+denominator = [[35, 53], [37, 33]]
 ```
 
 ## `cmh`
@@ -25,7 +25,7 @@ out_of = [[35, 53], [37, 33]]
 **Examples**
 
 ```python
-ts.stat.cmh(events, out_of)
+ts.stat.cmh(events, denominator)
 ```
 
 For more than two groups or categories, give one table for each stratum. Here, each subject has the severity
@@ -77,7 +77,7 @@ ts.stat.cmh(
 **Examples**
 
 ```python
-ts.stat.common_risk_difference(events, out_of)
+ts.stat.common_risk_difference(events, denominator)
 ```
 
 All methods:
@@ -85,7 +85,7 @@ All methods:
 ```python
 methods = ["mantel-haenszel", "miettinen-nurminen", "miettinen-nurminen cmh weights"]
 methods += ["newcombe", "minimum risk", "minimum risk uncorrected", "summary score"]
-answers = [ts.stat.common_risk_difference(events, out_of, name) for name in methods]
+answers = [ts.stat.common_risk_difference(events, denominator, name) for name in methods]
 pd.DataFrame(answers, index=methods)[["estimate", "conf_low", "conf_high", "p_value"]]
 ```
 
@@ -96,7 +96,7 @@ pd.DataFrame(answers, index=methods)[["estimate", "conf_low", "conf_high", "p_va
 **Example**
 
 ```python
-ts.stat.common_risk_ratio(events, out_of)
+ts.stat.common_risk_ratio(events, denominator)
 ```
 
 ## `common_odds_ratio`
@@ -106,13 +106,13 @@ ts.stat.common_risk_ratio(events, out_of)
 **Examples**
 
 ```python
-ts.stat.common_odds_ratio(events, out_of)
+ts.stat.common_odds_ratio(events, denominator)
 ```
 
 With exact limits, for small counts:
 
 ```python
-ts.stat.common_odds_ratio(events, out_of, method="exact")
+ts.stat.common_odds_ratio(events, denominator, method="exact")
 ```
 
 ## `stratified_proportion`
@@ -124,13 +124,13 @@ ts.stat.common_odds_ratio(events, out_of, method="exact")
 One group only, here the high dose: 22 of 35 women and 23 of 37 men.
 
 ```python
-ts.stat.stratified_proportion([22, 23], out_of=[35, 37])
+ts.stat.stratified_proportion([22, 23], denominator=[35, 37])
 ```
 
 With your own weights, for a population with 60% women:
 
 ```python
-ts.stat.stratified_proportion([22, 23], out_of=[35, 37], weights=[60, 40])
+ts.stat.stratified_proportion([22, 23], denominator=[35, 37], weights=[60, 40])
 ```
 
 ## `breslow_day`
@@ -140,13 +140,13 @@ ts.stat.stratified_proportion([22, 23], out_of=[35, 37], weights=[60, 40])
 **Examples**
 
 ```python
-ts.stat.breslow_day(events, out_of)
+ts.stat.breslow_day(events, denominator)
 ```
 
 Without the adjustment of Tarone:
 
 ```python
-ts.stat.breslow_day(events, out_of, tarone=False)
+ts.stat.breslow_day(events, denominator, tarone=False)
 ```
 
 ## `zelen`
@@ -156,7 +156,7 @@ ts.stat.breslow_day(events, out_of, tarone=False)
 **Example**
 
 ```python
-ts.stat.zelen(events, out_of)
+ts.stat.zelen(events, denominator)
 ```
 
 ## `gail_simon`
@@ -166,7 +166,7 @@ ts.stat.zelen(events, out_of)
 **Examples**
 
 ```python
-ts.stat.gail_simon(events, out_of)
+ts.stat.gail_simon(events, denominator)
 ```
 
 For any other effect, such as differences of means in three regions:
@@ -182,7 +182,7 @@ ts.stat.gail_simon(estimates=[-2.1, -0.4, 1.3], std_errors=[0.8, 0.9, 1.0])
 **Example**
 
 ```python
-ts.stat.mantel_fleiss(events, out_of)
+ts.stat.mantel_fleiss(events, denominator)
 ```
 
 ## `van_elteren`

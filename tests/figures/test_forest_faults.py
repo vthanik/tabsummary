@@ -16,8 +16,8 @@ ROWS = pd.DataFrame(
         "part": ["", "Sex", "Sex", "Smoker", "Smoker", "Diabetes", "Diabetes"],
         "name": ["All patients", "Women", "Men", "Yes", "No", "Yes", "No"],
         "hr": [0.71, 0.65, 0.78, 0.7, 0.75, 0.8, 0.6],
-        "low": [0.55, 0.45, 0.55, 0.5, 0.6, 0.5, 0.4],
-        "high": [0.92, 0.94, 1.1, 0.98, 0.99, 1.2, 0.9],
+        "conf_low": [0.55, 0.45, 0.55, 0.5, 0.6, 0.5, 0.4],
+        "conf_high": [0.92, 0.94, 1.1, 0.98, 0.99, 1.2, 0.9],
     }
 )
 rng = np.random.default_rng(5)
@@ -33,8 +33,9 @@ PEOPLE = pd.DataFrame(
 
 
 def draw(data=ROWS, **more):
-    said = {"label": "name", "estimate": "hr", "low": "low", "high": "high",
-            "sections": "part", "measure": "Hazard ratio"}  # fmt: skip
+    said = {"label": "name", "estimate": "hr", "conf_low": "conf_low",
+    "conf_high": "conf_high",
+            "row_groups": "part", "measure": "Hazard ratio"}  # fmt: skip
     return ts.plot.forest(data, **{**said, **more})
 
 
@@ -53,7 +54,7 @@ def compared(arms=("Placebo", "Drug"), *words, people=PEOPLE, subgroups="sex"):
     table = table.add_survival(
         time="days", time_unit="days", event={"died": 1}, stats="events"
     )
-    return table.add_comparison("hazard ratio (ci)", *words, to="Placebo")
+    return table.add_comparison("hazard ratio (ci)", *words, reference="Placebo")
 
 
 def test_each_kind_of_p_value_can_be_asked_for():
@@ -71,7 +72,8 @@ def test_each_kind_of_p_value_can_be_asked_for():
 
 
 def test_a_negative_number_has_the_minus_of_the_axis():
-    down = ROWS.assign(hr=-ROWS["hr"], low=-ROWS["high"], high=-ROWS["low"], n=-3,
+    down = ROWS.assign(hr=-ROWS["hr"], conf_low=-ROWS["conf_high"],
+    conf_high=-ROWS["conf_low"], n=-3,
                        code="A-1", date="2024-01-31")  # fmt: skip
     plot = draw(down, measure="Difference", columns=["n", "code", "date"])
     page = plot._layout_of()
@@ -79,15 +81,17 @@ def test_a_negative_number_has_the_minus_of_the_axis():
     assert "\N{MINUS SIGN}0.65 (\N{MINUS SIGN}0.94, \N{MINUS SIGN}0.45)" in said
     assert {"\N{MINUS SIGN}3", "A-1", "2024-01-31"} <= {*said}
     assert not [t for t in said if t.startswith("-")]
-    comma = texts(plot.texts(decimal_mark=",")._layout_of())
+    comma = texts(plot.formats(decimal_mark=",")._layout_of())
     assert "\N{MINUS SIGN}0,65 (\N{MINUS SIGN}0,94; \N{MINUS SIGN}0,45)" in comma
 
 
 def test_a_minus_is_found_by_the_one_of_the_keyboard():
-    down = ROWS.assign(hr=-ROWS["hr"], low=-ROWS["high"], high=-ROWS["low"])
+    down = ROWS.assign(
+        hr=-ROWS["hr"], conf_low=-ROWS["conf_high"], conf_high=-ROWS["conf_low"]
+    )
     plot = draw(down, measure="Difference").x_axis(ticks=[-1, 0])
     said = texts(
-        plot.texts({"-1": "Less", "-0.65 (-0.94, -0.45)": "Mine"})._layout_of()
+        plot.replace_text({"-1": "Less", "-0.65 (-0.94, -0.45)": "Mine"})._layout_of()
     )
     assert {"Less", "Mine"} <= {*said}
 
@@ -160,7 +164,7 @@ def test_an_estimate_that_cannot_be_calculated():
     events = pd.DataFrame({"id": [1, 3, 5, 0, 1], "term": ["Rash"] * 3 + ["Ache"] * 2})
     study = ts.subject_data(people, id="id", by="arm")
     table = study.table(events).add_count("term")
-    table = table.add_comparison("risk ratio (ci)", "p-value", to="A")
+    table = table.add_comparison("risk ratio (ci)", "p-value", reference="A")
     found = ts.plot.forest(table).results.set_index(["label", "statistic"])
     assert found.loc[("Ache", "risk ratio"), "value"] == 1
     assert np.isnan(found.loc[("Rash", "risk ratio ci low"), "value"])
@@ -176,7 +180,9 @@ def test_the_p_values_in_the_results_are_those_of_the_chosen_test():
     data = pd.DataFrame({"id": range(90), "arm": ["A", "B", "C"] * 30,
                          "x": rng.lognormal(1, 1, 90)})  # fmt: skip
     table = ts.table(data, id="id", columns="arm").add_summary("x")
-    table = table.add_comparison("difference (ci)", "p-value", to="A", tests="wilcoxon")
+    table = table.add_comparison(
+        "difference (ci)", "p-value", reference="A", tests="wilcoxon"
+    )
     found = ts.plot.forest(table).results.query("statistic == 'p-value'")
     groups = {k: own["x"] for k, own in data.groupby("arm")}
     for group, p in zip(found["group"], found["value"], strict=True):
@@ -191,7 +197,7 @@ def test_the_axis_names_both_groups_that_are_compared():
     """A difference said only "minus Placebo", minus from what?"""
     two = PEOPLE[PEOPLE["arm"] != "High"]
     table = ts.table(two, id="id", columns="arm").add_count("sex")
-    plot = ts.plot.forest(table.add_comparison("difference (ci)", to="Placebo"))
+    plot = ts.plot.forest(table.add_comparison("difference (ci)", reference="Placebo"))
     said = texts(plot._layout_of(), "axis_labels")
     assert said == ["Difference (Drug minus Placebo)"]
     ratio = ts.plot.forest(compared())._layout_of()
@@ -199,7 +205,7 @@ def test_the_axis_names_both_groups_that_are_compared():
 
 
 def test_ratios_of_zero_have_a_place_on_a_linear_axis():
-    data = ROWS.assign(hr=[0, *ROWS["hr"][1:]], low=[0, *ROWS["low"][1:]])
+    data = ROWS.assign(hr=[0, *ROWS["hr"][1:]], conf_low=[0, *ROWS["conf_low"][1:]])
     log = draw(data)._layout_of()
     assert [(m.group, way) for m, _, _, way in log.plots[0].arrows] == [
         ("All patients", -1)
@@ -243,6 +249,8 @@ def test_ne_in_a_subgroup_is_explained():
 def test_the_interval_has_its_level_and_its_method():
     people = PEOPLE[PEOPLE["arm"] != "High"]
     table = ts.table(people, id="id", columns="arm").add_summary("days")
-    plot = ts.plot.forest(table.add_comparison("difference (90% ci)", to="Placebo"))
+    plot = ts.plot.forest(
+        table.add_comparison("difference (90% ci)", reference="Placebo")
+    )
     assert "(90% CI)" in texts(plot._layout_of(), "text_columns")
     assert plot.notes == ("Difference in means: t interval, unequal variances.",)

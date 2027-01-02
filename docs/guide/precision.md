@@ -67,7 +67,7 @@ A difference between two percentages gets the same number of decimal places as t
 (
     safety.table()
     .add_count("SEX")
-    .add_comparison("difference", to="Placebo", groups=["High Dose"])
+    .add_comparison("difference", reference="Placebo", groups=["High Dose"])
     .precision(percent=".0%")
 )
 ```
@@ -80,12 +80,12 @@ A difference between two percentages gets the same number of decimal places as t
 table.precision(".2f", rows="Weight (kg)")
 ```
 
-If the table has sections, name the variable and the value of the section:
+If the table has row groups, name the variable and the value of the row group:
 
 ```python
 week_8 = safety.table(
     adlb,
-    sections="PARAM",
+    row_groups="PARAM",
     where={"AVISIT": "Week 8", "PARAMCD": ["ALT", "K"]},
     labels={"AVAL": "Value"},
 ).add_summary("AVAL", stats="mean (sd)")

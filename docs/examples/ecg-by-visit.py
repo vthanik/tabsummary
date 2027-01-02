@@ -15,7 +15,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(
         adeg,
-        sections="AVISIT",
+        row_groups="AVISIT",
         where={"AVISIT": ["Baseline", "Week 24"]},
         levels={
             "AVISIT": "AVISITN",
@@ -34,7 +34,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         count_stats="n/N (%)",
     )
     .add_summary("AVAL", "CHG", stats=["n", "mean (sd)", "median", "min, max"])
-    .add_count("AVAL", percent_of=ts.NON_MISSING)
+    .add_count("AVAL", denominator="with_value")
     .add_footnote(
         "QTcF = QT interval corrected for heart rate by Fridericia's formula."
     )

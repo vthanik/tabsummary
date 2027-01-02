@@ -1,7 +1,7 @@
 """The rows of ``.add_numbers()``: numbers that somebody else calculated.
 
 Nothing is calculated here. A row of the frame is one cell, and it must find its place:
-the page, the section, the row and the column. If it finds none, the table stops.
+the page, the row group, the row and the column. If it finds none, the table stops.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ class Numbers(RowStep):
                 f"add_numbers(): {many(int((~placed).sum()), 'row')} of your numbers "
                 f"{'has' if (~placed).sum() == 1 else 'have'} no place in this table, "
                 f"for example {self.words_of(first, table)}. The table has no such "
-                "page or section."
+                "page or row group."
             )
         if all(step.given for step in table.steps):
             table.note("All numbers were calculated outside this table.")
@@ -78,14 +78,14 @@ class Numbers(RowStep):
 
     def words_of(self, row: int, table: Arranged) -> str:
         """``label 'AUC', arm 'Drug'``."""
-        names = [*table.asked.pages, *table.parts[0].sections]
+        names = [*table.asked.pages, *table.parts[0].row_groups]
         names += [*self.rows, *self.columns]
         said = {n: self.data.values(n)[row] for n in names if n in self.data.names}
         return ", ".join(f"{n} {v!r}" for n, v in said.items())
 
 
 class Places(Records):
-    """The sections that only the finished numbers know. Nobody stands behind a row."""
+    """The row groups that only the finished numbers know. Nobody stands behind one."""
 
     def __init__(self, people: People, data: Data, **words: Any) -> None:
         said = {**(words.get("usual") or {}), **(words.get("levels") or {})}
@@ -104,14 +104,14 @@ class Places(Records):
         return name not in self.data.names and super()._from_subjects(name)
 
 
-def read_places(data: Data, sections: Sequence[str], records: Records | None) -> Any:
-    """The variables of ``sections=`` that the table does not know, as their own data.
+def read_places(data: Data, row_groups: Sequence[str], records: Records | None) -> Any:
+    """The variables of ``row_groups=`` that the table does not know, as their own data.
 
     ``records``: those of the table, or None for a table of finished numbers.
     """
-    own = [n for n in sections if records is None or not records.has(n)]
+    own = [n for n in row_groups if records is None or not records.has(n)]
     for name in own:
-        data.need(name, "add_numbers(): sections=")
+        data.need(name, "add_numbers(): row_groups=")
     if not own:
         return None
     places = Data(data.frame.select(own).to_native())
@@ -145,7 +145,7 @@ def read_columns(data: Data, said: Any, dims: Sequence[str]) -> tuple[str, ...]:
 
 
 def check_places(data: Data, places: Mapping[str, Sequence[str]]) -> None:
-    """The frame must say on which page, and in which section, a number stands."""
+    """The frame must say on which page, and in which row group, a number stands."""
     for word, names in places.items():
         for name in names:
             if name not in data.names:
@@ -388,7 +388,7 @@ class _Given:
         if apart:
             hint = (
                 f"{apart[0]} tells them apart: name it in rows=, or make it a column, "
-                "a section or a page of the table."
+                "a row group or a page of the table."
             )
         raise InputError(
             f"add_numbers(): {len(rows)} rows of your numbers belong to one cell, "

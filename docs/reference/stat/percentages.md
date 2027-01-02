@@ -87,13 +87,13 @@ pd.DataFrame(
 High dose minus placebo:
 
 ```python
-ts.stat.risk_difference([45, 28], out_of=[72, 86])
+ts.stat.risk_difference([45, 28], denominator=[72, 86])
 ```
 
 With the method of Miettinen and Nurminen, which also gives a test:
 
 ```python
-ts.stat.risk_difference([45, 28], out_of=[72, 86], method="miettinen-nurminen")
+ts.stat.risk_difference([45, 28], denominator=[72, 86], method="miettinen-nurminen")
 ```
 
 All methods:
@@ -118,7 +118,7 @@ chemotherapy, 19 of 80, minus 10 percentage points?
 
 ```python
 ts.stat.risk_difference(
-    [34, 19], out_of=[80, 80], not_worse_by=0.10, higher_is_better=True
+    [34, 19], denominator=[80, 80], not_worse_by=0.10, higher_is_better=True
 )
 ```
 
@@ -126,7 +126,7 @@ Equivalence: is the difference between 34 of 80 and 31 of 80 less than 20 percen
 directions?
 
 ```python
-ts.stat.risk_difference([34, 31], out_of=[80, 80], equal_within=0.20)
+ts.stat.risk_difference([34, 31], denominator=[80, 80], equal_within=0.20)
 ```
 
 ## `risk_ratio`
@@ -136,7 +136,7 @@ ts.stat.risk_difference([34, 31], out_of=[80, 80], equal_within=0.20)
 **Examples**
 
 ```python
-ts.stat.risk_ratio([45, 28], out_of=[72, 86])
+ts.stat.risk_ratio([45, 28], denominator=[72, 86])
 ```
 
 All methods, also for 2 events against none:
@@ -155,7 +155,7 @@ pd.DataFrame(answers, index=methods * 2)[["estimate", "conf_low", "conf_high", "
 **Examples**
 
 ```python
-ts.stat.odds_ratio([45, 28], out_of=[72, 86])
+ts.stat.odds_ratio([45, 28], denominator=[72, 86])
 ```
 
 All methods, also for 2 events against none:
@@ -194,13 +194,13 @@ ts.stat.beta_posterior(7, 20, prior=(3, 7), above=[0.3, 0.4])
 How many subjects need the new drug for one additional response?
 
 ```python
-ts.stat.number_needed([34, 19], out_of=[80, 80])
+ts.stat.number_needed([34, 19], denominator=[80, 80])
 ```
 
 An event that is bad for the subjects, here the early stop of the treatment on the high dose and on placebo:
 
 ```python
-ts.stat.number_needed([45, 28], out_of=[72, 86], higher_is_better=False)
+ts.stat.number_needed([45, 28], denominator=[72, 86], higher_is_better=False)
 ```
 
 ## `chi_square`
@@ -209,10 +209,10 @@ ts.stat.number_needed([45, 28], out_of=[72, 86], higher_is_better=False)
 
 **Examples**
 
-The numbers of events with `out_of`:
+The numbers of events with `denominator`:
 
 ```python
-ts.stat.chi_square([45, 28], out_of=[72, 86])
+ts.stat.chi_square([45, 28], denominator=[72, 86])
 ```
 
 A table of counts, one row for each group, from the data:
@@ -242,7 +242,7 @@ Syncope occurred in 2 of 72 subjects on the high dose and in none of 86 on place
 examples of `barnard` and `boschloo`:
 
 ```python
-ts.stat.fisher([2, 0], out_of=[72, 86])
+ts.stat.fisher([2, 0], denominator=[72, 86])
 ```
 
 Three groups:
@@ -258,7 +258,7 @@ ts.stat.fisher(pd.crosstab(adsl["TRT01A"], adsl["AGEGR1"]))
 **Example**
 
 ```python
-ts.stat.barnard([2, 0], out_of=[72, 86])
+ts.stat.barnard([2, 0], denominator=[72, 86])
 ```
 
 ## `boschloo`
@@ -268,7 +268,7 @@ ts.stat.barnard([2, 0], out_of=[72, 86])
 **Example**
 
 ```python
-ts.stat.boschloo([2, 0], out_of=[72, 86])
+ts.stat.boschloo([2, 0], denominator=[72, 86])
 ```
 
 ## `cochran_armitage`
@@ -281,7 +281,7 @@ Pruritus occurred in 8 of 86 subjects on placebo, 23 of 96 on 54 mg and 26 of 72
 increase with the dose?
 
 ```python
-ts.stat.cochran_armitage([8, 23, 26], out_of=[86, 96, 72], scores=[0, 54, 81])
+ts.stat.cochran_armitage([8, 23, 26], denominator=[86, 96, 72], scores=[0, 54, 81])
 ```
 
 ## `goodness_of_fit`

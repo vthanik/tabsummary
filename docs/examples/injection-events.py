@@ -70,7 +70,7 @@ for number, (title, records) in both.items():
                 .add_summary("DURATION", id="EVENTID"),
             }
         )
-        .texts({note: "Each injection is counted at the highest level."})
+        .replace_text({note: "Each injection is counted at the highest level."})
         .title(number, title, "Safety population")
     )
 tr.Report(tables).save(

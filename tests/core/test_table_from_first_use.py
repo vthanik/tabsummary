@@ -21,7 +21,7 @@ def frame(**columns: Any) -> pd.DataFrame:
 
 
 def by_arm(data: Any, **words: Any) -> Any:
-    return ts.table(data, id=ts.ROW, columns="arm", **words)
+    return ts.table(data, one_row_per_subject=True, columns="arm", **words)
 
 
 def p_values(table: Any) -> list[float]:
@@ -39,11 +39,13 @@ def notes(table: Any) -> str:
 def test_no_test_between_columns_that_share_subjects() -> None:
     data = frame(grade=[0, 0, 1, 1, 2, 2], age=[50, 61, 58, 70, 66, 49])
     levels = {"grade": {"0 or 1": [0, 1], "0": 0, "1": 1, "2": 2}}
-    table = ts.table(data, id=ts.ROW, columns="grade", levels=levels)
+    table = ts.table(data, one_row_per_subject=True, columns="grade", levels=levels)
     table = table.add_summary("age", stats="mean")
-    stops(lambda: table.add_comparison("p-value", to="0 or 1"), "0 or 1")
+    stops(lambda: table.add_comparison("p-value", reference="0 or 1"), "0 or 1")
     page = only_page(table.add_comparison("p-value"))
-    alone = ts.table(data, id=ts.ROW, columns="grade").add_summary("age", stats="mean")
+    alone = ts.table(data, one_row_per_subject=True, columns="grade").add_summary(
+        "age", stats="mean"
+    )
     want = only_page(alone.add_comparison("p-value"))
     assert row(page, "age")[-1] == row(want, "age")[-1]  # of 0, 1 and 2
 
@@ -135,17 +137,19 @@ def test_small_expected_counts_name_their_column() -> None:
 
 def test_a_row_that_does_not_print_is_told_for_the_shown_subjects_only() -> None:
     data = frame(arm=["A", "A", "B", None, None], grade=[1, 2, 2, 2, 2])
-    table = ts.subject_data(data[:3], id=ts.ROW, by="arm").table(levels={"grade": [1]})
+    table = ts.subject_data(data[:3], one_row_per_subject=True, by="arm").table(
+        levels={"grade": [1]}
+    )
     said = notes(table.add_count("grade"))
-    assert "2 records" in said and "(2)" in said
+    assert "2 subjects" in said and "(2)" in said
 
 
 def test_everybody_has_the_event() -> None:
     data = frame(ill=[1, 1, 1], age=[50, 60, 70])
-    table = ts.table(data, id=ts.ROW).add_model(
+    table = ts.table(data, one_row_per_subject=True).add_model(
         "logistic", event={"ill": 1}, predictors="age", classes=[]
     )
-    assert "all of the records have the event" in notes(table)
+    assert "all of the subjects have the event" in notes(table)
     assert "separation" not in notes(table)
 
 
@@ -177,7 +181,7 @@ def test_levels_the_wrong_way_round(levels: Any, call: str) -> None:
     ],
 )
 def test_true_is_not_a_text(values: Any, want: Any, text: str) -> None:
-    table = ts.table(frame(smokes=values), id=ts.ROW)
+    table = ts.table(frame(smokes=values), one_row_per_subject=True)
     stops(lambda: table.add_count(rows="Smokes", where={"smokes": want}), text)
 
 
@@ -188,7 +192,7 @@ def test_treatments_that_are_numbers_or_have_a_space_behind_the_name() -> None:
     data = frame(arm=[1, 1, 2, 2], age=[50, 60, 70, 81])
     table = by_arm(data).add_summary("age", stats="mean")
     assert row(only_page(table), "age") == ["55.0", "75.5"]
-    page = only_page(table.add_comparison("difference (ci)", to="1"))
+    page = only_page(table.add_comparison("difference (ci)", reference="1"))
     assert row(page, "age")[2].startswith("20.5 (")
     spaces = frame(arm=["A", "A ", "B", " B"], age=[1, 2, 3, 4])
     page = only_page(by_arm(spaces).add_summary("age", stats="n"))

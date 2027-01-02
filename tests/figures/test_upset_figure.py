@@ -28,7 +28,7 @@ COMBINED = EFFECTS.groupby("id")["what"].agg(lambda v: frozenset(v))
 
 
 def draw(sets: Any = "what", data: Any = EFFECTS, **more: Any) -> Any:
-    return upset(data, sets, **{"id": "id", "out_of": PEOPLE, **more})
+    return upset(data, sets, **{"id": "id", "subject_data": PEOPLE, **more})
 
 
 def columns(plot: Any) -> list[tuple[frozenset[str], float, int]]:
@@ -67,7 +67,7 @@ def seen(plot: Any) -> dict[frozenset[str], int]:
 
 
 def test_each_bar_is_as_high_as_its_combination() -> None:
-    plot = draw(most=60)
+    plot = draw(top=60)
     assert seen(plot) == dict(COMBINED.value_counts())
     numbers = [*seen(plot).values()]
     assert numbers == sorted(numbers, reverse=True)
@@ -92,7 +92,7 @@ def test_the_sets_stand_in_the_order_of_their_size() -> None:
 
 
 def test_most_limits_the_bars_and_counts_the_rest() -> None:
-    plot = draw(most=4)
+    plot = draw(top=4)
     want = COMBINED.value_counts()
     assert sorted(seen(plot).values(), reverse=True) == list(want[:4])
     rest = (
@@ -104,7 +104,7 @@ def test_most_limits_the_bars_and_counts_the_rest() -> None:
 @pytest.mark.parametrize("engine", ["pandas", "polars"])
 def test_groups_divide_the_bars(engine: str) -> None:
     turn = pl.from_pandas if engine == "polars" else (lambda x: x)
-    plot = draw(data=turn(EFFECTS), out_of=turn(PEOPLE), by="arm", most=60)
+    plot = draw(data=turn(EFFECTS), subject_data=turn(PEOPLE), by="arm", top=60)
     assert seen(plot) == dict(COMBINED.value_counts())
     rows = plot.numbers if engine == "pandas" else plot.numbers.to_pandas()
     arm = PEOPLE.set_index("id")["arm"]
@@ -122,11 +122,11 @@ def test_groups_divide_the_bars(engine: str) -> None:
     assert low.y.max() == pytest.approx(high.y.min())
     assert low.own["color"] != high.own["color"]
     subjects = ts.subject_data(turn(PEOPLE), id="id", by="arm")
-    assert subjects.plot.upset(turn(EFFECTS), "what", most=60).alt == plot.alt
+    assert subjects.plot.upset(turn(EFFECTS), "what", top=60).alt == plot.alt
 
 
 def test_a_hidden_group_leaves_its_part_of_the_numbers() -> None:
-    plot = draw(by="arm", most=60).group("Placebo", visible=False)
+    plot = draw(by="arm", top=60).group("Placebo", visible=False)
     arm = PEOPLE.set_index("id")["arm"]
     drug = COMBINED[arm.loc[COMBINED.index].to_numpy() == "Drug"]
     page = plot._layout_of()
@@ -138,7 +138,7 @@ def test_a_hidden_group_leaves_its_part_of_the_numbers() -> None:
 
 def test_columns_with_yes_and_no() -> None:
     data = pd.DataFrame({k: RNG.random(60) > 0.5 for k in "abcd"})
-    plot = upset(data, list("abcd"))
+    plot = upset(data, list("abcd"), one_row_per_subject=True)
     want = data[data.any(axis=1)].value_counts()
     got = {tuple(k in names for k in "abcd"): n for names, n in seen(plot).items()}
     assert got == {tuple(map(bool, k)): n for k, n in want.items()}
@@ -146,7 +146,7 @@ def test_columns_with_yes_and_no() -> None:
 
 def test_an_empty_cell_counts_as_no_and_a_note_says_so() -> None:
     data = pd.DataFrame({"a": ["yes", None, "yes"], "b": ["no", "yes", "yes"]})
-    plot = upset(data, ["a", "b"])
+    plot = upset(data, ["a", "b"], one_row_per_subject=True)
     assert "a: missing in 1 subject, counted as no." in plot.notes
 
 
@@ -164,7 +164,9 @@ def test_the_methods_change_what_they_name() -> None:
     plot = draw(by="arm").group("Drug", color="#123456").points(color="red")
     svg = plot._bytes("svg").decode()
     assert "#123456" in svg and "#ff0000" in svg
-    page = draw().texts({"Pain": "Ache", "Subjects in the set": "All"})._layout_of()
+    page = (
+        draw().replace_text({"Pain": "Ache", "Subjects in the set": "All"})._layout_of()
+    )
     assert {"Ache", "All"} <= set(texts(page))
     plain_ = draw().stripes(visible=False).axis_labels(visible=False)._layout_of()
     assert not [m for m in plain_.marks if m.part == "stripes"]
@@ -183,8 +185,8 @@ def test_long_names_and_many_sets_can_be_read(sets: int) -> None:
     )
     people = pd.DataFrame({"id": range(400)})
     people["arm"] = [f"Group {i % 12} of this study" for i in range(400)]
-    many = draw(data=data, out_of=people, by="arm")
-    one = draw(data=data, out_of=None, most=1)
+    many = draw(data=data, subject_data=people, by="arm")
+    one = draw(data=data, subject_data=None, top=1)
     for plot in (many, one, many.font(fontsize=5), one.font(fontsize=12)):
         page = plot._layout_of()
         assert not faults(page)
@@ -193,7 +195,7 @@ def test_long_names_and_many_sets_can_be_read(sets: int) -> None:
 
 def test_large_numbers_are_turned_where_they_have_no_room() -> None:
     data = pd.DataFrame({k: RNG.random(90_000) > 0.4 for k in "abcd"})
-    plot = upset(data, list("abcd"))
+    plot = upset(data, list("abcd"), one_row_per_subject=True)
     wide, small = plot._layout_of(), plot.layout(width=3.0)._layout_of()
     assert {t.rotation for t in wide.texts} == {0.0}
     assert {t.rotation for t in small.texts} == {0.0, 90.0}
@@ -202,7 +204,7 @@ def test_large_numbers_are_turned_where_they_have_no_room() -> None:
 
 def test_nobody_in_any_set() -> None:
     data = pd.DataFrame({"a": [False, False], "b": [False, False]})
-    plot = upset(data, ["a", "b"])
+    plot = upset(data, ["a", "b"], one_row_per_subject=True)
     assert texts(plot._layout_of(), "data_labels") == ["No values"]
     assert "2 subjects are in none of these sets." in plot.notes
 
@@ -213,8 +215,8 @@ def test_nobody_in_any_set() -> None:
         ({"sets": None}, "say what the sets are"),
         ({"sets": {"One": {"what": "Pain"}}}, "1 set cannot overlap"),
         ({"sets": ["what", "id"]}, "needs variables with yes and no"),
-        ({"most": 0}, "from 1 to 60"),
-        ({"most": True}, "from 1 to 60"),
+        ({"top": 0}, "from 1 to 60"),
+        ({"top": True}, "from 1 to 60"),
         ({"sets": "wat"}, "Did you mean 'what'"),
     ],
 )
@@ -228,15 +230,15 @@ def test_what_does_not_fit_the_figure_stops_with_help() -> None:
     with pytest.raises(InputError, match="50 sets are too many"):
         upset(many, "what", id="id")
     with pytest.raises(InputError, match="never overlap"):
-        upset(PEOPLE, "arm")
+        upset(PEOPLE, "arm", one_row_per_subject=True)
     with pytest.raises(InputError, match="Did you mean 'Drug'"):
         draw(by="arm").group("Drg", color="red")
-    with pytest.raises(InputError, match=r"most= shows fewer.*width="):
+    with pytest.raises(InputError, match=r"top= shows fewer.*width="):
         draw().layout(width=1.5)._layout_of()
     with pytest.raises(InputError, match="height="):
         draw().layout(height=1.2)._layout_of()
     with pytest.raises(InputError, match="Did you mean 'Subjects in the set'"):
-        draw().texts({"Subjects in a set": "Patients"})._layout_of()
+        draw().replace_text({"Subjects in a set": "Patients"})._layout_of()
     with pytest.raises(InputError, match="has no axes"):
         draw().legend("lines")
     with pytest.raises(InputError, match="no axes"):

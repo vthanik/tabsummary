@@ -5,7 +5,7 @@ One page for each treatment. The rows show the grade at baseline and the columns
 The column N is the number of patients with this baseline grade who have a record of the test at this visit. It is the
 100% of the row. It can be smaller than the N beside the treatment, for example if a patient left the study before the
 visit.
-`.add_denominator()` prints this column and takes the number from `percent_of="START"`. Patients whose value is missing
+`.add_denominator()` prints this column and takes the number from `denominator_by="START"`. Patients whose value is missing
 have a column of their own, and they count in N.
 
 The grades are derived from the value and the upper limit of normal (ULN), with the limits of the CTCAE for
@@ -31,10 +31,10 @@ grades = {f"Grade {i}": i for i in range(5)}
     safety.table(
         adlb,
         columns="GRADE",
-        sections=["PARAMCD", "AVISIT"],
+        row_groups=["PARAMCD", "AVISIT"],
         pages="TRT01A",
         where={"PARAMCD": [*times_uln], "AVISITN": ">1"},
-        percent_of="START",
+        denominator_by="START",
         levels={
             "TRT01A": ["Placebo", "Low Dose", "High Dose"],
             "AVISIT": "AVISITN",
@@ -48,10 +48,10 @@ grades = {f"Grade {i}": i for i in range(5)}
             "START": "Baseline grade",
             "GRADE": "Grade at the visit",
         },
+        layout="tabular",
     )
     .add_count("START")
     .add_denominator()
-    .section_labels(own_column=True)
     .add_footnote("ALT = alanine aminotransferase. BILI = total bilirubin.")
     .title("Table 14.3.4.7", "Liver function: grade at each visit", "Safety population")
     .save(

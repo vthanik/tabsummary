@@ -24,7 +24,7 @@
       mean change in each laboratory test.
     - Percentages: one row for each event or subject, for example `heatmap(adae, "AEBODSYS")` for the
       classes of adverse events. For events, all subjects are also needed, from
-      [`ts.subject_data`](../subject_data.md) or `out_of`.
+      [`ts.subject_data`](../subject_data.md) or `subject_data`.
     - Correlations: one row for each subject, one variable for each measurement.
 
 `value`
@@ -57,25 +57,29 @@
       others.
 
 `sort`
-:   Order of the rows of a heat map of percentages. For means, use `levels`, which always takes
-    precedence.
+:   Order of the rows, by a rule.
 
-    - `ts.FREQUENCY`: most subjects first. This is the default.
-    - `ts.EVENTS`: most rows first.
-    - `ts.ALPHABET`: alphabetical.
-    - The name of one of your groups, for example `"Placebo"`: the highest percent in this group first.
-    - The name of a numeric variable of your data: the smallest value first.
-    - A list of these, for example `["Placebo", ts.ALPHABET]`: the second rule breaks ties of the first.
+    - `"frequency"`: most subjects first. The default.
+    - `"events"`: most rows first. A subject can count several times.
+    - `"alphabetical"`: from A to Z.
+    - A list of these, for example `["frequency", "alphabetical"]`: the second rule decides where the first one
+      finds no difference.
 
-    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events.
+    This is for a heat map of percentages. For means, use `levels`.
+
+`sort_by`
+:   Order of the rows, by something that you name. Write it in place of `sort`, not beside it.
+
+    - The name of a group, for example `"Placebo"`: the highest percent in this group first.
+    - The name of a variable of your data: the smallest value first, and texts by the alphabet.
+    - A list of these, for example `["Placebo", "AEDECOD"]`: first by the group, and equal rows by their name.
 
 `ascending`
-:   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
-    above.
+:   Direction of `sort` or `sort_by`, as in pandas. Without it, each rule has the direction described above.
 
     - `True`: smallest number first, or A to Z.
     - `False`: largest number first, or Z to A.
-    - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
+    - A list with one value for each name, if `sort_by` is a list: `sort_by=["Placebo", "High Dose"],
       ascending=[False, True]`.
 
     For percentages only.
@@ -83,6 +87,10 @@
 `at_least`
 :   Shows only rows that reach this frequency in at least one group: a percent, `at_least="5%"`, or
     a number of subjects, `at_least=10`. For percentages only.
+
+`top`
+:   Shows only the most frequent rows over all groups, for example `top=8` for eight of them. Those
+    as frequent as the last one are shown too, and a note says so. For percentages only.
 
 `per_page`
 :   Number of rows in one picture, for example `per_page=15`. The other rows are in further pictures with the
@@ -240,18 +248,26 @@ A percent, as in the first figure, or a number of subjects that at least one gro
 safety.plot.heatmap(adae, "AEDECOD", at_least=12)
 ```
 
-### `sort=`: sort the rows
+### `top=`: the most frequent rows
 
-The default is `ts.FREQUENCY`, the number of subjects. `ts.ALPHABET` sorts by name:
+The ten terms that the most subjects have, all groups together:
 
 ```python
-safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort=ts.ALPHABET)
+safety.plot.heatmap(adae, "AEDECOD", top=10)
+```
+
+### `sort=` and `sort_by=`: sort the rows
+
+The default is `"frequency"`, the number of subjects. `"alphabetical"` sorts by name:
+
+```python
+safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="alphabetical")
 ```
 
 The name of a group sorts by this group:
 
 ```python
-safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="Placebo")
+safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort_by="Placebo")
 ```
 
 ### `ascending=`: turn the order around
@@ -285,13 +301,13 @@ ts.plot.heatmap(liver, ["bilirubin", "albumin", "copper"], panels="treatment")
 ### Set the range of the colors
 
 By default, the largest number has the strongest color. With the same `limits` in
-[`color_bar`](../figure/legend-and-texts.md#color_bar), the colors of two figures can be compared:
+[`colorbar`](../figure/legend-and-texts.md#colorbar), the colors of two figures can be compared:
 
 ```python
 change = safety.plot.heatmap(
     adlb, "PCHG", rows="PARAM", where={"AVISIT": "Week 8"}, labels=names
 )
-change.color_bar(limits=(-30, 30))
+change.colorbar(limits=(-30, 30))
 ```
 
 A value beyond the limits has the color of the end. Its printed number does not change, and a note says how many
@@ -301,7 +317,7 @@ The same distance from 0 is always equally strong on both sides. With `limits=(-
 as 10, and only 40 has the strongest color:
 
 ```python
-change.color_bar(limits=(-10, 40))
+change.colorbar(limits=(-10, 40))
 ```
 
 ### Your own colors
@@ -309,7 +325,7 @@ change.color_bar(limits=(-10, 40))
 Two colors for numbers without negative values, three with them:
 
 ```python
-change.color_bar(colors=["#5E3C99", "white", "#E66101"], label="Mean change (%)")
+change.colorbar(colors=["#5E3C99", "white", "#E66101"], label="Mean change (%)")
 ```
 
 ### Without the numbers
@@ -335,7 +351,7 @@ safety.plot.heatmap(adlb, "PCHG", columns="AVISIT")
 `sort` and `at_least` are for percentages:
 
 ```{.python .error}
-safety.plot.heatmap(adlb, "PCHG", rows="PARAM", sort=ts.ALPHABET)
+safety.plot.heatmap(adlb, "PCHG", rows="PARAM", sort="alphabetical")
 ```
 
 A list needs at least two variables:

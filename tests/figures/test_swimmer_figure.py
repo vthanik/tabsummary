@@ -115,7 +115,7 @@ def test_lanes_are_the_days_the_longest_first(engine: Any) -> None:
 
 
 def test_doses_are_bars_from_the_first_to_the_last_day() -> None:
-    plot = draw({"data": DOSES, **SPAN, "color": "mg"}, show_in="weeks")
+    plot = draw({"data": DOSES, **SPAN, "color": "mg"}, display_unit="weeks")
     found = sorted(lanes(plot))
     want = sorted((i, (a - 1) / 7, b / 7) for i, a, b, _ in DOSES.to_numpy())
     assert len(found) == len(want) == 60
@@ -217,7 +217,7 @@ def test_side_effects_of_the_pilot_study() -> None:
     serious = {"data": ae, "day": "ASTDY", "where": {"AESEV": "SEVERE"}}
     first = {"data": ae, "day": "ASTDY", "keep": "first"}
     plot = ts.subject_data(sl, id="USUBJID", by="TRT01A").plot.swimmer(
-        length, time_unit="days", show_in="months", per_page=40,
+        length, time_unit="days", display_unit="months", per_page=40,
         marks={"Severe": serious, "First": first},
     )  # fmt: skip
     treated = set(sl.loc[sl[length].notna(), "USUBJID"])
@@ -594,7 +594,7 @@ def to_rgb_255(color: str) -> Any:
 
 def short(**more: Any) -> Any:
     inner = {"data": SHORT, **SPAN, "color": "level"}
-    words = {"data": LONG, "by": None, "sort": ts.ALPHABET, "inner_bars": inner,
+    words = {"data": LONG, "by": None, "sort": "alphabetical", "inner_bars": inner,
              "levels": {"level": ["Mild", "Severe"]}}  # fmt: skip
     return (
         draw(**{**words, **more})
@@ -645,7 +645,7 @@ def test_a_short_lane_has_its_color_and_does_not_hide_its_inner_bar() -> None:
 
 def test_a_length_of_0_stays_without_a_bar_and_a_period_of_no_length_is_seen() -> None:
     people = LONG.assign(half=[0, 1, 400, 500])
-    plot = draw(data=people, by=None, sort=ts.ALPHABET, inner_bars="half")
+    plot = draw(data=people, by=None, sort="alphabetical", inner_bars="half")
     plot = plot.inner_bars(color="#00A000").legend(visible=False)
     assert in_color(plot, "#00A000", 4) == [False, True, True, True]
     months = {"data": SHORT, **SPAN, "color": "level"}

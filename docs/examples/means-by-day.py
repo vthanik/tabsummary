@@ -14,7 +14,7 @@ chicks = pd.read_csv("data/chicks.csv")
         chicks,
         id="chick",
         columns="diet",
-        sections="day",
+        row_groups="day",
         where={"day": [0, 6, 12, 18]},
         labels={"day": "Day", "weight": "Weight (g)"},
     )

@@ -14,8 +14,8 @@ and six side effects, so you can check every number by counting.
 | Column | A column of the printed table | `Placebo` |
 | Row | A row of the printed table | `Mean` in `Week 1`, with 75.0 and 66.0 |
 | Statistic | A number that describes several values | `n` is how many values there are, `Mean` is their average |
-| Section | Rows of the printed table below a label of their own | `Week 1` |
-| Page | A part of the printed table with its own title and column labels. A short table has one | The whole second table |
+| Row group | Rows of the printed table below a label of their own | `Week 1` |
+| Page | A part of the printed table with its own title and column headers. A short table has one | The whole second table |
 | N | The number of subjects in a column. It stands below the label and is the 100% | 2 |
 
 These are the data, with one row for each patient and visit:
@@ -41,11 +41,11 @@ And this is the table made from them:
         visits,
         id="patient",
         columns="treatment",
-        sections="visit",
+        row_groups="visit",
         levels={"treatment": ["Placebo", "Drug"]},
     )
     .add_summary("pulse", stats=["n", "mean"], label=False)
-    .column_labels(row_labels="Pulse")
+    .row_labels(header="Pulse")
     .title("Pulse at each visit")
 )
 ```
@@ -180,7 +180,7 @@ Check it by hand:
 - Patient 8 had no side effect and has no row in `effects`, but still counts in N.
 - `effects` does not say who got which treatment. The package finds it through `id`.
 
-The label "effect" at the left is the name of the variable. The step `.column_labels(row_labels="Side effect")` prints
+The label "effect" at the left is the name of the variable. The step `.row_labels(header="Side effect")` prints
 another text there.
 
 ## Three rules
@@ -232,7 +232,7 @@ treated.table().add_count("effect")
 ## Use your own data
 
 Copy this block and replace the parts in `<angle brackets>`. If your data have no variable that identifies the person
-and each row is one person, write `id=ts.ROW`:
+and each row is one person, write `one_row_per_subject=True`:
 
 ```{.python .skip}
 import pandas as pd

@@ -27,6 +27,7 @@ Per dose                        (N=116)                      (N=113)            
   Administration site event  23/116 (19.8)  (13.0, 28.3)   9/113 ( 8.0)  ( 3.7, 14.6)  32/229 (14.0)  ( 9.8, 19.2)
   Systemic event             22/116 (19.0)  (12.3, 27.3)  14/113 (12.4)  ( 6.9, 19.9)  36/229 (15.7)  (11.3, 21.1)
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+The statistics take each record as independent.
 95% CI for percentages: Clopper-Pearson.
 Each Dose: 100 % is the subjects with a record of the same Dose.
 Per subject: 100 % is the subjects with a record.

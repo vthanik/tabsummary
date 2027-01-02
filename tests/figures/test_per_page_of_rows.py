@@ -13,9 +13,10 @@ ROWS = pd.DataFrame({
     "hr": [0.8, 0.7, 0.9, 0.5, 1.2, 0.8, 0.9, 1.1, 0.7, 0.8, 2.4],
     "size": [100, 50, 50, *[20] * 5, 30, 30, 40],
     "p": [0.01, *[0.2] * 10],
-}).assign(low=lambda d: d["hr"] * 0.6, high=lambda d: d["hr"] * 1.6)  # fmt: skip
-WORDS = {"label": "who", "sections": "part", "estimate": "hr", "low": "low",
-         "high": "high", "weight": "size", "p": "p"}  # fmt: skip
+}).assign(conf_low=lambda d: d["hr"] * 0.6,
+conf_high=lambda d: d["hr"] * 1.6)  # fmt: skip
+WORDS = {"label": "who", "row_groups": "part", "estimate": "hr", "conf_low": "conf_low",
+         "conf_high": "conf_high", "weight": "size", "p_value": "p"}  # fmt: skip
 SUBJECTS = pd.DataFrame({"id": range(90), "arm": ["A", "B", "C"] * 30})
 TERMS = [f"Event {chr(65 + i)}" for i in range(7)]
 EVENTS = pd.DataFrame(
@@ -64,7 +65,7 @@ def test_a_table_is_divided_too():
     ).query("arm != 'C'")  # fmt: skip
     table = ts.subject_data(people, id="id", by="arm").table(subgroups=["sex", "site"])
     table = table.add_survival(time="days", time_unit="days", event={"dead": 1})
-    table = table.add_comparison("hazard ratio (ci)", to="A")
+    table = table.add_comparison("hazard ratio (ci)", reference="A")
     whole, plot = (ts.plot.forest(table, **w) for w in ({}, {"per_page": 5}))
     assert len(plot._pages()) > 1
     assert plot.numbers.equals(whole.numbers)
@@ -74,7 +75,9 @@ def test_a_table_is_divided_too():
 
 
 def bars(**more):
-    return ts.plot.bars(EVENTS, "term", id="id", by="arm", out_of=SUBJECTS, **more)
+    return ts.plot.bars(
+        EVENTS, "term", id="id", by="arm", subject_data=SUBJECTS, **more
+    )
 
 
 @pytest.mark.parametrize("horizontal", [None, True, False])
@@ -95,8 +98,8 @@ def test_bars_are_divided_into_pages(horizontal):
 
 
 def test_each_page_of_bars_has_its_p_values():
-    plot = bars(per_page=3).add_comparison("p-value", to="A")
-    whole = bars().add_comparison("p-value", to="A")
+    plot = bars(per_page=3).add_comparison("p-value", reference="A")
+    whole = bars().add_comparison("p-value", reference="A")
     tests = [
         {(r["name"], r["group"]): r["text"] for r in p._spec.statistics
          if r["statistic"] == "p-value"} for one in (whole, plot) for p in one._pages()

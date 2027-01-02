@@ -17,8 +17,8 @@ from .._ask import Ask, condition, listed
 from .._data import Data, is_frame
 from .._errors import InputError, one_of
 from .._groups import Group, levels_of, not_shown
-from .._order import least_note
-from .._package_words import ALPHABET, N
+from .._order import check_top, least_note, sort_of, top_notes
+from .._package_words import FIGURE_DENOMINATORS, Word, chosen_one
 from ..stat._answer import Answer
 from . import _levels, _read
 from ._base import Draft
@@ -61,14 +61,19 @@ class Terms:
         """Subjects of the groups that are shown."""
         return int(_read.in_groups(self.asked).sum())
 
-    def out_of(self, panel: str, group: Group, name: str) -> int:
+    def names(self) -> list[str]:
+        """The names of the lines, in one order for all panels."""
+        return self.counter.in_order(self.lines)
+
+    def denominator(self, panel: str, group: Group, name: str) -> int:
         """What 100% is in a line, also if nobody has it."""
         for term in self.lines:
             if (term.panel, term.name) == (panel, name):
-                return term.counts[group.key].out_of
+                return term.counts[group.key].denominator
         block = self.asked.blocks()[self.panels.index(panel)]
         found: dict[str, int] = self.asked.once(
-            ("out of", panel, name), lambda: self.counter.out_of(block, [name], NO_ROWS)
+            ("out of", panel, name),
+            lambda: self.counter.denominator(block, [name], NO_ROWS),
         )
         return found[group.key]
 
@@ -82,15 +87,17 @@ class Terms:
             block = self.asked.blocks()[self.panels.index(panel)]
             return next(g.count for g in block.people.groups if g.key == group.key)
         names = {t.name for t in self.lines if t.name not in self.counter.risk}
-        some = {self.out_of(panel, group, name) for name in names}
+        some = {self.denominator(panel, group, name) for name in names}
         return some.pop() if len(some) == 1 else None
 
 
 def read_terms(
     name: str, data: Any, column: Any, words: Mapping[str, Any], *,
-    heading: str | None = None, stack: str | None = None, at_least: Any = None,
+    heading: str | None = None, stack: str | None = None,
+    at_least: Any = None, top: Any = None,
     sort: Any = None, ascending: Any = None, at_risk: Any = None,
-    percent_of: Any = N, confidence: float = 0.95, line: str = "line",
+    sort_by: Any = None, denominator: Any = None, denominator_by: Any = None,
+    confidence: float = 0.95, line: str = "line",
     known_order: bool = False,
 ) -> tuple[Terms, Draft]:  # fmt: skip
     """Count the subjects.
@@ -101,20 +108,27 @@ def read_terms(
     """
     from ..stat._input import confidence_level
 
+    check_top(name, top)
     data, column = _read.split_first(data, column)
-    if percent_of is not N:
+    sort = sort_of(sort, sort_by, what="a variable or a treatment")
+    whole = chosen_one(
+        denominator, denominator_by, FIGURE_DENOMINATORS, "denominator"
+    )
+    whole = Word.COLUMN_N if whole is None else whole
+    has_people = words.get("subject_data") is not None
+    if whole is not Word.COLUMN_N:
         words = _with_people(data, words)
-    asked = _read.question(name, data, words, events=True)
+    asked = _read.question(name, data, words, events=True, counts=True)
     asked.confidence = confidence_level(confidence)
     column = _read.column(asked, column, 'the events, such as "term".')
-    if words.get("out_of") is None and asked.people.id and asked.people.twice:
+    if words.get("subject_data") is None and asked.people.id and asked.people.twice:
         raise InputError(
-            f"{name}(): out_of=: give the table with all subjects. The data have "
+            f"{name}(): subject_data=: give the table with all subjects. The data have "
             "several rows for a subject, and nobody without an event is in them, so "
             "100% is not known." + _ONLY_ROWS * (name == "bars")
         )
     columns = [c for c in (heading, column, stack) if c is not None]
-    for one, word in ((heading, "sections="), (stack, "stack=")):
+    for one, word in ((heading, "row_groups="), (stack, "stack=")):
         if one is not None:
             asked.data.need(one, word)
     if stack is not None and stack not in asked.levels:
@@ -124,14 +138,19 @@ def read_terms(
             asked.levels = {**asked.levels, stack: [v.label for v in found]}
     if known_order and sort is None and column not in asked.levels:
         if order := _levels.known_order(asked.data, column):
+            if isinstance(ascending, bool):
+                raise InputError(
+                    f"ascending=: {column} has a known order, {order[0]} to "
+                    f'{order[-1]}. To sort it, write sort= too: sort="frequency".'
+                )
             asked.levels = {**asked.levels, column: order}
     if len(set(columns)) < len(columns):
         raise InputError(f"{name}(): {column} is listed twice.")
     _read.split(asked, words.get("panels"))
     asked.options |= {
         "columns": {c: asked.data.label(c) for c in columns}, "sort": sort,
-        "ascending": ascending, "at_least": at_least, "at_risk": at_risk,
-        "percent_of": percent_of,
+        "ascending": ascending, "at_least": at_least, "top": top, "at_risk": at_risk,
+        "whole": whole,
     }  # fmt: skip
     path = [c for c in columns if c != stack]
     _check_order_words(asked, path)
@@ -143,6 +162,7 @@ def read_terms(
         for term in counter.lines(panel, block)
     ]
     lines = [one for top in tops for one in (top, *top.below)]
+    counter.check_no_line(lines, people=has_people)
     levels: list[str] = []
     if stack is not None:
         seen = {level for one in lines for level in one.parts}
@@ -153,14 +173,36 @@ def read_terms(
     return Terms(counter, label, panels, lines, levels, title), Draft(notes)
 
 
+def read_panels(
+    name: str, data: Any, column: Any, words: Mapping[str, Any], *,
+    at_least: Any, top: Any, **said: Any,
+) -> tuple[Terms, Draft, list[str]]:  # fmt: skip
+    """The lines of a figure with one axis for all panels, their notes and names.
+
+    What is frequent in one panel has its percent in all of them.
+    """
+    terms, draft = read_terms(
+        name, data, column, words, at_least=at_least, top=top, **said
+    )
+    shown = {t.name for t in terms.lines}
+    if (at_least, top) != (None, None) and len(terms.panels) > 1:
+        terms, _ = read_terms(name, data, column, words, **said)
+    return terms, draft, [n for n in terms.names() if n in shown]
+
+
 def _check_order_words(asked: Ask, path: Sequence[str]) -> None:
     """Stop if ``ascending=`` or ``levels=`` say what cannot happen."""
     sort, ascending = asked.options["sort"], asked.options["ascending"]
+    if isinstance(ascending, bool) and sort is None and path[-1] in asked.levels:
+        raise InputError(
+            f"ascending=: levels= gives the order of {path[-1]}. To sort it, write "
+            f'sort= too, for example sort={Word.ALPHABETICAL}.'
+        )
     for name in ascending if isinstance(ascending, Mapping) else ():
         if name in asked.levels and not (isinstance(sort, Mapping) and name in sort):
             raise InputError(
                 f"ascending=: levels= gives the order of {name}. To sort it, name it "
-                f"in sort= too: sort={{{name!r}: {ALPHABET}}}."
+                f"in sort= too: sort={{{name!r}: {Word.ALPHABETICAL}}}."
             )
     said = asked.levels.get(path[-1])
     if len(path) < 2 or path[-1] in asked.below or not isinstance(said, Mapping):
@@ -199,12 +241,24 @@ def _notes(counter: Counter, tops: Sequence[Term], line: str) -> list[str]:
     counter.warn_at_risk()
     notes += _risk_notes(asked, counter.risk)
     classes = asked.panels or len(counter.columns) > 1
-    notes.append(least_note(asked, asked.data.label(column) if classes else None))
+    least = least_note(asked, asked.data.label(column) if classes else None)
+    if asked.panels:
+        where = " of any panel" if asked.people.by else " in any panel"
+        least = least.replace(" are shown.", f"{where} are shown.")
+    notes.append(least)
+    if counter.hides:
+        label = asked.data.label
+        outer = label(counter.columns[0]) if len(counter.columns) > 1 else None
+        panel = label(asked.panels) if asked.panels else None
+        notes += top_notes(
+            label(column), counter.top or 0, outer, counter.more, panel
+        )
     for name in asked.options["columns"]:
         if name in asked.levels:
             notes.append(_not_shown(counter, name))
     start = f"{line.capitalize()}s with"
-    return [text.replace("Rows with", start) for text in dict.fromkeys(notes) if text]
+    texts = [text.replace("Rows with", start) for text in dict.fromkeys(notes) if text]
+    return [text.replace(": rows with", f": {line}s with") for text in texts]
 
 
 WORST = re.compile(r"^(highest|maximum|minimum|worst)\s+", re.IGNORECASE)
@@ -239,7 +293,7 @@ def _in_several(counter: Counter, tops: Sequence[Term]) -> bool:
     return False
 
 
-def _base_text(asked: Ask, base: str) -> str:
+def _base_text(asked: Ask, base: Any) -> str:
     """What 100% is, if it is not the whole group."""
     label = asked.data.label
     if base == GROUP:
@@ -313,15 +367,15 @@ def _several(asked: Ask, column: str, stack: str) -> bool:
 
 
 _ONLY_ROWS = (
-    " If only subjects with a row count, write percent_of=ts.WITH_RECORD, or the "
-    'variable that tells 100% apart, such as percent_of="visit".'
+    ' If only subjects with a row count, write denominator="with_record", or '
+    'the variable that tells 100% apart, such as denominator_by="visit".'
 )
 
 
 def _with_people(data: Any, words: Mapping[str, Any]) -> Mapping[str, Any]:
     """If only subjects with a row are 100%, the data have all of them."""
     id, by = words.get("id"), words.get("by")
-    if id is None or words.get("out_of") is not None or not is_frame(data):
+    if id is None or words.get("subject_data") is not None or not is_frame(data):
         return words
     table = Data(data)
     names = [id, *([by] if isinstance(by, str) else by or ())]
@@ -330,7 +384,7 @@ def _with_people(data: Any, words: Mapping[str, Any]) -> Mapping[str, Any]:
     each = table.frame.select(dict.fromkeys(names)).unique(maintain_order=True)
     if len(each) > each[id].n_unique():
         return words  # a subject in two groups
-    return {**words, "out_of": each.to_native()}
+    return {**words, "subject_data": each.to_native()}
 
 
 def effect(
@@ -345,7 +399,9 @@ def effect(
         "odds ratio": shares.odds_ratio,
     }[measure]  # fmt: skip
     more = {} if method is None else {"method": method}
-    return what([a.n, b.n], [a.out_of, b.out_of], confidence=confidence, **more)
+    return what(
+        [a.n, b.n], [a.denominator, b.denominator], confidence=confidence, **more
+    )
 
 
 def drawn_effect(measure: str, a: Count, b: Count, found: Answer) -> Triple:
@@ -388,9 +444,9 @@ def effect_label(measure: str, reference: str, others: Sequence[str]) -> str:
 
 
 def reference_group(terms: Terms, to: str) -> tuple[Group, list[Group]]:
-    """The group of ``to=``, and those that share no subject with it."""
+    """The group of ``reference=``, and those that share no subject with it."""
     ref = terms.asked.people.group(to)
     others = [g for g in terms.groups if not (g.members & ref.members).any()]
     if not others:
-        raise InputError(f"to=: no group can be compared with {to!r}.")
+        raise InputError(f"reference=: no group can be compared with {to!r}.")
     return ref, others

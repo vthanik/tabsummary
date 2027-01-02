@@ -10,7 +10,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
 (
     safety.listing(
         adae.filter(pl.col("USUBJID").is_in(serious.to_list())),
-        sections=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
+        row_groups=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
         columns=[
             ["AEBODSYS", "AEDECOD"],
             ["ASTDY", "AENDY", "DURATION"],

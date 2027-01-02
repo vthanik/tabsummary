@@ -163,11 +163,11 @@ def test_wrong_words_stop(said: Any, words: list[str]) -> None:
 @pytest.mark.parametrize(
     "words",
     [
-        {"sort": ts.FREQUENCY, "stats": "n (%) [events]"},
+        {"sort": "frequency", "stats": "n (%) [events]"},
         {"top": 2, "stats": "n/N (%)"},
         {"at_least": "40%", "inside": "class"},
-        {"percent_of": ts.WITH_RECORD, "stats": "n (%)"},
-        {"percent_of": ts.ROW},
+        {"denominator": "with_record", "stats": "n (%)"},
+        {"denominator": "row_total"},
     ],
 )
 def test_it_is_the_table_of_these_subjects_only(words: dict[str, Any]) -> None:

@@ -131,7 +131,7 @@ all differences and Dunnett, and plain groups with Tukey. `run_crossover` is a c
 package agree on all 1223 numbers. Nine p-values of SAS are not compared, because this package has no Tukey
 correction for adjusted means. Change of the score at week 24, analysis of covariance:
 
-| | SAS | R | `.add_comparison("adjusted mean (ci)", "difference (ci)", "p-value", to="Placebo", covariates=["base", "site"])` |
+| | SAS | R | `.add_comparison("adjusted mean (ci)", "difference (ci)", "p-value", reference="Placebo", covariates=["base", "site"])` |
 |---|---|---|---|
 | Adjusted mean, placebo | 2.473676 | 2.473676 | 2.473676 |
 | Adjusted mean, low dose | 2.006893 | 2.006893 | 2.006893 |

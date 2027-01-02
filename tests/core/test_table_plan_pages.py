@@ -31,8 +31,6 @@ from table_data import (
     stops,
 )
 
-import tabsummary as ts
-
 NAMES = {"arm": "Treatment", "sex": "Sex", "stage": "Stage", "param": "Parameter"}
 
 
@@ -231,7 +229,7 @@ def test_the_treatment_on_the_pages_with_grades_in_the_columns():
 
 
 def test_a_shift_table_with_one_page_for_each_treatment():
-    table = safety().table(SHIFT, columns="worst", pages="arm", percent_of="base")
+    table = safety().table(SHIFT, columns="worst", pages="arm", denominator_by="base")
     placebo, drug = table.add_count("base").add_denominator().pages
     # 100 % is the same in all columns of a row, so it stands in a column N before them.
     assert [heading(c)[-1] for c in placebo.columns] == ["N", "0", "1", "2"]
@@ -244,7 +242,8 @@ def test_a_shift_table_with_one_page_for_each_treatment():
 
 
 def test_the_row_total_stands_in_each_cell_and_nobody_is_0_of_0():
-    table = safety().table(EVENTS, pages="arm", columns="grade", percent_of=ts.ROW,
+    table = safety().table(EVENTS, pages="arm", columns="grade",
+                           denominator="row_total",
                            levels={"grade": GRADES, "term": TERMS},
                            per_subject={"grade": "highest"})  # fmt: skip
     placebo, drug = table.add_count("term", stats="n/N (%)").pages
@@ -295,7 +294,7 @@ def test_total_gives_last_pages_for_each_other_page_value():
 
 
 def test_sections_stand_inside_the_pages():
-    table = safety().table(VISITS, pages="param", sections="visit")
+    table = safety().table(VISITS, pages="param", row_groups="visit")
     pulse, weight = table.add_summary("value", stats=["n", "mean"]).pages
     names = [x for x in labels(weight) if "Week" in x]
     assert [x.split(": ")[-1] for x in names] == ["Week 2", "Week 10"]
@@ -306,7 +305,7 @@ def test_sections_stand_inside_the_pages():
 
 def test_a_section_with_one_row_is_one_line():
     """The cells stand beside the visit and not one level below it."""
-    table = safety().table(VISITS, where={"param": "Weight"}, sections="visit",
+    table = safety().table(VISITS, where={"param": "Weight"}, row_groups="visit",
                            labels={"visit": "Visit"})  # fmt: skip
     page = only_page(table.add_summary("value", stats="mean"))
     assert [label.split(": ")[-1] for label in labels(page)][-2:] == [
@@ -321,7 +320,7 @@ def test_a_section_with_one_row_is_one_line():
 
 def test_sex_outside_the_visits_is_the_first_of_two_sections():
     table = safety().table(VISITS, where={"param": "Weight"},
-                           sections=["sex", "visit"])  # fmt: skip
+                           row_groups=["sex", "visit"])  # fmt: skip
     page = only_page(table.add_summary("value", stats=["n", "mean"]))
     assert rows(page, "mean") == [
         ["62.0", "65.7"],  # women, week 2: 60 64 | 61 70 66
@@ -358,8 +357,8 @@ def test_each_site_has_its_own_n():
 def test_the_laboratory_shift_of_the_pilot_study():
     """The table of the plan, against a pandas crosstab for each cell."""
     data = pilot("adlbgr")
-    table = pilot_safety().table(data, columns="ATOXGR", sections="PARAM",
-                                 pages="TRT01A", percent_of="BTOXGR",
+    table = pilot_safety().table(data, columns="ATOXGR", row_groups="PARAM",
+                                 pages="TRT01A", denominator_by="BTOXGR",
                                  where={"PARAMCD": "WBC"},
                                  levels={"BTOXGR": [0, 1, 2, 3]})  # fmt: skip
     table = table.add_count("BTOXGR").add_denominator()

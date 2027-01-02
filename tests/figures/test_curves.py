@@ -31,7 +31,7 @@ def test_events_stand_in_brackets_beside_the_number_at_risk():
 
 def test_the_headings_can_be_renamed_and_never_equal():
     plot = draw().axis_table("at risk", "events")
-    new = plot.texts({"Number at risk": "Still followed"})
+    new = plot.replace_text({"Number at risk": "Still followed"})
     assert "Still followed" in said(new) and "Number at risk" not in said(new)
     with pytest.raises(InputError, match="is not known"):
         draw().axis_table("at rsk")
@@ -42,7 +42,7 @@ def test_many_ticks_never_lay_the_numbers_over_each_other():
     try:
         page = plot._layout_of()
     except InputError as error:
-        assert "at=" in str(error) or "width" in str(error)
+        assert "times=" in str(error) or "width" in str(error)
     else:
         assert faults(page) == []
 
@@ -57,7 +57,7 @@ def test_names_with_two_lines_have_room(panels):
 
 def test_a_long_heading_takes_no_width_from_the_plot():
     plot = draw()
-    long = plot.texts(
+    long = plot.replace_text(
         {"Number at risk": "Subjects who are still followed at this time"}
     )
     assert long._layout_of().plots[0].left == pytest.approx(
@@ -83,18 +83,18 @@ def test_names_stand_only_at_the_left_panel():
 
 
 def test_the_intervals_say_what_they_are_and_what_is_missing():
-    plot = draw(time_unit="days").intervals(at=[60, 120])
+    plot = draw(time_unit="days").error_bars(times=[60, 120])
     assert "Vertical bars = 95% CI at 60 and 120 days." in plot.notes
     few = PEOPLE[(PEOPLE["arm"] == "Drug") | (PEOPLE["days"] < 100)]
-    lost = draw(few, time_unit="days").intervals(at=[224])
-    assert [m.group for m in marks(lost, "intervals")] == ["Drug"]
+    lost = draw(few, time_unit="days").error_bars(times=[224])
+    assert [m.group for m in marks(lost, "error_bars")] == ["Drug"]
     assert "Not estimable: 95% CI at 224 days for Placebo." in lost.notes
 
 
 @pytest.mark.parametrize("wrong", ["ticks", True, [], [-3], [10, "x"]])
 def test_times_of_intervals(wrong):
-    with pytest.raises(InputError, match="at="):
-        draw().intervals(at=wrong)
+    with pytest.raises(InputError, match="times="):
+        draw().error_bars(times=wrong)
 
 
 # ---- axes and frame
@@ -113,11 +113,15 @@ def test_the_curve_at_100_does_not_lie_on_the_border():
 @pytest.mark.parametrize(
     ("label", "more", "title"),
     [
-        ("Overall survival", {"show_in": "months"}, "Overall survival (months)"),
-        ("Overall survival (days)", {"show_in": "months"}, "Overall survival (months)"),
-        ("Days since start", {"show_in": "weeks"}, "Weeks since start"),
+        ("Overall survival", {"display_unit": "months"}, "Overall survival (months)"),
+        (
+            "Overall survival (days)",
+            {"display_unit": "months"},
+            "Overall survival (months)",
+        ),
+        ("Days since start", {"display_unit": "weeks"}, "Weeks since start"),
         ("Study day", {}, "Study day"),
-        ("Survival (OS)", {"show_in": "weeks"}, "Survival (OS), weeks"),
+        ("Survival (OS)", {"display_unit": "weeks"}, "Survival (OS), weeks"),
     ],
 )
 def test_the_axis_names_the_time_and_its_unit(label, more, title):
@@ -169,10 +173,10 @@ def test_only_what_is_printed_is_explained():
     plot = ts.plot.survival(months, time="m", event={"died": 1}, by="g")
     assert "NE" in said(plot) and plot.notes[-1] == "Abbreviation: NE, not estimable."
     assert not any("Abbreviation" in n for n in plot.add_stats("events").notes)
-    own = plot.texts({plot.notes[-1]: "NE = not reached."})
+    own = plot.replace_text({plot.notes[-1]: "NE = not reached."})
     assert own.notes[-1] == "NE = not reached."
     for nothing in ("", None):
-        none = plot.texts({plot.notes[-1]: nothing})
+        none = plot.replace_text({plot.notes[-1]: nothing})
         assert not any("Abbreviation" in n for n in none.notes)
 
 
@@ -187,7 +191,7 @@ def test_a_report_prints_the_abbreviations_below_the_footnotes_of_the_user(tmp_p
 
 def test_other_names_change_no_number():
     plot = draw()
-    new = plot.texts({"Placebo": "Control"})
+    new = plot.replace_text({"Placebo": "Control"})
     assert "Control" in said(new) and "Placebo" not in said(new)
     pd.testing.assert_frame_equal(plot.numbers, new.numbers)
 

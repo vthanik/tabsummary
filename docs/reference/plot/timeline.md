@@ -57,30 +57,36 @@
     `"day"`, the symbol is on the last day that the bars of the subject contain.
 
 `sort`
-:   Order of the rows. The rows of `marks` stay at the top.
+:   Order of the rows, by a rule. The rows of `marks` stay at the top.
 
-    - `ts.START`: the row that begins first is at the top. This is the default.
-    - `ts.ALPHABET`: by the name beside the bar.
-    - A variable of the bars, for example `sort="AESEV"`, the severity, from mild to severe. The first bar of a
-      row in this order decides its place. Rows without a value are last, and a note counts them.
-    - A list, for example `sort=["AESEV", ts.START]`: by the first one, and then by the next.
-    - A dictionary, if `bars` has several labels, for example `sort={"Medications": ts.ALPHABET}`. The other
+    - `"start"`: the row that begins first is at the top. This is the default.
+    - `"alphabetical"`: by the name beside the bar.
+    - A dictionary, if `bars` has several labels, for example `sort={"Medications": "alphabetical"}`. The other
       labels keep the default.
 
+`sort_by`
+:   Order of the rows, by a variable of the bars. Write it in place of `sort`, not beside it.
+
+    - One variable, for example `sort_by="AESEV"`, the severity, from mild to severe. The first bar of a
+      row in this order decides its place. Rows without a value are last, and a note counts them. Equal rows stand in
+      the order of their start.
+    - A list, for example `sort_by=["AESEV", "AEDECOD"]`: by the first one, and then by the next.
+    - A dictionary, if `bars` has several labels, for example `sort_by={"Adverse events": "AESEV"}`.
+
 `ascending`
-:   Direction of `sort`. `True`, the default: the first day, the letter A or the smallest value is at the top.
-    `False`: the last one. With a list in `sort`, one for each.
+:   Direction of `sort` or `sort_by`. `True`, the default: the first day, the letter A or the smallest value is at the top.
+    `False`: the last one. With a list in `sort_by`, one for each.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. With days, a bar
     includes its last day, and there is no day 0. `None` leaves the times as they are and labels the
     axis `Time`. [Where a day is drawn](#time_unit-where-a-day-is-drawn).
 
-`show_in`
-:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
+`display_unit`
+:   Unit to convert the times to, for example `time_unit="days", display_unit="months"`. Requires
     `time_unit`. A month has 30.4375 days, a year 365.25 days. It also converts `marks`.
 
-    `time_unit` and `show_in` are not for dates.
+    `time_unit` and `display_unit` are not for dates.
 
 `start`
 :   Where the time axis begins, in the unit that is shown, for example `start=-28`, or a date,
@@ -134,10 +140,11 @@ ts.plot.timeline(
 
 ### `bars=`, `"color"`: a color for each value
 
-Mild, moderate and severe have their own colors from light to dark:
+Mild, moderate and severe have their own colors from light to dark. `{**events, "color": "AESEV"}` is the
+dictionary `events` with one more entry:
 
 ```python
-safety.plot.timeline(subject="01-701-1211", bars=events | {"color": "AESEV"})
+safety.plot.timeline(subject="01-701-1211", bars={**events, "color": "AESEV"})
 ```
 
 ### `levels=`: order and names
@@ -147,27 +154,27 @@ safety.plot.timeline(subject="01-701-1211", bars=events | {"color": "AESEV"})
 ```python
 plot = safety.plot.timeline(
     subject="01-701-1211",
-    bars=events | {"color": "AESEV"},
+    bars={**events, "color": "AESEV"},
     levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
 )
 plot = plot.group("Mild", color="#cfe0f3").group("Moderate", color="#7aa6d8")
 plot.group("Severe", color="#1d4e9e")
 ```
 
-### `sort=`: the order of the rows
+### `sort=` and `sort_by=`: the order of the rows
 
 A variable of the bars, here the severity, from mild to severe:
 
 ```python
 safety.plot.timeline(
-    subject="01-701-1211", bars=events | {"color": "AESEV"}, sort="AESEV"
+    subject="01-701-1211", bars={**events, "color": "AESEV"}, sort_by="AESEV"
 )
 ```
 
-`ts.ALPHABET` sorts by the names:
+`"alphabetical"` sorts by the names:
 
 ```python
-safety.plot.timeline(subject="01-701-1211", bars=events, sort=ts.ALPHABET)
+safety.plot.timeline(subject="01-701-1211", bars=events, sort="alphabetical")
 ```
 
 ### `ascending=`: turn the order around
@@ -177,8 +184,8 @@ By default, the smallest is first. `ascending=False` puts the largest first, her
 ```python
 safety.plot.timeline(
     subject="01-701-1211",
-    bars=events | {"color": "AESEV"},
-    sort="AESEV",
+    bars={**events, "color": "AESEV"},
+    sort_by="AESEV",
     ascending=False,
 )
 ```
@@ -188,7 +195,7 @@ safety.plot.timeline(
 ```python
 safety.plot.timeline(
     subject="01-701-1211",
-    bars=events | {"where": {"AESEV": ["MODERATE", "SEVERE"]}},
+    bars={**events, "where": {"AESEV": ["MODERATE", "SEVERE"]}},
 )
 ```
 
@@ -207,7 +214,7 @@ medications = pd.DataFrame({
 safety.plot.timeline(
     subject="01-701-1211",
     bars={
-        "Adverse events": events | {"color": "AESEV"},
+        "Adverse events": {**events, "color": "AESEV"},
         "Medications": {
             "data": medications,
             "id": "patient_no",
@@ -225,7 +232,7 @@ A list makes a picture for each subject. In a report, each has its own page:
 
 ```python
 safety.plot.timeline(
-    subject=["01-718-1170", "01-717-1174"], bars=events | {"color": "AESEV"}
+    subject=["01-718-1170", "01-717-1174"], bars={**events, "color": "AESEV"}
 )
 ```
 
@@ -332,14 +339,14 @@ ts.plot.timeline(
 
 With `time_unit=None`, the same bar goes from 5 to 7.
 
-### `time_unit=` and `show_in=`: another unit of time
+### `time_unit=` and `display_unit=`: another unit of time
 
-`time_unit` is the unit in the data, by default `"days"`, and `show_in` the one in the figure.
+`time_unit` is the unit in the data, by default `"days"`, and `display_unit` the one in the figure.
 Both can be `"days"`, `"weeks"`, `"months"` or `"years"`:
 
 ```python
 safety.plot.timeline(
-    subject="01-702-1082", bars=events, time_unit="days", show_in="weeks"
+    subject="01-702-1082", bars=events, time_unit="days", display_unit="weeks"
 )
 ```
 
@@ -354,7 +361,7 @@ safety.plot.timeline(subject="01-701-1212", bars=events)
 A variable that is not in the data frame of the bars:
 
 ```{.python .error}
-safety.plot.timeline(subject="01-701-1211", bars=events, sort="SEVERITY")
+safety.plot.timeline(subject="01-701-1211", bars=events, sort_by="SEVERITY")
 ```
 
 The variables with the days are required:

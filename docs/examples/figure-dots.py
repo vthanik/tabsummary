@@ -20,7 +20,7 @@ figure = safety.plot.dots(
     levels={"TRT01A": ["Placebo", "High Dose"]},
     at_least="8%",
     labels={"AEDECOD": "Adverse event"},
-).add_comparison("difference (ci)", to="Placebo")
+).add_comparison("difference (ci)", reference="Placebo")
 
 tr.Report(figure).title(
     "Figure 14.3.1.1", "Adverse events compared with placebo", "Safety population"

@@ -559,7 +559,7 @@ def _ratio_test(fit: Any, row: Any) -> tuple[float, float]:
     return math.nan, math.nan
 
 
-# ---- the rows of one section
+# ---- the rows of one row group
 
 
 class _Rows:
@@ -615,7 +615,7 @@ class _Rows:
         section = f" ({self.body.section})" if self.body.section else ""
         raise InputError(
             f"add_model(): subject {who!r} has {often} records in one model"
-            f"{section}. Choose one with where= or sections=. If the records belong "
+            f"{section}. Choose one with where= or row_groups=. If the records belong "
             f"together, add {self.records.people.id!r} to predictors= and classes=, as "
             'in a crossover trial, or use "mmrm" for visits.'
         )
@@ -756,7 +756,7 @@ class _Rows:
                 p, have, kind=group if group in ("count", "mean") else "effect",
                 column=found.column, level=level,
                 within=", ".join(filter(None, (self.body.section, found.within, per))),
-                group=self.name(sections=False),
+                group=self.name(row_groups=False),
                 versus=found.versus if group == "effect" else None,
             )  # fmt: skip
 
@@ -818,12 +818,12 @@ class _Rows:
 
     # ---- for the reader
 
-    def name(self, sections: bool = True, group: bool = True) -> str:
-        """Which model of the table: its part, its section, its label, its group."""
+    def name(self, row_groups: bool = True, group: bool = True) -> str:
+        """Which model of the table: its part, its row group, its label, its group."""
         step, part = self.step, self.body.part
         text, alike = self._below_same_text()
         names = [part.heading or ""]
-        names += [label for _, label in self.scope] * sections
+        names += [label for _, label in self.scope] * row_groups
         names.append(text or "")
         if len(alike) > 1 or step.label:
             of = [self.records.label(c) for t in self.of_table.shown for c in t]
@@ -845,7 +845,7 @@ class _Rows:
             one for one in self._below_same_text()[1] if isinstance(one, type(own))
             and (one.label, one.shown) == (own.label, own.shown)
         ]  # fmt: skip
-        name = self.name(sections=False, group=False)
+        name = self.name(row_groups=False, group=False)
         said = ", ".join(filter(None, [name, which_of(own, alike)]))
         return f"Model ({said})" if said else ""
 
@@ -907,7 +907,7 @@ class _Rows:
         )
 
     def whole(self) -> int:
-        """N of this model: the subjects of its section, also if it is a part."""
+        """N of this model: the subjects of its row group, also if it is a part."""
         records = self.records
         who = self.table.who(self.table.subjects_only(self.scope))
         if records.also and all(map(records.of_subject, records.also)):

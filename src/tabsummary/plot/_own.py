@@ -238,7 +238,7 @@ class Source:
         return replace(axis, kind="names", names=self.names(data, name))
 
 
-DATA = ("lines", "points", "bars", "bands", "intervals", "axis_table")
+DATA = ("lines", "points", "bars", "bands", "error_bars", "axis_table")
 
 
 def _rows_with(table: Data, column: str, value: str, levels: Mapping[str, Any]) -> Mask:
@@ -592,7 +592,7 @@ def _add(figure: Any, part: str, words: Mapping[str, Any], key: str = "") -> Any
                 if limits:
                     own_i = own if part == "points" else {"color": "#1A1A1A"}
                     marks.append(
-                        Mark("intervals", "segments", a + aside, limits[0], a + aside,
+                        Mark("error_bars", "segments", a + aside, limits[0], a + aside,
                              limits[1], group=g, own=own_i, caps=5.0, key=key,
                              aside=beside, again=twice[order])
                     )  # fmt: skip
@@ -679,7 +679,7 @@ def _add(figure: Any, part: str, words: Mapping[str, Any], key: str = "") -> Any
         new.append(replace(p, marks=tuple(marks), x=wide, y=tall))
     parts = {part: True, **spec.parts}  # a part that was hidden stays so
     if low is not None:
-        parts.setdefault("bands" if part == "lines" else "intervals", True)
+        parts.setdefault("bands" if part == "lines" else "error_bars", True)
     if words.get("marker") and part == "lines":
         parts.setdefault("points", True)
     out = figure._with(

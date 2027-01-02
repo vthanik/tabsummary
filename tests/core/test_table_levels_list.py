@@ -39,7 +39,7 @@ def below(levels: Any) -> Any:
 
 
 def sections(levels: Any) -> Any:
-    made = ts.table(DOSES, id="id", sections="arm", levels={"arm": levels})
+    made = ts.table(DOSES, id="id", row_groups="arm", levels={"arm": levels})
     return made.add_count("sick")
 
 
@@ -148,7 +148,7 @@ def test_a_note_and_a_warning_read_a_list_like_a_dictionary() -> None:
     for levels in (LIST, SAME):
         made = ts.table(DOSES, id="id", levels={"arm": levels})
         made = made.add_count(
-            "sick", where={"arm": "!=Placebo"}, percent_of=ts.NON_MISSING
+            "sick", where={"arm": "!=Placebo"}, denominator="with_value"
         )
         said = "Percentages: 100 % is the subjects with a value (arm: Any dose)."
         assert said in only_page(made).notes

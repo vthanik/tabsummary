@@ -35,13 +35,13 @@
     Use the planned visit, not the actual day: each point would then be the mean of very few subjects.
     [Order and distance of the visits](#order-and-distance-of-the-visits).
 
-`low`
-:   Lower limit of normal: a variable of `data`, or a number for all values, for example `low=3.5`. Each panel
+`lln`
+:   Lower limit of normal: a variable of `data`, or a number for all values, for example `lln=3.5`. Each panel
     gets a dashed line at its own limit, and a note explains it. Values that are not shown do not count.
     If some of the values have no limit, a note says how many.
 
-`high`
-:   Upper limit of normal, written as in `low`, for example `high="ANRHI"`.
+`uln`
+:   Upper limit of normal, written as in `lln`, for example `uln="ANRHI"`.
 
     A panel can show only one lower and one upper limit. If its values have several, for example by sex, this
     is an error: a single line would be wrong for some of them.
@@ -61,8 +61,8 @@
 
     The level of an interval stands in the word: `"mean (90% ci)"`. Without it, the level is 95%.
 
-`relative_to`
-:   Reference group, for example `relative_to="Placebo"`. The figure then shows how much each other group
+`reference`
+:   Reference group, for example `reference="Placebo"`. The figure then shows how much each other group
     differs from it at each visit, always with a confidence interval. The measure depends on `stats`:
 
     - Mean: difference of the means, with an interval from Welch's t test.
@@ -75,7 +75,7 @@
     [`.add_comparison(covariates=)`](../table/add_comparison.md). A mixed model for all visits is
     [`.add_model("mmrm")`](../table/add_model.md).
 
-`intervals`
+`error_bars`
 :   `"both"` is the default. `"upper"` draws only the upper half of the error bars.
 
 `apart`
@@ -87,7 +87,7 @@
       name comes first.
 
 `confidence`
-:   Confidence level of the comparison with `relative_to`, between 0 and 1, if `stats` names no interval, for
+:   Confidence level of the comparison with `reference`, between 0 and 1, if `stats` names no interval, for
     example `stats="mean", confidence=0.90`. Default: 0.95.
 
 ## Examples
@@ -217,13 +217,13 @@ enzyme = {"where": {"PARAMCD": "ALT"}, "labels": {"AVAL": "ALT (U/L)"}}
 safety.plot.means(adlb, "AVAL", x="AVISIT", stats="geometric mean (ci)", **enzyme)
 ```
 
-### `relative_to=`: the difference from a reference group
+### `reference=`: the difference from a reference group
 
 The figure shows the difference between each dose and placebo. If the bar includes 0, the difference at
 this visit is not significant:
 
 ```python
-versus = safety.plot.means(adeg, **change, relative_to="Placebo")
+versus = safety.plot.means(adeg, **change, reference="Placebo")
 versus
 ```
 
@@ -242,7 +242,7 @@ safety.plot.means(
     "AVAL",
     x="AVISIT",
     stats="geometric mean (ci)",
-    relative_to="Placebo",
+    reference="Placebo",
     **enzyme,
 )
 ```
@@ -259,17 +259,17 @@ The figure keeps the means of all groups. Each dose has a row with its p-values 
 
 ```python
 plot = safety.plot.means(adeg, **change)
-plot.add_comparison("p-value", to="Placebo")
+plot.add_comparison("p-value", reference="Placebo")
 ```
 
 The test fits `stats`: Welch's t test for a mean, the same test of the logarithms for a geometric mean, and
 the Wilcoxon rank-sum test for a median. For another one, write `tests`:
 
 ```python
-plot.add_comparison("p-value", to="Placebo", tests="wilcoxon")
+plot.add_comparison("p-value", reference="Placebo", tests="wilcoxon")
 ```
 
-The p-values are not adjusted for the number of tests, and a note says so. `relative_to` has its own
+The p-values are not adjusted for the number of tests, and a note says so. `reference` has its own
 p-values, so it does not go together with this step.
 
 P-values of your own, such as those of a model, come from a data frame with a row for each group and visit.
@@ -311,27 +311,27 @@ safety.plot.means(
 ).y_axis(shared=True)
 ```
 
-### `low=` and `high=`: the limits of normal
+### `lln=` and `uln=`: the limits of normal
 
 Each test gets the upper limit that stands in its rows:
 
 ```python
 limits = {"where": {"PARAMCD": ["BILI", "CA", "K"]}, "panels": "PARAM"}
-safety.plot.means(adlb, "AVAL", x="AVISIT", high="ANRHI", labels={"AVAL": "Value"}, **limits)
+safety.plot.means(adlb, "AVAL", x="AVISIT", uln="ANRHI", labels={"AVAL": "Value"}, **limits)
 ```
 
 Numbers are limits too, if there is one test:
 
 ```python
 potassium = {"where": {"PARAMCD": "K"}, "labels": {"AVAL": "Potassium (mmol/L)"}}
-safety.plot.means(adlb, "AVAL", x="AVISIT", low=3.5, high=5.4, **potassium)
+safety.plot.means(adlb, "AVAL", x="AVISIT", lln=3.5, uln=5.4, **potassium)
 ```
 
 The laboratory has four limits for ALT, by age and sex. One line for all would be wrong, so this is an error. `where`
 chooses subjects with the same limit, and `panels` or `pages` can separate them:
 
 ```{.python .error}
-safety.plot.means(adlb, "AVAL", x="AVISIT", where={"PARAMCD": "ALT"}, high="ANRHI")
+safety.plot.means(adlb, "AVAL", x="AVISIT", where={"PARAMCD": "ALT"}, uln="ANRHI")
 ```
 
 ### Order and distance of the visits
@@ -379,7 +379,7 @@ last = adeg[adeg["AVISIT"] != "Baseline"].sort_values("AVISITN")
 last = last.groupby("USUBJID", as_index=False).last()
 with_end = pd.concat([adeg, last.assign(AVISIT="End of treatment")])
 visits = ["Week 8", "Week 16", "Week 24", "End of treatment"]
-at_end = change | {"levels": {"AVISIT": visits}}
+at_end = {**change, "levels": {"AVISIT": visits}}
 safety.plot.means(with_end, **at_end, apart="End of treatment")
 ```
 
@@ -408,10 +408,10 @@ gap
 gap.lines(missing="join")
 ```
 
-### `intervals=`: only the upper half of the error bars
+### `error_bars=`: only the upper half of the error bars
 
 ```python
-safety.plot.means(adeg, **change, stats="mean (sd)", intervals="upper")
+safety.plot.means(adeg, **change, stats="mean (sd)", error_bars="upper")
 ```
 
 ### `.bands()`: a shaded area instead of the error bars
@@ -430,7 +430,7 @@ ts.plot.means(
 ).bands()
 ```
 
-`.bands().intervals()` shows both. A visit that no line joins to another one, such as one in `apart`, keeps
+`.bands().error_bars()` shows both. A visit that no line joins to another one, such as one in `apart`, keeps
 its error bar. The area has a gap where the line has one.
 
 ### `.axis_table()`: the numbers below
@@ -518,7 +518,7 @@ safety.plot.means(adeg, **change, stats="mean (90% ci)")
 `confidence` is for a comparison whose `stats` names no interval:
 
 ```python
-safety.plot.means(adeg, **change, stats="median", relative_to=True, confidence=0.9)
+safety.plot.means(adeg, **change, stats="median", reference=True, confidence=0.9)
 ```
 
 ### `.x_axis()` and `.y_axis()`: ticks and limits
@@ -554,7 +554,7 @@ safety.plot.means(adeg, **change, stats="median (sd)")
 A group that does not exist:
 
 ```{.python .error}
-safety.plot.means(adeg, **change, relative_to="Placebos")
+safety.plot.means(adeg, **change, reference="Placebos")
 ```
 
 P-values without a group to compare with:

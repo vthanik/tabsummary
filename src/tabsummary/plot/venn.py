@@ -37,11 +37,12 @@ def venn(
     sets: str | Sequence[str] | Mapping[str, Any] | None = None,
     *,
     id: str | None = None,
+    one_row_per_subject: bool = False,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str | None = None,
     labels: Mapping[str, str] | None = None,
@@ -61,15 +62,17 @@ def venn(
             ``sets="symptom"``, a list of variables with yes and no, or a condition for
             each set, for example ``sets={"Smokers": {"smoker": "yes"}}``.
         id: Variable that identifies the subject, for example ``id="patient"``.
+        one_row_per_subject: ``True`` in place of ``id``, if each row of the data is one
+            subject and no variable identifies the subject.
         by: Variable with the groups, for example ``by="arm"``. Each group has its own
             circles.
         where: Selects rows, for example ``where={"country": "France"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``. Those in none
-            of the sets are then counted too.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``. Those
+            in none of the sets are then counted too.
         levels: Selection, order and names of the sets and groups, for example
             ``levels={"symptom": ["Rash", "Cough"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
@@ -94,10 +97,11 @@ def venn(
     """
     data, sets = _read.split_first(data, sets)
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
+        "one_row_per_subject": one_row_per_subject,
     }  # fmt: skip
-    asked = _read.question("venn", data, words)
+    asked = _read.question("venn", data, words, counts=True)
     notes = [*asked.people.notes]
     found = read_sets(asked, sets, notes)
     if len(found.names) > 3:

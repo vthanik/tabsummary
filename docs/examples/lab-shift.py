@@ -17,7 +17,7 @@ order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
     safety.table(
         adlb,
         columns=["TRT01A", "ANRIND"],
-        sections="PARAM",
+        row_groups="PARAM",
         where={"PARAMCD": ["ALT", "BILI", "CREAT"], "AVISITN": ">1"},
         per_subject={"ANRIND": ["LOW", "NORMAL", "HIGH"]},
         levels={"BNRIND": order, "ANRIND": order},

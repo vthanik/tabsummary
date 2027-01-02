@@ -14,7 +14,7 @@ DATA = pd.DataFrame({"y": [1.0, 2, 3, 4, 5, 6, 7, 8], "g": ["A", "B"] * 4})
 def _covered():
     """A figure whose box covers data, so that the layout warns."""
     plot = ts.plot.boxplot(DATA, "y", by="g", horizontal=True).add_comparison(
-        "p-value", to="A"
+        "p-value", reference="A"
     )
     plot = plot.groups(colors=["gray", "black"]).axis_table("n", "p-value")
     return plot.add_text("Example", loc="lower right", border=True)

@@ -38,10 +38,10 @@ def test_the_table_of_the_article(
     """
     assert cells("table-one-article", monkeypatch, tmp_path) == [
         ["n", "", "", "1000"],
-        ["Age (years), median (Q1-Q3)", "", "0", "68 (53-79)"],
-        ["SysABP (mmHg), mean (SD)", "", "291", "114.25 (40.16)"],
-        ["Height (cm), mean (SD)", "", "475", "170.09 (22.06)"],
-        ["Weight (kg), mean (SD)", "", "302", "82.93 (23.83)"],
+        ["Age (years)", "Median (Q1-Q3)", "0", "68 (53-79)"],
+        ["SysABP (mmHg)", "Mean (SD)", "291", "114.25 (40.16)"],
+        ["Height (cm)", "Mean (SD)", "475", "170.09 (22.06)"],
+        ["Weight (kg)", "Mean (SD)", "302", "82.93 (23.83)"],
         ["ICU type, n (%)", "CCU", "0", "162 (16.2)"],
         ["", "CSRU", "", "202 (20.2)"],
         ["", "MICU", "", "380 (38.0)"],

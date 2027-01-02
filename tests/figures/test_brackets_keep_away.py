@@ -17,9 +17,9 @@ DATA = pd.DataFrame([
 TOP = {w: float(DATA.loc[DATA["week"] == w, "value"].max()) for w in WEEKS}
 
 
-def draw(data=DATA, to="all pairs", x="week", **words):
+def draw(data=DATA, reference="all pairs", x="week", **words):
     plot = ts.plot.boxplot(data, "value", by="arm", x=x, **words)
-    return plot.add_comparison("p-value", to=to)
+    return plot.add_comparison("p-value", reference=reference)
 
 
 def flat(page, part="brackets"):
@@ -36,7 +36,7 @@ def upright(page, part="brackets"):
 @pytest.mark.parametrize("to", ["A", "all pairs"])
 def test_the_lowest_bracket_stands_8_points_above_the_highest_value(to):
     """One box at each place, so the highest value below a bracket is known."""
-    page = draw(to=to).add_bracket()._layout_of()
+    page = draw(reference=to).add_bracket()._layout_of()
     (plot,) = page.plots
     for i, week in enumerate(WEEKS):
         high = float(plot.at(0, TOP[week])[1])
@@ -50,7 +50,7 @@ def test_the_lowest_bracket_stands_8_points_above_the_highest_value(to):
 
 def test_a_bracket_on_bare_boxes_stands_exactly_8_points_above():
     data = DATA[DATA["week"] == "Week 4"]
-    page = draw(data, to="A", x=None).add_bracket("A", "B")._layout_of()
+    page = draw(data, reference="A", x=None).add_bracket("A", "B")._layout_of()
     (plot,) = page.plots
     high = data.loc[data["arm"].isin(["A", "B"]), "value"].max()
     ((_, _, y),) = flat(page)
@@ -122,7 +122,7 @@ def ends_of(text, horizontal):
 def test_no_text_of_a_bracket_lies_on_a_reference_line(horizontal, to):
     way, which = (upright, "x") if horizontal else (flat, "y")
     for high in np.arange(28, 46, 0.5):
-        plot = draw(horizontal=horizontal, to=to).add_bracket()
+        plot = draw(horizontal=horizontal, reference=to).add_bracket()
         page = plot.add_refline(**{which: float(high)})._layout_of()
         ((*_, line),) = way(page, "reflines")
         texts = [t for t in page.texts if plain(t.line).startswith("p ")]
@@ -154,7 +154,7 @@ def test_a_bracket_without_a_text_needs_no_more_room_at_a_line():
     """Only 4 points, as its stroke alone."""
     near = []
     for high in np.arange(28, 46, 0.5):
-        plot = draw(to="A").add_bracket().data_labels(visible=False)
+        plot = draw(reference="A").add_bracket().data_labels(visible=False)
         page = plot.add_refline(y=float(high))._layout_of()
         ((*_, line),) = flat(page, "reflines")
         near += [line - y for *_, y in flat(page) if y < line]
@@ -165,14 +165,14 @@ def test_a_bracket_without_a_text_needs_no_more_room_at_a_line():
 
 
 def test_the_same_pair_twice_stops_in_both_directions():
-    plot = draw(to="A").add_bracket("A", "B")
+    plot = draw(reference="A").add_bracket("A", "B")
     for pair in (("A", "B"), ("B", "A")):
         with pytest.raises(InputError, match=r"'[AB]' and '[AB]' have a bracket"):
             plot.add_bracket(*pair)
 
 
 def test_without_names_it_adds_those_that_are_missing():
-    plot, whole = draw(to="all pairs"), draw(to="all pairs").add_bracket()
+    plot, whole = draw(reference="all pairs"), draw(reference="all pairs").add_bracket()
 
     def places(one):
         found = [(b.panel, *sorted(b.ends)) for b in one._spec.brackets]
@@ -205,7 +205,7 @@ def test_many_levels_give_a_warning_with_the_shorter_way():
     with pytest.warns(UserWarning, match=r"brackets stand on \d+ levels") as said:
         plot._layout_of()
     (text,) = (str(w.message) for w in said)
-    assert 'to="A"' in text and '.add_bracket(x="Week 28")' in text
+    assert 'reference="A"' in text and '.add_bracket(x="Week 28")' in text
     turned = draw(more(weeks[-2:], "ABCDE"), horizontal=True).add_bracket()
     with pytest.warns(UserWarning, match=r'\.add_bracket\(y="Week 28"\)'):
         turned._layout_of()
@@ -220,7 +220,11 @@ def test_six_levels_are_no_warning(recwarn):
 def test_a_text_in_a_corner_on_the_line_of_a_bracket_gives_a_warning():
     """Only its line is there, beside the text of the bracket."""
     data = DATA[DATA["week"] == "Week 4"]
-    plot = draw(data, to="A", x=None).add_bracket("A", "C").y_axis(limits=(10, 30.5))
+    plot = (
+        draw(data, reference="A", x=None)
+        .add_bracket("A", "C")
+        .y_axis(limits=(10, 30.5))
+    )
     plot.add_text("i", loc="upper left")._layout_of()
     with pytest.warns(UserWarning, match=r"covers part of the data \(brackets\)"):
         plot.add_text("i", loc=(0.3, 0.97))._layout_of()

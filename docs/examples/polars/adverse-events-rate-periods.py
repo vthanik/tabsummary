@@ -32,7 +32,8 @@ safety = ts.subject_data(
 (
     safety.table(
         events.filter(~late),
-        columns=["PERIOD", ts.STATS],
+        columns="PERIOD",
+        stats_in_columns=True,
         where={"TRTEMFL": "Y"},
     )
     .add_rate(
@@ -44,7 +45,7 @@ safety = ts.subject_data(
         per="100 years",
         stats=["n", "years", "{rate:.1f} ({rate ci:.1f})"],
         at_least="8%",
-        sort=ts.FREQUENCY,
+        sort="frequency",
     )
     .title(
         "Table 14.3.1.53",

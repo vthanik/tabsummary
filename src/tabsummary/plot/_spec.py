@@ -461,7 +461,7 @@ class Spec:
     aside: Mapping[str, float] = field(default_factory=dict)
     """The same in points, see ``Mark.aside``."""
     intervals_at: Callable[[str, Sequence[float]], Sequence[Mark]] | None = None
-    """For curves: their intervals in a panel, at the times of ``intervals(at=)``."""
+    """For curves: their intervals in a panel, at ``error_bars(times=)``."""
     level: str = ""
     """Of these intervals: ``"95% CI"``."""
     legend_title: str = ""
@@ -543,8 +543,9 @@ class Spec:
         """The label of an axis. Without an interval in the figure, it names none."""
         shown = any(
             visible(part, m.group, p.name)
-            for p in self.panels for m in p.marks if m.part == "intervals" and not m.key
-            for part in filter(None, ("intervals", m.unless))
+            for p in self.panels for m in p.marks
+            if m.part == "error_bars" and not m.key
+            for part in filter(None, ("error_bars", m.unless))
         )  # fmt: skip
         return axis.label if shown else axis.label.removesuffix(axis.spread)
 

@@ -85,13 +85,13 @@ def test_from_zero_can_be_left_out():
 
 
 def test_time_is_shown_in_another_unit():
-    plot = draw(time_unit="days", show_in="weeks", marks={"End": {}})
+    plot = draw(time_unit="days", display_unit="weeks", marks={"End": {}})
     assert sorted(m[-1][0] for m in lines(plot)) == pytest.approx([30 / 7, 90 / 7])
     assert "Time (weeks)" in texts(plot._layout_of(), "axis_labels")
-    assert draw(time_unit="Day", show_in="week", marks={"End": {}}).numbers.equals(
+    assert draw(time_unit="Day", display_unit="week", marks={"End": {}}).numbers.equals(
         plot.numbers
     )
-    named = draw(time_unit="days", show_in="weeks", labels={"day": "Survival"})
+    named = draw(time_unit="days", display_unit="weeks", labels={"day": "Survival"})
     assert "Survival (weeks)" in texts(named._layout_of(), "axis_labels")
     (m,) = marks(plot, "marks")
     assert sorted(m.x) == pytest.approx([30 / 7, 90 / 7])
@@ -233,7 +233,7 @@ def test_few_rows_and_missing_values():
         ({"marks": {"M": {"day": "date"}}}, "Use dates everywhere"),
         ({"marks": {"M": {"symbol": "star"}}}, "'symbol' is a method"),
         ({"marks": {"NE": {}}, "color": "r"}, "also a value of r"),
-        ({"show_in": "weeks"}, "needs time_unit="),
+        ({"display_unit": "weeks"}, "needs time_unit="),
     ],
 )
 def test_errors_say_what_to_write(more, says):

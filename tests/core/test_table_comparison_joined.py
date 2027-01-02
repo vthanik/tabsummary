@@ -59,7 +59,7 @@ def test_the_same_as_a_group_of_its_own(groups: Any) -> None:
         ["hazard ratio (ci)"], ["median difference (ci)"],
     ):  # fmt: skip
         one, other = (
-            filled(table).add_comparison(*words, to="None", groups=groups)
+            filled(table).add_comparison(*words, reference="None", groups=groups)
             for table in (joined(), pooled())
         )
         ours, theirs = only_page(one), only_page(other)
@@ -67,7 +67,7 @@ def test_the_same_as_a_group_of_its_own(groups: Any) -> None:
         assert headings(ours) == headings(theirs)
 
 
-@pytest.mark.parametrize("where", ["sections", "subgroups"])
+@pytest.mark.parametrize("where", ["row_groups", "subgroups"])
 def test_the_same_with_a_model_and_in_each_part(where: str) -> None:
     """In the pooled data each model holds more groups, so only these two are asked."""
     people = PEOPLE[PEOPLE["arm"].isin(["None", "Low", "High"])]
@@ -85,7 +85,7 @@ def test_the_same_with_a_model_and_in_each_part(where: str) -> None:
         words += ["interaction p-value"] * (where == "subgroups")
         table = base.table(**{where: "sex"}).add_summary("score", stats="mean")
         table = table.add_comparison(
-            *words, to="None", groups="Any dose", covariates="base"
+            *words, reference="None", groups="Any dose", covariates="base"
         )
         found = table.numbers
         found = found[(found["group"] == "Any dose") & (found["versus"] != "")]
@@ -96,7 +96,9 @@ def test_the_same_with_a_model_and_in_each_part(where: str) -> None:
 
 def test_the_difference_by_hand() -> None:
     made = joined().add_summary("score", stats="mean")
-    found = made.add_comparison("difference (ci)", to="None", groups="Any dose").numbers
+    found = made.add_comparison(
+        "difference (ci)", reference="None", groups="Any dose"
+    ).numbers
     found = found[found["statistic"] == "difference"]
     treated = PEOPLE["arm"] != "None"
     want = PEOPLE["score"][treated].mean() - PEOPLE["score"][~treated].mean()
@@ -106,7 +108,8 @@ def test_the_difference_by_hand() -> None:
 
 def test_the_model_has_these_two_groups_only() -> None:
     made = joined().add_summary("score", stats="mean").add_comparison(
-        "difference (ci)", to="None", groups=["High", "Any dose"], covariates="base"
+        "difference (ci)", reference="None", groups=["High", "Any dose"],
+        covariates="base"
     )  # fmt: skip
     found = made.numbers
     found = found[found["statistic"] == "difference"].set_index("group")["value"]
@@ -121,7 +124,7 @@ def test_the_model_has_these_two_groups_only() -> None:
 def test_without_its_name_it_is_left_out() -> None:
     """``groups=`` asks for it. By default nobody is compared twice."""
     made = joined().add_summary("score", stats="mean")
-    page = only_page(made.add_comparison("difference (ci)", to="None"))
+    page = only_page(made.add_comparison("difference (ci)", reference="None"))
     found = [" ".join(" ".join(c).split()) for c in page.columns]
     assert [h for h in found if "minus" in h] == [
         "Low minus None (95% CI)", "High minus None (95% CI)"
@@ -131,9 +134,9 @@ def test_without_its_name_it_is_left_out() -> None:
 def test_corrected_for_all_pairs_of_the_row() -> None:
     """Holm: the smallest p-value times 3, the next one times 2."""
     made = joined().add_summary("score", stats="mean")
-    said = {"to": "None", "groups": ["Low", "High", "Any dose"]}
+    said = {"reference": "None", "groups": ["Low", "High", "Any dose"]}
     plain = made.add_comparison("p-value", **said).numbers
-    holm = made.add_comparison("p-value", **said, correct_for="holm").numbers
+    holm = made.add_comparison("p-value", **said, p_adjust="holm").numbers
     p = sorted(plain[plain["statistic"] == "p"]["value"])
     want = np.minimum(np.maximum.accumulate([3 * p[0], 2 * p[1], p[2]]), 1)
     assert sorted(holm[holm["statistic"] == "p"]["value"]) == pytest.approx(want)
@@ -142,12 +145,13 @@ def test_corrected_for_all_pairs_of_the_row() -> None:
 @pytest.mark.parametrize(
     ("said", "words"),
     [
-        ({"to": "Low", "groups": "Any dose"}, ["'Any dose'", "subjects of 'Low'"]),
-        ({"to": "Any dose"}, ["to=", "'Any dose'", "other columns"]),
-        ({"groups": ["Any dose", "None"]}, ["'Any dose'", 'to="']),
-        ({"to": "None", "groups": "Total"}, ["'Total'", "other columns"]),
-        ({"to": "None", "groups": ["Low", "High", "Any dose"],
-          "correct_for": "dunnett"}, ["dunnett", "share subjects"]),
+        ({"reference": "Low", "groups": "Any dose"}, ["'Any dose'",
+        "subjects of 'Low'"]),
+        ({"reference": "Any dose"}, ["reference=", "'Any dose'", "other columns"]),
+        ({"groups": ["Any dose", "None"]}, ["'Any dose'", 'reference="']),
+        ({"reference": "None", "groups": "Total"}, ["'Total'", "other columns"]),
+        ({"reference": "None", "groups": ["Low", "High", "Any dose"],
+          "p_adjust": "dunnett"}, ["dunnett", "share subjects"]),
     ],
 )  # fmt: skip
 def test_what_stops(said: dict[str, Any], words: list[str]) -> None:
@@ -159,7 +163,7 @@ def test_an_adjusted_mean_of_overlapping_groups_stops() -> None:
     made = joined().add_summary("score", stats="mean")
     stops(
         lambda: made.add_comparison(
-            "adjusted mean (se)", to="None", groups="Any dose", covariates="base"
+            "adjusted mean (se)", reference="None", groups="Any dose", covariates="base"
         ),
         "adjusted mean", "'Any dose'",
     )  # fmt: skip
@@ -171,8 +175,8 @@ def test_the_reference_in_the_message_is_outside_the_class() -> None:
     made = ts.table(PEOPLE, id="id", columns="arm", levels={"arm": first})
     made = made.add_summary("score", stats="mean")
     said = {"groups": ["Any dose"]}
-    stops(lambda: made.add_comparison("p-value", **said), 'with: to="None"')
-    assert only_page(made.add_comparison("p-value", to="None", **said)).rows
+    stops(lambda: made.add_comparison("p-value", **said), 'with: reference="None"')
+    assert only_page(made.add_comparison("p-value", reference="None", **said)).rows
 
 
 def test_nobody_is_outside_the_class() -> None:
@@ -187,7 +191,9 @@ def test_two_references_of_which_one_is_in_the_class() -> None:
     """ "Any dose" holds the subjects of Low, so it stands against None only."""
     made = joined().add_summary("score", stats="mean")
     groups = ["Low", "High", "Any dose"]
-    both = made.add_comparison("difference (ci)", to=["None", "Low"], groups=groups)
+    both = made.add_comparison(
+        "difference (ci)", reference=["None", "Low"], groups=groups
+    )
     found = both.numbers
     found = found[found["statistic"] == "difference"]
     pairs = [*zip(found["group"], found["versus"], strict=True)]

@@ -49,7 +49,7 @@ def test_what_a_test_does_not_have_is_not_printed() -> None:
     assert "stimate" not in repr(answer)
     assert "None" not in repr(answer)
     assert body(answer)[:3] == ["Fisher exact test", "Test", body(answer)[2]]
-    share = ts.stat.risk_difference([28, 12], out_of=[75, 75])
+    share = ts.stat.risk_difference([28, 12], denominator=[75, 75])
     assert body(share)[:2] == ["Risk difference", "Estimate"]
     assert "Test" not in body(share)
     assert lines(share)["n"] == "150"
@@ -127,7 +127,7 @@ def test_what_stands_in_more(value: object, text: str) -> None:
 
 def test_expected_counts_print_as_numbers() -> None:
     """Before, they were "ndarray of 2"."""
-    one = ts.stat.chi_square([45, 28], out_of=[72, 86])
+    one = ts.stat.chi_square([45, 28], denominator=[72, 86])
     rows = one.more["expected"].tolist()
     text = ", ".join(f"({a:.6g}, {b:.6g})" for a, b in rows)
     assert lines(one)["expected"] == text

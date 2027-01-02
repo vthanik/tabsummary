@@ -1,4 +1,4 @@
-"""``missing={"AGE": [999]}``: values that stand for "no value".
+"""``na_values={"AGE": [999]}``: values that stand for "no value".
 
 They become empty before anything else reads the data. The variable is always named,
 because -9 can be a real change in another one.
@@ -20,7 +20,7 @@ from ._patterns import fitting, is_pattern, nothing, spread
 Codes = Mapping[str, Any]
 Count = tuple[str, int, str]
 """The label of a variable, the number of values, and the codes."""
-WORD = "missing="
+WORD = "na_values="
 
 
 def check_codes(said: Any) -> None:

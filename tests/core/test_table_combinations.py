@@ -9,24 +9,31 @@ from __future__ import annotations
 from itertools import product
 
 import pytest
-from table_data import EVENTS, InputError, safety
-
-import tabsummary as ts
+from table_data import EVENTS, InputError, safety, share_of
 
 PLACES = [
     {},
     {"columns": ["arm", "sev"]},
     {"columns": ["arm", "sex"]},
     {"columns": ["sex", "arm"]},
-    {"sections": "sex"},
-    {"sections": "sev"},
-    {"sections": ["class", "sev"]},
+    {"row_groups": "sex"},
+    {"row_groups": "sev"},
+    {"row_groups": ["class", "sev"]},
     {"pages": "arm", "columns": "sex"},
-    {"pages": "sex", "sections": "class"},
+    {"pages": "sex", "row_groups": "class"},
     {"subgroups": "sex"},
     {"total": True, "columns": ["arm", "sev"]},
 ]
-BASES = [ts.N, ts.NON_MISSING, ts.WITH_RECORD, ts.ROW, "sex", "arm", "sev", "class"]
+BASES = [
+    "column_n",
+    "with_value",
+    "with_record",
+    "row_total",
+    "sex",
+    "arm",
+    "sev",
+    "class",
+]
 ROWS = [
     ((), None), (("term",), None), (("term",), "class"), (("sev",), None),
     (("class",), "sev"), (("sex",), None),
@@ -41,7 +48,7 @@ def test_no_count_is_larger_than_its_100_percent(pick: object) -> None:
     made = 0
     places = product(PLACES, BASES, ROWS, RISKS, ["Any", None])
     for place, of, (names, outer), risk, label in places:
-        words = {"percent_of": of, "stats": "n/N (%)", "at_risk": risk}
+        words = {**share_of(of), "stats": "n/N (%)", "at_risk": risk}
         try:
             table = safety().table(EVENTS, per_subject={"sev": pick}, **place)
             numbers = table.add_count(*names, inside=outer, rows=label, **words)
@@ -50,6 +57,6 @@ def test_no_count_is_larger_than_its_100_percent(pick: object) -> None:
             continue
         made += 1
         percent = numbers[numbers["statistic"] == "percent"]
-        wrong = percent[percent["count"] > percent["out_of"]]
+        wrong = percent[percent["count"] > percent["denominator"]]
         assert wrong.empty, (place, of, names, risk, wrong.to_dict("records")[:2])
     assert made > 500, made

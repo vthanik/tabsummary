@@ -20,7 +20,9 @@ def linear(data: Any = SCORES, labels: Any = None, **said: Any) -> Any:
 
 
 def test_the_odds_ratio_of_r_for_five_years() -> None:
-    made = ts.table(BIRTH, id=ts.ROW).add_model("logistic", **LOW, per={"age": 5})
+    made = ts.table(BIRTH, one_row_per_subject=True).add_model(
+        "logistic", **LOW, per={"age": 5}
+    )
     check(made, "model_tables", "birth age", "age", None, within="age per 5")
     check(made, "model_tables", "birth smoke yes", "smoke", "yes")
     assert "age, per 5" in [label for label, _ in only_page(made).rows]
@@ -120,7 +122,9 @@ def test_wrong_words(per: Any, words: list[str]) -> None:
 
 
 def test_a_hazard_ratio_of_r_for_ten_years() -> None:
-    people = ts.table(LUNG, id=ts.ROW, levels={"sex": {"Men": 1, "Women": 2}})
+    people = ts.table(
+        LUNG, one_row_per_subject=True, levels={"sex": {"Men": 1, "Women": 2}}
+    )
     made = people.add_model(
         "cox", time="time", event={"event": 1}, predictors=["sex", "age"],
         classes="sex", reference={"sex": "Men"}, per={"age": 10},

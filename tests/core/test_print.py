@@ -22,19 +22,19 @@ from tabsummary._print import (
 def test_every_percent_up_to_500_rounds_half_up():
     """125,750 pairs, against whole numbers alone."""
     wrong = []
-    for out_of in range(1, 501):
-        for count in range(1, out_of):
+    for denominator in range(1, 501):
+        for count in range(1, denominator):
             # tenths of a percent, half up, without any decimal fraction
-            tenths = (2 * 1000 * count + out_of) // (2 * out_of)
+            tenths = (2 * 1000 * count + denominator) // (2 * denominator)
             want = f"{tenths // 10}.{tenths % 10}"
             want = {"0.0": "<0.1", "100.0": ">99.9"}.get(want, want)
-            if percent(count, out_of, ".1f") != want:
-                wrong.append((count, out_of))
+            if percent(count, denominator, ".1f") != want:
+                wrong.append((count, denominator))
     assert not wrong
 
 
 @pytest.mark.parametrize(
-    ("count", "out_of", "precision", "text"),
+    ("count", "denominator", "precision", "text"),
     [
         (1, 16, ".1f", "6.3"),  # Python itself prints 6.2
         (6, 96, ".1f", "6.3"),
@@ -58,9 +58,9 @@ def test_every_percent_up_to_500_rounds_half_up():
     ],
 )
 def test_a_percent_never_says_nobody_or_everybody_by_rounding(
-    count, out_of, precision, text
+    count, denominator, precision, text
 ):
-    assert percent(count, out_of, precision) == text
+    assert percent(count, denominator, precision) == text
 
 
 @pytest.mark.parametrize(

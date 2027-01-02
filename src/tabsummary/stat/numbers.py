@@ -1619,7 +1619,8 @@ CATALOGUE: tuple[Entry, ...] = (
             "PROC TTEST CI=EQUAL", "", "confidence interval"),
     Entry("t test", "Do two means differ, and by how much?",
           "ts.stat.t_test(high, placebo)",
-          '.add_comparison("difference (ci)", "p-value", to="Placebo")', "PROC TTEST",
+          '.add_comparison("difference (ci)", "p-value", reference="Placebo")',
+          "PROC TTEST",
           "t.test(x, y)", ("Welch", "Satterthwaite", "Student", "pooled")),
     Entry("Paired t test", "Did the mean change within the same subjects?",
           "ts.stat.t_test(after, before, paired=True)", "", "PROC TTEST PAIRED",
@@ -1628,7 +1629,7 @@ CATALOGUE: tuple[Entry, ...] = (
           "What is the ratio of the geometric means of two groups?",
           "ts.stat.geometric_mean_ratio(test, reference, confidence=0.90)",
           '.add_summary("auc", stats="geometric mean (geometric cv)")'
-          '.add_comparison("mean ratio (ci)", to="Placebo")',
+          '.add_comparison("mean ratio (ci)", reference="Placebo")',
           "PROC TTEST DIST=LOGNORMAL",
           "exp(t.test(log(x), log(y))$conf.int)", ("bioequivalence", "GMR", "AUC")),
     Entry("Analysis of variance", "Do the means of several groups differ?",

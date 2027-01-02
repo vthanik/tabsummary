@@ -65,7 +65,7 @@ def test_each_variable_has_a_row(make: Any) -> None:
 
 def test_it_is_the_same_table_as_the_dictionary() -> None:
     long = {"Diabetes": {"DIAB": "Y"}, "Hypertension": {"HYP": 1}}
-    for words in ({}, {"stats": ["n", "%"]}, {"percent_of": ts.NON_MISSING},
+    for words in ({}, {"stats": ["n", "%"]}, {"denominator": "with_value"},
                   {"where": {"sex": "F"}}, {"label": "Diseases"}):  # fmt: skip
         short = table().add_count(rows=["DIAB", "HYP"], **words)
         assert printed(short) == printed(table().add_count(rows=long, **words))
@@ -85,7 +85,7 @@ def test_a_note_says_how_many_are_missing() -> None:
 
 
 def test_the_note_is_not_needed_where_100_percent_says_it() -> None:
-    made = table().add_count(rows=["DIAB"], percent_of=ts.NON_MISSING)
+    made = table().add_count(rows=["DIAB"], denominator="with_value")
     assert notes(made) == [
         "Percentages: 100 % is the subjects with a value of Diabetes."
     ]

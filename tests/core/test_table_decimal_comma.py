@@ -42,7 +42,7 @@ def table(**words: Any) -> ts.Table:
 
 
 def comma(made: Any) -> Any:
-    return made.texts(decimal_mark=",")
+    return made.formats(decimal_mark=",")
 
 
 def cells(made: Any) -> list[str]:
@@ -90,7 +90,9 @@ def test_a_percentage_has_a_comma_and_a_count_does_not() -> None:
 
 
 def test_a_p_value_has_a_comma() -> None:
-    made = table().add_summary("x", stats="mean").add_comparison("p", to="Placebo")
+    made = (
+        table().add_summary("x", stats="mean").add_comparison("p", reference="Placebo")
+    )
     both = [cells(one)[-1] for one in (made, comma(made))]
     assert both[1] == both[0].replace(".", ",") != both[0]
     many = pd.DataFrame(
@@ -101,7 +103,7 @@ def test_a_p_value_has_a_comma() -> None:
         }
     )
     sure = ts.table(many, id="id", columns="arm").add_summary("x", stats="mean")
-    assert "<0,001" in cells(comma(sure.add_comparison("p", to="A")))
+    assert "<0,001" in cells(comma(sure.add_comparison("p", reference="A")))
 
 
 def test_a_function_of_the_user_gives_its_own_text() -> None:
@@ -146,7 +148,7 @@ def test_the_name_of_percentiles_has_a_comma_too() -> None:
 
 def test_the_level_of_an_interval_changes_everywhere() -> None:
     made = table().add_summary("x", stats="mean (97.5% ci)")
-    made = made.add_comparison("difference (97.5% ci)", to="Placebo")
+    made = made.add_comparison("difference (97.5% ci)", reference="Placebo")
     assert "97.5% CI" in str(made)
     printed = str(comma(made))
     assert "97,5% CI" in printed
@@ -158,7 +160,7 @@ def test_the_times_of_a_survival_table_change() -> None:
         time="time",
         time_unit="days",
         event={"died": "Y"},
-        at=[2.5],
+        times=[2.5],
         stats=["event-free (ci)", "mean time to 7.5"],
     )
     assert [one for one in labels(made) if "2.5" in one]
@@ -172,17 +174,17 @@ def test_the_times_of_a_survival_table_change() -> None:
 )
 def test_the_time_of_a_comparison_changes(words: str) -> None:
     made = table().add_survival(
-        time="time", time_unit="days", event={"died": "Y"}, at=[2.5], stats="at risk"
+        time="time", time_unit="days", event={"died": "Y"}, times=[2.5], stats="at risk"
     )
-    made = made.add_comparison(words, to="Placebo")
+    made = made.add_comparison(words, reference="Placebo")
     assert POINT.search("".join(labels(made)))
     assert not POINT.search(str(comma(made)))
 
 
 def test_a_class_of_the_data_keeps_its_limits() -> None:
-    levels = {"x": {"Up to 2.5 kg": "<=2.5", "2.5": ">2.5"}}
+    levels = {"x": {"Up to 2.5 kg": "<=2.5", "2.6": ">2.5"}}
     made = comma(table(levels=levels).add_count("x", stats="n (%)"))
-    assert [one for one in labels(made) if "2." in one] == ["Up to 2.5 kg", "2.5"]
+    assert [one for one in labels(made) if "2." in one] == ["Up to 2.5 kg", "2.6"]
 
 
 @pytest.mark.parametrize(
@@ -223,11 +225,11 @@ def test_a_note_changes_its_numbers_and_not_the_data() -> None:
 def test_a_text_of_the_user_wins_with_both_names() -> None:
     made = table().add_summary("x", stats=["p2.5, p97.5", "mean"])
     for old in ("P2.5, P97.5", "P2,5; P97,5"):
-        named = comma(made).texts({old: "Range 95.0%"})
+        named = comma(made).replace_text({old: "Range 95.0%"})
         assert "Range 95.0%" in labels(named)
         assert "Range 95.0%" in {*named.numbers["row"]}
         assert "Range 95.0%" in labels(
-            comma(made.texts({"P2.5, P97.5": "Range 95.0%"}))
+            comma(made.replace_text({"P2.5, P97.5": "Range 95.0%"}))
         )
         again = comma(made).cells(rows=old, columns="Drug", text="none")
         assert cells(again)[0] == "none"
@@ -243,14 +245,14 @@ def test_the_step_can_stand_anywhere() -> None:
     )
     str(made)  # calculated already, with a point
     assert cells(comma(made)) == ["3,00", "4,00"]
-    assert cells(comma(made).texts(decimal_mark=".")) == ["3.00", "4.00"]
+    assert cells(comma(made).formats(decimal_mark=".")) == ["3.00", "4.00"]
 
 
 def test_a_theme_can_say_it() -> None:
-    ours = tr.Theme().texts(decimal_mark=",")
+    ours = tr.Theme().formats(decimal_mark=",")
     made = table().add_summary("x", stats="mean")
     assert cells(made.theme(ours)) == ["3,00", "4,00"]
-    assert cells(made.theme(ours).texts(decimal_mark=".")) == ["3.00", "4.00"]
+    assert cells(made.theme(ours).formats(decimal_mark=".")) == ["3.00", "4.00"]
 
 
 def test_numbers_say_what_is_printed() -> None:
@@ -266,18 +268,18 @@ def test_numbers_say_what_is_printed() -> None:
 
 def test_a_report_of_the_table_takes_the_step_too() -> None:
     made = table().add_summary("x", stats=["p2.5, p97.5", "mean (sd)"])
-    made = made.texts({"P2.5, P97.5": "Range"}).add_footnote("Dose 0.5 mg.")
-    report = tr.Report(made).texts(decimal_mark=",")
+    made = made.replace_text({"P2.5, P97.5": "Range"}).add_footnote("Dose 0.5 mg.")
+    report = tr.Report(made).formats(decimal_mark=",")
     assert str(report) == str(comma(made))
     assert "3,00 (1,683)" in str(report) and "Range" in str(report)
-    back = tr.Report(comma(made)).texts(decimal_mark=".")
+    back = tr.Report(comma(made)).formats(decimal_mark=".")
     assert str(back) == str(made)
 
 
 def test_a_list_and_a_page_reach_the_table() -> None:
     made = table().add_summary("x", stats="mean (sd)")
     for report in (tr.Report([made, made]), tr.one_page([made, made])):
-        printed = str(report.texts(decimal_mark=","))
+        printed = str(report.formats(decimal_mark=","))
         assert printed.count("3,00 (1,683)") == 2
 
 
@@ -306,12 +308,12 @@ def test_a_forest_plot_has_the_comma_once() -> None:
     made = (
         STUDY.table(columns="arm", subgroups="sex")
         .add_summary("x", stats="mean")
-        .add_comparison("difference (95% ci)", to="Placebo")
+        .add_comparison("difference (95% ci)", reference="Placebo")
     )
-    point = ts.plot.forest(made).texts(decimal_mark=",")
+    point = ts.plot.forest(made).formats(decimal_mark=",")
     new = ts.plot.forest(comma(made))
     assert new._repr_png_() == point._repr_png_() != ts.plot.forest(made)._repr_png_()
-    assert ts.plot.forest(comma(made)).texts(decimal_mark=".")._repr_png_() == (
+    assert ts.plot.forest(comma(made)).formats(decimal_mark=".")._repr_png_() == (
         ts.plot.forest(made)._repr_png_()
     )
 
@@ -320,4 +322,4 @@ def test_only_two_marks_are_allowed() -> None:
     with pytest.raises(
         (SummaryError, tr.ReportError), match="decimal_mark= must be one of"
     ):
-        table().texts(decimal_mark=";")  # type: ignore[arg-type]
+        table().formats(decimal_mark=";")  # type: ignore[arg-type]

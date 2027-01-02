@@ -49,7 +49,7 @@ def box(**more):
 
 
 def compared(plot, **more):
-    return plot.add_comparison("p-value", **{"to": "Placebo", **more})
+    return plot.add_comparison("p-value", **{"reference": "Placebo", **more})
 
 
 PLOTS = {
@@ -65,14 +65,16 @@ PLOTS = {
     ),
     "box": lambda: compared(box()),
     "bracket": lambda: (
-        box().add_comparison("p-value", to="all pairs").add_bracket("Placebo", "High")
+        box()
+        .add_comparison("p-value", reference="all pairs")
+        .add_bracket("Placebo", "High")
     ),
     "means": lambda: compared(ts.plot.means(PEOPLE, "alt", **SAID)),
     "bars": lambda: compared(ts.plot.bars(PEOPLE, "answer", **SAID)),
     "pairs": lambda: ts.plot.pairs(PEOPLE, ["alt", "one", "two"]).add_stats("p-value"),
     "scatter": lambda: ts.plot.scatter(PEOPLE, x="one", y="two").add_stats("p-value"),
-    "forest": lambda: ts.plot.forest(ESTIMATES, p="p"),
-    "volcano": lambda: STUDY.plot.volcano(EVENTS, "term", to="Placebo"),
+    "forest": lambda: ts.plot.forest(ESTIMATES, p_value="p"),
+    "volcano": lambda: STUDY.plot.volcano(EVENTS, "term", reference="Placebo"),
     "roc": lambda: ts.plot.roc(PEOPLE, ["one", "two"], event={"sick": 1}),
 }
 
@@ -117,7 +119,7 @@ def test_the_order_of_the_steps_does_not_matter():
     assert first.numbers.equals(last.numbers)
     assert "T |" in printed(last)[1]
     # A bracket takes the text of the comparison, before it or after it.
-    pairs = box().add_comparison("p-value", to="all pairs")
+    pairs = box().add_comparison("p-value", reference="all pairs")
     early = pairs.precision(p=".4f").add_bracket("Placebo", "High")
     late = pairs.add_bracket("Placebo", "High").precision(p=".4f")
     assert printed(early)[1] == printed(late)[1]
@@ -147,7 +149,9 @@ def test_a_step_that_changes_nothing_stops():
     table = (
         STUDY.table()
         .add_count("answer")
-        .add_comparison("risk ratio (ci)", "p-value", to="Placebo", groups="High")
+        .add_comparison(
+            "risk ratio (ci)", "p-value", reference="Placebo", groups="High"
+        )
     )
     with pytest.raises(
         InputError, match=r'write \.precision\(p="\.4f"\) after the table'
@@ -222,7 +226,7 @@ def test_a_figure_without_p_values_keeps_no_data_twice():
 
 
 def test_a_p_value_that_is_text_stays_as_it_is():
-    plot = ts.plot.forest(ESTIMATES.assign(p=["<0.001", "0.2"]), p="p")
+    plot = ts.plot.forest(ESTIMATES.assign(p=["<0.001", "0.2"]), p_value="p")
     assert "precision" not in dir(plot)
     with pytest.raises(InputError, match="text is printed as it is in the data"):
         plot.precision(p=".4f")
@@ -231,7 +235,7 @@ def test_a_p_value_that_is_text_stays_as_it_is():
 def test_a_forest_plot_of_a_table_does_not_list_the_step():
     table = STUDY.table().add_count("answer")
     table = table.add_comparison(
-        "risk ratio (ci)", "p-value", to="Placebo", groups="High"
+        "risk ratio (ci)", "p-value", reference="Placebo", groups="High"
     )
     plot = ts.plot.forest(table)
     assert "precision" not in dir(plot)
@@ -239,8 +243,9 @@ def test_a_forest_plot_of_a_table_does_not_list_the_step():
         plot.precision(p=".4f")
 
 
-def test_the_format_alone_is_enough():
-    plot = compared(box())
-    assert texts(plot.precision(".4f")._layout_of()) == texts(
-        plot.precision(p=".4f")._layout_of()
-    )
+def test_the_format_alone_does_not_say_of_which_numbers():
+    """In a table it is the format of the means, and never of the p-values."""
+    with pytest.raises(InputError, match=r"in front of '\.4f'\. .* p=, estimate=\."):
+        compared(box()).precision(".4f")
+    with pytest.raises(InputError, match="write which numbers"):
+        compared(box()).precision()

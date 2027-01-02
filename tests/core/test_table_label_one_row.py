@@ -41,15 +41,15 @@ SAME: dict[str, tuple[dict[str, Any], Callable[[Any, dict[str, Any]], Any]]] = {
         .add_summary("age", stats="mean", **said)
     ),
     "sections of the table": (
-        {"sections": "sex"}, lambda t, said: t.add_summary("age", stats=MEAN, **said)
+        {"row_groups": "sex"}, lambda t, said: t.add_summary("age", stats=MEAN, **said)
     ),
     "sections of the step": (
         {}, lambda t, said: t.add_count("sex").add_summary(
-            "value", data=WEIGHT, sections="visit", stats=MEAN, **said)
+            "value", data=WEIGHT, row_groups="visit", stats=MEAN, **said)
     ),
     "sections of the only step": (
         {}, lambda t, said: t.add_summary(
-            "value", data=WEIGHT, sections="visit", stats=MEAN, **said)
+            "value", data=WEIGHT, row_groups="visit", stats=MEAN, **said)
     ),
     "pages": (
         {"pages": "sex"}, lambda t, said: t.add_summary("age", stats=MEAN, **said)
@@ -57,36 +57,38 @@ SAME: dict[str, tuple[dict[str, Any], Callable[[Any, dict[str, Any]], Any]]] = {
     "subgroups": (
         {"subgroups": "sex"}, lambda t, said: t.add_summary("age", stats=MEAN, **said)
     ),
-    "columns=ts.STATS": (
-        {"columns": ["arm", ts.STATS]},
+    "stats_in_columns=True": (
+        {"columns": "arm", "stats_in_columns": True},
         lambda t, said: t.add_summary("age", stats=["n", "mean"], **said),
     ),
-    "columns=ts.STATS and sections": (
-        {"columns": ["arm", ts.STATS]},
+    "stats_in_columns=True and sections": (
+        {"columns": "arm", "stats_in_columns": True},
         lambda t, said: t.add_summary(
-            "value", data=WEIGHT, sections="visit", stats=["n", "mean"], **said),
+            "value", data=WEIGHT, row_groups="visit", stats=["n", "mean"], **said),
     ),
-    "columns=ts.VARIABLES": (
-        {"columns": ["arm", ts.VARIABLES]},
+    "variables_in_columns=True": (
+        {"columns": "arm", "variables_in_columns": True},
         lambda t, said: t.add_summary("age", stats=MEAN, **said)
         .add_summary("weight", stats=MEAN),
     ),
     "a comparison": (
         {}, lambda t, said: t.add_summary("age", stats=MEAN, **said)
         .add_count("sex")
-        .add_comparison("difference (ci)", "p-value", tests="t test", to="Placebo")
+        .add_comparison("difference (ci)", "p-value", tests="t test",
+        reference="Placebo")
     ),
     "adjusted means": (
         {}, lambda t, said: t.add_summary("age", stats=MEAN, **said)
         .add_comparison(
-            "adjusted mean", "difference (ci)", covariates="weight", to="Placebo")
+            "adjusted mean", "difference (ci)", covariates="weight",
+            reference="Placebo")
     ),
     "missing values": (
         {}, lambda t, said: t.add_summary("weight", stats=MEAN, **said).add_missing()
     ),
     "levels beside": (
-        {}, lambda t, said: t.add_summary("age", stats=MEAN, **said)
-        .add_count("sex").level_labels(own_column=True)
+        {"layout": "tabular"},
+        lambda t, said: t.add_summary("age", stats=MEAN, **said).add_count("sex")
     ),
     "a theme": (
         {}, lambda t, said: t.add_summary("age", stats=MEAN, **said)
@@ -109,10 +111,10 @@ SAME: dict[str, tuple[dict[str, Any], Callable[[Any, dict[str, Any]], Any]]] = {
     ),
     "survival, its own sections": (
         {}, lambda t, said: t.add_count("race").add_survival(
-            stats="median", sections="sex", **AGE, **said)
+            stats="median", row_groups="sex", **AGE, **said)
     ),
-    "survival, columns=ts.STATS": (
-        {"columns": ["arm", ts.STATS]},
+    "survival, stats_in_columns=True": (
+        {"columns": "arm", "stats_in_columns": True},
         lambda t, said: t.add_survival(stats=["events", "median"], **AGE, **said),
     ),
 }  # fmt: skip
@@ -145,7 +147,7 @@ def test_one_column_at_two_visits() -> None:
     assert only_page(table).rows == [
         ("Week 2", ["71.5", "75.0"]), ("Week 10", ["70.0", "74.3"]),
     ]  # fmt: skip
-    beside = safety().table(columns=["arm", ts.STATS])
+    beside = safety().table(columns="arm", stats_in_columns=True)
     for name in ("Week 2", "Week 10"):
         beside = beside.add_summary(
             "value", stats=["n", "mean"], label=name, **visit(name)
@@ -230,7 +232,7 @@ def test_a_text_and_a_list_for_several_columns() -> None:
 def test_events_keep_the_line_with_their_number() -> None:
     """Grades of the events of S01 to S04 (7) and of S05 to S09 (7)."""
     table = safety().table().add_summary(
-        "grade", data=EVENTS, id=ts.ROW, stats="mean", label="Events"
+        "grade", data=EVENTS, count_rows=True, stats="mean", label="Events"
     )  # fmt: skip
     page = only_page(table)
     assert page.rows[0] == ("Events", ["(N=7)", "(N=7)"])
@@ -241,16 +243,16 @@ def test_events_keep_the_line_with_their_number() -> None:
 
 
 def test_one_column_has_one_name_beside_the_others() -> None:
-    table = safety().table(columns=["arm", ts.VARIABLES])
+    table = safety().table(columns="arm", variables_in_columns=True)
     for name in ("Week 2", "Week 10"):
         table = table.add_summary("value", stats="mean", label=name, **visit(name))
     say = "value has one column and two names, 'Week 2' and 'Week 10'"
-    stops(lambda: table, "columns=ts.VARIABLES", say)
+    stops(lambda: table, "variables_in_columns=True", say)
 
 
 def test_no_row_and_no_column_without_a_name() -> None:
-    for word in (ts.STATS, ts.VARIABLES):
-        table = safety().table(columns=["arm", word])
+    for word in ("stats_in_columns", "variables_in_columns"):
+        table = safety().table(**{word: True})
         stops(lambda t=table: t.add_summary("age", stats="mean", label=False),
               "label=False", "without a name")  # fmt: skip
 

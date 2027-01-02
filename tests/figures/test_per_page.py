@@ -86,7 +86,7 @@ def test_steps_reach_the_plots_of_every_page():
     assert [r.panel for r in two._spec.refs] == [last]
     assert sum(len(m.x) for s in (one, two) for p in s._spec.panels
                for m in p.marks if m.key) == (PEOPLE["y"] > 40).sum()  # fmt: skip
-    tested = plot.add_comparison("p-value", to="Arm A").add_bracket()
+    tested = plot.add_comparison("p-value", reference="Arm A").add_bracket()
     marks = [sum(t.startswith("p =") for t in texts(p._layout_of()))
              for p in tested._pages()]  # fmt: skip
     assert marks == [4, 2]

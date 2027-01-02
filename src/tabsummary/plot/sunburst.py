@@ -49,14 +49,14 @@ def sunburst(
     data: IntoDataFrame | None = None,
     rings: Sequence[str] | None = None,
     *,
-    smallest: float | None = None,
+    combine_below: float | None = None,
     unit: str | None = None,
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str | None = None,
     labels: Mapping[str, str] | None = None,
@@ -76,9 +76,9 @@ def sunburst(
             example ``rings=["system", "symptom"]``. The inner ring shows up to 8
             categories; the others are combined into "Other". Empty cells are shown as
             "Not recorded".
-        smallest: Proportion of the whole below which segments are combined into
-            "Other", from 0 to 0.5. For example, ``smallest=0.02`` is 2%. Default: 1%
-            for two rings, 2% for three. ``0`` combines nothing in the outer rings.
+        combine_below: Proportion of the whole below which segments are combined into
+            "Other", from 0 to 0.5. For example, ``combine_below=0.02`` is 2%. Default:
+            1% for two rings, 2% for three. ``0`` combines nothing in the outer rings.
         unit: What a row represents, for example ``unit="events"``. The word is shown in
             the center and in the notes. Default: "subjects" if each subject has one
             row, otherwise "rows".
@@ -86,11 +86,11 @@ def sunburst(
         by: Variable with the groups, for example ``by="arm"``. Each group has its own
             picture, with the same colors.
         where: Selects rows, for example ``where={"country": "France"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         pages: One picture for each value of this variable, or for each combination of a
             list of variables: ``pages=["SEX", "AGEGR1"]``.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Selection, order and names of the categories and groups, for example
             ``levels={"system": ["Heart", "Skin"]}``. Without it, the largest is first.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
@@ -117,25 +117,27 @@ def sunburst(
     """
     data, rings = _read.split_first(data, rings)
     words = {
-        "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "id": id, "by": by, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     asked = _read.question("sunburst", data, words)
     if not isinstance(rings, list | tuple) or not 2 <= len(rings) <= 3:
         raise InputError('sunburst(): write two or three variables, ["class", "term"].')
     if len(set(rings)) < len(rings):
         raise InputError("sunburst(): a variable is listed twice.")
-    if smallest is None:
-        smallest = 0.01 if len(rings) == 2 else 0.02
-    known = isinstance(smallest, int | float) and not isinstance(smallest, bool)
-    if not known or not 0 <= smallest <= 0.5:
+    if combine_below is None:
+        combine_below = 0.01 if len(rings) == 2 else 0.02
+    known = isinstance(combine_below, int | float) and not isinstance(
+        combine_below, bool
+    )
+    if not known or not 0 <= combine_below <= 0.5:
         raise InputError(
-            f"smallest=: write a proportion from 0 to 0.5, not {smallest!r}."
+            f"combine_below=: write a proportion from 0 to 0.5, not {combine_below!r}."
         )
     if unit is not None and not isinstance(unit, str):
         raise InputError(f'unit=: write a word, unit="events", not {unit!r}.')
     rows = not asked.same_table or asked.people.twice
-    tree = _Tree(asked, rings, smallest, unit or ("rows" if rows else "subjects"))
+    tree = _Tree(asked, rings, combine_below, unit or ("rows" if rows else "subjects"))
     groups = groups_of(asked)
     if not groups:
         raise InputError("sunburst(): there is no group in by=.")
@@ -380,7 +382,7 @@ class _Picture:
         sides, high = self._sides(names[id(whole)], turn, room)
         if room is not None and high > room + 0.01:
             raise TooSmall(
-                "the names at one side have no room below each other; smallest= "
+                "the names at one side have no room below each other; combine_below= "
                 "combines more segments", more_height=high - room,
             )  # fmt: skip
         self.sheet.out.height = room or high
@@ -443,7 +445,7 @@ class _Picture:
         return self.looks.visible("areas", s.first)
 
     def _text(self, s: _Segment, font: Font, room: float, total: int) -> list[Line]:
-        """The name can be changed with ``texts()``, and the number stays behind it."""
+        """The name can be changed with ``replace_text()``. The number stays."""
         number = self.layout.label(s.count, total, s.first)
         text = f"{self.layout.own(s.name)} ({number})"
         if number.endswith(")"):  # n (%) has its own

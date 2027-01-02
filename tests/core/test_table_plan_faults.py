@@ -33,7 +33,7 @@ def test_two_different_100_percent_in_one_column_are_both_seen():
         safety()
         .table(count_stats="n/N (%)")
         .add_count("sex")
-        .add_count("race", percent_of=ts.NON_MISSING)
+        .add_count("race", denominator="with_value")
     )
     page = only_page(table)
     assert cell(page, "F", "Placebo") == "2/4 (50.0)"  # as written

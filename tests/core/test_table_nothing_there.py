@@ -97,20 +97,19 @@ def headings(table: Any) -> list[str]:
     return said[from_ + 1 : to]
 
 
-def test_sections_in_a_column_print_their_heading_once() -> None:
-    table = by_visit(sections="visit", where={"param": "Weight"})
+@pytest.mark.parametrize("layout", ["compact", "tabular"])
+def test_sections_in_a_column_print_their_heading_once(layout: Any) -> None:
+    table = by_visit(row_groups="visit", where={"param": "Weight"}, layout=layout)
     table = table.add_summary("value", stats=["n", "mean"])
     assert "\n".join(headings(table)).count("Visit") == 1
-    assert (
-        "\n".join(headings(table.section_labels(own_column=True))).count("Visit") == 1
-    )
 
 
 def test_each_section_in_a_column_has_one_heading() -> None:
-    table = by_visit(sections=["param", "arm", "visit"], columns=ts.STATS)
-    table = table.add_summary("value", stats=["n", "mean"]).section_labels(
-        own_column=True
-    )
+    table = by_visit(
+        row_groups=["param", "arm", "visit"], stats_in_columns=True, columns=False,
+        layout="tabular",
+    )  # fmt: skip
+    table = table.add_summary("value", stats=["n", "mean"])
     text = headings(table)
     said = "\n".join(text)
     assert [said.count(x) for x in ("Test", "arm", "Visit", "Value")] == [1, 1, 1, 1]
@@ -119,20 +118,22 @@ def test_each_section_in_a_column_has_one_heading() -> None:
 
 
 def test_a_section_in_a_row_keeps_its_heading_beside_one_in_a_column() -> None:
-    table = by_visit(sections=["param", "visit"])
+    table = by_visit(row_groups=["param", "visit"], layout={"visit": "tabular"})
     table = table.add_summary("value", stats=["n", "mean"])
-    table = table.section_labels(own_column=["visit"])
     said = "\n".join(headings(table))
     assert said.count("Test") == said.count("Visit") == 1
 
 
 def test_a_visit_beside_its_numbers_stands_in_a_column_already() -> None:
-    table = by_visit(sections=["param", "visit"]).add_summary("value", stats="mean")
-    assert lines(table.section_labels(own_column=["visit"])) == lines(table)
-    alone = by_visit(sections="visit", where={"param": "Weight"})
-    alone = alone.add_summary("value", stats="mean")
-    assert lines(alone.section_labels(own_column=True)) == lines(alone)
-    assert lines(alone.section_labels(own_column=["visit"])) == lines(alone)
+    def made(groups: Any, **words: Any) -> Any:
+        table = by_visit(row_groups=groups, **words)
+        return lines(table.add_summary("value", stats="mean"))
+
+    both = ["param", "visit"]
+    assert made(both, layout={"visit": "tabular"}) == made(both)
+    alone: Any = {"where": {"param": "Weight"}}
+    for layout in ("tabular", {"visit": "tabular"}):
+        assert made("visit", layout=layout, **alone) == made("visit", **alone)
 
 
 # ---- "Missing" where nobody is counted
@@ -220,7 +221,7 @@ def test_a_detail_with_values_in_order_does_not_print_zeros_either() -> None:
 
 def test_a_detail_is_asked_of_all_treatments_of_the_page() -> None:
     page = only_page(
-        people_of().table(sections="sex").add_count("why", inside="status")
+        people_of().table(row_groups="sex").add_count("why", inside="status")
     )
     # Women who stopped: S02 Event | S06 Moved, S07 Event. Men: S04 without a reason,
     # but others on the page have one.
@@ -249,15 +250,15 @@ def test_the_reasons_of_the_pilot_study_stand_below_discontinued() -> None:
     assert "Missing" not in names
 
 
-@pytest.mark.parametrize("sections", [None, "severity"])
-def test_a_part_without_records_says_so(sections: str | None) -> None:
+@pytest.mark.parametrize("row_groups", [None, "severity"])
+def test_a_part_without_records_says_so(row_groups: str | None) -> None:
     """It was left out without a word, and nobody saw that events were missing."""
     people = pd.DataFrame({"id": [1, 2], "arm": ["A", "B"], "age": [50, 60]})
     nobody = pd.DataFrame({"id": [], "term": [], "severity": []})
     table = ts.subject_data(people, id="id", by="arm").table()
     blocks = {
         "Age": table.add_summary("age", stats="mean"),
-        "Events": table.add_count("term", data=nobody, sections=sections),
+        "Events": table.add_count("term", data=nobody, row_groups=row_groups),
     }
     table = ts.concat(blocks)
     assert labels(only_page(table))[-2:] == ["Events", "No data"]

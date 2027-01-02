@@ -7,13 +7,13 @@ example and a link to the page with all details.
 | Step | What it does |
 |---|---|
 | [`title`](#title), [`add_footnote`](#add_footnote) | Text above and below the table |
-| [`column_labels`](#column_labels), [`row_labels`](#row_labels), [`section_labels`](#section_labels), [`stat_labels`](#stat_labels) | Labels of columns, rows, sections and statistics |
-| [`cells`](#cells), [`borders`](#borders), [`blank_lines`](#blank_lines), [`texts`](#texts), [`no_data`](#no_data) | Single cells, lines, empty rows, other texts |
+| [`column_headers`](#column_headers), [`row_labels`](#row_labels), [`row_groups`](#row_groups), [`stat_labels`](#stat_labels) | Column headers, row labels, names of row groups and of statistics |
+| [`cells`](#cells), [`borders`](#borders), [`blank_lines`](#blank_lines), [`replace_text`](#replace_text), [`formats`](#formats), [`no_data`](#no_data) | Single cells, lines, empty rows, other texts |
 | [`theme`](#theme) | Look of the whole table |
 | [`page`](#page), [`page_header`](#page_header), [`page_footer`](#page_footer), [`page_breaks`](#page_breaks) | The paper |
 | [`save`](#save) | Write the file |
 
-Many steps take the same words for the look of a text: `bold`, `italic`, `underline`, `color`, `background`, `fontsize`
+Many steps take the same parameters for the look of a text: `bold`, `italic`, `underline`, `color`, `background`, `fontsize`
 and `align`. A color is a name such as `"navy"` or a code such as `"#1F4E79"`. `visible=False` hides the part.
 
 ## See also
@@ -21,7 +21,7 @@ and `align`. A color is a name such as `"navy"` or a code such as `"#1F4E79"`. `
 | | |
 |---|---|
 | [`Table.pipe`](pipe.md) | Use the same steps for several tables |
-| [Apply a house style](../../guide/style.md) | User guide |
+| [Change the look](../../guide/style.md) | User guide |
 | [Save to PDF, Word, RTF and Excel](../../guide/files.md) | User guide |
 
 ## Examples
@@ -46,7 +46,7 @@ table = safety.table().add_summary("AGE", stats="mean (sd)").add_count("SEX")
 vitals = safety.table(
     advs,
     where={"PARAMCD": ["DIABP", "PULSE"], "AVISIT": ["Baseline", "Week 24"]},
-    sections=["PARAM", "AVISIT"],
+    row_groups=["PARAM", "AVISIT"],
     labels={"PARAM": "Vital sign", "AVISIT": "Visit", "AVAL": "Value"},
 ).add_summary("AVAL", stats=["n", "mean (sd)"])
 table
@@ -66,7 +66,7 @@ table.title("Table 14.1.1", "Demographic data", bold=True)
 
 ### `add_footnote`
 
-Each call adds a note. With `rows` or `columns`, the row, label or cell gets a mark. A dictionary explains
+Each call adds a note. With `rows` or `columns`, the row, column header or cell gets a mark. A dictionary explains
 abbreviations:
 
 ```python
@@ -78,13 +78,13 @@ abbreviations:
 
 [All about footnotes](https://vthanik.github.io/tabreport/reference/add_footnote.html).
 
-### `column_labels`
+### `column_headers`
 
-A dictionary gives a column another label. `n=False` leaves out the numbers of subjects, and `n_text` changes their
+A dictionary gives a column another header. `n=False` leaves out the numbers of subjects, and `n_text` changes their
 text:
 
 ```python
-table.column_labels({"High Dose": "High dose (81 mg)"}, n_text="n = {n}")
+table.column_headers({"High Dose": "High dose (81 mg)"}, n_text="n = {n}")
 ```
 
 A column of [`add_comparison`](add_comparison.md) or [`add_model`](add_model.md) is called by the word that made it:
@@ -92,80 +92,75 @@ A column of [`add_comparison`](add_comparison.md) or [`add_model`](add_model.md)
 ```python
 (
     table.add_summary("AGE", stats="mean (sd)")
-    .add_comparison("difference (ci)", "p-value", to="Placebo", groups="High Dose")
-    .column_labels({"difference (ci)": "Difference (95% CI)", "p-value": "P"})
+    .add_comparison("difference (ci)", "p-value", reference="Placebo", groups="High Dose")
+    .column_headers({"difference (ci)": "Difference (95% CI)", "p-value": "P"})
 )
 ```
 
 If several treatments are compared, each column keeps their names, and your text stands below them. The same words work
-in `columns` of `cells`, `borders` and `add_footnote`, such as `.cells(columns="p-value", bold=True)`. A label above
-several columns changes in the same way: `.column_labels({"Crude": "Unadjusted"})`.
+in `columns` of `cells`, `borders` and `add_footnote`, such as `.cells(columns="p-value", bold=True)`. A header above
+several columns changes in the same way: `.column_headers({"Crude": "Unadjusted"})`.
+
+To put one header over several columns, write a dictionary inside the dictionary:
+
+```python
+table.column_headers(
+    {"Active treatment": {"Low Dose": "54 mg", "High Dose": "81 mg"}}
+)
+```
 
 Numbers inside the table, such as "Women (N=53)", take the same text. `n=False` does not remove them, because they are the
-100% of the rows below them. [`section_labels`](#section_labels) changes or removes only these numbers.
+100% of the rows below them. [`row_groups`](#row_groups) changes or removes only these numbers.
 
 In a table without `columns`, the only column is called `"All subjects"` here.
 
-[All about labels](https://vthanik.github.io/tabreport/reference/column_labels.html).
+[All about column headers](https://vthanik.github.io/tabreport/reference/column_headers.html).
 
 ### `row_labels`
 
-The label and the look of the first column:
+The header and the look of the first column:
 
 ```python
-table.column_labels(row_labels="Characteristic").row_labels(width="40%")
+table.row_labels(header="Characteristic", width="40%")
+```
+
+With `layout="tabular"` there are several such columns. A list gives each its header, from left to right:
+
+```python
+both = safety.table(layout="tabular").add_summary("WEIGHTBL").add_count("SEX")
+both.row_labels(header=["Variable", "Level"])
 ```
 
 [All about row labels](https://vthanik.github.io/tabreport/reference/row_labels.html).
 
-### `level_labels`
+### `row_groups`
 
-`own_column=True` puts the values of a counted variable, and the names of several statistics, in a second column. The
-name of the variable stands beside its first value. If a page of a PDF, Word or RTF file ends between the values of a
-variable, the next page starts with its name again. The two columns are called `"variable"` and `"level"`:
-
-```python
-(
-    table.add_summary("WEIGHTBL")
-    .level_labels(own_column=True)
-    .column_labels({"variable": "Variable", "level": "Level"})
-    .cells(columns="variable", bold=True)
-)
-```
-
-`own_column=False` puts them below the name, as without this step. The first column has room for one name, so a table with
-`subgroups=` stops:
-
-```{.python .error}
-sexes = safety.table(subgroups="SEX").add_summary("AGE")
-print(sexes.level_labels(own_column=True))
-```
-
-### `section_labels`
-
-The name of a section stands above its rows. `own_column=True` prints it in a column of its own, and a list
-does so for single sections:
+The look of the names above the rows, such as the visits. `names` chooses one variable of several, or one row group by its name, such as
+`"Baseline"`:
 
 ```python
-vitals.section_labels(own_column=["AVISIT"])
+vitals.row_groups("AVISIT", italic=True)
 ```
 
-`n_text` changes the number of subjects beside the name of a section or a subgroup. Without it, the number looks as in the
-column labels:
+[`layout=`](../table.md#layout-the-names-at-the-left) in `table` decides whether a name stands above its rows or in a
+column of its own. In files with pages, a name is printed again at the top of the next page. `repeat=True` prints it in every row.
+
+`n_text` changes the number of subjects beside the name of a row group or a subgroup. Without it, the number looks as in the
+column headers:
 
 ```python
-by_sex = safety.table(sections="SEX").add_summary("AGE", stats=["n", "mean (sd)"])
-by_sex.section_labels(n_text="{n}")
+by_sex = safety.table(row_groups="SEX").add_summary("AGE", stats=["n", "mean (sd)"])
+by_sex.row_groups(n_text="{n}")
 ```
 
 `n=False` prints no number there:
 
 ```python
-by_sex.section_labels(n=False)
+by_sex.row_groups(n=False)
 ```
 
-[Rows or columns](../../guide/style.md#put-the-names-of-sections-in-rows-or-in-columns) says when to use which.
-[All about sections](https://vthanik.github.io/tabreport/reference/section_labels.html).
+[Rows or columns](../../guide/style.md#put-the-names-of-row-groups-in-rows-or-in-columns) says when to use which.
+[All about row groups](https://vthanik.github.io/tabreport/reference/row_groups.html).
 
 ### `stat_labels`
 
@@ -175,23 +170,18 @@ The names of the statistics, such as "n (%)" and "Mean (SD)". A dictionary gives
 table.stat_labels({"n (%)": "No. (%)", "Mean (SD)": "Mean (std. dev.)"})
 ```
 
-`visible=False` leaves them out behind another name and below the treatments. A row that is called only "Mean (SD)"
+`visible=False` removes the name where it stands after the name of a variable, as in "Sex, n (%)", and where it stands
+once below each treatment. A row that is called only "Mean (SD)"
 keeps its name, because a number never stands without one. If the rows have different statistics, only the one that most
-rows have goes. With "n (%)" in five rows and "mean (SD)" in one, "Sex, n (%)" becomes "Sex", "Age, mean (SD)" stays,
+rows have goes. With "n (%)" in two rows and "mean (SD)" in one, "Sex, n (%)" becomes "Sex", "Age, mean (SD)" stays,
 and a note says "n (%) where no other statistic is named.":
 
 ```python
 table.stat_labels(visible=False)
 ```
 
-`own_column=True` puts them in a column of their own. In `.column_labels()` and `.cells()` it is called `"statistic"`:
-
-```python
-table.stat_labels(own_column=True).column_labels({"statistic": "Statistic"})
-```
-
 For the columns of a comparison, such as "High Dose minus Placebo (95% CI)", write
-[`.column_labels()`](#column_labels). [All about these names](https://vthanik.github.io/tabreport/reference/stat_labels.html).
+[`.column_headers()`](#column_headers). [All about these names](https://vthanik.github.io/tabreport/reference/stat_labels.html).
 
 ### `cells`
 
@@ -207,7 +197,7 @@ table.cells(when={"percent": ">=60"}, bold=True, background="#FFF2CC")
 
 ### `borders`
 
-Name the place of a line, such as `"above column labels"`, `"below column labels"`, `"between rows"`, `"below table"` or
+Name the place of a line, such as `"above column headers"`, `"below column headers"`, `"between rows"`, `"below table"` or
 `"around"`. `visible=False` removes it:
 
 ```python
@@ -218,7 +208,7 @@ table.borders("between rows", linestyle="dotted", color="gray")
 
 ### `blank_lines`
 
-You need no step for the usual empty rows. They stand between two sections, and between the rows of two steps. Rows
+You need no step for the usual empty rows. They stand between two row groups, and between the rows of two steps. Rows
 that you write with `rows=` stand together without an empty row, also those of two steps. Here one stands below "Any
 adverse event", because a list follows:
 
@@ -226,7 +216,7 @@ adverse event", because a list follows:
 (
     safety.table(adae, where={"TRTEMFL": "Y"})
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", at_least="12%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", at_least="12%", sort="frequency")
 )
 ```
 
@@ -244,37 +234,42 @@ vitals.blank_lines(after="PARAM")
 
 [All about empty rows](https://vthanik.github.io/tabreport/reference/blank_lines.html).
 
-### `texts`
+### `replace_text`
 
-Another text instead of a printed one: a row label, a column label, a whole cell or a footnote. Write the printed text
-exactly, then your own. An empty text removes a footnote:
+Another text instead of a printed one: a row label, the name of a row group, a whole cell or a footnote. Write the
+printed text exactly, then your own. An empty text removes a footnote. A column header has its own step,
+[`.column_headers()`](#column_headers), and a title `.title()`:
 
 ```python
-table.texts({"F": "Female", "M": "Male"})
+table.replace_text({"F": "Female", "M": "Male"})
 ```
+
+[All about other texts](https://vthanik.github.io/tabreport/reference/replace_text.html).
+
+### `formats`
 
 `decimal_mark=","` prints a decimal comma, 1,5 and not 1.5:
 
 ```python
-table.texts(decimal_mark=",")
+table.formats(decimal_mark=",")
 ```
 
 - All numbers that the table prints get it, also `<0,001` and our own words, such as `97,5% CI`.
 - Two numbers then have a semicolon between them: `45,1; 80,2`.
 - Texts of your data stay as they are: `10.5% cream`, and the name of a group such as `0.5`. To change one, write
-  `.texts({"0.5": "0,5"})`.
+  `.replace_text({"0.5": "0,5"})`.
 - The `text` column of [`.numbers`](numbers.md) has the comma too, and `value` is still a number. In Excel a cell with
   one number stays a number.
 - For all tables of a study, write the step into the theme of the study:
-  `safety.theme(tr.Theme().texts(decimal_mark=","))`.
+  `safety.theme(tr.Theme().formats(decimal_mark=","))`.
 
 Only the two marks are possible:
 
 ```{.python .error}
-table.texts(decimal_mark=";")
+table.formats(decimal_mark=";")
 ```
 
-[All about texts](https://vthanik.github.io/tabreport/reference/texts.html).
+[All about the form of numbers and dates](https://vthanik.github.io/tabreport/reference/formats.html).
 
 ### `no_data`
 
@@ -286,10 +281,10 @@ nobody = safety.table(adae.head(0)).add_count("AEDECOD").title("Deaths")
 nobody.no_data("No subject died.", valign="middle")
 ```
 
-`column_labels=False` also leaves out the labels and the lines:
+`column_headers=False` also leaves out the column headers and the lines:
 
 ```{.python .pages}
-nobody.no_data("No subject died.", valign="middle", column_labels=False)
+nobody.no_data("No subject died.", valign="middle", column_headers=False)
 ```
 
 In a real study, nobody may have died yet. Then `where={"AEOUT": "FATAL"}` stops the table, because the value could be a
@@ -304,9 +299,9 @@ early = adae[adae["AEOUT"] != "FATAL"]
 )
 ```
 
-With `pages`, only the pages without records change. A block or a section without records prints the same words below its
-label. Excel, HTML, Markdown and PNG files have no page to fill, so there the words always stand directly below the
-labels. The words cannot be empty:
+With `pages`, only the pages without records change. A block or a row group without records prints the same words below its
+name. Excel, HTML, Markdown and PNG files have no page to fill, so there the words always stand directly below the
+column headers. The words cannot be empty:
 
 ```{.python .error}
 nobody.no_data("")
@@ -360,7 +355,7 @@ table.page_footer(left="Draft", right="Confidential")
 
 ### `page_breaks`
 
-A page ends where it is full. `keep_together` keeps the rows of a section on one page, and `column_groups` divides a
+A page ends where it is full. `keep_together` keeps the rows of a row group on one page, and `column_groups` divides a
 wide table:
 
 ```{.python .pages}
@@ -394,7 +389,7 @@ table.theme("journal").title("Table 1", "Baseline characteristics").save("table1
 A text that the table does not have:
 
 ```{.python .error}
-table.texts({"Females": "Women"})
+table.replace_text({"Females": "Women"})
 ```
 
 A place that no line has:

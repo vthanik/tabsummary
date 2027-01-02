@@ -151,8 +151,8 @@ def test_a_list_and_capitals_are_another_form_of_the_right_word():
         plot.axis_table("at risk", "events")
     )
     both = ["Hazard ratio (CI)", "P-value"]
-    assert said(plot.add_comparison(both, to="Placebo")) == said(
-        plot.add_comparison("hazard ratio (ci)", "p-value", to="Placebo")
+    assert said(plot.add_comparison(both, reference="Placebo")) == said(
+        plot.add_comparison("hazard ratio (ci)", "p-value", reference="Placebo")
     )
     assert said(plot.theme("Journal")) == said(plot.theme("journal"))
     assert said(plot.font(["No Such Font", "DejaVu Sans"])) == said(

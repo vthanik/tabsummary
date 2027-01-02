@@ -45,7 +45,7 @@ def test_one_statistic_stands_in_the_row_of_the_label() -> None:
     assert printed(survival(label="OS", stats="events (%)")) == ["OS"]
     count = survival(label="OS", stats=["events (%)"])
     assert printed(count) == ["OS", "  Events, n (%)"]
-    at = survival(label="OS", stats="event-free", at=[60])
+    at = survival(label="OS", stats="event-free", times=[60])
     assert printed(at) == ["OS", "  Event-free, %", "    At 60 days"]
 
 
@@ -60,19 +60,19 @@ def test_without_a_line_each_time_says_its_unit() -> None:
 
 def test_the_label_stands_above_the_sections_of_the_step() -> None:
     rows = ["    Events, n (%)", "    Median, days", "    Min, Max, days"]
-    assert printed(survival(label="OS", sections="sex")) == [
+    assert printed(survival(label="OS", row_groups="sex")) == [
         "OS", "  F", *rows, "", "  M", *rows,
     ]  # fmt: skip
 
 
 def test_a_label_prints_as_the_text_of_a_block() -> None:
-    words = {"at": [60], "stats": ["events (%)", "event-free", "at risk"]}
+    words = {"times": [60], "stats": ["events (%)", "event-free", "at risk"]}
     block = ts.concat({"OS": survival(label=False, **words)})
     assert str(survival(label="OS", **words)) == str(block)
 
 
 def test_a_column_for_each_statistic_and_the_label_names_the_row() -> None:
-    table = safety().table(columns=["arm", ts.STATS])
+    table = safety().table(columns="arm", stats_in_columns=True)
     assert printed(table.add_survival(**WAY, label="OS")) == ["OS, days"]
     stops(lambda: table.add_survival(**WAY, label=False), "label=False", "column")
 
@@ -92,7 +92,7 @@ def test_two_endpoints_and_a_comparison() -> None:
     [
         ({"stats": "events"}, "Deaths"),
         ({"stats": ["events", "censored"]}, "Deaths"),
-        ({"stats": ["event-free"], "at": [60]}, "Deaths"),
+        ({"stats": ["event-free"], "times": [60]}, "Deaths"),
         ({"stats": ["events", "median"]}, "Deaths, days"),
     ],
 )
@@ -112,12 +112,12 @@ def test_a_note_names_the_rows_as_they_print(words: dict[str, Any], name: str) -
 
 
 def test_columns_of_counts_have_no_unit_in_the_row() -> None:
-    table = safety().table(columns=["arm", ts.STATS])
+    table = safety().table(columns="arm", stats_in_columns=True)
     words = WAY | {"stats": ["events", "censored"]}
     assert printed(table.add_survival(**words, label="Deaths")) == ["Deaths"]
 
 
-@pytest.mark.parametrize("words", [{}, {"sections": "day"}])
+@pytest.mark.parametrize("words", [{}, {"row_groups": "day"}])
 def test_finished_numbers_below_a_label(words: dict[str, Any]) -> None:
     frame, way = OWN.assign(day="Day 1"), {**NUMBERS, **words}
     days = ["  Day 1", "    AUC"] if words else ["  AUC"]

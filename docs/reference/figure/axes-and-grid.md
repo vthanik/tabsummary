@@ -9,7 +9,7 @@ import tabsummary as ts
 
 lung = pd.read_csv("data/lung.csv")
 plot = ts.plot.survival(
-    lung, time="days", event={"died": 1}, by="sex", time_unit="days", show_in="months"
+    lung, time="days", event={"died": 1}, by="sex", time_unit="days", display_unit="months"
 )
 plot
 ```

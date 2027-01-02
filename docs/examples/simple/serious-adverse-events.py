@@ -21,13 +21,13 @@ together = together.add_count(rows=events, stats="events")
 
 # The same rows for each term
 each_term = safety.table(
-    adae, where={"AESER": "Y"}, total=True, sections=["AEBODSYS", "AEDECOD"]
+    adae, where={"AESER": "Y"}, total=True, row_groups=["AEBODSYS", "AEDECOD"]
 )
 each_term = each_term.add_count(rows="Number of subjects with serious events")
 each_term = each_term.add_count(rows=events, stats="events")
 
 table = ts.concat({"Any serious adverse event": together, "": each_term})
-table = table.column_labels(row_labels="System organ class, preferred term")
+table = table.row_labels(header="System organ class, preferred term")
 table = table.title(
     "Table 14.3.2.2",
     "Serious adverse events by system organ class and preferred term",

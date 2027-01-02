@@ -197,9 +197,11 @@ def test_not_evaluable_does_not_look_like_not_recorded():
 
 
 def test_the_note_counts_who_has_no_bar():
-    out_of = pd.DataFrame({"id": list("abcdefgh")})
+    subject_data = pd.DataFrame({"id": list("abcdefgh")})
     data = SIX.assign(change=[1.0, 2, 3, 4, 5, np.nan])
-    assert ts.plot.waterfall(data, "change", id="id", out_of=out_of).notes == (
+    assert ts.plot.waterfall(
+        data, "change", id="id", subject_data=subject_data
+    ).notes == (
         "3 of 8 subjects are not shown: 2 with no row in the data, 1 with no value.",
     )
 

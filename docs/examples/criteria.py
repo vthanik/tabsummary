@@ -29,7 +29,7 @@ screened = ts.subject_data(
         levels={"IECAT": ["Inclusion criterion not met", "Exclusion criterion met"]},
     )
     .add_count(rows="Any criterion")
-    .add_count("IETEST", sections="IECAT", label=False, sort=ts.FREQUENCY)
+    .add_count("IETEST", row_groups="IECAT", label=False, sort="frequency")
     .title(
         "Table 14.1.5.1",
         "Inclusion and exclusion criteria not met",

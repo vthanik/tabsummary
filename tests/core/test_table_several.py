@@ -34,7 +34,7 @@ def test_several_variables_stand_below_each_other() -> None:
 
 
 def test_the_other_words_act_on_each_variable() -> None:
-    words = {"stats": "n", "sort": ts.FREQUENCY, "where": {"region": "Asia"}}
+    words = {"stats": "n", "sort": "frequency", "where": {"region": "Asia"}}
     one_by_one = people().add_count("sex", **words).add_count("race", **words)
     assert rows(people().add_count("sex", "race", **words)) == rows(one_by_one)
     frequent = people().add_count("sex", "race", at_least=4)

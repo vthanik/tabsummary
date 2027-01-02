@@ -45,7 +45,7 @@ curve = ts.stat.roc(died, liver["bilirubin"])
 curve.estimate, curve.conf_low, curve.conf_high
 ```
 
-The best cut, with its sensitivity and specificity:
+The best cutoff, with its sensitivity and specificity:
 
 ```python
 curve.more["best"]

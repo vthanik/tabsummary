@@ -1,6 +1,6 @@
 """Proportions: how many of how many. One group, two groups, whole tables, pairs.
 
-Two groups are given as ``f([28, 12], out_of=[75, 75])``: 28 of 75 in the first
+Two groups are given as ``f([28, 12], denominator=[75, 75])``: 28 of 75 in the first
 group, 12 of 75 in the second. A result is always the first against the second.
 
 Formulas: SAS/STAT 15.4, "The FREQ Procedure", Statistical Computations, and
@@ -77,10 +77,10 @@ def _root(f: Callable[[float], float], low: float, high: float) -> float:
     return float(brentq(f, low, high, xtol=1e-13, rtol=1e-14, maxiter=300))
 
 
-def _table(table: Any, out_of: Any = None) -> Floats:
+def _table(table: Any, denominator: Any = None) -> Floats:
     """A checked table of counts, one row for each group."""
-    if out_of is not None:
-        x, n = counts(table, out_of)
+    if denominator is not None:
+        x, n = counts(table, denominator)
         return np.column_stack([x, n - x])
     try:
         out = np.asarray(table, dtype=np.float64)
@@ -107,11 +107,11 @@ def _square(table: Any, size: int | None = None) -> Floats:
     return out
 
 
-def _two(events: Any, out_of: Any) -> tuple[float, float, float, float]:
-    x, n = counts(events, out_of)
+def _two(events: Any, denominator: Any) -> tuple[float, float, float, float]:
+    x, n = counts(events, denominator)
     if len(x) != 2:
         raise InputError(
-            f"Two groups are needed: [28, 12], out_of=[75, 75]. Got {len(x)}."
+            f"Two groups are needed: [28, 12], denominator=[75, 75]. Got {len(x)}."
         )
     return float(x[0]), float(n[0]), float(x[1]), float(n[1])
 
@@ -232,7 +232,7 @@ SHARE_INTERVALS: dict[str, tuple[str, Callable[[float, float, float], Limits]]] 
 
 
 def proportion(
-    events: float, out_of: float, method: str = "wilson", confidence: float = 0.95
+    events: float, denominator: float, method: str = "wilson", confidence: float = 0.95
 ) -> Answer:
     """Calculate a proportion with its confidence interval.
 
@@ -269,7 +269,7 @@ def proportion(
     """
     name, interval = SHARE_INTERVALS[one_of(method, SHARE_INTERVALS, "method")]
     level = confidence_level(confidence)
-    xs, ns = counts(events, out_of)
+    xs, ns = counts(events, denominator)
     if len(xs) != 1:
         raise InputError("proportion() takes one group: proportion(28, 75).")
     x, n = float(xs[0]), float(ns[0])
@@ -305,7 +305,7 @@ def proportion(
 
 def beta_posterior(
     events: float,
-    out_of: float,
+    denominator: float,
     prior: Sequence[float] = (1, 1),
     above: float | Sequence[float] | None = None,
     confidence: float = 0.95,
@@ -319,7 +319,7 @@ def beta_posterior(
     the event that were seen before the study. ``(1, 1)`` takes all proportions as
     equally likely, ``(0.5, 0.5)`` is the prior of Jeffreys, and ``(3, 7)`` counts like
     3 events in 10 earlier subjects. The posterior is a beta distribution with
-    ``prior[0] + events`` and ``prior[1] + out_of - events``.
+    ``prior[0] + events`` and ``prior[1] + denominator - events``.
 
     The estimate is the mean of the posterior and ``std_error`` its standard deviation.
     The interval is the credible interval with the same probability on both sides.
@@ -328,7 +328,7 @@ def beta_posterior(
     the median of the posterior.
     """
     level = confidence_level(confidence)
-    xs, ns = counts(events, out_of)
+    xs, ns = counts(events, denominator)
     if len(xs) != 1:
         raise InputError("beta_posterior() takes one group: beta_posterior(7, 20).")
     if (
@@ -387,22 +387,26 @@ _BINOMIAL = {
 }
 
 
-def frequencies(events: ArrayLike, out_of: ArrayLike | None = None) -> Answer:
+def frequencies(events: ArrayLike, denominator: ArrayLike | None = None) -> Answer:
     """Calculate percentages and cumulative percentages of counts.
 
     Cumulative numbers are added up from the first to the last.
 
-    ``frequencies([1861, 1405, 1791])``. ``out_of`` is 100%, the sum of the counts if
-    you write nothing. ``more`` holds ``"n"``, ``"percent"``, ``"cumulative n"`` and
+    ``frequencies([1861, 1405, 1791])``. ``denominator`` is 100%, the sum of the counts
+    if you write nothing. ``more`` holds ``"n"``, ``"percent"``, ``"cumulative n"`` and
     ``"cumulative percent"``, each a list. A cumulative percent is the sum of the counts
     divided once, so the last one is 100 and not a sum of rounded numbers.
     """
     x = numbers(events, "events")
-    whole = float(x.sum()) if out_of is None else float(numbers([out_of], "out_of")[0])
+    whole = (
+        float(x.sum())
+        if denominator is None
+        else float(numbers([denominator], "denominator")[0])
+    )
     if (x < 0).any() or (x % 1 != 0).any() or x.sum() > whole or whole % 1 != 0:
         raise InputError(
             "frequencies() needs whole numbers, 0 or more, that are together not more "
-            f"than out_of=. Got {x.tolist()} out of {whole:g}."
+            f"than denominator=. Got {x.tolist()} out of {whole:g}."
         )
     so_far = np.cumsum(x)
     return Answer(
@@ -421,7 +425,7 @@ def frequencies(events: ArrayLike, out_of: ArrayLike | None = None) -> Answer:
 
 def binomial_test(
     events: float,
-    out_of: float,
+    denominator: float,
     p: float = 0.5,
     method: str = "exact",
     alternative: str = "two-sided",
@@ -451,7 +455,7 @@ def binomial_test(
             f"p= is a proportion between 0 and 1, such as 0.25, not {p!r}."
         )
     way = "wilson" if method.startswith("normal") else "exact"
-    out = proportion(events, out_of, way, confidence)
+    out = proportion(events, denominator, way, confidence)
     out = out.with_(method=_BINOMIAL[method], more={**out.more, "null proportion": p})
     if not out.n:
         return out.with_(p_value=nan)
@@ -549,14 +553,14 @@ _CHI = {
 
 
 def chi_square(
-    table: ArrayLike, out_of: ArrayLike | None = None, method: str = "pearson"
+    table: ArrayLike, denominator: ArrayLike | None = None, method: str = "pearson"
 ) -> Answer:
     """Compare the proportions of several groups with a chi-square test.
 
     For example ``chi_square([[28, 47], [12, 63]])``.
 
     One row for each group, one column for each answer, any size. For yes and no
-    you can write ``chi_square([28, 12], out_of=[75, 75])``.
+    you can write ``chi_square([28, 12], denominator=[75, 75])``.
 
     SAS ``TABLES / CHISQ`` prints all three tests:
 
@@ -572,7 +576,7 @@ def chi_square(
     approximation.
     """
     one_of(method, _CHI, "method")
-    full = _table(table, out_of)
+    full = _table(table, denominator)
     if method == "corrected" and full.shape != (2, 2):
         raise InputError(
             'The continuity correction exists only for 2 by 2. Use method="pearson".'
@@ -603,11 +607,11 @@ def chi_square(
 
 
 def fisher(
-    table: ArrayLike, out_of: ArrayLike | None = None, limit: int = 30_000_000
+    table: ArrayLike, denominator: ArrayLike | None = None, limit: int = 30_000_000
 ) -> Answer:
     """Compare proportions with Fisher's exact test, for tables of any size.
 
-    ``fisher([[3, 9], [8, 2]])`` or ``fisher([3, 8], out_of=[12, 10])``. Two-sided:
+    ``fisher([[3, 9], [8, 2]])`` or ``fisher([3, 8], denominator=[12, 10])``. Two-sided:
     the chance of all tables that are not more likely than yours, as SAS
     (``EXACT FISHER``) and R do. For 2 by 2 ``more`` holds ``"greater"`` and
     ``"less"``, the one-sided p-values for the first group.
@@ -617,7 +621,7 @@ def fisher(
     stops a table that takes too long. The default is about ten seconds, and
     ``limit=300_000_000`` about ten times as long.
     """
-    full = _table(table, out_of)
+    full = _table(table, denominator)
     t = full[full.sum(1) > 0][:, full.sum(0) > 0]
     n = int(t.sum())
     base = Answer("association", p_value=nan, method="Fisher exact test", n=n)
@@ -942,7 +946,7 @@ _WITH_TEST = {
 
 def risk_difference(
     events: ArrayLike,
-    out_of: ArrayLike,
+    denominator: ArrayLike,
     method: str = "newcombe",
     confidence: float | None = None,
     *,
@@ -952,7 +956,7 @@ def risk_difference(
 ) -> Answer:
     """Calculate the difference of two proportions, first minus second.
 
-    ``risk_difference([28, 12], out_of=[75, 75])`` is 28/75 minus 12/75. The
+    ``risk_difference([28, 12], denominator=[75, 75])`` is 28/75 minus 12/75. The
     result is no percent: 0.213 is 21.3 percentage points.
 
     ``method``, with the option of SAS ``RISKDIFF`` that gives the same:
@@ -1004,7 +1008,7 @@ def risk_difference(
         if confidence is None
         else confidence
     )
-    x1, n1, x2, n2 = _two(events, out_of)
+    x1, n1, x2, n2 = _two(events, denominator)
     p1, p2 = _share(x1, n1), _share(x2, n2)
     out = Answer(
         "risk difference",
@@ -1209,7 +1213,7 @@ def _exact_low(
     return high
 
 
-def barnard(events: ArrayLike, out_of: ArrayLike) -> Answer:
+def barnard(events: ArrayLike, denominator: ArrayLike) -> Answer:
     """Compare two proportions with Barnard's exact test.
 
     It has more power than Fisher's exact test.
@@ -1219,7 +1223,7 @@ def barnard(events: ArrayLike, out_of: ArrayLike) -> Answer:
     common proportion. SAS: ``EXACT BARNARD`` (two-sided). R: ``Exact::exact.test``
     with ``method = "z-pooled"``. Suissa and Shuster 1985, JRSS A 148:317.
     """
-    x1, n1, x2, n2 = _two(events, out_of)
+    x1, n1, x2, n2 = _two(events, denominator)
     out = _unconditional(x1, n1, x2, n2, "Barnard exact test")
     if n1 == 0 or n2 == 0:
         return out
@@ -1233,7 +1237,7 @@ def barnard(events: ArrayLike, out_of: ArrayLike) -> Answer:
     return out.with_(statistic=seen, p_value=min(1.0, _largest(f, 0, 1, n1 + n2)))
 
 
-def boschloo(events: ArrayLike, out_of: ArrayLike) -> Answer:
+def boschloo(events: ArrayLike, denominator: ArrayLike) -> Answer:
     """Compare two proportions with Boschloo's exact test.
 
     It takes the two-sided p-value of Fisher as its statistic and never gives a
@@ -1241,7 +1245,7 @@ def boschloo(events: ArrayLike, out_of: ArrayLike) -> Answer:
     R: ``exact2x2::boschloo`` with ``tsmethod = "minlike"``.
     Boschloo 1970, Statistica Neerlandica 24:1.
     """
-    x1, n1, x2, n2 = _two(events, out_of)
+    x1, n1, x2, n2 = _two(events, denominator)
     out = _unconditional(x1, n1, x2, n2, "Boschloo exact test")
     if n1 == 0 or n2 == 0:
         return out
@@ -1367,11 +1371,14 @@ _RATIO = {
 
 
 def risk_ratio(
-    events: ArrayLike, out_of: ArrayLike, method: str = "log", confidence: float = 0.95
+    events: ArrayLike,
+    denominator: ArrayLike,
+    method: str = "log",
+    confidence: float = 0.95,
 ) -> Answer:
     """Calculate the ratio of two proportions, first divided by second.
 
-    ``risk_ratio([28, 12], out_of=[75, 75])`` is 28/75 divided by 12/75.
+    ``risk_ratio([28, 12], denominator=[75, 75])`` is 28/75 divided by 12/75.
 
     ``method``, with the option of SAS ``RELRISK`` that gives the same:
 
@@ -1389,7 +1396,7 @@ def risk_ratio(
     """
     name, test = _RATIO[one_of(method, _RATIO, "method")]
     level = confidence_level(confidence)
-    x1, n1, x2, n2 = counted = _two(events, out_of)
+    x1, n1, x2, n2 = counted = _two(events, denominator)
     ratio = (x1 / n1) / (x2 / n2) if n1 and n2 and x2 else nan
     out = _ratio_answer("risk ratio", counted, ratio, level, name)
     if n1 == 0 or n2 == 0:
@@ -1525,11 +1532,14 @@ _ODDS = {
 
 
 def odds_ratio(
-    events: ArrayLike, out_of: ArrayLike, method: str = "log", confidence: float = 0.95
+    events: ArrayLike,
+    denominator: ArrayLike,
+    method: str = "log",
+    confidence: float = 0.95,
 ) -> Answer:
     """Calculate the odds ratio of two groups, first against second.
 
-    ``odds_ratio([28, 12], out_of=[75, 75])`` is (28/47) divided by (12/63).
+    ``odds_ratio([28, 12], denominator=[75, 75])`` is (28/47) divided by (12/63).
 
     ``method``, with the option of SAS that gives the same:
 
@@ -1554,7 +1564,7 @@ def odds_ratio(
     """
     name, test = _ODDS[one_of(method, _ODDS, "method")]
     level = confidence_level(confidence)
-    x1, n1, x2, n2 = counted = _two(events, out_of)
+    x1, n1, x2, n2 = counted = _two(events, denominator)
     under = (n1 - x1) * x2
     ratio = x1 * (n2 - x2) / under if under else nan
     out = _ratio_answer("odds ratio", counted, ratio, level, name)
@@ -1602,7 +1612,7 @@ def _less_likely(chances: Floats, i: int) -> float:
 
 def number_needed(
     events: ArrayLike,
-    out_of: ArrayLike,
+    denominator: ArrayLike,
     method: str = "newcombe",
     confidence: float = 0.95,
     *,
@@ -1612,7 +1622,7 @@ def number_needed(
 
     How many subjects must get the first treatment for one more good result?
 
-    ``number_needed([28, 12], out_of=[75, 75])`` is 1 divided by the difference:
+    ``number_needed([28, 12], denominator=[75, 75])`` is 1 divided by the difference:
     4.69, for a good event. ``higher_is_better=False`` is for bad events. If the
     first group is worse, the measure is "number needed to harm".
 
@@ -1623,7 +1633,7 @@ def number_needed(
     """
     if not isinstance(higher_is_better, bool):
         raise InputError("higher_is_better= is True or False.")
-    d = risk_difference(events, out_of, method, confidence)
+    d = risk_difference(events, denominator, method, confidence)
     assert d.estimate is not None and d.conf_low is not None
     assert d.conf_high is not None
     sign = 1 if higher_is_better else -1
@@ -1662,7 +1672,7 @@ def number_needed(
 
 
 def cochran_armitage(
-    events: ArrayLike, out_of: ArrayLike, scores: ArrayLike | None = None
+    events: ArrayLike, denominator: ArrayLike, scores: ArrayLike | None = None
 ) -> Answer:
     """Test for a trend in proportions over ordered groups, such as doses.
 
@@ -1671,7 +1681,7 @@ def cochran_armitage(
     proportion rises. The p-value is two-sided. SAS: ``TABLES / TREND``; there the
     sign follows the first column. R: ``prop.trend.test`` gives the square.
     """
-    x, n = counts(events, out_of)
+    x, n = counts(events, denominator)
     s = np.arange(1.0, len(x) + 1) if scores is None else numbers(scores, "scores")
     if len(s) != len(x):
         raise InputError(f"There are {len(x)} groups and {len(s)} scores.")
@@ -1947,8 +1957,8 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "risk_difference",
         "What is the difference between two percentages?",
-        "ts.stat.risk_difference([28, 12], out_of=[75, 75])",
-        '.add_comparison("difference (ci)", to="Placebo")',
+        "ts.stat.risk_difference([28, 12], denominator=[75, 75])",
+        '.add_comparison("difference (ci)", reference="Placebo")',
         "PROC FREQ; TABLES / RISKDIFF(CL=(NEWCOMBE MN));",
         "prop.test, DescTools::BinomDiffCI",
         (
@@ -1965,8 +1975,8 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "risk_ratio",
         "What is the ratio of two percentages?",
-        "ts.stat.risk_ratio([28, 12], out_of=[75, 75])",
-        '.add_comparison("risk ratio (ci)", to="Placebo")',
+        "ts.stat.risk_ratio([28, 12], denominator=[75, 75])",
+        '.add_comparison("risk ratio (ci)", reference="Placebo")',
         "PROC FREQ; TABLES / RELRISK;",
         "DescTools::RelRisk",
         ("relative risk", "RR", "Koopman"),
@@ -1974,8 +1984,8 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "odds_ratio",
         "What is the ratio of the odds in two groups?",
-        "ts.stat.odds_ratio([28, 12], out_of=[75, 75])",
-        '.add_comparison("odds ratio (ci)", to="Placebo")',
+        "ts.stat.odds_ratio([28, 12], denominator=[75, 75])",
+        '.add_comparison("odds ratio (ci)", reference="Placebo")',
         "PROC FREQ; TABLES / OR; EXACT OR;",
         "fisher.test, DescTools::OddsRatio",
         ("OR", "Woolf", "conditional"),
@@ -1983,7 +1993,7 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "number_needed",
         "How many subjects must be treated for one additional favorable outcome?",
-        "ts.stat.number_needed([28, 12], out_of=[75, 75])",
+        "ts.stat.number_needed([28, 12], denominator=[75, 75])",
         "",
         "1 / the limits of RISKDIFF",
         "",
@@ -1992,7 +2002,7 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "barnard",
         "Are two percentages equal, exactly and with more power than Fisher?",
-        "ts.stat.barnard([7, 2], out_of=[10, 10])",
+        "ts.stat.barnard([7, 2], denominator=[10, 10])",
         "",
         "PROC FREQ; EXACT BARNARD;",
         'Exact::exact.test(method = "z-pooled")',
@@ -2001,7 +2011,7 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "boschloo",
         "Are two percentages equal, exactly and with more power than Fisher?",
-        "ts.stat.boschloo([7, 2], out_of=[10, 10])",
+        "ts.stat.boschloo([7, 2], denominator=[10, 10])",
         "",
         "",
         "exact2x2::boschloo",
@@ -2010,7 +2020,8 @@ CATALOGUE: tuple[Entry, ...] = (
     Entry(
         "cochran_armitage",
         "Does the percentage increase or decrease with the dose?",
-        "ts.stat.cochran_armitage([6, 7, 9], out_of=[32, 33, 32], scores=[0, 5, 10])",
+        "ts.stat.cochran_armitage([6, 7, 9], denominator=[32, 33, 32], "
+        "scores=[0, 5, 10])",
         '.add_comparison("p-value", tests="trend")',
         "PROC FREQ; TABLES / TREND;",
         "prop.trend.test",

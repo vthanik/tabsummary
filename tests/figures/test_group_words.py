@@ -66,7 +66,7 @@ def test_a_faded_group_has_a_band_that_is_lighter_still():
 
 
 def test_the_error_names_the_method_of_the_intervals():
-    with pytest.raises(InputError, match=r"\.intervals\(group=\.\.\., linewidth="):
+    with pytest.raises(InputError, match=r"\.error_bars\(group=\.\.\., linewidth="):
         OTHERS["forest"]().group("A", linewidth=3)
 
 
@@ -82,7 +82,7 @@ def test_the_error_names_the_method_of_the_intervals():
         (lambda p: p.lines(linestyle=(5, 0)), "a line and a gap by turns"),
         (lambda p: p.censored(marker="open line"), "'line' has no inside"),
         (lambda p: p.censored(marker="down"), "Did you mean 'triangle down'"),
-        (lambda p: p.bands(hatch="/"), "Words are|not known"),
+        (lambda p: p.bands(hatch="/"), "Known are|not known"),
         (lambda p: p.censored(marker=["o"]), "is not a marker"),
         (lambda p: p.censored(marker="triangledown"), "Did you mean 'triangle down'"),
         (lambda p: p.censored(fillstyle="none"), "open circle"),

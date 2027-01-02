@@ -1,7 +1,7 @@
 """Use of tobacco, alcohol and caffeine
 
 For each substance the status, and then the amount. Years of smoking include former smokers. With
-`percent_of=ts.NON_MISSING`, 100% is the subjects with an answer. The data are simulated.
+`denominator="with_value"`, 100% is the subjects with an answer. The data are simulated.
 """
 
 import pandas as pd
@@ -17,7 +17,7 @@ use = ["Never", "Former", "Current"]
 (
     safety.table(
         total=True,
-        percent_of=ts.NON_MISSING,
+        denominator="with_value",
         summary_stats=["n", "mean (sd)", "median (min, max)"],
         levels={"TOBACCO": use, "ALCOHOL": use, "CAFFEINE": use},
         labels={

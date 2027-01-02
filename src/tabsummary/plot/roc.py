@@ -19,8 +19,8 @@ from ..stat._input import confidence_level
 from . import _points, _read
 from ._base import Draft
 from ._colors import styles
+from ._decimals import p_printed
 from ._layout import EVERYBODY
-from ._p_value import p_printed
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Results, Spec, no_values
 from .figure import Figure, of_study
@@ -28,8 +28,8 @@ from .figure import Figure, of_study
 if TYPE_CHECKING:
     from ..stat._answer import Answer
 
-CUT = ("best cut", "sensitivity", "specificity")
-"""What only ``best_cut=True`` gives."""
+CUT = ("best cutoff", "sensitivity", "specificity")
+"""What only ``youden=True`` gives."""
 
 
 @of_study
@@ -39,16 +39,16 @@ def roc(
     *,
     event: Mapping[str, Any] | None = None,
     event_when: Literal["high", "low"] | Mapping[str, str] = "high",
-    best_cut: bool = False,
+    youden: bool = False,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     confidence: float = 0.95,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -71,14 +71,14 @@ def roc(
         event_when: ``"high"``: high scores indicate the event. ``"low"``: low scores
             do. For several scores, name those with low values:
             ``{"albumin": "low"}``.
-        best_cut: If ``True``, marks the cutoff with the largest sum of sensitivity and
+        youden: If ``True``, marks the cutoff with the largest sum of sensitivity and
             specificity (Youden index), and prints it.
         by: Variable with the groups, for example ``"SEX"``. Each gets a curve. For
             several scores, use ``panels``.
         id: Variable that identifies the subject. It is then checked that each has one
             row. Without it, each row counts as one.
         where: Selects rows, for example ``where={"AVISIT": "Baseline"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
@@ -86,7 +86,7 @@ def roc(
         per_page: So many plots in one picture. The others are in the next pictures,
             with the same axes.
         confidence: Confidence level of the intervals, between 0 and 1.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects, for example ``"All patients"``.
@@ -114,8 +114,8 @@ def roc(
         raise InputError('roc(): event= says who has the event: {"ill": "yes"}.')
     level = confidence_level(confidence)
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     asked = _read.question("roc", data, words)
     scores = [*score] if isinstance(score, list | tuple) else [score]
@@ -129,7 +129,7 @@ def roc(
             "roc(): by= needs one score. With several scores, give each group its own "
             f"panel: panels={of!r}."
         )
-    return Figure._of(_Curves(asked, scores, event, low, best_cut, level,
+    return Figure._of(_Curves(asked, scores, event, low, youden, level,
                               panels).spec())  # fmt: skip
 
 
@@ -279,7 +279,7 @@ class _Curves:
             alt=f"ROC curve of {what}, {_read.people_text(n)}",
             numbers=self._numbers(), statistics=statistics, data=self.asked.data,
             needs={} if self.best else {
-                "points": "no cutoff was selected. Write best_cut=True in roc()."},
+                "points": "no cutoff was selected. Write youden=True in roc()."},
             part_notes=(
                 PartNote("reflines", "Dashed line = chance."),
                 PartNote("points", "Symbol on a curve = cutoff with the largest sum of "
@@ -353,7 +353,7 @@ class _Curves:
                 found = self._cut(c) if c.known else (None, None, None)
                 own |= {
                     k: "NE" if v is None else
-                    self._cut_text(v, c.low) if k == "best cut" else
+                    self._cut_text(v, c.low) if k == "best cutoff" else
                     self.draft.number(v, 2)
                     for k, v in zip(CUT, found, strict=True)
                 }  # fmt: skip
@@ -380,9 +380,7 @@ class _Curves:
         elif any(self.low):
             names = [n for n, low in zip(self.names, self.low, strict=True) if low]
             self.draft.note(f"Low scores of {listed(names)} indicate the event.")
-        missing = (
-            dict.fromkeys(CUT, "best_cut=True in the call") if not self.best else {}
-        )
+        missing = dict.fromkeys(CUT, "youden=True in the call") if not self.best else {}
         missing |= {} if whole else {"difference": "two scores"}
         shown = tuple(heads) if self.shown.any() else ()
         return rows, Results(heads, texts, shown, missing, about, whole)

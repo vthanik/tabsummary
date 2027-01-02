@@ -7,7 +7,7 @@ columns. Each subject is counted in one cell.
 | You need | Use |
 |---|---|
 | [One visit](#baseline-against-one-visit) | `where={"AVISIT": "Week 8"}` |
-| [Each visit](#baseline-against-each-visit) | `sections=["PARAM", "AVISIT"]` |
+| [Each visit](#baseline-against-each-visit) | `row_groups=["PARAM", "AVISIT"]` |
 | [The worst value of all visits](#baseline-against-the-worst-value) | `per_subject={"ANRIND": [...]}` |
 | [The lowest and the highest value](#low-and-high-values) | Two steps, each with its own `per_subject` |
 | [Toxicity grades](#toxicity-grades) | Numbers in `levels` |
@@ -46,7 +46,7 @@ The laboratory data have one row for each subject, test and visit:
 
 ## Baseline against one visit
 
-Put the category at the visit into `columns`, beside the treatment, and the tests into `sections`. Then count
+Put the category at the visit into `columns`, beside the treatment, and the tests into `row_groups`. Then count
 the category at baseline:
 
 ```python
@@ -55,7 +55,7 @@ the category at baseline:
         adlb,
         where={"AVISIT": "Week 8", "PARAMCD": ["ALT", "BILI"]},
         columns=["TRT01A", "ANRIND"],
-        sections="PARAM",
+        row_groups="PARAM",
         levels={"BNRIND": order, "ANRIND": order},
         labels={"ANRIND": "Week 8"},
     )
@@ -64,7 +64,7 @@ the category at baseline:
 ```
 
 100% is all subjects of the treatment, also those without a result at Week 8. So it is the N below the treatment, and the
-table needs no column N. [With a column N](#toxicity-grades)
+table needs no column N. [Toxicity grades](#toxicity-grades) shows a table with a column N.
 
 ## One page for each treatment
 
@@ -77,7 +77,7 @@ the columns only hold the categories:
         adlb,
         where={"AVISIT": "Week 8", "PARAMCD": ["ALT", "BILI", "CREAT"]},
         columns="ANRIND",
-        sections="PARAM",
+        row_groups="PARAM",
         pages="TRT01A",
         levels={"BNRIND": order, "ANRIND": order},
         labels={"ANRIND": "Week 8"},
@@ -88,7 +88,7 @@ the columns only hold the categories:
 
 ## Baseline against each visit
 
-With the tests and the visits in `sections`, each test has a block for each visit:
+With the tests and the visits in `row_groups`, each test has a row group for each visit:
 
 ```python
 (
@@ -96,16 +96,16 @@ With the tests and the visits in `sections`, each test has a block for each visi
         adlb,
         where={"AVISITN": ">1", "PARAMCD": "ALT"},
         columns=["TRT01A", "ANRIND"],
-        sections=["PARAM", "AVISIT"],
+        row_groups=["PARAM", "AVISIT"],
         levels={"BNRIND": order, "ANRIND": order, "AVISIT": "AVISITN"},
         labels={"ANRIND": "After baseline"},
-        percent_of="AVISIT",
+        denominator_by="AVISIT",
     )
     .add_count("BNRIND")
 )
 ```
 
-Fewer subjects attend the later visits. `percent_of="AVISIT"` takes the subjects with a result of the test at
+Fewer subjects attend the later visits. `denominator_by="AVISIT"` takes the subjects with a result of the test at
 this visit as 100%. `levels={"AVISIT": "AVISITN"}` sorts the visits by their number.
 
 ## Baseline against the worst value
@@ -119,7 +119,7 @@ categories are text, so list them from the lowest to the highest:
         adlb,
         where={"AVISITN": ">1", "PARAMCD": ["ALT", "BILI"], "ANRIND": "not missing"},
         columns=["TRT01A", "ANRIND"],
-        sections="PARAM",
+        row_groups="PARAM",
         per_subject={"ANRIND": ["LOW", "NORMAL", "HIGH"]},
         levels={"BNRIND": order, "ANRIND": order},
         labels={"ANRIND": "Highest value after baseline"},
@@ -157,7 +157,7 @@ the categories a number first:
         adlb,
         where={"AVISITN": ">1", "PARAMCD": ["CA", "K"]},
         columns=["TRT01A", "RANGE"],
-        sections="PARAM",
+        row_groups="PARAM",
         levels={"BNRIND": order, "RANGE": {"Low": 1, "Normal": 2, "High": 3}},
         labels={"RANGE": "value after baseline"},
     )
@@ -166,7 +166,7 @@ the categories a number first:
 )
 ```
 
-A subject with a low value at one visit and a high value at another is counted in both blocks. `label` also says that
+A subject with a low value at one visit and a high value at another is counted in both row groups. `label` also says that
 the rows are the baseline, because it prints in place of the name of the variable. If your data have one grade for low
 and one for high values, such as `ATOXGRL` and `ATOXGRH`, use these variables in two tables.
 
@@ -183,9 +183,9 @@ grades = {"Grade 0": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}
         adlbgr,
         where={"PARAMCD": ["ALT", "WBC"]},
         columns="ATOXGR",
-        sections="PARAM",
+        row_groups="PARAM",
         pages="TRT01A",
-        percent_of="BTOXGR",
+        denominator_by="BTOXGR",
         levels={"BTOXGR": grades, "ATOXGR": grades},
         labels={"BTOXGR": "Baseline grade", "ATOXGR": "Worst grade after baseline"},
     )
@@ -195,9 +195,9 @@ grades = {"Grade 0": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}
 )
 ```
 
-`percent_of="BTOXGR"` takes the subjects with the same grade at baseline as 100%, so each row adds up to 100%.
-`.add_denominator()` prints this number in the column N. It needs `percent_of` with a variable, because the package
-takes the number from there. A subject whose later value is empty counts in N and stands in a column `Missing`. A
+`denominator_by="BTOXGR"` takes the subjects with the same grade at baseline as 100%, so each row adds up to 100%.
+`.add_denominator()` prints this number in the column N. It needs a 100% that is not N: `denominator_by`, or a
+`denominator` other than `"column_n"`. A subject whose later value is empty counts in N and stands in a column `Missing`. A
 subject without a record does not count. For another text above the column, write `.add_denominator(label="Patients")`.
 `.precision(percent=".0f")` prints the percentages without decimals.
 
@@ -229,8 +229,8 @@ higher than at baseline, and 0 if it is not. Then count it:
     safety.table(
         adlbgr,
         where={"PARAMCD": ["ALT", "WBC"]},
-        sections="PARAM",
-        percent_of=ts.WITH_RECORD,
+        row_groups="PARAM",
+        denominator="with_record",
         per_subject={"WORSE": "highest"},
         levels={"WORSE": {"Not worse": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}},
         labels={"WORSE": "Worst grade"},
@@ -241,15 +241,15 @@ higher than at baseline, and 0 if it is not. Then count it:
 
 ## Set the denominator
 
-| `percent_of` | 100% is |
+| You write | 100% is |
 |---|---|
-| `ts.N` | All subjects of the treatment, including those without a value. The default |
-| `ts.ROW`, or the variable in the rows, such as `"BNRIND"` | The subjects with the same category at baseline. `"BNRIND"` prints their number in a column N, `ts.ROW` in each cell |
-| The variable beside the treatment, such as `"ANRIND"` | The subjects with the same category later |
-| The innermost variable in `sections`, such as `"AVISIT"` | The subjects of the treatment with a row in this section |
+| `denominator="column_n"` | All subjects of the treatment, including those without a value. The default |
+| `denominator="row_total"`, or `denominator_by="BNRIND"`, the variable in the rows | The subjects with the same category at baseline. `.add_denominator()` prints their number in a column N |
+| `denominator_by="ANRIND"`, the variable beside the treatment | The subjects with the same category later |
+| `denominator_by="AVISIT"`, the innermost variable in `row_groups` | The subjects of the treatment with a row in this row group |
 
-`ts.WITH_RECORD` and `ts.NON_MISSING` look at one variable of the table. With the later category in the columns, that is
-the same as `"ANRIND"`, so in a shift table write the name of the section.
+`"with_record"` and `"with_value"` look at one variable of the table. In a shift table they would count the
+subjects with a later category. For the subjects of a visit, write `denominator_by="AVISIT"`.
 
 A subject without any row after baseline is not in the cells of the table. To count these subjects as
 `Missing`, add a row for them to the data, with an empty category:
@@ -258,7 +258,7 @@ A subject without any row after baseline is not in the cells of the table. To co
 ## Use it for an article
 
 Any two categorical variables work. Without two data sets, start with `ts.table` and name the variable with the
-subjects in `id`. `percent_of=ts.ROW` makes each row add up to 100%:
+subjects in `id`. `denominator="row_total"` makes each row add up to 100%:
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -267,7 +267,7 @@ births = pd.read_csv("data/births.csv")
         births,
         id="mother",
         columns="low_weight",
-        percent_of=ts.ROW,
+        denominator="row_total",
         labels={"race": "Race", "low_weight": "Low birth weight"},
     )
     .add_count("race")
@@ -276,5 +276,5 @@ births = pd.read_csv("data/births.csv")
 
 ## All arguments
 
-- [`table`](../reference/table.md): `columns`, `sections`, `pages`, `percent_of` and `per_subject`
+- [`table`](../reference/table.md): `columns`, `row_groups`, `pages`, `denominator` and `per_subject`
 - [`add_count`](../reference/table/add_count.md): the rows

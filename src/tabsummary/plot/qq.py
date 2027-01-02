@@ -33,13 +33,13 @@ def qq(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     log: bool = False,
     confidence: float = 0.95,
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
@@ -59,7 +59,7 @@ def qq(
             symbol and its line.
         id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure, one plot for each value.
         pages: One picture for each value of this variable, or for each combination of a
@@ -69,7 +69,7 @@ def qq(
         log: If ``True``, uses the logarithms, to check for a log-normal distribution.
             ``.y_axis(scale="log")`` changes only the axis.
         confidence: Confidence level of the band, between 0 and 1.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
         labels: Labels for your variables, for example ``{"CHG": "Change (mmHg)"}``.
 
@@ -89,8 +89,8 @@ def qq(
     level = confidence_level(confidence)
     data, y = _read.split_first(data, y)
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "labels": labels,
     }  # fmt: skip
     asked = _read.question("qq", data, words)
     y = _read.column(asked, y, 'y, such as "weight".')

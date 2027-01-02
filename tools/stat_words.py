@@ -12,7 +12,7 @@ SHARED = {
     "y": "The values of the second group.",
     "confidence": "The confidence level of the interval. `0.90` gives a 90% interval.",
     "events": "How many subjects have the event: one number for each group.",
-    "out_of": "How many subjects there are: one number for each group.",
+    "denominator": "How many subjects there are: one number for each group.",
     "event": "`1` or `True` if the event occurred at `time`, `0` or `False` if the "
     "subject was censored.",
     "time": "The time to the event, or to the end of the observation.",
@@ -41,8 +41,9 @@ SHARED = {
     "where": "Which rows to include, as a column of `True` and `False`. The other rows "
     "still count for the standard error. Use it for a subgroup.",
     "table": "The counts, as a list of rows, an array or a data frame.",
-    "tables": "One table for each stratum, with one row for each group. With `out_of`: "
-    "the events of the two groups in each stratum, such as `[[16, 5], [12, 7]]`.",
+    "tables": "One table for each stratum, with one row for each group. With "
+    "`denominator`: the events of the two groups in each stratum, such as "
+    "`[[16, 5], [12, 7]]`.",
     "person_time": "The time at risk: one number for each group, for example in years.",
     "per": "The unit of the rate. `100` gives events per 100 years, if `person_time` "
     "is "
@@ -80,8 +81,8 @@ _SHARE = (
 )
 
 OWN = {
-    "adjust_p.method": "How the p-values are adjusted: one of the methods above.",
-    "adjust_p.p_values": "The p-values, in any order.",
+    "p_adjust.method": "How the p-values are adjusted: one of the methods above.",
+    "p_adjust.p_values": "The p-values, in any order.",
     "ansari_bradley.x": "The values of the first group.",
     "association.table": "The counts: one row and one column for each category, in "
     "their order.",
@@ -89,7 +90,7 @@ OWN = {
     "it "
     "is that the true proportion is higher.",
     "beta_posterior.events": "How many subjects have the event.",
-    "beta_posterior.out_of": "How many subjects there are.",
+    "beta_posterior.denominator": "How many subjects there are.",
     "beta_posterior.prior": "The two numbers of the beta distribution before the "
     "study, each above 0.",
     "binomial_test.alternative": '`"two-sided"`: is the proportion different from '
@@ -97,7 +98,7 @@ OWN = {
     "p-value.",
     "binomial_test.events": "How many subjects have the event.",
     "binomial_test.method": "How the p-value is calculated: one of the methods above.",
-    "binomial_test.out_of": "How many subjects there are.",
+    "binomial_test.denominator": "How many subjects there are.",
     "binomial_test.p": "The proportion to compare with, above 0 and below 1: "
     "`0.25`, not `25`.",
     "bland_altman.coverage": "The proportion of the differences between the limits of "
@@ -108,23 +109,23 @@ OWN = {
     "bowker.table": "The counts: rows are the first time, columns the second time, "
     "with "
     "the same categories in the same order.",
-    "breslow_day.out_of": "How many subjects there are, in the same shape as `tables`: "
-    "one row for each stratum, one column for each group. Then `tables` holds only the "
-    "numbers of events.",
+    "breslow_day.denominator": "How many subjects there are, in the same shape as "
+    "`tables`: one row for each stratum, one column for each group. Then `tables` "
+    "holds only the numbers of events.",
     "breslow_day.tarone": "`True` uses the adjustment of Tarone. `False` leaves it "
     "out, as the line that SAS prints without an option.",
     "chi_square.method": "The test: one of the methods above.",
-    "chi_square.out_of": "How many subjects each group has, if `table` holds only the "
-    "number of events in each group.",
+    "chi_square.denominator": "How many subjects each group has, if `table` holds only "
+    "the number of events in each group.",
     "chi_square.table": "The counts: one row for each group, one column for each "
-    "category. With `out_of`: the number of events in each group.",
+    "category. With `denominator`: the number of events in each group.",
     "cmh.column_scores": "Your own scores for the categories, one for each column. For "
     '`"row means"` and `"correlation"`.',
     "cmh.kind": 'The question: `"any difference"`, `"row means"` or `"correlation"`, '
     "as explained above.",
-    "cmh.out_of": "How many subjects there are, in the same shape as `tables`: one row "
-    "for each stratum, one column for each group. Then `tables` holds only the numbers "
-    "of events.",
+    "cmh.denominator": "How many subjects there are, in the same shape as `tables`: "
+    "one row for each stratum, one column for each group. Then `tables` holds only the "
+    "numbers of events.",
     "cmh.row_scores": "Your own scores for the groups, one for each row, such as `[0, "
     '54, 81]` for the doses. Only for `kind="correlation"`.',
     "cmh.scores": "The scores of the ordered categories, and of the groups with "
@@ -136,16 +137,16 @@ OWN = {
     "subjects in the same order.",
     "common_odds_ratio.method": "How the interval and the p-value are calculated: "
     '`"mantel-haenszel"` or `"exact"`, as explained above.',
-    "common_odds_ratio.out_of": "How many subjects there are, in the same shape as "
-    "`tables`: one row for each stratum, one column for each group. Then `tables` "
+    "common_odds_ratio.denominator": "How many subjects there are, in the same shape "
+    "as `tables`: one row for each stratum, one column for each group. Then `tables` "
     "holds only the numbers of events.",
     "common_risk_difference.method": "The weights of the strata and the interval: one "
     "of the methods above.",
-    "common_risk_difference.out_of": "How many subjects there are, in the same shape "
+    "common_risk_difference.denominator": "How many subjects there are, in the same "
+    "shape as `tables`: one row for each stratum, one column for each group. Then "
+    "`tables` holds only the numbers of events.",
+    "common_risk_ratio.denominator": "How many subjects there are, in the same shape "
     "as `tables`: one row for each stratum, one column for each group. Then `tables` "
-    "holds only the numbers of events.",
-    "common_risk_ratio.out_of": "How many subjects there are, in the same shape as "
-    "`tables`: one row for each stratum, one column for each group. Then `tables` "
     "holds only the numbers of events.",
     "compare_roc.score_1": "The first score of each subject.",
     "compare_roc.score_2": "The second score of the same subjects.",
@@ -175,7 +176,7 @@ OWN = {
     "diagnostic.tn": "Subjects without the disease and a negative test (true "
     "negative).",
     "diagnostic.tp": "Subjects with the disease and a positive test (true positive).",
-    "dunnett.control": "The name of the control group. For groups without names its "
+    "dunnett.reference": "The name of the control group. For groups without names its "
     "position, `0` for the first.",
     "effect_size.method": "What the difference is divided by: one of the methods "
     "above.",
@@ -190,17 +191,18 @@ OWN = {
     "are listed.",
     "fisher.limit": "How many steps to calculate before the function stops with an "
     "error.",
-    "fisher.out_of": "How many subjects each group has, if `table` holds only the "
+    "fisher.denominator": "How many subjects each group has, if `table` holds only the "
     "number of events in each group.",
     "fisher.table": "The counts: one row for each group, one column for each category. "
-    "With `out_of`: the number of events in each group.",
+    "With `denominator`: the number of events in each group.",
     "frequencies.events": "The count of each category.",
-    "frequencies.out_of": "The number that is 100%. Without it, the sum of the counts.",
+    "frequencies.denominator": "The number that is 100%. Without it, the sum "
+    "of the counts.",
     "friedman.blocks": "One row for each subject, one column for each treatment.",
     "gail_simon.estimates": "The effect in each stratum, instead of `tables`.",
-    "gail_simon.out_of": "How many subjects there are, in the same shape as `tables`: "
-    "one row for each stratum, one column for each group. Then `tables` holds only the "
-    "numbers of events.",
+    "gail_simon.denominator": "How many subjects there are, in the same shape as "
+    "`tables`: one row for each stratum, one column for each group. Then `tables` "
+    "holds only the numbers of events.",
     "gail_simon.std_errors": "The standard error of each effect.",
     "geometric_mean_ratio.ratio": "The ratio to test against.",
     "goodness_of_fit.events": "The count of each category.",
@@ -254,7 +256,7 @@ OWN = {
     "exponential.",
     "mad.scaled": "`True` multiplies the result by 1.4826, so that it estimates the "
     "SD.",
-    "mantel_fleiss.out_of": "How many subjects there are, in the same shape as "
+    "mantel_fleiss.denominator": "How many subjects there are, in the same shape as "
     "`tables`: one row for each stratum, one column for each group. Then `tables` "
     "holds only the numbers of events.",
     "mcnemar.interval": "How the interval of the difference is calculated: "
@@ -265,6 +267,8 @@ OWN = {
     "second "
     "time (yes, no).",
     "mean_events.event": "`1` if an event ends the interval, else `0`.",
+    "mean_events.id": "The subject of each interval. Several intervals of one subject "
+    "belong together.",
     "missing.x": "The values: a list, a NumPy array, or a column of a data frame.",
     "normality.method": "The test: one of the methods above.",
     "number_needed.higher_is_better": "`True` if the event is good for the subject, "
@@ -282,7 +286,7 @@ OWN = {
     "pool_imputations.measure": "The name of the estimate in the result.",
     "proportion.events": "How many subjects have the event.",
     "proportion.method": "How the interval is calculated: one of the methods above.",
-    "proportion.out_of": "How many subjects there are.",
+    "proportion.denominator": "How many subjects there are.",
     "proportional_hazards.covariates": "The columns to test, as numbers: one column, a "
     "dictionary or a data frame.",
     "proportional_hazards.ties": 'How events at the same time are counted: `"efron"` '
@@ -300,6 +304,8 @@ OWN = {
     "rate_ratio.method": "How the interval and the p-value are calculated: one of the "
     "methods above.",
     "recurrent_ratio.event": "`1` if an event ends the interval, else `0`.",
+    "recurrent_ratio.id": "The subject of each interval. Several intervals of one "
+    "subject belong together.",
     "recurrent_ratio.method": 'The variance: `"lwyy"` or `"andersen-gill"`, as '
     "explained above.",
     "recurrent_ratio.ties": 'How events at the same time are counted: `"efron"` or '
@@ -335,7 +341,7 @@ OWN = {
     "standardized_difference_shares.y": "The count of each category in the second "
     "group.",
     "stratified_proportion.events": "How many subjects have the event in each stratum.",
-    "stratified_proportion.out_of": "How many subjects each stratum has.",
+    "stratified_proportion.denominator": "How many subjects each stratum has.",
     "stratified_proportion.weights": "Your own weights of the strata, one for each, "
     "such as the sizes of the strata in the population.",
     "stratified_rate_ratio.events": "One row for each stratum, with the events of both "
@@ -389,8 +395,8 @@ OWN = {
     "event)`, or a column of numbers where higher is better.",
     "zelen.limit": "How many steps to calculate before the function stops with an "
     "error. The default is about ten seconds.",
-    "zelen.out_of": "How many subjects there are, in the same shape as `tables`: one "
-    "row for each stratum, one column for each group. Then `tables` holds only the "
+    "zelen.denominator": "How many subjects there are, in the same shape as `tables`: "
+    "one row for each stratum, one column for each group. Then `tables` holds only the "
     "numbers of events.",
 }
 """Words of one function: ``"function.parameter"``."""

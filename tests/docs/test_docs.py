@@ -346,9 +346,7 @@ def test_every_step_of_the_look_has_its_place_and_an_example(site: Any) -> None:
     text = (DOCS / "reference/table/look.md").read_text("utf-8")
     elsewhere = {"pipe", "precision", "to_gt"}
     steps = {n for n in dir(ts.Table.__mro__[1]) if n[0] != "_"} - elsewhere
-    own = {"level_labels"}  # of the table, a report has no levels
-    assert steps | own == {*site.REFERENCE["Tables"]["table/look"][2].split()}
-    assert ".level_labels(" in text
+    assert steps == {*site.REFERENCE["Tables"]["table/look"][2].split()}
     for name in steps:
         part = text.partition(f"### `{name}`\n")[2].split("\n### ")[0]
         code = "".join(re.findall(r"```(?:python|\{\.python.*?)\n(.*?)```", part, re.S))

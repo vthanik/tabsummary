@@ -70,7 +70,7 @@ def test_two_blocks_of_one_column_with_another_where() -> None:
 
 
 def test_sections_stand_before_the_row() -> None:
-    table = safety().table(EVENTS, sections="class").add_count("term")
+    table = safety().table(EVENTS, row_groups="class").add_count("term")
     # Headache: S01 S03 | S05 S06 S07.
     assert values(table, "Nervous system > Headache") == {"Placebo": 2, "Drug": 3}
 
@@ -97,7 +97,7 @@ def test_pages_have_a_column_of_their_own() -> None:
 def test_survival_with_and_without_the_event() -> None:
     data = TREATED.assign(days=range(1, 10), event=[1, 1, 1, 0, 1, 0, 0, 0, 0])
     table = ts.table(data, id="id", columns="arm").add_survival(
-        time="days", time_unit="days", event={"event": 1}, at=[2]
+        time="days", time_unit="days", event={"event": 1}, times=[2]
     )
     assert values(table, "Events, n (%)", "percent") == {"Placebo": 75, "Drug": 20}
     assert values(table, "Censored, n (%)", "percent") == {"Placebo": 25, "Drug": 80}
@@ -137,8 +137,10 @@ def test_add_model() -> None:
 
 def test_a_plain_and_an_adjusted_difference_in_one_row() -> None:
     table = safety().table().add_summary("age", stats="mean")
-    table = table.add_comparison("difference (ci)", to="Placebo")
-    table = table.add_comparison("difference (ci)", to="Placebo", covariates="sex")
+    table = table.add_comparison("difference (ci)", reference="Placebo")
+    table = table.add_comparison(
+        "difference (ci)", reference="Placebo", covariates="sex"
+    )
     found = table.numbers
     found = found[found["kind"] == "comparison"]
     assert not found.duplicated(KEY).any()
@@ -152,7 +154,7 @@ def test_a_plain_and_an_adjusted_difference_in_one_row() -> None:
 def test_two_levels_of_one_interval_keep_their_name() -> None:
     table = safety().table().add_summary("age", stats="mean")
     table = table.add_comparison(
-        "difference (90% ci)", "difference (95% ci)", to="Placebo"
+        "difference (90% ci)", "difference (95% ci)", reference="Placebo"
     )
     found = table.numbers
     low = found[found["statistic"] == "difference ci low"]
@@ -161,7 +163,7 @@ def test_two_levels_of_one_interval_keep_their_name() -> None:
 
 def test_the_row_is_called_as_it_prints() -> None:
     table = safety().table().add_summary("age", stats=["mean", "sd"]).add_count("sex")
-    table = table.texts({"age": "Age (years)", "Mean": "Average"})
+    table = table.replace_text({"age": "Age (years)", "Mean": "Average"})
     assert values(table, "Age (years) > Average", "mean") == {"Placebo": 69, "Drug": 66}
 
 
@@ -176,7 +178,7 @@ def test_a_number_without_a_printed_row() -> None:
 def test_each_row_can_be_explained_by_its_name() -> None:
     table = (
         safety()
-        .table(EVENTS, sections="class", pages="sex")
+        .table(EVENTS, row_groups="class", pages="sex")
         .add_count("term")
         .add_count(rows="Any event")
     )

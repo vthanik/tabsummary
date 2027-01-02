@@ -42,8 +42,8 @@ PAIR = "High against Placebo"
 @pytest.mark.parametrize(
     ("words", "whom"),
     [
-        ({"to": "Placebo", "groups": ["High"]}, PAIR),
-        ({"to": "Placebo", "groups": "High"}, PAIR),
+        ({"reference": "Placebo", "groups": ["High"]}, PAIR),
+        ({"reference": "Placebo", "groups": "High"}, PAIR),
         ({"groups": ["High", "Low"]}, "Low and High"),
         ({"groups": ["High", "Low", "Mid"]}, "Low, Mid and High"),
     ],
@@ -56,14 +56,16 @@ def test_some_of_the_treatments_are_named(words: dict[str, Any], whom: str) -> N
 
 
 def test_the_pair_stands_above_its_p_value_beside_a_difference_too() -> None:
-    made = table().add_comparison("difference", "p-value", to="Placebo", groups="High")
+    made = table().add_comparison(
+        "difference", "p-value", reference="Placebo", groups="High"
+    )
     assert said(made)[0] == ["High minus Placebo", f"{PAIR} p-value"]
 
 
 def test_a_joined_class_is_named() -> None:
     made = table(levels=DOSES)
     labels, notes = said(
-        made.add_comparison("p-value", to="Placebo", groups=["Any dose"])
+        made.add_comparison("p-value", reference="Placebo", groups=["Any dose"])
     )
     assert labels == ["Any dose against Placebo p-value"]
     assert notes == ["p-value, Any dose against Placebo: chi-square test."]
@@ -71,7 +73,7 @@ def test_a_joined_class_is_named() -> None:
 
 @pytest.mark.parametrize(
     ("arms", "words"),
-    [(2, {"to": "Placebo"}), (2, {}), (4, {}), (4, {"groups": ARMS})],
+    [(2, {"reference": "Placebo"}), (2, {}), (4, {}), (4, {"groups": ARMS})],
     ids=str,
 )
 def test_all_treatments_need_no_name(arms: int, words: dict[str, Any]) -> None:
@@ -80,14 +82,14 @@ def test_all_treatments_need_no_name(arms: int, words: dict[str, Any]) -> None:
 
 
 def test_several_pairs_are_named_above_the_columns_only() -> None:
-    labels, notes = said(table(3).add_comparison("p-value", to="Placebo"))
+    labels, notes = said(table(3).add_comparison("p-value", reference="Placebo"))
     assert labels == [f"{x} against Placebo p-value" for x in ("Low", "Mid")]
     assert notes == ["p-value: chi-square test."]
 
 
 def test_the_note_names_the_pair_and_the_rows() -> None:
     made = table().add_summary("score", stats="mean")
-    notes = said(made.add_comparison("p-value", to="Placebo", groups="High"))[1]
+    notes = said(made.add_comparison("p-value", reference="Placebo", groups="High"))[1]
     assert notes == [
         f"p-value, {PAIR}: chi-square test for Ill.",
         f"p-value, {PAIR}: Welch t test for score.",
@@ -96,14 +98,14 @@ def test_the_note_names_the_pair_and_the_rows() -> None:
 
 def test_the_pair_in_the_note_on_the_subgroups() -> None:
     made = table(subgroups="sex").add_comparison(
-        "p-value", to="Placebo", groups="High", tests="chi-square or fisher"
+        "p-value", reference="Placebo", groups="High", tests="chi-square or fisher"
     )
     assert said(made)[1][0].startswith(f"p-value, {PAIR}: ")
 
 
 def test_the_note_names_the_pair_below_an_own_label_too() -> None:
-    made = table().add_comparison("p-value", to="Placebo", groups="High")
-    made = made.column_labels({"p-value": "P"})
+    made = table().add_comparison("p-value", reference="Placebo", groups="High")
+    made = made.column_headers({"p-value": "P"})
     text = str(made)
     assert "p-value\n" not in text
     assert f"p-value, {PAIR}: chi-square test." in text

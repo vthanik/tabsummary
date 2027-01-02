@@ -39,14 +39,14 @@ def histogram(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
-    missing: Mapping[str, Any] | None = None,
+    na_values: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
     binwidth: float | str | None = None,
     curve: Literal["normal", "kernel"] | None = None,
     stats: Literal["percent", "n"] = "percent",
-    out_of: Any = None,
+    subject_data: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
@@ -67,7 +67,7 @@ def histogram(
         id: Variable that identifies the subject, for example ``"USUBJID"``. It is then
             checked that a subject has one value. Without it, each row counts as one.
         where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
-        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+        na_values: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
             They become empty before every ``where=``, and a note says how many.
         panels: Variable that splits the figure once more, for example ``"SEX"``. Its
             values stand side by side.
@@ -83,7 +83,7 @@ def histogram(
             values, or ``"kernel"``, a smooth estimate without an assumption.
         stats: Height of the bars: ``"percent"`` of the subjects of the plot, or
             ``"n"``, the number of subjects.
-        out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
+        subject_data: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a plot for all subjects, for example ``"All patients"``.
@@ -107,8 +107,8 @@ def histogram(
     if curve is not None:
         one_of(curve, tuple(CURVES), "curve")
     words = {
-        "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
-        "total": total, "labels": labels,
+        "by": by, "id": id, "where": where, "subject_data": subject_data,
+        "levels": levels, "total": total, "labels": labels,
     }  # fmt: skip
     seen, notes = read_cells("histogram", data, x, None, panels, words, on_x=True)
     return _Bars(seen, notes, binwidth, curve, stats).figure()

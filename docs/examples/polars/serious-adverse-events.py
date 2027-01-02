@@ -25,13 +25,13 @@ events = {
                 adae,
                 where={"AESER": "Y"},
                 total=True,
-                sections=["AEBODSYS", "AEDECOD"],
+                row_groups=["AEBODSYS", "AEDECOD"],
             )
             .add_count(rows="Number of subjects with serious events")
             .add_count(rows=events, stats="events"),
         }
     )
-    .column_labels(row_labels="System organ class, preferred term")
+    .row_labels(header="System organ class, preferred term")
     .title(
         "Table 14.3.2.2",
         "Serious adverse events by system organ class and preferred term",

@@ -69,7 +69,7 @@ def test_the_row_missing_does_not_print_a_second_time_and_100_percent_stays() ->
 
 
 def test_the_subjects_with_a_value_are_100_percent_if_the_table_says_so() -> None:
-    made = table(percent_of=ts.NON_MISSING).add_count("sex", stats="n/N (%)")
+    made = table(denominator="with_value").add_count("sex", stats="n/N (%)")
     page = only_page(made.add_missing())
     assert row(page, "F")[1:] == ["2/3 (66.7)", "1/1 (100)", "0/1"]
     assert row(page, "sex")[0] == "2"
@@ -116,7 +116,7 @@ def test_dates_have_empty_values_too() -> None:
 def test_each_page_section_and_subgroup_has_its_own_number() -> None:
     pages = table(pages="site").add_summary("age", stats="mean").add_missing().pages
     assert [row(p, "age")[0] for p in pages] == ["1", "1"]
-    for word in ("sections", "subgroups"):
+    for word in ("row_groups", "subgroups"):
         made = table(**{word: "site"}).add_count("sex").add_missing()
         found = [cells[0] for cells in rows(only_page(made), "sex")]
         assert found == [*["2"] * (word == "subgroups"), "1", "1"]
@@ -129,7 +129,9 @@ def test_each_block_has_its_own_number() -> None:
 
 
 def test_statistics_in_columns_have_the_number_before_them() -> None:
-    made = table(columns=["arm", ts.STATS]).add_summary("age", stats=["n", "mean"])
+    made = table(columns="arm", stats_in_columns=True).add_summary(
+        "age", stats=["n", "mean"]
+    )
     assert missing(made.add_missing()) == {"age": "2"}
 
 
@@ -169,7 +171,7 @@ def test_the_number_can_be_explained_and_read() -> None:
     assert "Counts 2 subjects without a value of age." in str(said)
     assert [*said.records["id"]] == [1, 7]
     own = made.numbers.query("kind == 'missing'")
-    assert [*own[["column", "statistic", "value", "out_of"]].iloc[0]] == [
+    assert [*own[["column", "statistic", "value", "denominator"]].iloc[0]] == [
         "age", "missing", 2, 7,
     ]  # fmt: skip
 
@@ -181,7 +183,7 @@ def test_rows_that_stand_for_no_single_column_stop() -> None:
         lambda: events.add_count(rows="Any", where={"serious": "Y"}).add_missing(),
         "serious", "several values",
     )  # fmt: skip
-    values = safety().table(VISITS, sections=["param", "visit"])
+    values = safety().table(VISITS, row_groups=["param", "visit"])
     stops(lambda: values.add_summary("value").add_missing(), "value", '"missing"')
     both = {"sex": "F", "site": "X"}
     stops(lambda: table().add_count(rows="A", where=both).add_missing(), "sex and site")
@@ -190,10 +192,10 @@ def test_rows_that_stand_for_no_single_column_stop() -> None:
 
 def test_places_without_a_right_number_stop() -> None:
     stops(
-        lambda: table(columns=ts.VARIABLES).add_summary("age").add_missing(),
-        "ts.VARIABLES", 'stats=."missing"',
+        lambda: table(variables_in_columns=True).add_summary("age").add_missing(),
+        "variables_in_columns=True", 'stats=."missing"',
     )  # fmt: skip
-    own: Any = {"data": EVENTS, "id": ts.ROW, "label": "Events"}
+    own: Any = {"data": EVENTS, "count_rows": True, "label": "Events"}
     rows = safety().table().add_count("sev", **own)
     stops(lambda: rows.add_missing(), "does not count subjects")
     finished = pd.DataFrame({"label": ["AUC"], "auc": [1.5]})
@@ -218,7 +220,7 @@ def test_two_columns_with_one_name_stop() -> None:
 def test_a_comparison_keeps_its_headings_beside_this_column() -> None:
     """Only a second comparison makes it say "adjusted for age" above its columns."""
     made = safety().table().add_summary("weight", stats="mean")
-    made = made.add_comparison("difference (ci)", to="Placebo", covariates="age")
+    made = made.add_comparison("difference (ci)", reference="Placebo", covariates="age")
     both = only_page(made.add_missing()).columns
     assert both[1:] == only_page(made).columns
 

@@ -135,7 +135,7 @@ on_drug = ts.subject_data(
     on_drug.table(
         adpp,
         where={"PARAMCD": ["AUCLST", "CMAX"]},
-        sections="PARAM",
+        row_groups="PARAM",
         labels={"PARAM": "Parameter", "AVAL": "Result"},
     )
     .add_summary("AVAL", stats=["mean (sd)", "median"])
@@ -151,7 +151,7 @@ ALT has no decimals in the data and potassium has one. `"data"` is applied to ea
 labs = safety.table(
     adlb,
     where={"AVISIT": "Week 8", "PARAMCD": ["ALT", "K"]},
-    sections="PARAM",
+    row_groups="PARAM",
     labels={"PARAM": "Laboratory test", "AVAL": "Result"},
 ).add_summary("AVAL", stats=["mean (sd)", "min, max"])
 labs.precision(mean="data", sd="data+1")
@@ -185,7 +185,7 @@ A difference, its interval and the p-value have names of their own:
 
 ```python
 compared = table.add_comparison(
-    "difference (ci)", "p-value", to="Placebo", groups="High Dose"
+    "difference (ci)", "p-value", reference="Placebo", groups="High Dose"
 )
 compared.precision(difference=".2f", ci=".1f", p=".4f")
 ```
@@ -196,7 +196,7 @@ compared.precision(difference=".2f", ci=".1f", p=".4f")
 (
     safety.table()
     .add_count("SEX")
-    .add_comparison("risk ratio (ci)", to="Placebo", groups="High Dose")
+    .add_comparison("risk ratio (ci)", reference="Placebo", groups="High Dose")
     .precision(ratio=".3f")
 )
 ```

@@ -33,10 +33,10 @@ class SubjectPlots:
 
         @functools.wraps(function)
         def call(*args: Any, **words: Any) -> Figure:
-            return function(*args, **{"out_of": subjects, **words})
+            return function(*args, **{"subject_data": subjects, **words})
 
         whole = inspect.signature(function)
-        rest = [p for k, p in whole.parameters.items() if k != "out_of"]
+        rest = [p for k, p in whole.parameters.items() if k != "subject_data"]
         call.__signature__ = whole.replace(parameters=rest)  # type: ignore[attr-defined]
         return call
 
@@ -48,12 +48,15 @@ class SubjectPlots:
 
 
 def _figures() -> dict[str, Callable[..., Figure]]:
-    """The figures that count subjects. A figure of plain numbers has no `out_of`."""
+    """The figures that count subjects. One of plain numbers has no `subject_data`."""
     from tabsummary import plot
 
     found: dict[str, Callable[..., Figure]] = {}
     for name in plot.__all__:
         one = getattr(plot, name)
-        if inspect.isfunction(one) and "out_of" in inspect.signature(one).parameters:
+        if (
+            inspect.isfunction(one)
+            and "subject_data" in inspect.signature(one).parameters
+        ):
             found[name] = one
     return found

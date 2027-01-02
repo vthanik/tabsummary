@@ -15,7 +15,7 @@ figure = (
         "AVAL",
         baseline="BASE",
         where={"PARAMCD": "ALT", "AVISITN": ">1"},
-        high="ANRHI",
+        uln="ANRHI",
         panels="TRT01A",
         labels={"AVAL": "ALT (U/L)"},
     )
@@ -27,7 +27,7 @@ figure = (
 # The numbers behind the figure have one row for each patient
 points = figure.numbers
 became = points.filter(
-    pl.col("baseline") <= pl.col("high"), pl.col("later") > pl.col("high")
+    pl.col("baseline") <= pl.col("uln"), pl.col("later") > pl.col("uln")
 )
 for arm in arms:
     figure = figure.add_points(

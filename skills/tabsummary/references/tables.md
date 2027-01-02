@@ -39,15 +39,15 @@ table = (
 )
 ```
 
-A subject without a value gets the row "Missing". `percent_of=ts.NON_MISSING` takes these subjects out of the 100%.
+A subject without a value gets the row "Missing". `denominator="with_value"` takes these subjects out of the 100%.
 In a row with only a condition, `rows={"Diabetes": {"DIAB": 1}}`, it takes out those without a value in `DIAB`.
 The table says nothing about missing numbers, such as an age, unless you ask: `stats=["mean (sd)", "missing"]`. A step
-can have its own `percent_of` and `where`, and `each="row"` gives a p-value to each value of a variable:
+can have its own `denominator` and `where`, and `each="row"` gives a p-value to each value of a variable:
 
 ```python
 table = (
     safety.table(labels={"TRTDURD": "Days on treatment, completed"})
-    .add_count("RACE", percent_of=ts.NON_MISSING)
+    .add_count("RACE", denominator="with_value")
     .add_summary("TRTDURD", stats="median (min, max)", where={"EOSSTT": "COMPLETED"})
     .add_comparison("p-value", each="row", tests={"RACE": "fisher"})
 )
@@ -75,7 +75,7 @@ table = (
 )
 ```
 
-For a randomized trial, `.add_comparison("standardized difference", to="Placebo")` is often asked for in place of
+For a randomized trial, `.add_comparison("standardized difference", reference="Placebo")` is often asked for in place of
 p-values.
 
 ## Overview of adverse events
@@ -103,7 +103,7 @@ table = (
 table = (
     safety.table(adae, where={"TRTEMFL": "Y"})
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort="frequency")
 )
 ```
 
@@ -111,8 +111,16 @@ table = (
 
 ```python
 table = safety.table(
-    adae, columns=["TRT01A", ts.STATS], where={"TRTEMFL": "Y"}
-).add_count("AEDECOD", stats=["n (%)", "events"], at_least="10%", sort="High Dose")
+    adae, columns="TRT01A", stats_in_columns=True, where={"TRTEMFL": "Y"}
+).add_count("AEDECOD", stats=["n (%)", "events"], at_least="10%", sort_by="High Dose")
+```
+
+One header over several columns is a dictionary inside the dictionary:
+
+```python
+table = table.column_headers(
+    {"Active treatment": {"Low Dose": "54 mg", "High Dose": "81 mg"}}
+)
 ```
 
 Events that only some subjects can have need their own 100%. For one row among others, write its text too,
@@ -167,7 +175,7 @@ table = (
         labels={"AETOXGR": "Highest grade", "AEDECOD": "Preferred term"},
     )
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", sort="frequency")
 )
 ```
 
@@ -177,7 +185,7 @@ table = (
 table = (
     safety.table(adae, where={"TRTEMFL": "Y"})
     .add_count("AEDECOD", at_least="10%")
-    .add_comparison("difference (ci)", "p-value", to="Placebo", groups="High Dose", tests="fisher")
+    .add_comparison("difference (ci)", "p-value", reference="Placebo", groups="High Dose", tests="fisher")
 )
 ```
 
@@ -195,10 +203,10 @@ at_risk = {
     "per": "100 years",
 }
 table = (
-    safety.table(adae, columns=["TRT01A", ts.STATS], where={"TRTEMFL": "Y"})
+    safety.table(adae, columns="TRT01A", stats_in_columns=True, where={"TRTEMFL": "Y"})
     .add_rate(rows="Severe", where={"AESEV": "SEVERE"}, stats=["n", "rate (ci)"], **at_risk)
     .add_rate(
-        "AEDECOD", stats=["n", "rate (ci)"], at_least="12%", sort=ts.FREQUENCY, **at_risk
+        "AEDECOD", stats=["n", "rate (ci)"], at_least="12%", sort="frequency", **at_risk
     )
 )
 ```
@@ -210,7 +218,7 @@ stopped = {"EOSSTT": "DISCONTINUED"}
 table = (
     safety.table()
     .add_count(rows={"Completed": {"EOSSTT": "COMPLETED"}, "Discontinued": stopped})
-    .add_count("DCSREAS", label="Reason for discontinuation", where=stopped, sort=ts.FREQUENCY)
+    .add_count("DCSREAS", label="Reason for discontinuation", where=stopped, sort="frequency")
 )
 ```
 
@@ -219,10 +227,24 @@ table = (
 ```python
 table = safety.table(
     adlb,
-    sections=["PARAM", "AVISIT"],
+    row_groups=["PARAM", "AVISIT"],
     levels={"AVISIT": "AVISITN"},  # this variable has the order of the visits
     labels={"AVAL": "Value", "CHG": "Change from baseline"},
 ).add_summary("AVAL", "CHG", stats=["n", "mean (sd)"])
+```
+
+The visits at the left, and a column for each statistic. The visit names the row, so leave `label` out:
+
+```python
+table = safety.table(
+    adlb,
+    where={"PARAMCD": "ALT"},
+    stats_in_columns=True,
+    row_groups="AVISIT",
+    layout="tabular",
+    levels={"AVISIT": "AVISITN"},
+    labels={"AVISIT": "Visit"},
+).add_summary("AVAL", stats=["n", "mean", "sd"])
 ```
 
 Value and change side by side, one test on each page:
@@ -231,30 +253,27 @@ Value and change side by side, one test on each page:
 table = (
     safety.table(
         adlb,
-        columns=["TRT01A", ts.VARIABLES],
+        columns="TRT01A", variables_in_columns=True,
         pages="PARAM",
-        sections="AVISIT",
+        row_groups="AVISIT",
         levels={"AVISIT": "AVISITN"},
-        labels={"AVAL": "Value", "CHG": "Change"},
-    )
+        labels={"AVAL": "Value", "CHG": "Change"}, layout="tabular")
     .add_summary("AVAL", "CHG", stats=["n", "mean (sd)"])
     .title("Table 14.3.4.1", "{PARAM}")
-    .section_labels(own_column=True)
-    .column_labels(row_labels="Statistic")
+    .row_labels(header="Statistic")
     .page_breaks(
         column_groups=[["Placebo", "Low Dose"], ["High Dose"]],
-        repeat_columns=["Visit", "Statistic"],
         keep_together="AVISIT",
     )
 )
 ```
 
 `{PARAM}` in the title prints the test of the page. `column_groups` names the columns of each page, for a table that is
-too wide, and `repeat_columns` those that stand on all of them. Without `repeat_columns`, these are the row labels.
+too wide, and the row labels stand on all of them. `repeat_columns` repeats another column too, such as the placebo group.
 
 ## A value above a limit at any visit
 
-With `percent_of=ts.WITH_RECORD`, only subjects with a value of this test count. Without it, a subject who was never
+With `denominator="with_record"`, only subjects with a value of this test count. Without it, a subject who was never
 measured counts as a subject below the limit:
 
 ```python
@@ -263,10 +282,10 @@ table = (
     safety.table(
         adeg,
         where={"PARAMCD": "QTCF", "AVISITN": ">1"},
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
     )
     .add_count(rows={"QTcF above 450 ms": {"AVAL": ">450"}}, stats="n/N (%)")
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_comparison("difference (ci)", reference="Placebo")
 )
 ```
 
@@ -275,9 +294,9 @@ Classes of a number come from `levels`:
 ```python
 table = safety.table(
     adeg,
-    sections="AVISIT",
+    row_groups="AVISIT",
     where={"PARAMCD": "QTCF"},
-    percent_of=ts.NON_MISSING,
+    denominator="with_value",
     levels={
         "AVISIT": "AVISITN",
         "AVAL": {"450 ms or less": "<=450", "451 to 480 ms": ">450, <=480", "Above 480 ms": ">480"},
@@ -295,7 +314,7 @@ order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
 table = safety.table(
     adlb,
     columns=["TRT01A", "ANRIND"],
-    sections="PARAM",
+    row_groups="PARAM",
     where={"AVISITN": ">1"},
     per_subject={"ANRIND": ["LOW", "NORMAL", "HIGH"]},
     levels={"BNRIND": order, "ANRIND": order},
@@ -303,7 +322,7 @@ table = safety.table(
 ).add_count("BNRIND")
 ```
 
-`percent_of="BNRIND"` gives the percentages of the subjects with the same baseline.
+`denominator_by="BNRIND"` gives the percentages of the subjects with the same baseline.
 
 ## Change from baseline, adjusted (ANCOVA)
 
@@ -319,11 +338,11 @@ efficacy = ts.subject_data(
     labels={"CHG": "Change from baseline", "BASE": "baseline score", "AVISIT": "Visit"},
 )
 table = (
-    efficacy.table(adqs, sections="AVISIT")
+    efficacy.table(adqs, row_groups="AVISIT")
     .add_summary("CHG", stats=["n", "mean (sd)"])
     .add_comparison(
         "adjusted mean (se)", "difference (ci)", "p-value",
-        to="Placebo", covariates=["BASE", "SITEGR1"], correct_for="holm",
+        reference="Placebo", covariates=["BASE", "SITEGR1"], p_adjust="holm",
     )
 )
 ```
@@ -349,15 +368,15 @@ The covariance is unstructured, with Kenward-Roger degrees of freedom. If the an
 
 ## Time to event
 
-`event` is the value that means the event happened. In ADaM data that is `CNSR` 0. `at` adds the percentage without the
+`event` is the value that means the event happened. In ADaM data that is `CNSR` 0. `times` adds the percentage without the
 event at these times:
 
 ```python
 adtte = pd.read_csv("data/cancer_adtte.csv")
 table = (
     trial.table(adtte, where={"PARAMCD": "OS"}, labels={"AVAL": "Overall survival"})
-    .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, at=[12, 24])
-    .add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy", strata=["STAGE"])
+    .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, times=[12, 24])
+    .add_comparison("hazard ratio (ci)", "p-value", reference="Chemotherapy", strata=["STAGE"])
 )
 ```
 
@@ -367,9 +386,9 @@ Data in days, printed in months:
 table = ts.table(lung, id="patient", columns="sex", labels={"days": "Survival"}).add_survival(
     time="days",
     time_unit="days",
-    show_in="months",
+    display_unit="months",
     event={"died": 1},
-    at="every 6",
+    times="every 6",
     stats=["events (%)", "median (ci)", "event-free (ci)", "at risk"],
 )
 ```
@@ -385,7 +404,7 @@ table = (
         labels={"AVAL": "Overall survival"},
     )
     .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, stats="events/n")
-    .add_comparison("hazard ratio (ci)", "interaction p-value", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", "interaction p-value", reference="Chemotherapy")
 )
 ```
 
@@ -397,7 +416,7 @@ The same words work with `.add_count()` and `"difference (ci)"`. For the forest 
 table = (
     trial.table()
     .add_count(rows="Objective response", where={"BOR": ["CR", "PR"]}, stats="n (%) (ci)")
-    .add_comparison("odds ratio (ci)", "p-value", to="Chemotherapy", strata=["STAGE"])
+    .add_comparison("odds ratio (ci)", "p-value", reference="Chemotherapy", strata=["STAGE"])
 )
 ```
 
@@ -454,7 +473,7 @@ volunteers = ts.subject_data(crossover, id="SUBJECT", by="TREATMENT", crossover=
 table = (
     volunteers.table(labels={"AUC": "AUC (h*ng/mL)"})
     .add_summary("AUC", stats="mean (sd)")
-    .add_comparison("difference (ci)", "p-value", to="Reference", tests="paired t test")
+    .add_comparison("difference (ci)", "p-value", reference="Reference", tests="paired t test")
 )
 ```
 
@@ -512,7 +531,7 @@ table = ts.concat(
             per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]},
         ),
         "Liver tests at week 24": safety.table(
-            adlb, where={"AVISIT": "Week 24"}, sections="PARAM", labels={"AVAL": "Value"}
+            adlb, where={"AVISIT": "Week 24"}, row_groups="PARAM", labels={"AVAL": "Value"}
         ).add_summary("AVAL", stats="mean (sd)"),
     }
 ).title("Table 1. Overview")
@@ -563,9 +582,8 @@ import tabreport as tr
 
 severe = adae[adae["AESEV"] == "SEVERE"].sort_values(["USUBJID", "ASTDY"])
 table = (
-    tr.Report(severe, sections="USUBJID")
-    .section_labels(own_column=True)
-    .column_labels({"USUBJID": "Patient", "AEDECOD": "Adverse event", "ASTDY": "First day"})
+    tr.Report(severe, row_groups="USUBJID", layout="tabular")
+    .column_headers({"USUBJID": "Patient", "AEDECOD": "Adverse event", "ASTDY": "First day"})
     .page_breaks(keep_together="USUBJID")
     .title("Listing 16.2.7", "Severe adverse events")
 )

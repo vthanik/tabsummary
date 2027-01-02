@@ -85,7 +85,8 @@ def test_two_concat_inside_each_other_say_so() -> None:
 
 
 def test_a_shift_table_of_the_subject_data_shows_the_right_word() -> None:
-    """With ``ts.ROW`` each row has its own 100 % in each arm, counted with pandas."""
+    """With ``"row_total"`` each row has its own 100 % in each arm. Counted with pandas.
+    """
     people = pd.DataFrame({
         "id": range(9), "arm": [*"AABBABABA"], "base": [*"LLHHLHHLH"],
         "post": [*"LHHLHHL", None, None],
@@ -93,22 +94,22 @@ def test_a_shift_table_of_the_subject_data_shows_the_right_word() -> None:
     study = ts.subject_data(people, id="id", by="arm")
     shift = study.table(columns=["arm", "post"])
     stops(
-        lambda: shift.add_count("base", percent_of="base"),
+        lambda: shift.add_count("base", denominator_by="base"),
         "base and the variables arm and post all come from the subject data",
-        "its own 100 %", r"percent_of=ts\.ROW",
+        "its own 100 %", 'denominator="row_total"',
     )  # fmt: skip
     stops(
-        lambda: study.table().add_count("base", percent_of="base"),
+        lambda: study.table().add_count("base", denominator_by="base"),
         "base is the row itself, so each cell would be 100 %",
     )
     by_page = study.table(columns="post", pages="arm")
     stops(
-        lambda: by_page.add_count("base", percent_of="base"),
+        lambda: by_page.add_count("base", denominator_by="base"),
         "base and the variable post all come from the subject data",
     )
-    pages = by_page.add_count("base", percent_of=ts.ROW).add_denominator().pages
+    pages = by_page.add_count("base", denominator="row_total").add_denominator().pages
     assert [row(page, "L")[0] for page in pages] == ["3", "1"]
-    table = shift.add_count("base", percent_of=ts.ROW, stats="n/N (%)")
+    table = shift.add_count("base", denominator="row_total", stats="n/N (%)")
     counts = pd.crosstab([people["arm"], people["base"]], people["post"].fillna("-"))
     for base in "HL":
         want = []

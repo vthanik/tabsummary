@@ -69,8 +69,8 @@
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It stands in the label of the
     axis and sets suitable ticks, such as every 6 months.
 
-`show_in`
-:   Unit to convert the times to, for example `time_unit="days", show_in="months"`. A month has 30.4375 days,
+`display_unit`
+:   Unit to convert the times to, for example `time_unit="days", display_unit="months"`. A month has 30.4375 days,
     a year 365.25 days. The times in `marks` are converted too.
 
 ## Examples
@@ -208,12 +208,12 @@ ts.plot.spider(
 )
 ```
 
-### `time_unit=` and `show_in=`: another unit of time
+### `time_unit=` and `display_unit=`: another unit of time
 
-`time_unit` is the unit in the data, and `show_in` the one in the figure:
+`time_unit` is the unit in the data, and `display_unit` the one in the figure:
 
 ```python
-stage3.plot.spider(scans, "PCHG", x="MONTH", time_unit="months", show_in="weeks")
+stage3.plot.spider(scans, "PCHG", x="MONTH", time_unit="months", display_unit="weeks")
 ```
 
 ### `.axis_table()`: the number of subjects below the axis

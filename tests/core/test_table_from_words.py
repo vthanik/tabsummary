@@ -27,7 +27,7 @@ TWO = THREE[THREE["g"] != "C"]
 
 
 def table(data: pd.DataFrame = TWO, **words: Any) -> Any:
-    return ts.table(data, id=ts.ROW, columns="g", **words)
+    return ts.table(data, one_row_per_subject=True, columns="g", **words)
 
 
 def means(stats: Any = "mean") -> Any:
@@ -36,7 +36,7 @@ def means(stats: Any = "mean") -> Any:
 
 def times(data: pd.DataFrame) -> Any:
     made = table(data).add_survival(time="days", time_unit="days", event={"died": 1})
-    return only_page(made.add_comparison("hazard ratio (ci)", to="A"))
+    return only_page(made.add_comparison("hazard ratio (ci)", reference="A"))
 
 
 # ---- a test of your own
@@ -141,8 +141,8 @@ def test_one_cox_model_for_each_pair_of_treatments_is_said() -> None:
 
 def test_a_row_of_nobody_has_no_odds_ratio() -> None:
     made = table().add_count(rows={"Ill": {"x": ">100"}})
-    page = only_page(made.add_comparison("odds ratio (ci)", to="A"))
-    said = "Ill: in both groups, none or all of the records have the event."
+    page = only_page(made.add_comparison("odds ratio (ci)", reference="A"))
+    said = "Ill: in both groups, none or all of the subjects have the event."
     assert said in page.notes
     assert row(page, "Ill")[-1] == "NE"
 
@@ -179,7 +179,8 @@ def test_ranks_for_yes_or_no_name_the_tests_that_fit() -> None:
 def test_medians_in_strata_name_what_works() -> None:
     made = means("median")
     stops(
-        lambda: made.add_comparison("median difference (ci)", to="A", strata="sex"),
+        lambda: made.add_comparison("median difference (ci)", reference="A",
+        strata="sex"),
         "medians cannot be compared with strata=", "wilcoxon",
     )  # fmt: skip
 
@@ -191,7 +192,7 @@ def test_the_same_subjects_in_both_columns_ask_for_a_paired_test() -> None:
     stops(lambda: made.add_comparison("p-value"), "paired t test", "crossover=True")
     study = ts.subject_data(twice, id="id", by="g", crossover=True)
     made = study.table().add_summary("x", stats="mean")
-    made = made.add_comparison("difference (ci)", to="A", tests="paired t test")
+    made = made.add_comparison("difference (ci)", reference="A", tests="paired t test")
     assert only_page(made).rows[0][1][-1] == "2.3 (0.9, 3.8)"  # 2, 3 and 2 by hand
 
 

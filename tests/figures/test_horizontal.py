@@ -210,7 +210,9 @@ def test_horizontal_bars_have_the_numbers_of_the_upright_ones(stack):
 
 def test_numbers_beyond_the_bars_do_not_touch_the_column():
     table = people().assign(sex="Women")
-    plot = ts.plot.bars(table, "sex", by="arm", horizontal=True).axis_table("n/N")
+    plot = ts.plot.bars(
+        table, "sex", one_row_per_subject=True, by="arm", horizontal=True
+    ).axis_table("n/N")
     for wide in (3.5, 7):
         for limits in (None, (0, 100)):
             page = plot.x_axis(limits=limits).layout(width=wide)._layout_of()
@@ -221,7 +223,11 @@ def test_numbers_beyond_the_bars_do_not_touch_the_column():
 
 
 def test_brackets_stand_at_the_right_of_all_between_them():
-    plot = lying().add_comparison("p-value", to=ARMS[0]).add_bracket(ARMS[0], ARMS[1])
+    plot = (
+        lying()
+        .add_comparison("p-value", reference=ARMS[0])
+        .add_bracket(ARMS[0], ARMS[1])
+    )
     plot = plot.add_bracket(ARMS[0], ARMS[2], text="p = {p-value}")
     page = plot._layout_of()
     first = page.plots[0]
@@ -235,7 +241,7 @@ def test_brackets_stand_at_the_right_of_all_between_them():
                  if m.part == "outliers" or m.part == "whiskers")  # fmt: skip
     assert long[1].x > long[0].x > 0
     assert long[1].x > beyond
-    upright = lying(horizontal=False).add_comparison("p-value", to=ARMS[0])
+    upright = lying(horizontal=False).add_comparison("p-value", reference=ARMS[0])
     p = upright.add_bracket(ARMS[0], ARMS[1])._layout_of()
     said = [t for t in texts(p) if t.startswith("p ")]
     assert said[0] in texts(page)
@@ -245,7 +251,7 @@ def test_brackets_stand_at_the_right_of_all_between_them():
 def test_brackets_and_columns_have_their_own_room():
     plot = (
         draw(horizontal=True)
-        .add_comparison("p-value", to=ARMS[0])
+        .add_comparison("p-value", reference=ARMS[0])
         .axis_table("n", "mean (sd)")
     )
     plot = plot.add_bracket(ARMS[0], ARMS[2])
@@ -254,19 +260,21 @@ def test_brackets_and_columns_have_their_own_room():
         assert faults(page) == []
         edge = max(s.x for s in page.strokes if s.part == "brackets")
         assert edge < min(t.x for t in page.texts if t.part == "axis_table")
-    one = draw(horizontal=True).add_comparison("p-value", to=ARMS[0])
+    one = draw(horizontal=True).add_comparison("p-value", reference=ARMS[0])
     one = one.add_bracket(ARMS[0], ARMS[2], y=24)
     assert len(one._spec.brackets) == 1
     with pytest.raises(InputError, match=r"stand at the y axis. Write y="):
         one.add_bracket(ARMS[0], ARMS[2], x=24)
     with pytest.raises(InputError, match=r"stand at the x axis. Write x="):
-        draw().add_comparison("p-value", to=ARMS[0]).add_bracket(ARMS[0], ARMS[2], y=24)
+        draw().add_comparison("p-value", reference=ARMS[0]).add_bracket(
+            ARMS[0], ARMS[2], y=24
+        )
 
 
 def test_brackets_at_horizontal_bars_stand_beyond_the_numbers():
-    plot = ts.plot.bars(people(), "stage", by="arm", horizontal=True).add_comparison(
-        "p-value", to=ARMS[0]
-    )
+    plot = ts.plot.bars(
+        people(), "stage", one_row_per_subject=True, by="arm", horizontal=True
+    ).add_comparison("p-value", reference=ARMS[0])
     plot = plot.add_bracket(ARMS[0], ARMS[1], y="II", text="p = 0.02")
     page = plot._layout_of()
     first = page.plots[0]
@@ -346,7 +354,9 @@ def test_figures_that_cannot_lie_say_why():
     with pytest.raises(InputError, match="time runs from left to right"):
         ts.plot.means(people(), "age", x="stage", horizontal=True)
     with pytest.raises(InputError, match="always horizontal"):
-        ts.plot.dots(people(), "stage", by="arm", horizontal=True)
+        ts.plot.dots(
+            people(), "stage", one_row_per_subject=True, by="arm", horizontal=True
+        )
     with pytest.raises(InputError, match="time runs from left to right"):
         ts.plot.means(people(), "age", x="stage", orientation="h")
     with pytest.raises(InputError, match="Write horizontal=True"):

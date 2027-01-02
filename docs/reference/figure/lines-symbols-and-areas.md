@@ -12,7 +12,7 @@ import tabsummary as ts
 lung = pd.read_csv("data/lung.csv")
 liver = pd.read_csv("data/liver.csv")
 plot = ts.plot.survival(
-    lung, time="days", event={"died": 1}, by="sex", time_unit="days", show_in="months"
+    lung, time="days", event={"died": 1}, by="sex", time_unit="days", display_unit="months"
 )
 box = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
 plot
@@ -101,16 +101,16 @@ weight = ts.plot.means(chicks, "weight", x="day", by="diet")
 weight.bands()
 ```
 
-## `intervals`
+## `error_bars`
 
-{{method intervals}}
+{{method error_bars}}
 
 **Examples**
 
 With several groups, intervals at a few times are easier to read than bands:
 
 ```python
-plot.intervals(at=[6, 12, 18, 24])
+plot.error_bars(times=[6, 12, 18, 24])
 ```
 
 ## `censored`
@@ -319,7 +319,7 @@ lanes.inner_bars(color="firebrick")
 **Examples**
 
 The cells of a [heat map](../plot/heatmap.md) with a wider line between them. Their colors belong to
-[`color_bar`](legend-and-texts.md#color_bar):
+[`colorbar`](legend-and-texts.md#colorbar):
 
 ```python
 penguins = pd.read_csv("data/penguins.csv")
@@ -374,7 +374,7 @@ Thicker blue arrows in a [flow diagram](../plot/flow.md):
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
-ts.plot.flow(adsl, by="TRT01P").arrows(color="#1D4E9E", linewidth=1.5)
+ts.plot.flow(adsl, id="USUBJID", by="TRT01P").arrows(color="#1D4E9E", linewidth=1.5)
 ```
 
 The arrows of [`.add_text(arrow_to=)`](put-something-in.md#add_text):
@@ -419,7 +419,7 @@ A thicker gray bracket:
 
 ```python
 groups = ts.plot.boxplot(liver, "albumin", by="treatment")
-compared = groups.add_comparison("p-value", to="Placebo")
+compared = groups.add_comparison("p-value", reference="Placebo")
 compared.add_bracket("Placebo", "Drug").brackets(linewidth=1.5, color="gray")
 ```
 
@@ -441,7 +441,7 @@ sexes = pd.DataFrame(
     }
 )
 forest = ts.plot.forest(
-    sexes, label="group", estimate="ratio", low="low", high="high"
+    sexes, label="group", estimate="ratio", conf_low="low", conf_high="high"
 )
 forest.stripes(visible=False)
 ```

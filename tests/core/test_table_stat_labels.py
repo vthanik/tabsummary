@@ -16,7 +16,6 @@ import tabsummary as ts
 
 WOMEN, MEN = ["2 (50.0)", "3 (60.0)"], ["2 (50.0)", "2 (40.0)"]
 NO = {"visible": False}
-COLUMN = {"own_column": True}
 
 
 def printed(table: Any) -> list[list[str]]:
@@ -104,7 +103,7 @@ def test_below_a_treatment_it_goes() -> None:
 
 
 def test_above_columns_with_statistics_it_stays() -> None:
-    table = safety().table(columns=["arm", ts.STATS])
+    table = safety().table(columns="arm", stats_in_columns=True)
     table = table.add_summary("age", stats=["mean", "median"])
     assert str(table.stat_labels(**NO)) == str(table)
 
@@ -116,7 +115,7 @@ def test_two_rows_of_one_variable_keep_their_names() -> None:
 
 
 def test_the_row_of_a_visit_names_only_the_variable() -> None:
-    table = safety().table(VISITS, where={"param": "Weight"}, sections="visit")
+    table = safety().table(VISITS, where={"param": "Weight"}, row_groups="visit")
     table = table.add_summary("value", stats="mean")
     assert "mean" in str(table).lower()
     assert "mean" not in str(table.stat_labels(**NO)).lower()
@@ -134,67 +133,6 @@ def test_the_line_of_concat_loses_it_too() -> None:
     assert printed(table.stat_labels(**NO))[0][0] == "Events"
 
 
-# ---- own_column=True
-
-
-def test_the_name_stands_beside_the_variable() -> None:
-    assert printed(both().stat_labels(**COLUMN)) == [
-        ["sex", "n (%)", "", ""], ["F", "", *WOMEN], ["M", "", *MEN],
-        ["age", "Mean", "69.0", "66.0"],
-    ]  # fmt: skip
-
-
-def test_rows_with_only_this_name_go_into_the_column() -> None:
-    assert printed(listed().stat_labels(**COLUMN))[3:] == [
-        ["age", "Mean", "69.0", "66.0"], ["", "Median", "67.5", "68.0"],
-    ]  # fmt: skip
-
-
-def test_the_one_name_below_the_treatments_moves_beside_the_rows() -> None:
-    table = safety().table().add_count("sex").add_count("stage")
-    table = table.stat_labels(**COLUMN)
-    assert str(table).count("n (%)") == 2
-    assert [row[:2] for row in printed(table)] == [
-        ["sex", "n (%)"], ["F", ""], ["M", ""], ["stage", "n (%)"], ["III", ""],
-        ["IV", ""],
-    ]  # fmt: skip
-
-
-def test_a_table_without_names_of_variables_says_it_once() -> None:
-    table = safety().table(EVENTS).add_count(rows="Any event")
-    table = table.add_count("term", label=False)
-    table = table.stat_labels(**COLUMN)
-    assert str(table).count("n (%)") == 1
-    assert printed(table)[0] == ["Any event", "n (%)", "4 (100)", "4 (80.0)"]
-
-
-def test_names_that_have_the_first_column_for_themselves_stay() -> None:
-    table = safety().table().add_summary("age", stats=["mean", "median"])
-    assert str(table.stat_labels(**COLUMN)) == str(table)
-
-
-def test_beside_the_column_of_the_levels() -> None:
-    table = listed().level_labels(own_column=True).stat_labels(**COLUMN)
-    assert printed(table) == [
-        ["sex", "F", "n (%)", *WOMEN], ["", "M", "", *MEN],
-        ["age", "", "Mean", "69.0", "66.0"], ["", "", "Median", "67.5", "68.0"],
-    ]  # fmt: skip
-
-
-def test_the_column_can_have_a_label_and_a_look() -> None:
-    table = both().stat_labels(**COLUMN).column_labels({"statistic": "Statistic"})
-    table = table.cells(columns="statistic", italic=True, width="20%")
-    assert "Statistic" in str(table)
-    empty = table.cells(when="missing", text="?")
-    assert "?" not in str(empty)
-
-
-def test_the_lines_between_the_variables_stay() -> None:
-    lines = str(both().stat_labels(**COLUMN)).split("\n")
-    at = next(i for i, line in enumerate(lines) if line.startswith("age"))
-    assert not lines[at - 1].strip()
-
-
 # ---- other names
 
 
@@ -210,11 +148,9 @@ def test_another_text_for_a_row_and_above_a_column() -> None:
     new = {"mean": "Average", "Median": "Middle"}
     names = [row[0] for row in printed(listed().stat_labels(new))]
     assert names[3:] == ["age", "Average", "Middle"]
-    table = safety().table(columns=["arm", ts.STATS])
+    table = safety().table(columns="arm", stats_in_columns=True)
     table = table.add_summary("age", stats=["mean", "median"]).stat_labels(new)
     assert "Average" in str(table) and "Mean" not in str(table)
-    assert "No. (%)" in printed(listed().stat_labels(
-        {"n (%)": "No. (%)"}, own_column=True))[0]  # fmt: skip
 
 
 def test_the_level_of_an_interval_is_part_of_the_name() -> None:
@@ -245,20 +181,19 @@ def test_an_abbreviation_that_no_longer_stands_there_has_no_note() -> None:
 
 
 def test_the_steps_find_the_rows_by_all_their_names() -> None:
-    for words in (NO, COLUMN, {"names": {"n (%)": "No. (%)"}}):
+    for words in (NO, {"names": {"n (%)": "No. (%)"}}):
         table = both().stat_labels(**words)
         for name in ("sex", "sex, n (%)", "age, mean"):
             assert str(table.cells(rows=name, bold=True))
-    table = listed().stat_labels(**COLUMN)
+    table = listed()
     assert "?" in str(table.cells(rows="age > Median", columns="Drug", text="?"))
     assert str(table.explain("age > Mean", "Drug")).startswith("age > Mean")
 
 
 def test_no_number_changes() -> None:
     table = both()
-    for words in (NO, COLUMN):
-        new = table.stat_labels(**words)
-        assert [r for _, r in new.pages[0].rows] == [r for _, r in table.pages[0].rows]
+    new = table.stat_labels(**NO)
+    assert [r for _, r in new.pages[0].rows] == [r for _, r in table.pages[0].rows]
     assert content(table) == content(both())
     values = table.numbers["value"].tolist()
     assert table.stat_labels(**NO).numbers["value"].tolist() == values
@@ -305,10 +240,11 @@ def test_polars_takes_the_names() -> None:
     frame = pl.from_pandas(SUBJECTS[SUBJECTS["safe"] == "Y"])
     people = ts.subject_data(frame, id="id", by="arm")
     table = people.table().add_count("sex").add_summary("age", stats="mean")
-    assert "statistic" not in str(table.stat_labels(**COLUMN))
+    assert printed(table.stat_labels(**NO))[0][0] == "sex"
+    assert printed(table)[0][0] == "sex, n (%)"
 
 
 def test_the_label_of_a_comparison_belongs_to_the_columns() -> None:
-    table = both().add_comparison("difference (ci)", to="Placebo")
+    table = both().add_comparison("difference (ci)", reference="Placebo")
     new = {"difference (ci)": "Difference"}
-    stops(lambda: table.stat_labels(new), r"\.column_labels\(\)")
+    stops(lambda: table.stat_labels(new), r"\.column_headers\(\)")

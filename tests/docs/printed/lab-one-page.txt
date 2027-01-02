@@ -45,7 +45,7 @@ Lowest Calcium (mmol/L) after baseline versus baseline, 189 subjects, 4.8 x 6.03
 65 of 254 subjects are not shown: 65 with no row in the data.
 Became low = lowest value after baseline below the lower limit, among subjects not below it at baseline.
 Thin line = no change. Dashed line = lower limit of normal (2.1). Larger symbols = up to 3 points at the same position.
-panel | group | subject | baseline | later | low | high | lowest | highest
+panel | group | subject | baseline | later | lln | uln | lowest | highest
  | Placebo | 01-701-1015 | 2.1956 | 2.1956 | 2.1 | nan | 2.1956 | 2.2205
  | High Dose | 01-701-1028 | 2.2954 | 1.996 | 2.1 | nan | 1.996 | 2.1457
  | High Dose | 01-701-1034 | 2.5449 | 2.3952 | 2.1 | nan | 2.3952 | 2.495

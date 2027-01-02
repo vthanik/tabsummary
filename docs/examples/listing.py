@@ -1,7 +1,7 @@
 """Listing of adverse events
 
 A listing shows individual records and counts nothing. `.listing()` joins the events with the subjects, so the
-treatment is there too. `sections` prints each patient only once, in a column at the left.
+treatment is there too. `row_groups` prints each patient only once, in a column at the left.
 """
 
 import pandas as pd
@@ -18,7 +18,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
     safety.listing(
         adae,
         columns=["AEDECOD", "ASTDY", "AENDY", "AEREL", "AEOUT"],
-        sections=["USUBJID", "TRT01A"],
+        row_groups=["USUBJID", "TRT01A"],
         where={"AESEV": "SEVERE", "TRTEMFL": "Y"},
         labels={
             "USUBJID": "Patient",

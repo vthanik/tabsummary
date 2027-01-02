@@ -226,7 +226,7 @@ def fixed(precision: str, own: Places) -> tuple[int, str]:
 
 def percent(
     count: float,
-    out_of: float,
+    denominator: float,
     precision: str,
     own: Places | None = None,
     *,
@@ -237,18 +237,18 @@ def percent(
     ``short``: 0 and 100 have no decimals.
     """
     if found := _FIGURES.fullmatch(precision):
-        text = figures(100 * count / out_of, int(found[1]))
-        nearly = text.startswith("100") and count < out_of
+        text = figures(100 * count / denominator, int(found[1]))
+        nearly = text.startswith("100") and count < denominator
         return f">{100 - Decimal(1).scaleb(2 - int(found[1])):f}" if nearly else text
     decimals, sign = fixed(precision, own or Places(0, 1, 0))
     unit = Decimal(1).scaleb(-decimals)
-    if count in (0, out_of):
+    if count in (0, denominator):
         whole = Decimal(0 if count == 0 else 100)
         return f"{whole if short else whole.quantize(unit)}{sign}"
-    out = (100 * _whole(count) / _whole(out_of)).quantize(unit, ROUND_HALF_UP)
+    out = (100 * _whole(count) / _whole(denominator)).quantize(unit, ROUND_HALF_UP)
     if out == 0:
         return f"<{unit}{sign}"
-    if out == 100 and count < out_of:
+    if out == 100 and count < denominator:
         return f">{100 - unit}{sign}"
     return f"{out:f}{sign}"
 

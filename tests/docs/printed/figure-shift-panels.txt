@@ -7,7 +7,7 @@ Highest ALT (U/L) after baseline versus baseline, 189 subjects, 7.2 x 4.02 inche
 65 of 254 subjects are not shown: 65 with no row in the data.
 Became high = highest value after baseline above the upper limit, among subjects not above it at baseline.
 Larger symbols = 2 points at the same position.
-panel | group | subject | baseline | later | low | high | lowest | highest | x | y
+panel | group | subject | baseline | later | lln | uln | lowest | highest | x | y
 Placebo | All | 01-701-1015 | 27 | 23 | nan | 34 | 17 | 23 | nan | nan
 Placebo | All | 01-701-1118 | 15 | 15 | nan | 43 | 13 | 15 | nan | nan
 Placebo | All | 01-701-1130 | 15 | 13 | nan | 35 | 10 | 13 | nan | nan
