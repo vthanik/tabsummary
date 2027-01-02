@@ -68,5 +68,5 @@ Metabolism
 ───────────────────────────────────────────────────────────────────────────────────────
 Each subject is counted once in each row and can be in more than one row.
 Each subject is counted at the highest level.
-Percentages: 100 % is the subjects with a record of the same Laboratory test.
+Percentages: 100 % is the subjects with a record of the same Panel and Laboratory test.
 N = patients with a value of this test after baseline.

@@ -1,7 +1,7 @@
 """A first look at new data
 
 A quick check before the analysis, for missing values and implausible extremes. `add_summary` takes all
-numeric columns in one call.
+numeric variables in one call.
 """
 
 import pandas as pd
@@ -33,6 +33,7 @@ lung = pd.read_csv("data/lung.csv")
         "died",
         stats=["n (missing)", "median (min, max)"],
     )
+    .theme("journal")
     .title("Table 3", "Description of all variables")
     .save(
         "every-column.pdf", "every-column.docx", "every-column.rtf", "every-column.xlsx"

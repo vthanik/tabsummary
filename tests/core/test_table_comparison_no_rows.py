@@ -54,11 +54,10 @@ TABLES = {
     "sections of records": lambda: events(sections="class"),
     "pages": lambda: events(pages="class"),
     "a column of the subjects": lambda: STUDY.table().add_count("sex", **RARE),
-    "two parts": lambda: (
-        STUDY.table()
-        .add_part("Events", data=EVENTS).add_count("term", **RARE)
-        .add_part("People").add_count("sex", **RARE)
-    ),
+    "two blocks": lambda: ts.concat({
+        "Events": STUDY.table(EVENTS).add_count("term", **RARE),
+        "People": STUDY.table().add_count("sex", **RARE),
+    }),
     "subgroups": lambda: events(subgroups=["sex"]),
 }  # fmt: skip
 COMPARISONS: dict[str, tuple[tuple[str, ...], dict[str, Any]]] = {

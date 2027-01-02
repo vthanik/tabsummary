@@ -77,7 +77,7 @@ def counted(strata: Tables) -> Any:
     data = subjects(strata)
     levels = {"arm": ["Drug", "Placebo"], "better": ["yes", "no"]}
     return ts.table(data, id="id", columns="arm", levels=levels).add_count(
-        label="Better", where={"better": "yes"}
+        rows="Better", where={"better": "yes"}
     )
 
 
@@ -240,14 +240,14 @@ def means(stats: str = "mean (sd)") -> Any:
 
 
 def good() -> Any:
-    return lung(SHARES).add_count(label="Good", where={"good": 1})
+    return lung(SHARES).add_count(rows="Good", where={"good": 1})
 
 
 def better() -> Any:
     known = BETTER[BETTER["better"].notna()]
     who = known.assign(who=range(len(known)))
     table = ts.table(who, id="who", columns="arm", levels={"arm": ARMS})
-    return table.add_count(label="Better", where={"better": True})
+    return table.add_count(rows="Better", where={"better": True})
 
 
 def curves(**said: Any) -> Any:

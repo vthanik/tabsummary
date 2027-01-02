@@ -305,3 +305,24 @@ def test_a_file_with_everything(tmp_path):
     for kind in ("pdf", "png", "svg", "html"):
         plot.save(tmp_path / f"a.{kind}")
         assert (tmp_path / f"a.{kind}").stat().st_size > 1000
+
+
+def test_two_equal_reference_lines_are_one():
+    """The last look counts. Another label, another panel or another axis is no twin."""
+    data = pd.DataFrame({"x": [1.0, 2, 3, 1, 2, 3], "y": [1.0, 2, 4, 2, 3, 5],
+                         "kind": [*"aaabbb"]})  # fmt: skip
+    plot = ts.plot.scatter(data, "x", "y").add_refline(y=2).add_refline(y=[2.0, 3])
+
+    def lines(plot):
+        page = plot._layout_of()
+        return [s for s in page.strokes if s.part == "reflines"]
+
+    assert len(lines(plot)) == 2
+    red = lines(plot.add_refline(y=2, color="red"))
+    assert sorted(s.look["color"] == "red" for s in red) == [False, True]
+    assert len(lines(plot.add_refline(x=2))) == 3
+    assert len(plot.add_refline(y=2, label="Limit")._spec.refs) == 3
+    shaded = plot.add_shading(y=(2, 3)).add_shading(y=(2, 3))
+    assert sum(b.part == "shading" for b in shaded._layout_of().boxes) == 1
+    two = ts.plot.scatter(data, "x", "y", panels="kind").add_refline(y=2, panel="a")
+    assert len(lines(two.add_refline(y=2, panel="b").add_refline(y=2, panel="a"))) == 2

@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| [`plot.pairs`](pairs.md) | Each two of several columns, as a matrix of plots |
+| [`plot.pairs`](pairs.md) | Each two of several variables, as a matrix of plots |
 | [`plot.bland_altman`](bland_altman.md) | Agreement of two methods |
-| [`correlations`](../correlations.md) | Correlations of several columns as a table |
+| [`correlations`](../correlations.md) | Correlations of several variables as a table |
 | [`Table.add_model`](../table/add_model.md) | Regression models with several predictors, as a table |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
@@ -21,18 +21,18 @@
 :   Data frame. Each row is a point, usually a subject.
 
 `x`
-:   Column of numbers or dates for the horizontal axis, for example `x="AGE"`. Text is an error.
+:   Variable of numbers or dates for the horizontal axis, for example `x="AGE"`. Text is an error.
 
 `y`
-:   Column of numbers or dates for the vertical axis, usually the outcome. Rows without `x` or `y` are
+:   Variable of numbers or dates for the vertical axis, usually the outcome. Rows without `x` or `y` are
     excluded, and a note counts them.
 
 `by`
-:   Column with the groups, for example `by="TRT01A"`. Each group has its own color, symbol, line and
+:   Variable with the groups, for example `by="TRT01A"`. Each group has its own color, symbol, line and
     statistics.
 
 `id`
-:   Column that identifies the subject. The column `subject` of `plot.numbers` then says whose point it
+:   Variable that identifies the subject. The column `subject` of `plot.numbers` then says whose point it
     is. If a subject has several rows, a note says that the intervals and p-values treat them as
     independent.
 
@@ -90,7 +90,7 @@ births["mother_kg"] = births["mother_weight"] * 0.4536
 liver = pd.read_csv("data/liver.csv")
 ```
 
-### `x=` and `y=`: two columns
+### `x=` and `y=`: two variables
 
 `x` and `y` are the second and third parameters, so their names can be left out, as in the next examples:
 
@@ -102,7 +102,7 @@ ts.plot.scatter(births, x="mother_kg", y="birth_weight", labels=names)
 A correlation `r` of 1 means that all points lie on a rising straight line, 0 that there is no linear
 relation, and -1 that they lie on a falling line.
 
-### `fit="linear"`: a regression line
+### `fit=`: a regression line
 
 The band is the confidence interval of the mean of `y` at each value of `x`. The slope is the change of
 `y` when `x` is higher by 1, here in grams for each kilogram:
@@ -139,7 +139,7 @@ Possible names are `"n"`, `"r"` and `"p-value"`, and with `fit="linear"` also `"
 groups.add_stats("n", "r", "r squared")
 ```
 
-A dictionary sets your own heading, and `loc` puts the results into a corner of the plot:
+A dictionary sets your own label, and `loc` puts the results into a corner of the plot:
 
 ```python
 ts.plot.scatter(
@@ -153,9 +153,9 @@ ts.plot.scatter(
 groups.results
 ```
 
-### `fit="loess"`: a smooth curve
+### `fit=`: a smooth curve
 
-The curve follows the points. It rises steeply at first and then levels off, so a straight line does not
+With `fit="loess"`, the curve follows the points. It rises steeply at first and then levels off, so a straight line does not
 describe these data well:
 
 ```python
@@ -193,7 +193,7 @@ ts.plot.scatter(liver, "bilirubin", "copper", correlation="spearman", labels=uni
 ts.plot.scatter(liver, "bilirubin", "copper", correlation="kendall", labels=units)
 ```
 
-### Two columns with the same unit
+### Two variables with the same unit
 
 If both labels end with the same unit in parentheses, the axes share their limits, and a thin line shows
 where both values are equal. Points below it are subjects whose blood pressure decreased:
@@ -265,7 +265,7 @@ ts.plot.scatter(liver, "bilirubin", "albumin", log="x", labels=units).add_points
 
 ### `named=`: name some subjects
 
-`id` is the column with the names. Here: the mothers of the heaviest baby and of the two lightest:
+`id` is the variable with the names. Here: the mothers of the heaviest baby and of the two lightest:
 
 ```python
 ts.plot.scatter(
@@ -276,6 +276,17 @@ ts.plot.scatter(
     named=["130", "131", "132"],
     labels=names,
 )
+```
+
+### `id`: the variable that identifies the subject
+
+`plot.numbers` has the values of each point. With `id`, its column `subject` says whose point it is:
+
+```python
+known = ts.plot.scatter(
+    births, "mother_kg", "birth_weight", id="mother", labels=names
+)
+known.numbers.head()
 ```
 
 ### `.add_refline()`: limits
@@ -304,7 +315,7 @@ ts.plot.scatter(
 
 ### Dates
 
-A column of dates gives an axis of dates. Convert text to dates first. With `fit="linear"`, the slope is the
+A variable of dates gives an axis of dates. Convert text to dates first. With `fit="linear"`, the slope is the
 change per day:
 
 ```python
@@ -343,13 +354,13 @@ A subject that does not exist:
 ts.plot.scatter(births, "mother_kg", "birth_weight", id="mother", named=["500"])
 ```
 
-Two columns are required:
+Two variables are required:
 
 ```{.python .error}
 ts.plot.scatter(births, "mother_kg")
 ```
 
-A column of text:
+A variable with text:
 
 ```{.python .error}
 ts.plot.scatter(births, "mother_kg", "smokes")

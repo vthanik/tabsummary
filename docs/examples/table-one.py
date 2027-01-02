@@ -15,13 +15,13 @@ lung = pd.read_csv("data/lung.csv")
 (
     ts.table(
         lung,
-        id="row",
+        id=ts.ROW,
         columns="sex",
         labels={"age": "Age (years)", "weight_loss": "Weight loss (pounds)"},
     )
     .add_summary("age", stats="mean (sd)")
     .add_summary("weight_loss", stats="median (q1, q3)")
-    .add_count(label="ECOG 2 or more", where={"ecog": ">=2"})
+    .add_count(rows="ECOG 2 or more", where={"ecog": ">=2"})
     .add_comparison("p-value")
     .precision(sd="data+1", percent=".0%", p=".2f")
     .title("Table 1", "Baseline characteristics, by sex")

@@ -291,7 +291,7 @@ def test_panels_have_the_same_axis():
     here = page(plot)
     assert [p.y.scale.log for p in here.plots] == [True, True]
     assert here.plots[0].y.scale.low == here.plots[1].y.scale.low
-    assert {*DOSES} <= {*shown(plot, "panel_headings")}
+    assert {*DOSES} <= {*shown(plot, "panel_labels")}
 
 
 def test_an_axis_that_ends_at_a_time_shows_all_groups_there():
@@ -362,7 +362,7 @@ def test_without_values_below_nothing_is_said():
 @pytest.mark.parametrize(
     ("more", "says"),
     [
-        ({"x": None}, "name the column with the time after the dose, x="),
+        ({"x": None}, "name the variable with the time after the dose, x="),
         ({"x": "hours"}, "hour"),
         ({"limit": 0}, "above 0"),
         ({"limit": "0.1"}, "above 0"),

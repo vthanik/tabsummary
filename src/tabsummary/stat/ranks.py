@@ -629,7 +629,7 @@ def ks_test(x: ArrayLike, y: ArrayLike, method: str = "asymptotic") -> Answer:
 
 
 def _exact_ks(m: int, n: int, limit: int, ends: Any) -> float:
-    """The share of all orders of the two groups whose distance reaches ``limit``.
+    """The proportion of all orders of the groups whose distance reaches ``limit``.
 
     Walks through the joined sample. The state is how many of the first group have
     come. It is compared only where a block of equal values ends.

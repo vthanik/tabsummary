@@ -67,4 +67,4 @@ Sodium (mmol/L)
   Grade 3-4   1/84 ( 1.2)   0/90          0/72
 ─────────────────────────────────────────────────────
 Each subject is counted at the highest level.
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record of the same Test.

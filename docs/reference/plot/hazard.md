@@ -21,15 +21,15 @@
     times are in the data frame of the subjects.
 
 `time`
-:   Column with the time to the event, or to the last contact for subjects without the event. A
+:   Variable with the time to the event, or to the last contact for subjects without the event. A
     subject without a time is excluded, and a note counts them.
 
-    - One column, for example `time="days"`. The axis shows the label of the column.
+    - One variable, for example `time="days"`. The axis shows the label of the variable.
     - A dictionary with your own label, for example `time={"days": "Days since randomization"}`.
 
 `event`
 :   Condition that defines the event, for example `event={"died": 1}`. All other subjects are censored. In
-    ADaM data, the column `CNSR` is 0 for an event, so write `{"CNSR": 0}`.
+    ADaM data, the variable `CNSR` is 0 for an event, so write `{"CNSR": 0}`.
 
 `width`
 :   Width of the intervals of time, in the unit of the axis, for example `width=3`. In a short interval,
@@ -37,12 +37,12 @@
     about 10 intervals.
 
 `empty`
-:   Meaning of an empty cell in the column of `event`. `"no"`: the event did not occur. Left out:
+:   Meaning of an empty cell in the variable of `event`. `"no"`: the event did not occur. Left out:
     unknown. The subject is excluded, and a note counts them.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels both axes and
-    sets suitable ticks. Default: the axis shows the label of the column.
+    sets suitable ticks. Default: the axis shows the label of the variable.
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
@@ -69,11 +69,27 @@ adtte = pd.read_csv("data/cancer_adtte.csv")
 ### `time=` and `event=`: when do the events occur?
 
 The hazard in an interval is the number of events, divided by the time that the subjects spent in the
-interval. A hazard of 0.05 per month means about 5 deaths for 100 subjects observed for a month:
+interval. A hazard of 0.002 per day means about 2 deaths for 1000 subjects observed for a day:
+
+```python
+ts.plot.hazard(lung, time="days", event={"died": 1})
+```
+
+### `time_unit=` and `show_in=`: another unit of time
+
+`time_unit` is the unit in the data, and `show_in` the one in the figure. The hazard is then also per month:
+0.05 means about 5 deaths for 100 subjects observed for a month.
+
+```python
+ts.plot.hazard(
+    lung, time="days", event={"died": 1}, time_unit="days", show_in="months"
+)
+```
+
+The next examples use the same words, so they stand in a dictionary once:
 
 ```python
 died = {"time": "days", "event": {"died": 1}, "time_unit": "days", "show_in": "months"}
-ts.plot.hazard(lung, **died)
 ```
 
 ### `by=`: one line for each group
@@ -146,7 +162,8 @@ death.axis_table("at risk", "events")
 
 ### `empty=`: count empty cells as no event
 
-`DCSREAS` is the reason why a subject stopped. It is empty for subjects who completed the trial:
+`DCSREAS` is the reason why a subject stopped. It is empty for subjects who completed the trial. `empty="no"`
+states that they did not have the event. Without it, the figure would exclude them:
 
 ```python
 trial = pd.read_csv("data/adsl.csv")

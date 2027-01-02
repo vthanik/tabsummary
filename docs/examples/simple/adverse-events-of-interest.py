@@ -24,6 +24,12 @@ actions = [
     "Not applicable",
 ]
 
+characteristics = {
+    "Serious": {"AESER": "Y"},
+    "Related to study treatment": {"AEREL": "Y"},
+    "Led to discontinuation of treatment": {"AEACN": "Drug withdrawn"},
+}
+
 # The first two rows: subjects and events
 table = (
     safety.table(
@@ -31,57 +37,58 @@ table = (
         where={"AESI": "Immune-mediated"},
         total=True,
         levels={"AEOUT": outcomes, "AETOXGR": grades, "AEACN": actions},
-        labels={"AEOUT": "Worst outcome", "AETOXGR": "Highest grade"},
+        labels={"AEOUT": "Worst outcome"},
+        count_stats="n/N (%)",
     )
-    .add_count(label="Subjects with the event")
-    .add_count(label="Number of events", stats="events")
+    .add_count(rows="Subjects with the event")
+    .add_count(rows="Number of events", stats="events")
 )
 
 # Percentages of all subjects
 table = (
-    table.add_part("Event characteristics (% of all subjects)")
-    .add_count(label="Serious", where={"AESER": "Y"})
-    .add_count(label="Related to study treatment", where={"AEREL": "Y"})
-    .add_count(
-        label="Led to discontinuation of treatment",
-        where={"AEACN": "Drug withdrawn"},
+    table.add_count(
+        label="Event characteristics (% of all subjects)", rows=characteristics
     )
-    .add_part("Worst outcome (% of all subjects)", per_subject={"AEOUT": outcomes})
-    .add_count("AEOUT", label="")
-    .add_part("Highest grade (% of all subjects)", per_subject={"AETOXGR": "highest"})
-    .add_count("AETOXGR", label="")
-    .add_part("Action taken (% of all subjects)")
-    .add_count("AEACN", label="")
+    .add_count(
+        "AEOUT",
+        label="Worst outcome (% of all subjects)",
+        per_subject={"AEOUT": outcomes},
+    )
+    .add_count(
+        "AETOXGR",
+        label="Highest grade (% of all subjects)",
+        per_subject={"AETOXGR": "highest"},
+    )
+    .add_count("AEACN", label="Action taken (% of all subjects)")
 )
 
 # The same four blocks, as percentages of the subjects with the event
 table = (
-    table.add_part("Event characteristics (% of subjects with the event)")
-    .add_count(label="Serious", where={"AESER": "Y"}, percent_of="with a record")
-    .add_count(
-        label="Related to study treatment",
-        where={"AEREL": "Y"},
-        percent_of="with a record",
+    table.add_count(
+        label="Event characteristics (% of subjects with the event)",
+        rows=characteristics,
+        percent_of=ts.WITH_RECORD,
     )
     .add_count(
-        label="Led to discontinuation of treatment",
-        where={"AEACN": "Drug withdrawn"},
-        percent_of="with a record",
+        "AEOUT",
+        label="Worst outcome (% of subjects with the event)",
+        per_subject={"AEOUT": outcomes},
+        percent_of=ts.WITH_RECORD,
     )
-    .add_part(
-        "Worst outcome (% of subjects with the event)", per_subject={"AEOUT": outcomes}
-    )
-    .add_count("AEOUT", label="", percent_of="with a record")
-    .add_part(
-        "Highest grade (% of subjects with the event)",
+    .add_count(
+        "AETOXGR",
+        label="Highest grade (% of subjects with the event)",
         per_subject={"AETOXGR": "highest"},
+        percent_of=ts.WITH_RECORD,
     )
-    .add_count("AETOXGR", label="", percent_of="with a record")
-    .add_part("Action taken (% of subjects with the event)")
-    .add_count("AEACN", label="", percent_of="with a record")
+    .add_count(
+        "AEACN",
+        label="Action taken (% of subjects with the event)",
+        percent_of=ts.WITH_RECORD,
+    )
 )
 
-# The headings of the blocks say what 100% is, so the note about it is removed.
+# The labels of the blocks say what 100% is, so the note about it is removed.
 table = table.texts({"Where 100 % is not N, it is the subjects with a record.": ""})
 
 table = table.title(

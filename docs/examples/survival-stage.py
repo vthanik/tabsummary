@@ -1,6 +1,6 @@
 """Progression-free survival by stage, one page each
 
-`pages="STAGE"` starts a page for each stage. N in the column headings is the number of patients with this stage,
+`pages="STAGE"` starts a page for each stage. N in the column labels is the number of patients with this stage,
 and it is 100%. The line above the table names the stage.
 """
 

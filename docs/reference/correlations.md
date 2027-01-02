@@ -15,21 +15,21 @@ column 2 the second.
 | | |
 |---|---|
 | [`plot.heatmap`](plot/heatmap.md) | The same correlations as colors |
-| [`plot.scatter`](plot/scatter.md) | Two numeric columns against each other, with their correlation |
+| [`plot.scatter`](plot/scatter.md) | Two numeric variables against each other, with their correlation |
 | [`Table.numbers`](table/numbers.md) | The numbers of the table, not rounded |
 | [Describe groups of subjects](../guide/describe.md#correlations-between-measurements) | User guide |
 
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject and one column for each measurement. Every row counts, even if a subject
+:   Data frame with one row for each subject and one variable for each measurement. Every row counts, even if a subject
     has several.
 
 `columns`
-:   Two or more numeric columns, in the order of the table, for example `["AGE", "WEIGHTBL"]`.
+:   Two or more numeric variables, in the order of the table, for example `["AGE", "WEIGHTBL"]`.
 
 `stats`
-:   What the cells show, one of the words in the table above. A list gives each its own row, for example
+:   What the cells show, one of the words in the table below the parameters. A list gives each its own row, for example
     `stats=["r (ci)", "p-value"]`.
 
 `method`
@@ -52,8 +52,8 @@ column 2 the second.
     [All conditions](../guide/order.md#select-rows-with-where).
 
 `labels`
-:   Labels for your columns, for example `labels={"AGE": "Age (years)"}`. Default: the labels of the data frame, or
-    the names of the columns.
+:   Labels for your variables, for example `labels={"AGE": "Age (years)"}`. Default: the labels of the data frame, or
+    the names of the variables.
 
 ## Examples
 
@@ -71,13 +71,38 @@ names = {
     "flipper_length": "Flipper length",
     "body_mass": "Body mass",
 }
+```
+
+### `data`: one row for each subject
+
+The first word is the data frame, here with one row for each penguin:
+
+```python
 ts.correlations(penguins, body, labels=names)
 ```
 
 The `0.87` in the last row is the correlation of body mass with column 3, the flipper length. The correlation of a
-column with itself is always 1.
+variable with itself is always 1.
+
+### `columns`: which variables, and in which order
+
+The second word names two or more numeric variables. They stand in the table in this order:
+
+```python
+ts.correlations(penguins, ["body_mass", "flipper_length"], labels=names)
+```
+
+### `labels=`: label the variables
+
+The name of the variable comes first, then the text that prints. Without it, the names of the variables print:
+
+```python
+ts.correlations(penguins, body, labels={"body_mass": "Body mass (g)"})
+```
 
 ### `stats=`: the interval, the p-value and n
+
+The correlation with its 90% confidence interval:
 
 ```python
 ts.correlations(penguins, body, stats="r (90% ci)", labels=names)
@@ -95,15 +120,21 @@ penguins, even `-0.24` has a p-value below 0.001.
 
 ### `method=`: the correlation method
 
+Spearman uses the ranks of the values, so a single extreme value has less effect:
+
 ```python
 ts.correlations(penguins, body, method="spearman", labels=names)
 ```
 
 ### `triangle=`: the other half, or both
 
+Each pair once, above the diagonal:
+
 ```python
 ts.correlations(penguins, body, triangle="upper", labels=names)
 ```
+
+Each pair twice, so that every row is complete:
 
 ```python
 ts.correlations(penguins, body, triangle="both", labels=names)
@@ -136,13 +167,13 @@ numbers.loc[numbers["statistic"] == "r", ["column", "versus", "value", "text"]].
 
 ### Errors
 
-A column with text has no correlation:
+A variable with text has no correlation:
 
 ```{.python .error}
 ts.correlations(penguins, ["bill_length", "species"])
 ```
 
-One column alone has no pair:
+One variable alone has no pair:
 
 ```{.python .error}
 ts.correlations(penguins, ["bill_length"])
@@ -157,5 +188,5 @@ ts.correlations(penguins, ["bill_length"])
 - The confidence interval of Pearson and Spearman uses Fisher's z with the bias adjustment of SAS (`FISHER`).
   `cor.test` in R does not adjust, so its limits differ a little. The interval of Kendall comes from its asymptotic
   standard error.
-- `NE`, not estimable, stands for the correlation of a column with a single value, for an interval with fewer than 4
+- `NE`, not estimable, stands for the correlation of a variable with a single value, for an interval with fewer than 4
   rows, and for a p-value with fewer than 3.

@@ -30,7 +30,7 @@ TEN = pd.DataFrame({"id": range(10), "arm": ["A"] * 5 + ["B"] * 5})
     ("sort", "order"),
     [
         # all: Itch 5, Ache 4, Rash 4, Dizzy 3, Spot 1
-        ("frequency", "Itch Ache Rash Dizzy Spot"),
+        (ts.FREQUENCY, "Itch Ache Rash Dizzy Spot"),
         # A: Rash 3, Dizzy 2, Itch 2, Ache 1, Spot 1
         ("A", "Rash Dizzy Itch Ache Spot"),
         # B: Ache 3, Itch 3, Dizzy 1, Rash 1, Spot 0
@@ -74,5 +74,5 @@ def test_a_term_never_has_more_subjects_than_its_class() -> None:
 def test_a_column_of_the_events_cannot_say_who_is_at_risk() -> None:
     """Nobody knows the week of a subject without an event."""
     events = pd.DataFrame({"id": [1], "body": "Skin", "term": "Itch", "week": 1})
-    with pytest.raises(ts.InputError, match="week is no column of the subject data"):
+    with pytest.raises(ts.InputError, match="week is no variable of the subject data"):
         cells(events, "body", "term", at_risk={"Itch": {"week": 1}})

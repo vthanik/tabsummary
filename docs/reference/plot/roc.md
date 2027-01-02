@@ -20,10 +20,10 @@
 :   Data frame with one row for each subject.
 
 `score`
-:   Column with the score that predicts the event, such as a laboratory value. It must be numeric.
+:   Variable with the score that predicts the event, such as a laboratory value. It must be numeric.
 
-    - One column, for example `score="bilirubin"`. With `by`, there is a curve for each group.
-    - A list of columns, for example `["bilirubin", "copper"]`, with a curve for each. All curves use
+    - One variable, for example `score="bilirubin"`. With `by`, there is a curve for each group.
+    - A list of variables, for example `["bilirubin", "copper"]`, with a curve for each. All curves use
       the subjects who have every score. For two scores, the figure also prints the difference between
       the areas and its p-value. For groups, use `panels` instead of `by`.
 
@@ -47,7 +47,7 @@
     serious.
 
 `id`
-:   Column that identifies the subject. The figure then checks that each subject has one row in each
+:   Variable that identifies the subject. The figure then checks that each subject has one row in each
     plot.
 
 `confidence`
@@ -74,7 +74,7 @@ died = {"outcome": "died"}
 
 ### `score=` and `event=`: one curve
 
-`score` is the column with the values, and `event` states which value means that the event occurred.
+`score` is the variable with the values, and `event` states which value means that the event occurred.
 `score` is the second parameter, so its name can be left out, as in the next examples:
 
 ```python
@@ -100,7 +100,7 @@ test. With three or more scores, there is no test.
 ### `.add_stats()`: which results are printed
 
 Possible names are `"n"`, `"events"` and `"area"`, with two scores also `"difference"`, and with
-`best_cut=True` also `"best cut"`, `"sensitivity"` and `"specificity"`. A dictionary sets your own heading,
+`best_cut=True` also `"best cut"`, `"sensitivity"` and `"specificity"`. A dictionary sets your own label,
 and `loc` puts the results into a corner of the plot:
 
 ```python
@@ -113,7 +113,7 @@ both.add_stats({"area": "AUC (95% CI)"}, loc="lower right")
 both.results
 ```
 
-### `event_when="low"`: low scores indicate the event
+### `event_when=`: low scores indicate the event
 
 A **low** albumin value indicates a severe disease:
 
@@ -129,7 +129,7 @@ ts.plot.roc(
 )
 ```
 
-### `best_cut=True`: the best cutoff
+### `best_cut=`: the best cutoff
 
 The symbol marks the cutoff with the largest sum of sensitivity and specificity. Specificity is the
 proportion of subjects without the event who are below the cutoff:
@@ -152,7 +152,7 @@ cutoffs[cutoffs["sensitivity"] >= 0.9].head()
 ts.plot.roc(liver, "bilirubin", event=died, by="sex", labels=names)
 ```
 
-`total` adds a curve for all subjects:
+### `total=`: a curve for all subjects
 
 ```python
 ts.plot.roc(
@@ -184,7 +184,22 @@ ts.plot.roc(
 ts.plot.roc(liver, "bilirubin", event=died, confidence=0.9, labels=names)
 ```
 
-### `.group()` and `.lines()`: colors and line types
+### `id`: the variable that identifies the subject
+
+With `id`, the figure checks that each subject has one row:
+
+```python
+ts.plot.roc(liver, "bilirubin", event=died, id="patient", labels=names)
+```
+
+Here, the first subject has two rows:
+
+```{.python .error}
+twice = pd.concat([liver, liver.head(1)])
+ts.plot.roc(twice, "bilirubin", event=died, id="patient")
+```
+
+### `.group()`: color and line of a group
 
 ```python
 both.group("Bilirubin", color="black").group(
@@ -198,7 +213,7 @@ both.group("Bilirubin", color="black").group(
 both.legend("lines").lines(linewidth=2.5).reflines(linestyle="dotted")
 ```
 
-### An event column that is only filled for some subjects
+### An event variable that is only filled for some subjects
 
 `complication` is empty for the subjects without the event. They would all be excluded, and the
 area would be `NE`, not estimable. Fill the empty cells first:
@@ -218,7 +233,7 @@ ts.plot.roc(example, "bilirubin", event={"complication": "died"}, labels=names)
 ts.plot.roc(liver, "bilirubin")
 ```
 
-A value that is not in the column. The message lists the values in the data:
+A value that is not in the variable. The message lists the values in the data:
 
 ```{.python .error}
 ts.plot.roc(liver, "bilirubin", event={"outcome": "dead"})

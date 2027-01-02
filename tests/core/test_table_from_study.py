@@ -90,10 +90,10 @@ def test_the_journal_table_of_the_lung_cancer_data() -> None:
     data = pytest.importorskip("lifelines.datasets").load_lung()
     data = data.rename(columns={"wt.loss": "loss", "ph.ecog": "ecog"})
     levels = SEX | {"ecog": {"ECOG 2 or more": ">=2"}}
-    table = ts.table(data, id="row", columns="sex", levels=levels)
+    table = ts.table(data, id=ts.ROW, columns="sex", levels=levels)
     table = table.add_summary("age", stats="mean (sd)")
     table = table.add_summary("loss", stats=["median (q1, q3)", "missing"])
-    table = table.add_count("ecog", percent_of="non-missing")  # fmt: skip
+    table = table.add_count("ecog", percent_of=ts.NON_MISSING, stats="n/N (%)")
     table = table.add_comparison("p-value").precision(sd=".1f", percent=".0%", p=".2f")
     page = only_page(table)
     found = [[*c] for _, c in page.rows if any(c)]
@@ -110,8 +110,8 @@ def test_the_journal_table_of_the_lung_cancer_data() -> None:
 def test_the_highest_severity_adds_up_to_any_event() -> None:
     levels = {"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}}
     order = {"AESEV": ["MILD", "MODERATE", "SEVERE"]}
-    table = events(per_subject=order, levels=levels).add_count(label="Any event")
-    page = only_page(table.add_count("AESEV", label=""))
+    table = events(per_subject=order, levels=levels).add_count(rows="Any event")
+    page = only_page(table.add_count("AESEV", label=False))
     assert [cells(page, n) for n in ("Any event", "Mild", "Moderate", "Severe")] == [
         ["65 (75.6)", "77 (91.7)", "76 (90.5)"],
         ["36 (41.9)", "19 (22.6)", "22 (26.2)"],
@@ -133,12 +133,11 @@ def test_events_beside_subjects_and_percent_of_those_with_an_event() -> None:
     page = only_page(events().add_count("AEDECOD", stats="n (%) [events]"))
     assert row(page, "PRURITUS") == ["8 (9.3) [11]", "21 (25.0) [31]", "26 (31.0) [38]"]
     assert row(page, "HYPERHIDROSIS") == ["2 (2.3) [2]", "4 (4.8) [5]", "8 (9.5) [10]"]
-    table = events(percent_of="with a record").add_count("AEDECOD")
-    assert row(only_page(table), "PRURITUS") == [
-        "8/65 (12.3)",
-        "21/77 (27.3)",
-        "26/76 (34.2)",
-    ]
+    table = events(percent_of=ts.WITH_RECORD)
+    page = only_page(table.add_count("AEDECOD"))
+    assert row(page, "PRURITUS") == ["8 (12.3)", "21 (27.3)", "26 (34.2)"]
+    page = only_page(table.add_count("AEDECOD", stats="n/N (%)"))
+    assert row(page, "PRURITUS") == ["8/65 (12.3)", "21/77 (27.3)", "26/76 (34.2)"]
 
 
 def test_an_empty_answer_can_count() -> None:
@@ -164,7 +163,7 @@ def again() -> pd.DataFrame:
     return found.assign(ARM=found["TRT01A"].map(names))
 
 
-@pytest.mark.parametrize("sort", ["frequency", "High Dose", None])
+@pytest.mark.parametrize("sort", [ts.FREQUENCY, "High Dose", None])
 def test_the_order_of_all_rows(sort: str | None) -> None:
     """Classes, then terms: the most frequent first, equal ones from A to Z."""
     table = events().add_count("AEDECOD", inside="AEBODSYS", sort=sort)
@@ -213,8 +212,8 @@ def whole(name: Any, subjects: Any, records: Any) -> list[Any]:
     first = study.table(total=True, labels={name("AGE"): "Age", name("RACE"): "Race"})
     first = first.add_summary(name("AGE")).add_count(name("RACE"))
     second = study.table(records, where={name("TRTEMFL"): "Y"})
-    second = second.add_count(label="Any event", stats="n (%) [events]")
-    second = second.add_count(name("AEDECOD"), inside=name("AEBODSYS"), label="",
+    second = second.add_count(rows="Any event", stats="n (%) [events]")
+    second = second.add_count(name("AEDECOD"), inside=name("AEBODSYS"), label=False,
                               stats="n (%) [events]")  # fmt: skip
     second = second.add_comparison("p-value")
     return [[(a, [*b]) for a, b in only_page(t).rows] for t in (first, second)]

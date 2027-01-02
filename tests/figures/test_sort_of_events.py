@@ -34,8 +34,8 @@ def test_both_directions(name: str) -> None:
         return [*dict.fromkeys(found[column])]
 
     up = ["Spot", "Dizzy", "Ache", "Rash", "Itch"]
-    assert order(sort="subjects", ascending=True) == up
-    assert order(sort="alphabet", ascending=False)[0] == "Spot"
+    assert order(sort=ts.FREQUENCY, ascending=True) == up
+    assert order(sort=ts.ALPHABET, ascending=False)[0] == "Spot"
     assert order(sort=["B", "A"], ascending=[False, True])[:2] == ["Ache", "Itch"]
 
 

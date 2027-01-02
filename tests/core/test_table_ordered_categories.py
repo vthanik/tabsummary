@@ -131,14 +131,14 @@ def test_each_row_stops_and_names_the_line(test: str, named: bool) -> None:
         f"'{test}' compares all categories of score in their order",
         "Leave each= out",
         rf'\.add_comparison\("p-value", tests=\{{"score": "{test}"\}}\)',
-        "'chi-square', 'fisher' and 'trend'",
+        "'chi-square', 'fisher', 'chi-square or fisher' and",
     )
 
 
 def test_a_category_cannot_have_a_test_that_needs_all() -> None:
     made = counted().add_comparison("p-value", tests={"3": "row means"})
     stops(lambda: made, "'row means' does not fit 3", 'tests={"score": "row means"}')
-    alone = STUDY.table().add_count(label="Old", where={"age": ">60"})
+    alone = STUDY.table().add_count(rows="Old", where={"age": ">60"})
     for test in WHOLE:
         made = alone.add_comparison("p-value", tests=test)
         stops(lambda made=made: made, "fits no row", "ordered categories")
@@ -147,7 +147,8 @@ def test_a_category_cannot_have_a_test_that_needs_all() -> None:
 def test_several_values_of_a_subject_have_no_common_test() -> None:
     made = counted("word", where=None).add_comparison("p-value", tests="row means")
     stops(lambda: made, "one value for each subject", "word has several",
-          "per_subject= in table", "'chi-square', 'fisher' and 'trend'")  # fmt: skip
+          "per_subject= in table",
+          "'chi-square', 'fisher', 'chi-square or fisher' and")  # fmt: skip
 
 
 @pytest.mark.parametrize(

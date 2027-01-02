@@ -274,9 +274,9 @@ def test_the_statistics_have_their_place() -> None:
     ("columns", "more", "says"),
     [
         (["alt", "ast"], {}, "use ts.plot.scatter"),
-        ("alt", {}, "name 3 to 8 columns"),
-        (None, {}, "name 3 to 8 columns"),
-        (["alt", "ast", "alt"], {}, "a column is listed twice"),
+        ("alt", {}, "name 3 to 8 variables"),
+        (None, {}, "name 3 to 8 variables"),
+        (["alt", "ast", "alt"], {}, "a variable is listed twice"),
         (["alt", "ast", "agee"], {}, "agee"),
         (["alt", "ast", "arm"], {}, "arm"),
         (FOUR, {"correlation": "r"}, "correlation"),

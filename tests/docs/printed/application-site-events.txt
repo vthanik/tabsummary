@@ -20,7 +20,7 @@ Duration (days)
   Mean (SD)                               21.4 (24.35)    37.6 (36.27)    33.9 (44.12)
   Median (Min, Max)                       12.0 (1, 65)    19.5 (1, 112)   17.0 (1, 144)
 
-Duration in categories, n (%)
+Duration (days), n (%)
   1 to 7 days                             11 (32.4)        9 ( 8.9)       11 (11.0)
   8 to 30 days                             7 (20.6)       13 (12.9)       16 (16.0)
   More than 30 days                        7 (20.6)       18 (17.8)       11 (11.0)

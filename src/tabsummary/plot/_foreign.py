@@ -50,12 +50,12 @@ OURS = {
     '.add_text("...", loc="upper right", border=True)': "anchored_text text_box "
                                                          "textbox add_textbox",
     '.add_footnote("...")': "footnote footnotes caption source note notes_below",
-    '.title("...")': "suptitle set_title subtitle ggtitle labs heading",
+    '.title("...")': "suptitle set_title subtitle ggtitle labs",
     ".axis_lines()": "spine spines despine",
     ".borders()": "border box_around frame wall walls",
     ".grid()": "gridlines major_grid",
     ".layout(width=6)": "figsize size width height update_layout resize",
-    ".panel_headings()": "strip facet_titles panel_titles",
+    ".panel_labels()": "panel_headings strip facet_titles panel_titles",
     ".save(\"figure.pdf\")": "savefig write_image to_pdf write export",
     ".font(fontsize=9)": "fontsize fonts",
     '.theme("journal")': "style template plot_style set_theme stylesheet",
@@ -65,6 +65,7 @@ _OF = {word: ours for ours, words in OURS.items() for word in words.split()}
 
 CALLS = {
     "by=": "hue group groups color colour group_by arm treatment",
+    "sections=": "heading headings",
     "panels=": "facet facets col row panel facet_wrap",
     "binwidth=": "bins nbins breaks",
     "widths=": "width_ratios",

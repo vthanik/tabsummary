@@ -13,7 +13,7 @@ from .._errors import InputError, nearest, one_of
 from .._groups import SINGLE, Group
 from .._words import ci
 from ..stat._input import confidence_level
-from ._p_value import p_format
+from ._p_value import p_format, p_of_theme
 from ._read import two_levels
 from ._visits import group_name
 
@@ -60,7 +60,7 @@ class Comparison:
     method: str | None = None
     favors: tuple[str, str] | None = None
     strata: tuple[str, ...] = ()
-    """Columns. The groups are compared inside each of their values."""
+    """Variables. The groups are compared inside each of their values."""
 
     @property
     def pairs(self) -> list[tuple[str, str]]:
@@ -106,7 +106,7 @@ def comparable(
     joined = tuple(group_name(g) for g in groups if g.kind != SINGLE)
     how = Comparable(draw, **{"groups": single, "joined": joined, **more})
     if not how.no and len(how.groups) + len(how.joined) < 2:
-        how = replace(how, no="this figure has one group. Name the column with the "
+        how = replace(how, no="this figure has one group. Name the variable with the "
                               "groups, by=.")  # fmt: skip
     return draw(None)._with(_comparable=how)
 
@@ -191,10 +191,12 @@ def with_p_format(plot: Figure, text: str) -> Figure:
 
 
 def _anew(plot: Figure, draw: Callable[[], Figure]) -> Figure:
-    with p_format(plot._p):
+    with p_format(plot._p or p_of_theme(plot._study_theme)):
         new = draw()._with(
             _theme=plot._theme, _study=plot._study, _size=plot._size,
             _across=plot._across, _change=plot._change, _p=plot._p, _make=plot._make,
+            _own=plot._own, _themed=plot._themed, _study_look=plot._study_look,
+            _study_theme=plot._study_theme,
         )  # fmt: skip
         with warnings.catch_warnings():  # each step has given its warning before
             warnings.simplefilter("ignore")
@@ -257,7 +259,7 @@ def _strata(can: Comparable, said: Any) -> tuple[str, ...]:
     good = isinstance(names, list | tuple) and names
     if not good or not all(isinstance(one, str) for one in names):
         raise InputError(
-            f'{WHERE}: strata= is a column or a list of them, strata=["sex"], not '
+            f'{WHERE}: strata= is a variable or a list of them, strata=["sex"], not '
             f"{said!r}."
         )
     return tuple(dict.fromkeys(names))

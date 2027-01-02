@@ -93,7 +93,7 @@ def test_a_pattern_says_the_digits():
 
 def test_halves_go_away_from_zero_in_a_pattern():
     data = pd.DataFrame({"x": [2, 3], "y": [-2, -3], "z": [1.005, 1.005]})
-    table = ts.table(data, id="row")
+    table = ts.table(data, id=ts.ROW)
     said = {"x": ("{mean:.0f}", "3"), "y": ("{mean:.0f}", "-3"),
             "z": ("{mean:.2f}", "1.01")}  # fmt: skip
     for name, (pattern, want) in said.items():
@@ -179,7 +179,7 @@ def test_another_interval_stands_in_the_word():
 
 
 def test_a_count_with_a_label_counts_each_subject_once():
-    page = only_page(safety().table(EVENTS).add_count(label="Any adverse event"))
+    page = only_page(safety().table(EVENTS).add_count(rows="Any adverse event"))
     assert labels(page) == ["Any adverse event"]
     assert full_rows(page) == [["4 (100)", "4 (80.0)"]]
 
@@ -222,7 +222,7 @@ def test_events_count_records_and_not_subjects():
 
 def test_subjects_and_events_in_one_table():
     said = {"stats": ["n (%)", "events"]}
-    table = safety().table(EVENTS, columns=["arm", "statistics"])
+    table = safety().table(EVENTS, columns=["arm", ts.STATS])
     page = only_page(table.add_count("term", **said))
     assert row(page, "Rash") == ["1 (25.0)", "2", "2 (40.0)", "3"]
     assert [c[0] for c in page.columns] == ["Placebo\n(N=4)"] * 2 + ["Drug\n(N=5)"] * 2
@@ -239,14 +239,14 @@ BIG = pd.DataFrame({"x": ["a"] + ["b"] * 2999, "all": "yes"})
 
 
 def test_a_rare_event_never_prints_0_and_a_frequent_one_never_100():
-    page = only_page(ts.table(BIG, id="row").add_count("x").add_count("all"))
+    page = only_page(ts.table(BIG, id=ts.ROW).add_count("x").add_count("all"))
     assert row(page, "a") == ["1 (<0.1)"]
     assert row(page, "b") == ["2999 (>99.9)"]
     assert row(page, "yes") == ["3000 (100)"]
 
 
 def test_without_decimals_it_is_less_than_1_and_more_than_99():
-    table = ts.table(BIG, id="row").add_count("x", stats="{n} ({percent:.0f})")
+    table = ts.table(BIG, id=ts.ROW).add_count("x", stats="{n} ({percent:.0f})")
     page = only_page(table)
     assert row(page, "a") == ["1 (<1)"]
     assert row(page, "b") == ["2999 (>99)"]
@@ -254,7 +254,7 @@ def test_without_decimals_it_is_less_than_1_and_more_than_99():
 
 def test_a_percent_rounds_a_half_up():
     data = pd.DataFrame({"x": ["a"] + ["b"] * 15})
-    page = only_page(ts.table(data, id="row").add_count("x"))
+    page = only_page(ts.table(data, id=ts.ROW).add_count("x"))
     assert row(page, "a") == ["1 (6.3)"]  # 6.25, Python alone prints 6.2
     assert row(page, "b") == ["15 (93.8)"]  # 93.75
 
@@ -301,13 +301,14 @@ def test_levels_can_name_the_column_with_the_order():
 
 def test_100_percent_is_n_if_nothing_is_said():
     a = only_page(safety().table(EVENTS).add_count("term"))
-    b = only_page(safety().table(EVENTS, percent_of="N").add_count("term"))
+    b = only_page(safety().table(EVENTS, percent_of=ts.N).add_count("term"))
     assert a.rows == b.rows
     assert row(a, "Headache") == ["2 (50.0)", "3 (60.0)"]
 
 
 def test_100_percent_can_be_those_with_a_known_value_and_prints_it():
-    page = only_page(safety().table().add_count("race", percent_of="non-missing"))
+    table = safety().table(percent_of=ts.NON_MISSING, count_stats="n/N (%)")
+    page = only_page(table.add_count("race"))
     # Placebo: S01 S02 white, S03 Asian, S04 not known
     assert row(page, "White")[0] == "2/3 (66.7)"
     assert row(page, "Asian")[0] == "1/3 (33.3)"
@@ -316,7 +317,9 @@ def test_100_percent_can_be_those_with_a_known_value_and_prints_it():
 def test_100_percent_can_be_those_with_a_record_and_prints_it():
     events = EVENTS[EVENTS["id"] != "S04"]
     page = only_page(
-        safety().table(events).add_count("term", percent_of="with a record")
+        safety()
+        .table(events)
+        .add_count("term", percent_of=ts.WITH_RECORD, stats="n/N (%)")
     )
     # S04 and S09 have no event at all
     assert row(page, "Headache") == ["2/3 (66.7)", "3/4 (75.0)"]
@@ -326,7 +329,8 @@ def test_100_percent_can_be_those_with_a_record_and_prints_it():
 
 def test_100_percent_can_be_a_column():
     """Those with the same class: S01 S02 S03 and S05 S08 for the allergies."""
-    table = safety().table(EVENTS).add_count("term", inside="class", percent_of="class")
+    table = safety().table(EVENTS, count_stats="n/N (%)")
+    table = table.add_count("term", inside="class", percent_of="class")
     page = only_page(table)
     assert row(page, "Rash") == ["1/3 (33.3)", "2/2 (100)"]
     assert row(page, "Headache") == ["2/3 (66.7)", "3/3 (100)"]
@@ -334,8 +338,9 @@ def test_100_percent_can_be_a_column():
 
 def test_percent_of_the_table_holds_for_all_rows_and_a_row_can_say_another():
     events = EVENTS[EVENTS["id"] != "S04"]
-    table = safety().table(events, percent_of="with a record").add_count("term")
-    page = only_page(table.add_count(label="Any event", percent_of="N"))
+    table = safety().table(events, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    table = table.add_count("term")
+    page = only_page(table.add_count(rows="Any event", percent_of=ts.N))
     assert cell(page, "Headache", "Drug") == "3/4 (75.0)"
     assert cell(page, "Any event", "Drug") == "4/5 (80.0)"
 
@@ -352,12 +357,12 @@ def test_only_women_are_at_risk_in_one_row():
     more = pd.DataFrame({"id": ["S01", "S05", "S06"], "term": ["Ovarian cyst"] * 3})
     events = pd.concat([EVENTS, more])
     table = safety().table(events).add_count(
-        "term", at_risk={"Ovarian cyst": {"sex": "F"}}
+        "term", at_risk={"Ovarian cyst": {"sex": "F"}}, stats="n/N (%)"
     )  # fmt: skip
     page = only_page(table)
     # S01 of S01 S02 | S05 S06 of S05 S06 S07
     assert row(page, "Ovarian cyst") == ["1/2 (50.0)", "2/3 (66.7)"]
-    assert row(page, "Headache") == ["2 (50.0)", "3 (60.0)"]
+    assert row(page, "Headache") == ["2/4 (50.0)", "3/5 (60.0)"]
     assert n_of(page) == {"Placebo": 4, "Drug": 5}
 
 
@@ -365,27 +370,26 @@ def test_men_at_risk_in_the_pilot_study():
     """1 of 33 men on Placebo, not 1 of 86 subjects."""
     adsl, adae = pilot("adsl"), pilot("adae")
     term = "Benign prostatic hyperplasia"
-    ask = {"at_risk": {term: {"SEX": "M"}}}
+    ask = {"at_risk": {term: {"SEX": "M"}}, "stats": "n/N (%)"}
     table = pilot_safety().table(adae, where={"AEDECOD": [term, "Pruritus"]})
     page = only_page(table.add_count("AEDECOD", **ask))
     assert cell(page, term, "Placebo") == "1/33 (3.0)"
     ill = adae[adae["AEDECOD"] == "Pruritus"]["USUBJID"]
     itch = adsl[adsl["USUBJID"].isin(ill)]["TRT01A"].value_counts()
-    assert cell(page, "Pruritus", "Placebo") == n_percent(itch["Placebo"], 86)
-
-
-# ---- parts
-
-
-def test_parts_stand_below_each_other_each_with_its_heading():
-    table = (
-        safety()
-        .table()
-        .add_part("Baseline")
-        .add_summary("age", stats="mean (sd)")
-        .add_part("Safety", data=EVENTS, where={"teae": "Y"})
-        .add_count(label="Any adverse event")
+    assert cell(page, "Pruritus", "Placebo") == n_percent(itch["Placebo"], 86).replace(
+        " ", "/86 "
     )
+
+
+# ---- blocks
+
+
+def test_blocks_stand_below_each_other_each_with_its_text():
+    events = safety().table(EVENTS, where={"teae": "Y"})
+    table = ts.concat({
+        "Baseline": safety().table().add_summary("age", stats="mean (sd)"),
+        "Safety": events.add_count(rows="Any adverse event"),
+    })  # fmt: skip
     page = only_page(table)
     assert order(page, "Baseline", "Safety", "Any adverse event") == [
         "Baseline", "Safety", "Any adverse event",
@@ -398,37 +402,44 @@ def test_parts_stand_below_each_other_each_with_its_heading():
     ]
 
 
-def test_a_part_without_own_data_keeps_the_filter_of_the_table():
-    table = safety().table(EVENTS, where={"teae": "Y"}).add_count(label="Any")
-    table = table.add_part("Moderate", where={"sev": "MODERATE"})
-    page = only_page(table.add_count(label="Any moderate"))
+def test_a_step_without_own_data_keeps_the_filter_of_the_table():
+    table = safety().table(EVENTS, where={"teae": "Y"}).add_count(rows="Any")
+    page = only_page(table.add_count(rows="Any moderate", where={"sev": "MODERATE"}))
     # S01 | S05 S07. S04 had one before the treatment.
     assert row(page, "Any moderate") == ["1 (25.0)", "2 (40.0)"]
 
 
-def test_the_filter_of_a_part_ends_with_the_part():
+def test_the_filter_of_a_step_ends_with_the_step():
     table = safety().table(EVENTS)
-    table = table.add_part("Serious", where={"serious": "Y"}).add_count(label="One")
-    page = only_page(table.add_part("All").add_count(label="Two"))
+    table = table.add_count(rows="One", where={"serious": "Y"})
+    page = only_page(table.add_count(rows="Two"))
     assert row(page, "One") == ["1 (25.0)", "1 (20.0)"]  # S01 | S06
     assert row(page, "Two") == ["4 (100)", "4 (80.0)"]
 
 
-def test_a_part_can_have_its_own_sections():
-    table = safety().table(EVENTS).add_part("All").add_count(label="Any")
-    table = table.add_part("By sex", sections="sex").add_count(label="Any by sex")
-    table = table.add_count(label="Severe by sex", where={"grade": 3})
+def test_a_step_can_have_its_own_sections():
+    table = safety().table(EVENTS).add_count(rows="Any").add_count(
+        rows={"Any by sex": {}, "Severe by sex": {"grade": 3}}, sections="sex",
+        label="By sex",
+    )  # fmt: skip
     page = only_page(table)
     assert row(page, "Any") == ["4 (100)", "4 (80.0)"]
     assert rows(page, "Any by sex") == [["2 (100)", "3 (100)"], ["2 (100)", "1 (50.0)"]]
     assert rows(page, "Severe by sex") == [["1 (50.0)", "1 (33.3)"], ["0", "0"]]
 
 
-def test_a_part_can_choose_its_own_value_of_each_subject():
-    table = safety().table().add_part(
-        "Highest grade", data=EVENTS, per_subject={"grade": "highest"}
-    )  # fmt: skip
-    page = only_page(table.add_count("grade"))
+def test_a_step_can_choose_its_own_value_of_each_subject():
+    table = (
+        safety()
+        .table()
+        .add_count(
+            "grade",
+            label="Highest grade",
+            data=EVENTS,
+            per_subject={"grade": "highest"},
+        )
+    )
+    page = only_page(table)
     assert row(page, "1") == ["2 (50.0)", "1 (20.0)"]  # S02 S03 | S08
     assert row(page, "2") == ["1 (25.0)", "2 (40.0)"]  # S04 | S05 S07
     assert row(page, "3") == ["1 (25.0)", "1 (20.0)"]  # S01 | S06
@@ -439,7 +450,7 @@ def test_a_part_can_choose_its_own_value_of_each_subject():
 
 def test_deaths_of_the_pilot_study():
     page = only_page(
-        pilot_safety().table().add_count(label="Death", where={"DTHFL": "Y"})
+        pilot_safety().table().add_count(rows="Death", where={"DTHFL": "Y"})
     )
     have = {arm: cell(page, "Death", arm) for arm in n_of(page)}
     assert have == {"Placebo": "2 (2.3)", "Low Dose": "1 (1.0)", "High Dose": "0"}
@@ -489,7 +500,7 @@ def test_the_highest_grade_in_columns_of_the_cancer_data():
         adae, columns=["TRT01P", "AETOXGR"], levels=levels,
         per_subject={"AETOXGR": "highest"},
     )  # fmt: skip
-    page = only_page(table.add_count(label="Any").add_count("AEBODSYS"))
+    page = only_page(table.add_count(rows="Any").add_count("AEBODSYS"))
     full = adae.merge(adsl[["USUBJID", "TRT01P"]])
     size = adsl["TRT01P"].value_counts()
     for name, own in [("Any", full), *full.groupby("AEBODSYS")]:

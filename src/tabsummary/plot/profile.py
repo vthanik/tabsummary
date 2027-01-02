@@ -17,7 +17,7 @@ from . import _one_subject as one
 from . import _read
 from ._colors import EDGE, INK, LINES, Style
 from ._parts import parts_of
-from ._spec import Axis, Entry, Mark, Panel, Spec
+from ._spec import SHORTEST, Axis, Entry, Mark, Panel, Spec
 from .figure import Figure, of_study
 
 COMMON = ("data", "where", "id", "color", "text")
@@ -46,6 +46,7 @@ def profile(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = "days",
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
     start: float | None = None,
@@ -68,18 +69,20 @@ def profile(
             for example ``["01-701-1239", "01-709-1102"]``, makes a picture for each,
             and ``.save("profile-{id}.png")`` writes a file for each. Leave it out if
             the data hold one subject.
-        panels: The panels from top to bottom: for each its heading and its columns, for
+        panels: The panels from top to bottom: for each its label and its variables, for
             example ``panels={"ALT (U/L)": {"value": "alt", "day": "day"}}``.
             ``"value"`` and ``"day"`` draw a line, ``"start"`` and ``"end"`` draw bars,
             all three draw bars as high as the value, for example a dose. ``"day"``
-            alone draws a symbol. ``"low"`` and ``"high"``, each a column or a number,
+            alone draws a symbol. ``"low"`` and ``"high"``, each a variable or a number,
             are the normal range. ``"text"`` names the rows of the bars, or stands
-            beside the points. ``"color"`` is a column that sets the color. ``"data"``,
-            ``"where"`` and ``"id"`` choose the rows of this panel.
-        id: Column that identifies the subject, for example ``id="patient"``.
-        by: Column with the group of the subject, for example ``by="arm"``. The group
+            beside the points. ``"color"`` is a variable that sets the color.
+            ``"data"``, ``"where"`` and ``"id"`` choose the rows of this panel.
+        id: Variable that identifies the subject, for example ``id="patient"``.
+        by: Variable with the group of the subject, for example ``by="arm"``. The group
             stands beside the id.
         where: Selects rows, for example ``where={"visit": ["Week 2", "Week 4"]}``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
         time_unit: Unit of the time in the data, for example ``time_unit="weeks"``. With
             days, a bar includes its last day, and there is no day 0. ``None``: the unit
             is not known.
@@ -89,16 +92,16 @@ def profile(
             ``start=-30``. Default: 0, or the first value if it is earlier. A period
             that ended before is counted in a note.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
-        levels: Order and names of the values of a column, for example
+        levels: Order and names of the values of a variable, for example
             ``levels={"severity": ["Mild", "Severe"]}``.
-        labels: Labels for your columns, for example ``labels={"sev": "Severity"}``.
+        labels: Labels for your variables, for example ``labels={"sev": "Severity"}``.
 
     Returns:
         A `Figure`. ``.numbers`` has a row for each bar and symbol.
 
     Raises:
-        InputError: A column or a subject does not exist, or the words of a panel do not
-            fit together.
+        InputError: A variable or a subject does not exist, or the words of a panel do
+            not fit together.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -124,7 +127,7 @@ def profile(
     time = _read.time_of(time_unit, show_in)
 
     def read(subjects: Sequence[int]) -> tuple[list[_Part], _Notes]:
-        notes = _Notes()
+        notes = _Notes(one.codes_of(asked, subjects[0]))
         return [
             _read_part(asked, str(name), said, subjects, time, notes)
             for name, said in panels.items()
@@ -208,7 +211,7 @@ def _read_part(
 
 
 def _kind(said: Mapping[str, Any], word: str) -> str:
-    """What the columns mean together."""
+    """What the variables mean together."""
     has = {k for k in ("value", "day", "start", "end") if said.get(k) is not None}
     if "day" in has and has & {"start", "end"}:
         raise InputError(f'{word}: write "day", or "start" and "end", not both.')
@@ -552,6 +555,7 @@ def spans_mark(
     return Mark(
         "bars", "bars", np.where(np.isnan(start), -np.inf, start), y,
         np.where(np.isnan(end), np.inf, end), y2, group, own, texts=texts, open=True,
+        least=np.full(len(found), SHORTEST),
     )  # fmt: skip
 
 

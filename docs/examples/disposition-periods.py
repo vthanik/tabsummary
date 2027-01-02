@@ -2,7 +2,7 @@
 
 Three tables with a block for each period: the status at its end, the reasons for withdrawal, and the
 outcome of the adverse events that led to withdrawal. 100% is N, all patients of the treatment, also
-those who did not enter the period. `section_headings("column")` gives the periods a column of their
+those who did not enter the period. `.section_labels(own_column=True)` gives the periods a column of their
 own. The data of the periods are simulated.
 """
 
@@ -31,18 +31,18 @@ labels = {
 def periods(where=None):
     return (
         safety.table(adds, sections="PERIOD", where=where, levels=levels, labels=labels)
-        .section_headings("column")
+        .section_labels(own_column=True)
         .page_breaks(keep_together="PERIOD")
     )
 
 
 tables = [
     periods()
-    .add_count(label="Entered")
+    .add_count(rows="Entered")
     .add_count("STATUS")
     .title("Table 14.1.2.2", "Subject status in each period", "Safety population"),
     periods(where={"STATUS": "Withdrawn"})
-    .add_count("SUBREAS", inside="REASON", sort="frequency")
+    .add_count("SUBREAS", inside="REASON", sort=ts.FREQUENCY)
     .title(
         "Table 14.1.2.3", "Reasons for withdrawal in each period", "Safety population"
     ),

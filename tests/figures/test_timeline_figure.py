@@ -255,7 +255,7 @@ def test_marks_are_at_their_day_in_a_row_of_their_own() -> None:
     assert look["marker"] == "s"
     assert dead.y[0] != fall.y[0]
     assert {"Events", "Death", "Fall"} <= {*texts(page, "text_columns")} | {
-        *texts(page, "panel_headings")
+        *texts(page, "panel_labels")
     }
     assert "Death" not in texts(page, "legend")
     row = plot.numbers.query("part == 'mark' and group == 'Death'")

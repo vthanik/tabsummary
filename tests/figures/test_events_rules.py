@@ -20,7 +20,7 @@ SHORT = EVENTS["sev"].str[:3]
 
 
 def dots(**words: Any) -> Any:
-    words = {"heading": "class", "id": "id", "by": "arm", "out_of": PEOPLE, **words}
+    words = {"sections": "class", "id": "id", "by": "arm", "out_of": PEOPLE, **words}
     return ts.plot.dots(EVENTS, "term", **words)
 
 
@@ -28,7 +28,7 @@ def test_levels_can_stand_below_their_class() -> None:
     below = {"Skin": {"Itch": "Itching"}, "Nerves": {"Headache": "Headache"}}
     plot = dots(levels={"term": below})
     table = plot.numbers
-    lines = zip(table["heading"], table["name"], table["n"], strict=True)
+    lines = zip(table["section"], table["name"], table["n"], strict=True)
     assert sorted(lines) == [
         ("Nerves", "Headache", 2), ("Nerves", "Headache", 3),
         ("Skin", "Itch", 0), ("Skin", "Itch", 2),
@@ -229,9 +229,9 @@ def order(data: Any = EVENTS, **words: Any) -> list[str]:
 
 def test_the_order_of_the_events() -> None:
     by_events = ["Headache", "Rash", "Dizziness", "Itching"]  # 5, 5, 2, 2 rows
-    assert order(sort="events") == by_events
+    assert order(sort=ts.EVENTS) == by_events
     by_name = ["Dizziness", "Headache", "Itching", "Rash"]
-    assert order(sort={"term": "alphabet"}, ascending={"term": False}) == by_name[::-1]
+    assert order(sort={"term": ts.ALPHABET}, ascending={"term": False}) == by_name[::-1]
     # The smallest value of an event counts. Events without a value stand last.
     first = {"Headache": 3, "Itching": 2}
     some = EVENTS.assign(place=EVENTS["term"].map(first))
@@ -243,10 +243,10 @@ def test_the_order_of_the_events() -> None:
 @pytest.mark.parametrize(
     ("words", "said"),
     [
-        ({"sort": {"trm": "alphabet"}}, "sort=: 'trm' is not one of the columns"),
+        ({"sort": {"trm": ts.ALPHABET}}, "sort=: 'trm' is not one of the variables"),
         (
-            {"sort": {"term": "alphabet"}, "ascending": True},
-            "write the column here too: ascending={'term': True}.",
+            {"sort": {"term": ts.ALPHABET}, "ascending": True},
+            "write the variable here too: ascending={'term': True}.",
         ),
         ({"ascending": "down"}, "ascending=: write True or False, not 'down'."),
         ({"ascending": [True, False]}, "ascending=: sort= has 1 rule, so write one"),

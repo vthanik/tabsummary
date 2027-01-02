@@ -11,7 +11,7 @@ Days on treatment
   Median                            63.0            96.5
   Min, Max                           1, 212         15, 200
 
-Duration of treatment, n (%)
+Days on treatment, n (%)
   Less than 4 weeks                 27 (28.4)        5 ( 6.9)
   4 weeks to less than 12 weeks     28 (29.5)       28 (38.9)
   12 weeks to less than 24 weeks    15 (15.8)       11 (15.3)

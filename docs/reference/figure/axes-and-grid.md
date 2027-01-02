@@ -26,7 +26,7 @@ A label, a tick every 6 months and two short ticks between them:
 plot.x_axis(label="Months since diagnosis", ticks="every 6", minor_ticks=2)
 ```
 
-The first year only. The median and the hazard ratio still use all data:
+The first year only. The median still uses all data:
 
 ```python
 plot.x_axis(limits=(0, 12), ticks="every 3")
@@ -85,6 +85,13 @@ Each panel with its own range:
 ```python
 vitals = ts.plot.boxplot(advs, "AVAL", x="AVISIT", id="USUBJID", panels="PARAM")
 vitals.y_axis(shared=False)
+```
+
+One range for two of the panels. `panel=` takes one label or a list of them, in every method that has this word:
+
+```python
+pressures = ["Systolic Blood Pressure (mmHg)", "Diastolic Blood Pressure (mmHg)"]
+vitals.y_axis(shared=False).y_axis(limits=(40, 200), panel=pressures)
 ```
 
 A word of another package is an error that names the right one:
@@ -151,6 +158,8 @@ curve.y_axis(label="Temperature (°C)").y2_axis(label="Temperature (°F)", multi
 
 **Example**
 
+Larger, bold labels at both axes:
+
 ```python
 plot.axis_labels(fontsize=11, bold=True)
 ```
@@ -160,6 +169,8 @@ plot.axis_labels(fontsize=11, bold=True)
 {{method tick_labels}}
 
 **Example**
+
+Smaller gray numbers at the x axis only:
 
 ```python
 plot.tick_labels(axis="x", color="gray", fontsize=7)
@@ -218,6 +229,8 @@ plot.x_axis(ticks="every 6", minor_ticks="every 1").grid().minor_grid(axis="x")
 {{method borders}}
 
 **Example**
+
+A line of 1 point around the plot:
 
 ```python
 plot.borders(linewidth=1)

@@ -36,7 +36,7 @@ def test_what_nobody_knows_stops() -> None:
     for columns, said in (
         ({"by": "Placbo"}, "Did you mean 'Placebo'"),
         ({"by": "Placebo", "sex": "female"}, "nobody has 'female' in sex"),
-        ({"by": "Placebo", "country_2": "Spain"}, "no column 'country_2'"),
+        ({"by": "Placebo", "country_2": "Spain"}, "no variable 'country_2'"),
     ):
         with pytest.raises(InputError, match=said):
             study.__counts__(columns)

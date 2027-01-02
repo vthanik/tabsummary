@@ -299,7 +299,7 @@ def test_an_error_says_what_to_write(draw: Any, says: str) -> None:
 def test_combined_figures_say_where_a_method_belongs() -> None:
     both = ts.plot.combine([FIGURES["qq"](), FIGURES["ecdf"]()], letters="a")
     with pytest.raises(AttributeError, match="Change each figure first"):
-        both.font("Arial")
+        both.grid(visible=False)
     assert not hasattr(both, "nothing")
 
 

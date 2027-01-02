@@ -1,41 +1,41 @@
                                 Table 14.3.1.35
                         Injection site events: subjects
                                Safety population
-────────────────────────────────────────────────────────────────────────────────
-                                             Drug        Placebo       Total
-                                            (N=75)       (N=75)       (N=150)
-────────────────────────────────────────────────────────────────────────────────
-Any injection site event, n (%)           65 (86.7)    34 (45.3)     99 (66.0)
-Serious, n (%)                             1 ( 1.3)     0             1 ( 0.7)
-Related to treatment, n (%)               64 (85.3)    29 (38.7)     93 (62.0)
-Leading to discontinuation of treatment,   5 ( 6.7)     0             5 ( 3.3)
-n (%)
+───────────────────────────────────────────────────────────────────────────────
+                                            Drug        Placebo       Total
+                                           (N=75)       (N=75)       (N=150)
+───────────────────────────────────────────────────────────────────────────────
+Any injection site event, n (%)          65 (86.7)    34 (45.3)     99 (66.0)
+Any serious event, n (%)                  1 ( 1.3)     0             1 ( 0.7)
+Any event related to treatment, n (%)    64 (85.3)    29 (38.7)     93 (62.0)
+Any event leading to discontinuation, n   5 ( 6.7)     0             5 ( 3.3)
+(%)
 
 Kind of event, n (%)
-  Injection site pain                     54 (72.0)    18 (24.0)     72 (48.0)
-  Injection site erythema                 28 (37.3)     7 ( 9.3)     35 (23.3)
-  Injection site induration               24 (32.0)     9 (12.0)     33 (22.0)
-  Injection site nodule                   25 (33.3)     5 ( 6.7)     30 (20.0)
+  Injection site pain                    54 (72.0)    18 (24.0)     72 (48.0)
+  Injection site erythema                28 (37.3)     7 ( 9.3)     35 (23.3)
+  Injection site induration              24 (32.0)     9 (12.0)     33 (22.0)
+  Injection site nodule                  25 (33.3)     5 ( 6.7)     30 (20.0)
 
 Highest grade, n (%)
-  Grade 1                                 24 (32.0)    26 (34.7)     50 (33.3)
-  Grade 2                                 35 (46.7)     6 ( 8.0)     41 (27.3)
-  Grade 3                                  6 ( 8.0)     2 ( 2.7)      8 ( 5.3)
+  Grade 1                                24 (32.0)    26 (34.7)     50 (33.3)
+  Grade 2                                35 (46.7)     6 ( 8.0)     41 (27.3)
+  Grade 3                                 6 ( 8.0)     2 ( 2.7)      8 ( 5.3)
 
 Events for each subject
   Number of events, n (%)
-    0                                     10 (13.3)    41 (54.7)     51 (34.0)
-    1                                     12 (16.0)    27 (36.0)     39 (26.0)
-    2                                     17 (22.7)     5 ( 6.7)     22 (14.7)
-    3                                     14 (18.7)     2 ( 2.7)     16 (10.7)
-    4 or more                             22 (29.3)     0            22 (14.7)
+    0                                    10 (13.3)    41 (54.7)     51 (34.0)
+    1                                    12 (16.0)    27 (36.0)     39 (26.0)
+    2                                    17 (22.7)     5 ( 6.7)     22 (14.7)
+    3                                    14 (18.7)     2 ( 2.7)     16 (10.7)
+    4 or more                            22 (29.3)     0            22 (14.7)
 
-  Statistics
-    n                                     75           75           150
-    Mean (SD)                              2.6 (1.71)   0.6 (0.74)    1.6 (1.65)
-    Median                                 2.0          0.0           1.0
-    Min, Max                               0, 6         0, 3          0, 6
-────────────────────────────────────────────────────────────────────────────────
+  Number of events
+    n                                    75           75           150
+    Mean (SD)                             2.6 (1.71)   0.6 (0.74)    1.6 (1.65)
+    Median                                2.0          0.0           1.0
+    Min, Max                              0, 6         0, 3          0, 6
+───────────────────────────────────────────────────────────────────────────────
 Kind of event: each subject is counted once in each row and can be in more than
 one row.
 Highest grade: each subject is counted at the highest level.

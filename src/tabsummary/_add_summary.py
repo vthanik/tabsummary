@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass, replace
+from itertools import compress
 from typing import Any
 
 import numpy as np
@@ -18,7 +19,7 @@ from ._errors import InputError, warn
 from ._explain import Behind
 from ._groups import many
 from ._statistics import METHODS, dates, describe, note_intervals, of_dates
-from ._words import Pattern, joined_name
+from ._words import Pattern, joined_name, said_elsewhere
 
 
 @dataclass(frozen=True)
@@ -28,7 +29,10 @@ class Summary(RowStep):
     variables: tuple[str, ...]
     stats: tuple[Pattern, ...]
     where: Mapping[str, Any] | None = None
+    heading: str | bool = True
+    text: str | None = None
     can_stand_beside = True
+    has_missing = True
     kinds = frozenset({"numbers"})
 
     def goes_on(self, before: RowStep) -> bool:
@@ -42,7 +46,7 @@ class Summary(RowStep):
 
 
 def _unit_column(data: Data, name: str) -> str | None:
-    """The text column with the unit, if its name says so: WEIGHTU, weight_unit."""
+    """The text variable with the unit, if its name says so: WEIGHTU, weight_unit."""
     letter = "u" if name.islower() else "U"
     near = [f"{name}{letter}", f"{name}_unit", f"{name}_units"]
     if name[-1:] in ("N", "n"):  # LBSTRESN and LBSTRESU
@@ -76,10 +80,24 @@ class _Described:
             if self.body.is_absent(name, self.scope):
                 continue
             line = self._line(name)
-            named = self.body.headed and line.said
+            if not self.step.heading:
+                out += self._without_heading(line)
+                continue
+            named = (self.body.headed and line.said) or self.table.levels_beside
+            named = named or isinstance(self.step.heading, str)
             keep = named or line.cells or not line.below
             out += [line] if keep else line.below
         return out
+
+    def _without_heading(self, line: Line) -> list[Line]:
+        """The statistics alone. The number of empty values stands beside the first."""
+        if self.table.levels_beside:  # the column of the names stays, and is empty
+            return [replace(line, label="", said="")]
+        line.below[0].variable = line.variable
+        return line.below
+
+    def _called(self, name: str) -> str:
+        return self.step.called(self.records, name)
 
     def _known(self, name: str) -> Mask:
         out: Mask = self.records.codes(name, "add_summary()")[0] >= 0
@@ -94,16 +112,19 @@ class _Described:
         if name is not None and not table.across:
             stats = tuple(p for p in stats if self._fits(p, name))
         beside = len(stats) == 1 and not stats[0].listed
-        label = "" if name is None else self.records.label(name)
-        line = Line(label, said=label)
+        label = "" if name is None else self._called(name)
+        if name is not None and isinstance(self.step.heading, str):
+            label = self.step.heading
+        line = Line(label, said=label, variable=name)
         if beside and name is None:
             line.label = stats[0].label(level_of(stats[0]))
-        elif beside and table.same is None and not table.across:
-            line.label = joined_name(label, stats[0], level_of(stats[0]))
+        elif beside and not table.across:
+            named = joined_name if table.same is None else said_elsewhere
+            line.label = named(label, stats[0], level_of(stats[0]))
 
         def cell(p: Pattern, leaf: Leaf) -> str:
             own = name or str(leaf.variable)
-            if leaf.whole or own not in self.step.variables:
+            if leaf.is_whole or own not in self.step.variables:
                 return ""
             if name is None and self.body.is_absent(own, self.scope):
                 return ""
@@ -111,7 +132,7 @@ class _Described:
                 return ""
             have, x = self._have(own, leaf, p)
             self.body.board.look = self.body.look_of(
-                self.step, {own, self.records.label(own)}, self.scope, p
+                self.step, {own, self._called(own)}, self.scope, p
             )
             return self.body.board.write(
                 p, have, kind="summary", column=own,
@@ -136,7 +157,7 @@ class _Described:
         scope = self.scope + leaf.splits
         rows = self._rows_of(own, leaf.splits)
         where = self.body.where_in_words(scope, self.step.where)
-        text = f"Uses {many(len(rows), 'value')} of {self.records.label(own)}"
+        text = f"Uses {many(len(rows), 'value')} of {self._called(own)}"
         lines = [f"{text}: {where}." if where else f"{text}."]
         missing, whole = have.values["missing"], have.values["N"]
         absent = whole - missing - have.values["n"]
@@ -165,7 +186,7 @@ class _Described:
             self.body.section, self._places(name, False, x),
             names=tuple(one for p in stats for one in p.names),
             units=lambda sides: units_from(self.body, sides, counted),
-            label=records.label(name),
+            label=self._called(name),
         )  # fmt: skip
 
     @property
@@ -220,7 +241,7 @@ class _Described:
         kept = self.body.kept
         if key not in kept:
             at = self.body.chosen(test, self.step.where).at
-            kept[key] = _print.places([] if date else self._value_of(name, at, x)[at])
+            kept[key] = _print.places([]) if date else self._like_value(name, at, test)
         found: _print.Places = kept[key]
         return found
 
@@ -234,28 +255,52 @@ class _Described:
         middles = [np.nanmedian(v) for v in values if not np.isnan(v).all()]
         return bool(middles) and max(middles) <= 2 * min(middles)
 
-    def _value_of(self, name: str, at: Any, x: Any) -> Any:
-        """The column, or for a change the value, because it gets the same decimals."""
+    def _like_value(self, name: str, at: Any, test: Pairs) -> _print.Places:
+        """A change gets the decimals of its value, all others get their own ones."""
+        mine, subject = self._own_places(name, at, test), self.records.subject[at]
+        if np.bincount(subject).max(initial=0) < 2:
+            return mine  # one record for each subject: no visit before
         names = [n for s in self.body.part.steps if isinstance(s, Summary)
                  for n in s.variables]  # fmt: skip
-        for other in names[: names.index(name)]:
-            if not self.records.origin(other).is_date(other):
-                value = self.records.floats(other, "add_summary()")
-                if _print.is_change(value[at], x[at], self.records.subject[at]):
-                    return value
-        return x
+        before = {
+            other: self._own_places(other, at, test)
+            for other in names[: names.index(name)]
+            if not self.records.origin(other).is_date(other)
+        }
+
+        def change_of(names: Sequence[str]) -> Iterator[str]:
+            values = [
+                self.records.floats(n, "add_summary()")[at] for n in [name, *names]
+            ]
+            is_change = _print.is_change(np.array(values[1:]), values[0], subject)
+            return compress(names, is_change)
+
+        unlike = [n for n, places in before.items() if places != mine]
+        if not unlike or not any(change_of(unlike)):  # the others change no decimals
+            return mine
+        return before[next(change_of([*before]))]
+
+    def _own_places(self, name: str, at: Any, test: Pairs) -> _print.Places:
+        key = ("own places", id(self.step.where), test, name)
+        kept = self.body.kept
+        if key not in kept:
+            kept[key] = _print.places(self.records.floats(name, "add_summary()")[at])
+        found: _print.Places = kept[key]
+        return found
 
     def _note(self, name: str, x: Any, known: Mask) -> None:
         board = self.body.board
         for level in {level_of(p) for p in self.step.stats}:
             names = [
-                s.name for p in self.step.stats for s in p.slots
+                s.name
+                for p in self.step.stats
+                for s in p.slots
                 if level_of(p) == level and self._fits(p, name)
             ]
             at = self.body.chosen((), self.step.where).at
             rows = np.zeros(len(x), bool)
             rows[at[known[at]]] = True
-            note_intervals(board, names, x, rows, self.records.label(name), level)
+            note_intervals(board, names, x, rows, self._called(name), level)
 
     def _warn_of_units(self, name: str, rows: Any) -> None:
         """A mean of kg and pounds is no weight. Nobody sees it in the table."""
@@ -289,7 +334,7 @@ class _Described:
             return rows[np.sort(first)]
         if any(rank is None for rank in records.ranks.values()):
             text = "ach value is used, and a subject can have several."
-            label = records.label(name)
+            label = self._called(name)
             self.table.note(f"{label}: e{text}" if label else f"E{text}")
             return rows
         who = records.person(int(rows[first[often.argmax()]]))

@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 
 NAN = math.nan
 NO_TEST = "not estimable"
+EITHER = "chi-square or fisher"
 """The method of a test that cannot be made."""
 
 
@@ -56,8 +57,12 @@ class Source:
     levels: tuple[Mask, ...] = ()
     outside: Any = None
     """Of ``"table"``: how many subjects only a wider class holds, and its name."""
+    hides: bool = False
+    """Of ``"table"``: are some of its values not in the rows?"""
     label: str = ""
-    """How the thing prints, if it is not the label of the column."""
+    """How the thing prints, if it is not the label of the variable."""
+    above: bool = False
+    """Is it the row for everybody above the values of a variable?"""
     time: Any = None
     """Of ``"survival"``: the time of every row, in the unit that prints."""
     units: Any = None
@@ -568,8 +573,12 @@ def _note_effect(
                 strata = listed(_label_of(ask, n) for n in way.strata)
                 text += f", stratified by {strata}"
             text += ", Wald interval" * interval
-        everybody = len(pair.asked()) > 2
-        text += ", all groups in one model." if everybody else "."
+        groups = [g.names[0] for g in pair.asked()]
+        if pair.g.kind != SINGLE:
+            text += f", {listed(groups)} in a model of their own"
+        elif len(groups) > 2:
+            text += ", all groups in one model"
+        text += "."
         board.note(text)
         for note in left_out(found):
             board.note(note)
@@ -730,11 +739,11 @@ def _wilcoxon(t: Trial) -> Answer:
 
 
 ORDERED = ("row means", "wilcoxon", "kruskal-wallis")
-"""Of categories these compare all of a column in their order, never one alone."""
+"""Of categories these compare all of a variable in their order, never one alone."""
 
 
 def _check_order(t: Trial) -> None:
-    """Numbers have an order, and so has a column that brings one. Text has none.
+    """Numbers have an order, and so has a variable that brings one. Text has none.
 
     Two categories need none: turned round, the p-value is the same.
     """
@@ -819,6 +828,20 @@ def _fisher(t: Trial) -> Answer:
     out = common_odds_ratio(found[:, :, 1], found.sum(axis=2), method="exact")
     # The note is about the limits, and only the p-value prints.
     return out.with_(note=None) if out.p_value == out.p_value else out
+
+
+def _by_counts(t: Trial) -> Answer:
+    """Fisher if an expected count is below 5, else chi-square."""
+    if t.strata:
+        raise InputError(
+            f"add_comparison(): {EITHER!r} looks at the expected counts of one table, "
+            'and strata= has a table for each stratum. Write tests="chi-square" or '
+            'tests="fisher".'
+        )
+    counts = _chi_square(t)
+    small = bool((counts.more["expected"] < 5).any())
+    found = _fisher(t) if small else counts
+    return found.with_(more={**found.more, "small": small})
 
 
 def _trend(t: Trial) -> Answer:
@@ -942,6 +965,7 @@ TESTS: dict[str, dict[str, Callable[[Trial], Answer]]] = {
     "table": {
         "chi-square": _chi_square,
         "fisher": _fisher,
+        EITHER: _by_counts,
         "trend": _trend,
         "row means": _row_means,
         "wilcoxon": _ordered,
@@ -1199,7 +1223,8 @@ def name_of_correction(correct: str) -> str:
     return _CORRECTION_NAMES.get(correct, correct.capitalize())
 
 
-def _correction_note(correct: str) -> str:
+def _correction_note(correct: str, several: int = 0) -> str:
+    """``several``: the number of comparisons, if there are several references."""
     if correct == "dunnett":
         return (
             "p-values are adjusted for multiple comparisons of the groups (Dunnett). "
@@ -1207,7 +1232,8 @@ def _correction_note(correct: str) -> str:
         )
     how = name_of_correction(correct)
     return (
-        "p-values are adjusted for multiple testing across the groups in each row "
+        "p-values are adjusted for multiple testing across the "
+        f"{f'{several} comparisons' if several else 'groups'} in each row "
         f"({how}). Intervals are not adjusted."
     )
 

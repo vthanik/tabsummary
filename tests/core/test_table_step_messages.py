@@ -45,9 +45,8 @@ def said_by(make: Any) -> str:
         ("rate (wilson ci)", "'wilson' in 'rate (wilson ci)' is a method for percent"),
         ("{n:.1f}", "n is a whole number and has no digits. Write {n}"),
         ("{mean:abc}", "'abc' in '{mean:abc}' is not a precision. Write for example"),
-        ("N", '"N" is the number in the heading.'),
+        ("N", '"N" is the number in the column label.'),
         ("", "write a cell as text, for example 'mean (sd)', not ''."),
-        (None, "write a cell as text, for example 'mean (sd)', not None."),
         ([], "stats=: the list is empty."),
         ({}, "stats=: the dictionary is empty."),
     ],
@@ -71,16 +70,12 @@ def test_statistics_of_numbers(stats: str, said: str) -> None:
 @pytest.mark.parametrize(
     ("words", "said"),
     [
-        ({"sections": 5}, "sections=: write the name of a column or a list of names"),
+        ({"sections": 5}, "sections=: write the name of a variable or a list of names"),
         ({"sections": ["sex", "sex"]}, "sections=: 'sex' is listed twice."),
-        ({"sections": "arm"}, "columns= arm stands in sections= already. A column can"),
-        ({"total": ""}, "total=: write a heading, total=\"All subjects\", not ''."),
+        ({"sections": "arm"}, "columns= arm stands in sections= already. A variable"),
+        ({"total": ""}, "total=: write a label, total=\"All subjects\", not ''."),
         ({"total": "All", "columns": False}, "no treatment stands in columns="),
         ({"total": "Drug"}, "total=: arm already has a value 'Drug'. Write another"),
-        (
-            {"data": PEOPLE.assign(statistics=1), "columns": ["arm", "statistics"]},
-            "'statistics' means the statistics of the table, but your data have a",
-        ),
     ],
 )
 def test_the_split_of_a_table(words: Any, said: str) -> None:
@@ -89,7 +84,7 @@ def test_the_split_of_a_table(words: Any, said: str) -> None:
 
 def test_a_subgroup_is_a_part_of_the_subjects() -> None:
     said = said_by(lambda: safety().table(EVENTS, subgroups="sev").add_count("term"))
-    assert "subgroups=: sev is no column of the subject data." in said
+    assert "subgroups=: sev is no variable of the subject data." in said
 
 
 @pytest.mark.parametrize(
@@ -97,20 +92,19 @@ def test_a_subgroup_is_a_part_of_the_subjects() -> None:
     [
         (
             lambda t: t.add_summary("age", rows={"Women": {"sex": "F"}}),
-            "add_summary() has no rows=: write .add_part('Women', where={...})",
+            "write where= and label=.",
         ),
-        (lambda t: t.add_summary(), "name a numeric column, .add_summary("),
-        (lambda t: t.add_part(5), 'write a heading, .add_part("Safety").'),
+        (lambda t: t.add_summary(), "name a numeric variable, .add_summary("),
         (lambda t: t.add_count("sex", "sex"), "add_count(): sex is listed twice."),
         (
-            lambda t: t.add_count(label="All", at_least=5),
-            "at_least= and sort= choose and order the values of a column, so name one.",
+            lambda t: t.add_count(rows="All", at_least=5),
+            "at_least= and sort= choose and order the values of a variable, so name",
         ),
         (
             lambda t: t.add_count("sex", at_least=lambda row: row.n["Drg"] > 1),
-            "at_least=: there is no column 'Drg'. Did you mean 'Drug'?",
+            "at_least=: there is no variable 'Drg'. Did you mean 'Drug'?",
         ),
-        (lambda t: t.add_count(5), "write the name of a column, not 5."),
+        (lambda t: t.add_count(5), "write the name of a variable, not 5."),
     ],
 )
 def test_the_words_of_a_step(make: Any, said: str) -> None:
@@ -194,9 +188,9 @@ def test_the_order_of_per_subject(order: Any, said: str) -> None:
 
 
 def test_variables_beside_each_other_are_numbers() -> None:
-    wide = table(columns=["arm", "variables"]).add_summary("age")
+    wide = table(columns=["arm", ts.VARIABLES]).add_summary("age")
     said = said_by(lambda: wide.add_count("sex"))
-    assert '"variables" puts numeric columns beside each other' in said
+    assert "ts.VARIABLES puts numeric variables beside each other" in said
 
 
 def test_a_rate_needs_one_time_for_each_subject() -> None:
@@ -204,7 +198,7 @@ def test_a_rate_needs_one_time_for_each_subject() -> None:
     events = events.assign(event=1, days=range(len(events)))
     said = said_by(
         lambda: table(events).add_rate(
-            label="Events", where={"event": 1}, time="days", time_unit="days",
+            rows="Events", where={"event": 1}, time="days", time_unit="days",
             count="events",
         )
     )  # fmt: skip

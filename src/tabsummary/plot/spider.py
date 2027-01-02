@@ -37,8 +37,10 @@ def spider(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
@@ -51,17 +53,18 @@ def spider(
 
     Args:
         data: Data frame with one row for each subject and time, for example each scan.
-        y: Column with the change from baseline, for example ``"PCHG"``.
-        x: Column with the time as a number, for example ``x="ADY"``.
+        y: Variable with the change from baseline, for example ``"PCHG"``.
+        x: Variable with the time as a number, for example ``x="ADY"``.
         color: What the color of the lines shows, for example ``color="BOR"``, the best
-            response. For a column of another data frame, write
+            response. For a variable of another data frame, write
             ``color={"data": adrs, "value": "AVALC", "where": {"PARAMCD": "BOR"}}``.
             Default: the groups in ``by``.
         highlight: Subjects to emphasize, for example ``highlight=["C-028", "C-114"]``.
             Their lines are thicker and have a name, all others are gray.
-        marks: Events as symbols on the lines: for each its name and the column with its
-            time, for example ``marks={"New lesion": {"data": lesions, "day": "ADY"}}``.
-            Without ``"day"``, the symbol stands at the end of the line, for example
+        marks: Events as symbols on the lines: for each its name and the variable with
+            its time, for example
+            ``marks={"New lesion": {"data": lesions, "day": "ADY"}}``. Without
+            ``"day"``, the symbol stands at the end of the line, for example
             ``marks={"Ongoing": {"where": {"EOTSTT": "ONGOING"}}}``.
         from_zero: ``True``: each line starts at time 0 with a change of 0, which is
             added if the data start later. ``False`` is for values that are no change.
@@ -69,23 +72,27 @@ def spider(
             stands in the label of the axis.
         show_in: Unit to convert the times to, for example ``show_in="months"``. A month
             has 30.4375 days.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
-        by: Column with the groups, for example ``"TRT01A"``. Each has its own color.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
+        by: Variable with the groups, for example ``"TRT01A"``. Each has its own color.
         where: Selects rows, for example ``where={"PARAMCD": "SUMDIAM"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, colors and panels, for example
             ``{"BOR": ["CR", "PR", "SD", "PD"]}``.
-        labels: Labels for your columns, for example ``{"BOR": "Best response"}``.
+        labels: Labels for your variables, for example ``{"BOR": "Best response"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a subject does not exist, or a subject has two
-            values at one time.
+        InputError: A variable, a group or a subject does not exist, or a subject has
+            two values at one time.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -97,7 +104,7 @@ def spider(
         5
     """
     if x is None:
-        raise InputError('spider(): name the column with the time, such as x="week".')
+        raise InputError('spider(): name the variable with the time, such as x="week".')
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
         "labels": labels, "marks": marks,
@@ -113,7 +120,9 @@ def spider(
         known.finite(known.need(x, "x="), "x=")
         raise
     if seen.asked.people.id is None:
-        raise InputError('spider(): name the column with the subject, such as id="id".')
+        raise InputError(
+            'spider(): name the variable with the subject, such as id="id".'
+        )
     seen.asked.data.finite(x, "x=")
     return _Spider(seen, notes, x, color, highlight, marks, from_zero, time).figure()
 
@@ -166,7 +175,7 @@ class _Spider(_Lines):
         return {name: look[name] for name in self.names}
 
     def _threads(self, panel: str) -> list[Thread]:
-        """Each subject once, also if the study has a column for the total."""
+        """Each subject once, also if the study has a variable for the total."""
         found: dict[int, list[tuple[float, float, str]]] = {}
         for cell, _, at in self.cells(panel):
             if cell.group.kind == SINGLE or not self.seen.asked.people.by:

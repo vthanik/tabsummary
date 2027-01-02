@@ -1,7 +1,7 @@
 """Dose proportionality
 
 If the exposure is proportional to the dose, the logarithm of AUC or Cmax grows with a slope of 1 on the
-logarithm of the dose. Each row is one linear model, added with `add_model`. The data are simulated.
+logarithm of the dose. Each outcome in `value` has a linear model of its own. The data are simulated.
 """
 
 import numpy as np
@@ -14,17 +14,16 @@ names = {
     "AUCT": "AUC to the last value (h*ng/mL)",
     "AUCINF": "AUC to infinity (h*ng/mL)",
     "CMAX": "Cmax (ng/mL)",
+    "LOGDOSE": "Logarithm of the dose",
 }
 pk["LOGDOSE"] = np.log(pk["DOSE"])
-table = ts.table(pk, id="SUBJECT")
-for column, name in names.items():
-    # log=True takes the logarithm of the value
-    table = table.add_model(
+(
+    ts.table(pk, id="SUBJECT", labels=names)
+    .add_model(
         "linear",
-        value=column,
+        value=["AUCT", "AUCINF", "CMAX"],
         predictors=["LOGDOSE"],
-        log=True,
-        label=name,
+        log=True,  # takes the logarithm of the value
         stats={
             "n": "n",
             "Slope": "{estimate:.2f}",
@@ -32,9 +31,11 @@ for column, name in names.items():
             "90% CI": "90% ci",
         },
     )
-table.title("Table 14.4.5", "Dose proportionality", "Pharmacokinetic population").save(
-    "dose-proportionality.pdf",
-    "dose-proportionality.docx",
-    "dose-proportionality.rtf",
-    "dose-proportionality.xlsx",
+    .title("Table 14.4.5", "Dose proportionality", "Pharmacokinetic population")
+    .save(
+        "dose-proportionality.pdf",
+        "dose-proportionality.docx",
+        "dose-proportionality.rtf",
+        "dose-proportionality.xlsx",
+    )
 )

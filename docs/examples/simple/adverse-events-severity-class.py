@@ -32,11 +32,10 @@ table = safety.table(
     labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
 )
 
-# The first row: patients with any event
-table = table.add_count(label="Any event")
-
-# The terms in their class, only those that at least 5% of the patients had
-table = table.add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort="frequency")
+# The rows: first the patients with any event, then the terms in their class,
+# only those that at least 5% of the patients had
+table = table.add_count(rows="Any event")
+table = table.add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort=ts.FREQUENCY)
 
 table = table.title(
     "Table 14.3.1.5",

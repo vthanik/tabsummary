@@ -316,6 +316,22 @@ def test_one_sided_and_trend_directions() -> None:
         sv.log_rank(t, d, LUNG["ecog"], trend=True, scores=[1, 2])
 
 
+def test_a_one_sided_test_names_its_groups() -> None:
+    """Before, the groups were 0 and 1, whatever the user called them."""
+    t, d = LUNG["time"], LUNG["event"]
+    words = np.where(ARM, "new", "old")
+    both = sv.log_rank(t, d, words).more
+    events = dict(zip(both["groups"], both["observed"], strict=True))
+    for reference, first in (("old", "new"), ("new", "old")):
+        one = sv.log_rank(t, d, words, reference=reference, alternative="less")
+        assert one.more["groups"] == [reference, first]
+        assert one.more["observed"] == [events[reference], events[first]]
+        assert f"{reference}, {first}" in repr(one)
+    assert sv.log_rank(t, d, ARM, alternative="less").more["groups"] == [0, 1]
+    alone = sv.log_rank([1, 2], [1, 1], ["a", "a"], reference="a", alternative="less")
+    assert alone.more["observed"] == [2, 0] and np.isnan(alone.p_value or np.nan)
+
+
 def test_log_rank_edges() -> None:
     for time, event, group in (
         ([], [], []),

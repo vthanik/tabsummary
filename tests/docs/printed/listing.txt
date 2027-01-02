@@ -65,4 +65,3 @@ Patient      Treatment  Adverse event                    First day  Last day  Re
                         generalisation
 01-718-1427  High Dose  Nausea                               36     39        Probable  Recovered/resolved
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Columns not shown: AEBODSYS, AESEV, AESER, TRTEMFL

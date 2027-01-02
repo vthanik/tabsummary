@@ -376,7 +376,7 @@ def _one_row_each(
         )
     raise InputError(
         f"{start} at {asked.data.label(time)} {visit.label}. Choose one row for each "
-        "subject and visit with where=, or name the column that tells them apart "
+        "subject and visit with where=, or name the variable that tells them apart "
         "with panels=."
     )
 

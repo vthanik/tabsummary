@@ -29,14 +29,14 @@
     - You can leave it out only if the data contain a single subject.
 
 `panels`
-:   Panels of the figure, from top to bottom. The key is the heading, the value a dictionary with
-    the columns, for example `panels={"ALT (U/L)": {"data": adlb, "value": "AVAL", "day": "ADY"}}`.
-    Here, `AVAL` is the column with the measured value, and `ADY` the one with the day. In other
-    figures, `panels` is a single column.
+:   Panels of the figure, from top to bottom. The key is the label, the value a dictionary with
+    the variables, for example `panels={"ALT (U/L)": {"data": adlb, "value": "AVAL", "day": "ADY"}}`.
+    Here, `AVAL` is the variable with the measured value, and `ADY` the one with the day. In other
+    figures, `panels` is a single variable.
 
-    The columns determine what is drawn:
+    The variables determine what is drawn:
 
-    | Columns | What is drawn | For |
+    | Variables | What is drawn | For |
     |---|---|---|
     | `"value"`, `"day"` | A line with a symbol at each value | Laboratory values, weight |
     | `"start"`, `"end"` | A bar in a row for each name | Adverse events, medicines |
@@ -47,11 +47,11 @@
 
     - `"data"`: data frame of the panel. Default: `data`.
     - `"where"`: condition that selects rows, for example `{"PARAMCD": "ALT"}`.
-    - `"id"`: the subject column of `"data"`, if it has another name there.
-    - `"text"`: column with the names of the bars, or with a text beside each symbol. Not for doses.
-    - `"color"`: column whose values set the color. In a panel with lines, each value has its own
+    - `"id"`: the subject variable of `"data"`, if it has another name there.
+    - `"text"`: variable with the names of the bars, or with a text beside each symbol. Not for doses.
+    - `"color"`: variable whose values set the color. In a panel with lines, each value has its own
       line. In a panel with symbols, each value has its own row.
-    - `"low"` and `"high"`: limits of the normal range, each a column or a number. Only in a panel with
+    - `"low"` and `"high"`: limits of the normal range, each a variable or a number. Only in a panel with
       `"value"` and `"day"`. Values above or below are drawn as triangles.
 
     A row without a day or a value is not drawn, and a note counts it. The same bar in several rows of
@@ -95,7 +95,7 @@ safety = ts.subject_data(
 
 ### `subject=` and `panels=`: values and events over time
 
-Name the subject, and for each panel its heading and its columns. `"value"` and `"day"` draw a line,
+Name the subject, and for each panel its label and its variables. `"value"` and `"day"` draw a line,
 `"start"` and `"end"` draw bars, and `"text"` names the bars:
 
 ```python
@@ -108,7 +108,7 @@ safety.plot.profile(
 
 An arrow means that no end is recorded. A note below the figure says so.
 
-Without `ts.subject_data`, set `id` to the column that identifies the subject. If the values are
+Without `ts.subject_data`, set `id` to the variable that identifies the subject. If the values are
 in the same data frame, leave out `"data"`:
 
 ```python
@@ -133,7 +133,7 @@ ts.plot.profile(
 
 ### `"low"` and `"high"`: the normal range
 
-Each limit is a column or a number. The normal range is shaded, and values outside have another
+Each limit is a variable or a number. The normal range is shaded, and values outside have another
 symbol. The limits can change from visit to visit:
 
 ```python
@@ -153,7 +153,7 @@ safety.plot.profile(
 )
 ```
 
-### `"color"`: a color for each value of a column
+### `"color"`: a color for each value of a variable
 
 For bars, for example by severity. `levels` sets the order and the names:
 
@@ -227,7 +227,7 @@ trial.plot.profile(
 
 ### `"text"`: the values beside the symbols
 
-It names a column, here the one that is drawn. Texts without room are not shown, and a note counts
+It names a variable, here the one that is drawn. Texts without room are not shown, and a note counts
 them:
 
 ```python
@@ -325,7 +325,7 @@ two
 ```
 
 Every method changes all pictures. `.save("profiles.pdf")` puts them into one PDF, each on a page. Put the name
-of the id column in braces, and `.save()` writes a file for each subject, such as `profile-01-714-1195.png`:
+of the id variable in braces, and `.save()` writes a file for each subject, such as `profile-01-714-1195.png`:
 
 ```python
 two.title("Study 101").save("profile-{USUBJID}.png")
@@ -341,7 +341,7 @@ tr.Report(two).title("Figure 16.2", "Patient profiles").save(
 )
 ```
 
-### `time_unit=` and `show_in=`: weeks instead of days
+### `time_unit=` and `show_in=`: another unit of time
 
 `time_unit` is the unit of your data, by default `"days"`, and `show_in` the unit of the axis:
 

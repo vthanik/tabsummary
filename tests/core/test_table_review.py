@@ -37,6 +37,7 @@ def test_a_value_n_in_the_columns_stands_beside_the_100_percent() -> None:
         "worst": ["N", "N", "H", "H", "H", "N"],
     })  # fmt: skip
     table = six().table(shift, columns="worst", percent_of="base").add_count("base")
+    table = table.add_denominator()
     page = only_page(table)
     assert row(page, "H") == ["2", "1 (50.0)", "1 (50.0)"]
     assert row(page, "N") == ["4", "2 (50.0)", "2 (50.0)"]
@@ -58,8 +59,8 @@ def test_a_page_column_of_the_records_alone_says_that_n_stays() -> None:
     few = ts.subject_data(SIX.drop(columns="sex"), id="id", by="arm")
     events = pd.DataFrame({"id": [1, 2, 4], "term": "Rash", "sex": ["F", "F", "M"]})
     said = (
-        "N is not split by sex: the subject data have no such column, so nobody knows "
-        "the value of subjects without a record."
+        "N is not split by sex: the subject data have no such variable, so nobody "
+        "knows the value of subjects without a record."
     )
     for word in ("pages", "sections"):
         table = few.table(events, **{word: "sex"}).add_count("term")
@@ -74,7 +75,7 @@ def test_a_page_column_of_the_records_alone_says_that_n_stays() -> None:
 def test_two_columns_of_per_subject_stop() -> None:
     events = pd.DataFrame({"id": [1, 1], "grade": [1, 3], "sev": ["SEVERE", "MILD"]})
     order = {"sev": ["MILD", "MODERATE", "SEVERE"], "grade": "highest"}
-    stops(lambda: six().table(events, per_subject=order), "sev", "grade", "add_part")
+    stops(lambda: six().table(events, per_subject=order), "sev", "grade", "step")
     both = {"grade": "highest", "sev": "each"}
     six().table(events, per_subject=both).add_count("grade")
 
@@ -84,7 +85,7 @@ def test_subjects_who_are_not_at_risk_are_named_without_the_row_too() -> None:
     table = six().table(events).add_count("term", at_risk={"Rash": {"sex": "M"}})
     page = only_page(table)
     assert labels(page) == ["Ache"]
-    said = "Rash: 2 subjects with it are not at risk and are not counted."
+    said = "Rash: 2 subjects with it are not at risk (sex: M) and are not counted."
     assert said in page.notes
 
 
@@ -103,7 +104,7 @@ def test_a_listed_level_prints_beside_other_columns() -> None:
         "test: Weight, visit: Week 2", "test: Weight, visit: Week 10",
     ]  # fmt: skip
     stage = safety().table(sections=["sex", "stage"], levels={"stage": ["III", "V"]})
-    assert labels(only_page(stage.add_count(label="All"))).count("V") == 2
+    assert labels(only_page(stage.add_count(rows="All"))).count("V") == 2
 
 
 # ---- time and memory
@@ -141,9 +142,9 @@ def test_a_table_does_not_keep_all_records_for_each_row() -> None:
 
 def test_the_advice_for_one_row_for_each_person_works() -> None:
     people = SIX.drop(columns="id")
-    stops(lambda: ts.table(people, id="row", columns="arm", where={"sex": "F"}),
-          "subject_data", "id='row'")  # fmt: skip
-    women = ts.subject_data(people, id="row", by="arm", where={"sex": "F"})
+    stops(lambda: ts.table(people, id=ts.ROW, columns="arm", where={"sex": "F"}),
+          "subject_data", "id=ts.ROW")  # fmt: skip
+    women = ts.subject_data(people, id=ts.ROW, by="arm", where={"sex": "F"})
     assert row(only_page(women.table().add_count("sex")), "F") == ["3 (100)"]
     stops(lambda: women.table(EVENTS), "row", 'id="id"')
 
@@ -170,9 +171,9 @@ def test_a_wrong_form_of_a_word_says_what_to_write() -> None:
     stops(lambda: counted.add_count("term", at_risk=["Rash"]), "at_risk=", "{")
     table = counted.add_count("term")
     stops(lambda: table.precision(avg=".1f"), "precision", "avg", "mean")
-    stops(lambda: table.explain("Rash", ["A"]), "explain", "heading")
+    stops(lambda: table.explain("Rash", ["A"]), "explain", "column label")
     same = study.table(
-        events, columns=["variables", "arm"], labels={"w": "Size", "v": "Size"}
+        events, columns=[ts.VARIABLES, "arm"], labels={"w": "Size", "v": "Size"}
     )
     stops(lambda: same.add_summary("w", "v", stats="n"), "Size", "labels=")
 
@@ -180,7 +181,7 @@ def test_a_wrong_form_of_a_word_says_what_to_write() -> None:
 def test_a_page_column_with_a_space_in_the_title() -> None:
     people = SIX.rename(columns={"sex": "s x"})
     table = ts.subject_data(people, id="id", by="arm").table(pages="s x")
-    table = table.add_count(label="All").title("By {s x}")
+    table = table.add_count(rows="All").title("By {s x}")
     assert repr(table).split("\n")[0].strip() == "By F"
 
 
@@ -215,7 +216,7 @@ def test_a_heading_that_stands_below_two_treatments_is_not_clear() -> None:
 
 def test_the_note_names_the_section_of_the_100_percent() -> None:
     table = safety().table(EVENTS, sections="sex", percent_of="arm")
-    page = only_page(table.add_count(label="Any"))
+    page = only_page(table.add_count(rows="Any"))
     said = "Percentages: 100 % is the subjects with the same sex and arm."
     assert said in page.notes
 
@@ -260,7 +261,7 @@ def test_the_treatment_of_the_page_as_100_percent() -> None:
 
 def test_missing_stands_last_also_if_it_is_the_most_frequent() -> None:
     events = pd.DataFrame({"id": [1, 2, 3], "rel": ["YES", "", ""]})
-    page = only_page(six().table(events).add_count("rel", sort="frequency"))
+    page = only_page(six().table(events).add_count("rel", sort=ts.FREQUENCY))
     assert labels(page) == ["YES", "Missing"]
 
 
@@ -270,7 +271,7 @@ def test_a_missing_value_of_the_subjects_has_a_row_on_each_page() -> None:
 
 
 def test_the_n_of_a_section_is_that_of_the_page() -> None:
-    pages = safety().table(pages="sex", sections="stage").add_count(label="All").pages
+    pages = safety().table(pages="sex", sections="stage").add_count(rows="All").pages
     assert [row(page, "IV")[:2] for page in pages] == [
         ["(N=0)", "(N=2)"], ["(N=0)", "(N=1)"],
     ]  # fmt: skip
@@ -301,7 +302,7 @@ def test_the_total_holds_only_the_treatments_that_print() -> None:
 
 
 def test_the_numbers_name_their_page() -> None:
-    numbers = safety().table(pages="sex").add_count(label="All").numbers
+    numbers = safety().table(pages="sex").add_count(rows="All").numbers
     assert {*numbers["page"]} == {"sex: F", "sex: M"}
     assert len(SUBJECTS) == 10
 
@@ -341,3 +342,14 @@ def test_a_note_says_that_one_grade_of_a_subject_counts(label, said, wanted) -> 
     assert note in only_page(table.add_count("term")).notes
     each = study.table(events, per_subject={"grade": "each"}).add_count("grade")
     assert not any("counted at" in text for text in only_page(each).notes)
+
+
+def test_a_note_on_missing_values_names_the_step_that_counts_them() -> None:
+    """The step beside it also asks for this column, and counts none of them."""
+    more = pd.concat([EVENTS, pd.DataFrame([{**EVENTS.iloc[-1], "related": ""}])])
+    table = safety().table(more).add_count(
+        "term", where={"related": "!=NOT RELATED"}, label="Maybe related"
+    )
+    said = str(table.add_count("term", where={"related": "RELATED"}, label="Related"))
+    note = "Maybe related, related: 1 record with a missing value is counted."
+    assert note in " ".join(said.split())

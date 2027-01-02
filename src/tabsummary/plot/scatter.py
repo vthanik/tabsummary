@@ -17,6 +17,7 @@ from . import _dates, _points, _read
 from ._base import Draft
 from ._colors import Style, styles
 from ._layout import EVERYBODY
+from ._own import Source
 from ._p_value import p_printed
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Results, Spec, no_values
@@ -42,8 +43,10 @@ def scatter(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     fit: Literal["linear", "loess"] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] = "pearson",
     log: Literal["x", "y", "xy"] | None = None,
@@ -53,7 +56,7 @@ def scatter(
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw a symbol for each row at its values in two columns.
+    """Draw a symbol for each row at its values in two variables.
 
     The number of points, the correlation and its p-value stand below the plot, and
     with ``fit="linear"`` also the slope. To change a part, call the method with its
@@ -66,17 +69,21 @@ def scatter(
 
     Args:
         data: Data frame. Each row is a point, usually a subject.
-        x: Column of numbers or dates for the horizontal axis, for example ``"AGE"``.
-        y: Column of numbers or dates for the vertical axis, usually the outcome. Rows
+        x: Variable of numbers or dates for the horizontal axis, for example ``"AGE"``.
+        y: Variable of numbers or dates for the vertical axis, usually the outcome. Rows
             without ``x`` or ``y`` are excluded, and a note counts them.
-        by: Column with the groups, for example ``"TRT01A"``. Each has its color, its
+        by: Variable with the groups, for example ``"TRT01A"``. Each has its color, its
             symbol, its line and its statistics.
-        id: Column that identifies the subject. If a subject has several rows, a note
+        id: Variable that identifies the subject. If a subject has several rows, a note
             says that the intervals treat them as independent.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         fit: Line through the points of each group. ``"linear"``: least-squares
             regression, with its confidence interval as a band. ``"loess"``: a smooth
             curve that follows the points.
@@ -91,13 +98,14 @@ def scatter(
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"ARM": ["Placebo", "Low Dose"]}``.
-        labels: Labels for your columns, for example ``{"AGE": "Age (years)"}``.
+        labels: Labels for your variables, for example ``{"AGE": "Age (years)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a column holds text.
+        InputError: A variable, a group or a value does not exist, or a variable holds
+            text.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -126,7 +134,9 @@ def scatter(
     chart = _Scatter(asked, {"x": x, "y": y}, panels, log or "")
     chart.fit, chart.method, chart.level = fit, correlation, level
     chart.name(named)
-    return Figure._of(chart.spec())
+    spec = chart.spec()
+    split = panels if isinstance(panels, str) else None
+    return Figure._of(spec)._with(_own=Source(spec.data, x, None, split, y=y))
 
 
 @dataclass(frozen=True)

@@ -11,17 +11,17 @@ import io
 import re
 import warnings
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from html import escape
 from typing import Any
 
 import numpy as np
 
 from .._errors import warn
-from ._colors import INK, SCALE, brightness, hatch_color
+from ._colors import EDGE, INK, SCALE, brightness, hatch_color
 from ._layout import Key, Page, Plot, Text, some
 from ._measure import RAISED, SCRIPT, families, settings, width
-from ._parts import ARROW, DASHES, PARTS, Looks, lighter
+from ._parts import ARROW, DASHES, OUTLINE, PARTS, Looks, is_light, lighter
 from ._spec import Mark
 
 STROKES = ("|", "_", "+", "x", ".", ",", "1", "2", "3", "4")
@@ -134,8 +134,16 @@ class Painter:
         look = self.looks.look(entry.part, entry.group, key=entry.key, own=entry.own)
         kind = PARTS[entry.part].kind
         middle = key.x + key.size / 2
+        sign = entry.sign or (entry.part if kind == "point" else "")
         if kind == "line" or entry.sign == entry.part:
-            self._line(key, [key.x, key.x + key.size], [key.y, key.y], look, 3.4)
+            self._line(
+                key,
+                [key.x, key.x + key.size],
+                [key.y, key.y],
+                look,
+                3.4,
+                linestyle=_sample(line_look(look), key.size, bool(sign)),
+            )
             if entry.part == "arrows":
                 tip = {**look, "marker": ">", "markersize": 5.0}
                 self._line(key, [key.x + key.size - 2.5], [key.y], {}, 3.5,
@@ -143,7 +151,6 @@ class Painter:
         elif kind == "fill":
             high = min(7.0, 1.05 * self.looks.font("legend").size)
             self._box(key, key.x, key.y - high / 2, key.size, high, look, 3.4)
-        sign = entry.sign or (entry.part if kind == "point" else "")
         if sign:
             if entry.sign:
                 look = self.looks.look(
@@ -197,12 +204,13 @@ class Painter:
                 from matplotlib.transforms import ScaledTranslation
 
                 move = move + ScaledTranslation(mark.aside / 72, 0, before)
-            for i, artist in enumerate(self._mark(ax, mark, look, move)):
-                artist.set_zorder(LAYER.get(mark.shape, 2.0) + z / 1000)
-                # A bar beyond a limit would show its first two points there.
-                cut = mark.shape == "bars" and _goes_on(plot, mark, i)
-                free = mark.shape == "points" and mark.at_bar
-                artist.set_clip_box(room(0.0 if cut else 99.0 if free else more))
+            for up, one in _to_be_seen(ax, plot, z, mark, look):
+                for i, artist in enumerate(self._mark(ax, one, look, move)):
+                    artist.set_zorder(LAYER.get(mark.shape, 2.0) + up / 1000)
+                    # A bar beyond a limit would show its first two points there.
+                    cut = mark.shape == "bars" and _goes_on(plot, one, i)
+                    free = mark.shape == "points" and mark.at_bar
+                    artist.set_clip_box(room(0.0 if cut else 99.0 if free else more))
 
     def _seen(self, mark: Mark, panel: str, color: str) -> str:
         """On a dark box the median is white, unless the user chose a color."""
@@ -381,6 +389,50 @@ def _goes_on(plot: Plot, m: Mark, i: int) -> bool:
     return bool(np.min(ends) < -1e-9 or np.max(ends) > 1 + 1e-9)
 
 
+def _to_be_seen(
+    ax: Any, plot: Plot, z: int, m: Mark, look: Mapping[str, Any]
+) -> list[tuple[float, Mark]]:
+    """Bars too short to be seen are drawn longer, and lie on those beside them."""
+    if m.least is None:
+        return [(z, m)]
+    assert m.x2 is not None
+    least = np.where(m.least > 0, m.least + look.get("linewidth", 0.0), 0.0)
+    wide = np.abs(plot.x.scale(m.x2) - plot.x.scale(m.x)) * plot.wide
+    short = (wide < least) & plot.holds(m.x, m.y) & ~_covered(plot.marks[z + 1 :], m)
+    if not short.any():
+        return [(z, m)]
+    above = max(i for i, o in enumerate(plot.marks) if o.part == m.part)
+    return [
+        (z, some(m, ~short)),
+        (above + 0.5, _longer(ax, some(m, short), least[short])),
+    ]
+
+
+def _covered(later: Sequence[Mark], m: Mark) -> Any:
+    """Which of these bars lie behind a later one, from end to end?"""
+    assert m.x2 is not None and m.y2 is not None
+    out = np.zeros(len(m.x), bool)
+    for o in later:
+        if o.shape == "bars" and o.x2 is not None and o.y2 is not None:
+            for a, b, c, d in zip(o.x, o.y, o.x2, o.y2, strict=True):
+                out |= (a <= m.x) & (m.x2 <= c) & (b <= m.y) & (m.y2 <= d)
+    return out
+
+
+def _longer(ax: Any, m: Mark, least: Any) -> Mark:
+    """From the same start, or to the left at the end of the plot."""
+    size = least * ax.figure.dpi / 72
+    start = ax.transData.transform(np.column_stack([m.x, m.y]))[:, 0]
+    back = ax.xaxis_inverted()
+    start = np.maximum(start - size, ax.bbox.x0) if back else (
+        np.minimum(start, ax.bbox.x1 - size))  # fmt: skip
+    ends = [
+        ax.transData.inverted().transform(np.column_stack([v, np.zeros(len(v))]))[:, 0]
+        for v in (start, start + size)
+    ]
+    return replace(m, x=ends[0], x2=ends[1])
+
+
 LAYER = {"area": 1.0, "bars": 2.0, "polygon": 2.2, "segments": 2.4, "arrows": 2.4,
          "line": 2.6, "points": 2.8}  # fmt: skip
 
@@ -406,6 +458,23 @@ def line_look(look: Mapping[str, Any]) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def _sample(line: Mapping[str, Any], size: float, symbol: bool) -> Any:
+    """The dashes of a line in the legend: so short that a gap is seen.
+
+    A symbol in the middle hides a gap there, so dashes need one on each side of it.
+    """
+    style, wide = line["linestyle"], line["linewidth"]
+    if not isinstance(style, tuple):
+        return style
+    start, dashes = style
+    whole = sum(dashes)
+    gaps = 2 if symbol and len(dashes) == 2 else 1
+    if gaps * whole * wide <= 0.9 * size:
+        return style
+    shorter = size / (((gaps + 1) * whole - dashes[-1]) * wide)
+    return start, tuple(v * shorter for v in dashes)
+
+
 def marker_look(look: Mapping[str, Any]) -> dict[str, Any]:
     sign, color = look.get("marker", "o"), look.get("color", INK)
     open_ = sign.startswith("open ")
@@ -415,11 +484,14 @@ def marker_look(look: Mapping[str, Any]) -> dict[str, Any]:
     if sign == "arrow":
         sign, size = _arrow(), 2 * ARROW * size  # drawn half as long
     thin = sign in STROKES
+    edge = color if open_ or thin else look.get("edge", color)
+    wide = 1.0 if thin or open_ else look.get("edgewidth", 0.4)
+    if is_light(color) and is_light(edge):  # nobody would see it on white paper
+        edge, wide = EDGE, max(wide, OUTLINE)
     return {
         "marker": sign or "None", "markersize": size, "alpha": look.get("alpha"),
-        "markeredgecolor": color if open_ or thin else look.get("edge", color),
+        "markeredgecolor": edge, "markeredgewidth": wide,
         "markerfacecolor": "white" if open_ else color,
-        "markeredgewidth": 1.0 if thin or open_ else look.get("edgewidth", 0.4),
     }  # fmt: skip
 
 

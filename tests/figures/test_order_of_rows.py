@@ -124,9 +124,9 @@ def test_severity_dates_and_categories_in_their_order() -> None:
 
 @BOTH
 def test_the_ids_from_a_to_z(draw: Any) -> None:
-    up = order(draw(sort="alphabet"))
+    up = order(draw(sort=ts.ALPHABET))
     assert up == [*SUBJECTS["id"]]
-    assert order(draw(sort="alphabet", ascending=False)) == up[::-1]
+    assert order(draw(sort=ts.ALPHABET, ascending=False)) == up[::-1]
     assert order(draw(sort="id")) == up
 
 
@@ -147,13 +147,13 @@ def test_the_column_can_be_in_the_data_or_with_the_subjects() -> None:
 
 
 def test_an_order_over_several_pictures() -> None:
-    plot = lanes(sort="alphabet", per_page=2)
+    plot = lanes(sort=ts.ALPHABET, per_page=2)
     first = plot._pages()[0]._spec.numbers
     assert [r["subject"] for r in first] == ["1015", "1022"]
 
 
 def test_the_figure_shows_what_the_numbers_say() -> None:
-    page = lanes(sort="alphabet")._layout_of()
+    page = lanes(sort=ts.ALPHABET)._layout_of()
     names = [t for t in texts(page, "text_columns") if t.startswith("10")]
     assert names == [*SUBJECTS["id"]]
     assert not faults(page)
@@ -196,11 +196,11 @@ def test_the_axis_fits_the_bars_that_are_shown() -> None:
 @pytest.mark.parametrize(
     ("words", "says"),
     [
-        ({"sort": "bset"}, "sort=: there is no column 'bset'. Did you mean 'best'"),
+        ({"sort": "bset"}, "sort=: there is no variable 'bset'. Did you mean 'best'"),
         ({"sort": "descending"}, "ascending=False"),
-        ({"sort": 5}, "sort=: write a column"),
-        ({"sort": []}, "sort=: write a column"),
-        ({"sort": {"best": "alphabet"}}, "sort=: write a column"),
+        ({"sort": 5}, "sort=: write a variable"),
+        ({"sort": []}, "sort=: write a variable"),
+        ({"sort": {"best": ts.ALPHABET}}, "sort=: write a variable"),
         ({"ascending": "yes"}, "ascending=: write True or False"),
         ({"ascending": [True, False]}, "one value for each"),
         ({"sort": ["best", "arm"], "ascending": True}, "one value for each"),
@@ -327,14 +327,14 @@ def rows_of(bars: Any = BARS, **words: Any) -> list[str]:
 
 def test_rows_of_a_subject_by_start_name_or_column() -> None:
     usual = ["Rash", "Pain", "Ache", "Cough"]
-    assert rows_of() == rows_of(sort="start") == rows_of(ascending=True) == usual
+    assert rows_of() == rows_of(sort=ts.START) == rows_of(ascending=True) == usual
     assert rows_of(ascending=False) == ["Cough", "Pain", "Ache", "Rash"]
-    assert rows_of(sort="alphabet") == ["Ache", "Cough", "Pain", "Rash"]
-    assert rows_of(sort="alphabet", ascending=False)[0] == "Rash"
+    assert rows_of(sort=ts.ALPHABET) == ["Ache", "Cough", "Pain", "Rash"]
+    assert rows_of(sort=ts.ALPHABET, ascending=False)[0] == "Rash"
     # Rash has a mild and a severe bar. The one that comes first decides.
     assert rows_of(sort="bad") == ["Rash", "Pain", "Cough", "Ache"]
     assert rows_of(sort="bad", ascending=False) == ["Rash", "Cough", "Pain", "Ache"]
-    assert rows_of(sort=["bad", "alphabet"], ascending=[False, True]) == [
+    assert rows_of(sort=["bad", ts.ALPHABET], ascending=[False, True]) == [
         "Cough", "Rash", "Pain", "Ache",
     ]  # fmt: skip
     plot = ts.plot.timeline(EFFECTS, 7, id="id", bars=BARS, sort="bad")
@@ -342,16 +342,16 @@ def test_rows_of_a_subject_by_start_name_or_column() -> None:
 
 
 def test_a_rule_for_each_heading() -> None:
-    assert rows_of(TWO, sort="alphabet")[-2:] == ["Iron", "Zinc"]
+    assert rows_of(TWO, sort=ts.ALPHABET)[-2:] == ["Iron", "Zinc"]
     found = rows_of(TWO, sort={"Effects": "bad"}, ascending={"Effects": False})
     assert found == ["Rash", "Cough", "Pain", "Ache", "Zinc", "Iron"]
     with pytest.raises(InputError, match=r"'Drugs' have no .*sort=\{'Effects': 'bad'"):
         rows_of(TWO, sort="bad")
-    with pytest.raises(InputError, match="'Efects' is not one of the headings"):
+    with pytest.raises(InputError, match="'Efects' is not one of the labels"):
         rows_of(TWO, sort={"Efects": "bad"})
-    with pytest.raises(InputError, match="write the heading here too"):
+    with pytest.raises(InputError, match="write the label here too"):
         rows_of(TWO, sort={"Effects": "bad"}, ascending=False)
     with pytest.raises(InputError, match="without a dictionary"):
         rows_of(sort={"Effects": "bad"})
-    with pytest.raises(InputError, match=r"no column 'bda'. Did you mean 'bad'"):
+    with pytest.raises(InputError, match=r"no variable 'bda'. Did you mean 'bad'"):
         rows_of(sort="bda")

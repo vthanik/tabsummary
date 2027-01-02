@@ -22,14 +22,14 @@
     baseline.
 
 `y`
-:   Column with the measured values: `y="AVAL"`. The highest value of each subject is
+:   Variable with the measured values: `y="AVAL"`. The highest value of each subject is
     used.
 
 `test`
-:   Column with the name of the test: `test="PARAMCD"`. `liver` and `bilirubin` refer to its values.
+:   Variable with the name of the test: `test="PARAMCD"`. `liver` and `bilirubin` refer to its values.
 
 `liver`
-:   Liver enzyme, as named in the column of `test`.
+:   Liver enzyme, as named in the variable of `test`.
 
     - A single test, for example `liver="ALT"`.
     - A list of tests, for example `liver=["ALT", "AST"]`. The highest value of all of them is used,
@@ -38,17 +38,17 @@
       apply to it, so the upper right quadrant is then called `Both high`.
 
 `bilirubin`
-:   Name of total bilirubin in the column of `test`, for example `bilirubin="BILI"`. Do not use direct
+:   Name of total bilirubin in the variable of `test`, for example `bilirubin="BILI"`. Do not use direct
     bilirubin.
 
 `upper`
 :   Upper limit of normal, by which all values are divided.
 
     - `upper=1`: if the values are multiples of the limit already.
-    - A column with the limit of each row, for example `upper="ANRHI"`.
+    - A variable with the limit of each row, for example `upper="ANRHI"`.
 
 `time`
-:   Numeric column with the day: `time="ADY"`. The two elevations must then occur within
+:   Numeric variable with the day: `time="ADY"`. The two elevations must then occur within
     `within_days`. A subject with both, but further apart, is marked with a cross and counted in
     parentheses, such as `(+1)`. Default: at any time.
 
@@ -91,11 +91,12 @@ safety = ts.subject_data(
 after = {"AVISITN": ">1"}
 ```
 
-### `test=`, `bilirubin=`: identify the tests
+### `y=`, `test=` and `bilirubin=`: the values and the tests
 
-`test` is the column with the name of the test. `liver` and `bilirubin` are its values for the
-liver enzyme and total bilirubin, and `upper` is the column with the upper limit of normal.
-`where` excludes the visit before treatment. The subjects in the upper right quadrant have their names:
+`y` is the variable with the values, and `test` the variable with the name of the test. `liver` and `bilirubin` are
+its values for the liver enzyme and total bilirubin, and `upper` is the variable with the upper limit of normal.
+`where` excludes the visit before treatment. Nobody is in the upper right quadrant here. A subject there has its
+name beside the point, as in the next example:
 
 ```python
 safety.plot.hys_law(
@@ -152,7 +153,7 @@ ts.plot.hys_law(
 
 ### `time=`: elevations close in time
 
-Set the column with the day. Both values must then be high within 30 days. Subject 2 had the
+Set the variable with the day. Both values must then be high within 30 days. Subject 2 had the
 high bilirubin three months after the high ALT and is drawn as a cross:
 
 ```python
@@ -199,7 +200,7 @@ How subjects are classified:
 
 ### `upper=`: the upper limit of normal
 
-If your column contains multiples of the upper limit, use `upper=1`:
+If your variable contains multiples of the upper limit, use `upper=1`:
 
 ```python
 labs["times"] = labs["value"] / labs["limit"]
@@ -266,7 +267,7 @@ safety.plot.hys_law(
 ).data_labels("n (%)")
 ```
 
-### `panels=`: one panel for each value of a column
+### `panels=`: one panel for each value of a variable
 
 The numbers in the quadrants then have no text, and a note explains them:
 
@@ -306,7 +307,7 @@ has the number of subjects of each group in each quadrant.
 
 ### Errors
 
-A name that is not in the column of `test`:
+A name that is not in the variable of `test`:
 
 ```{.python .error}
 ts.plot.hys_law(

@@ -11,6 +11,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._ask import Ask
 from .._errors import InputError
+from .._package_words import SubjectRule
 from .._print import rounded
 from . import _events, _read, _rows
 from ._colors import EDGE, HATCHES, INK, UNKNOWN, Style, styles
@@ -41,9 +42,11 @@ def waterfall(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
-    sort: str | Sequence[str] | None = None,
+    per_page: int | None = None,
+    sort: SubjectRule | None = None,
     ascending: bool | Sequence[bool] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -58,46 +61,50 @@ def waterfall(
 
     Args:
         data: Data frame with one row for each subject. After ``ts.subject_data`` you
-            can leave it out if the column belongs to the subjects:
+            can leave it out if the variable belongs to the subjects:
             ``patients.plot.waterfall("BESTCHG")``.
-        y: Column with the height of the bars, for example ``"BESTCHG"``. Subjects
+        y: Variable with the height of the bars, for example ``"BESTCHG"``. Subjects
             without a value have no bar, and a note counts them.
         color: What the color of the bars shows, for example ``color="BOR"``, the
-            recorded response. It never follows from the height of a bar. For a column
+            recorded response. It never follows from the height of a bar. For a variable
             of another data frame, write
             ``color={"data": adrs, "value": "AVALC", "where": {"PARAMCD": "BOR"}}``.
             Default: the groups in ``by``.
-        pair: Column that tells the bars of a subject apart, for example
+        pair: Variable that tells the bars of a subject apart, for example
             ``pair="AVISIT"``. They stand side by side, and the higher one decides the
             place of the subject.
         marks: Symbols at the end of the bars: a name for the legend, then the subjects,
             for example ``marks={"Died": {"where": {"DTHFL": "Y"}}}``. ``"split"`` is a
-            column whose values have a symbol each. ``"data"`` and ``"id"`` name
-            another data frame and its column with the subject.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
-        by: Column with the groups, for example ``"TRT01A"``. Each has its own color.
+            variable whose values have a symbol each. ``"data"`` and ``"id"`` name
+            another data frame and its variable with the subject.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
+        by: Variable with the groups, for example ``"TRT01A"``. Each has its own color.
         where: Selects rows, for example ``where={"PARAMCD": "SUMDIAM"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
-        sort: Order of the bars from left to right: a column of the subjects, for
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
+        sort: Order of the bars from left to right: a variable of the subjects, for
             example ``sort="BOR"``, a list such as ``sort=["BOR", "BESTCHG"]``, or
-            ``"alphabet"`` for the ids. Default: the highest bar first, and this also
-            decides between equal values.
+            ``ts.ALPHABET`` for the ids. Default: the highest bar first, and this
+            also decides between equal values.
         ascending: Direction of ``sort``. ``True``: smallest value first, or the first
-            level. A list has a value for each column. Without ``sort``,
+            level. A list has a value for each variable. Without ``sort``,
             ``ascending=True`` puts the lowest bar first.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, colors and panels, for example
-            ``{"BOR": ["CR", "PR", "SD", "PD"]}``. A list for the column in ``id``
+            ``{"BOR": ["CR", "PR", "SD", "PD"]}``. A list for the variable in ``id``
             chooses the subjects and their order.
-        labels: Labels for your columns, for example ``{"BOR": "Best response"}``.
+        labels: Labels for your variables, for example ``{"BOR": "Best response"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column or a group does not exist, or a subject has two values.
+        InputError: A variable or a group does not exist, or a subject has two values.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -114,7 +121,7 @@ def waterfall(
     asked = _read.question("waterfall", data, words, color)
     if y is None:
         raise InputError(
-            'waterfall(): name the column with the height of the bars, y="change".'
+            'waterfall(): name the variable with the height of the bars, y="change".'
         )
     y = asked.data.need(y, "y=")
     split = _read.group_split(asked)
@@ -193,7 +200,7 @@ class _Waterfall:
             if any(b.part == part[i] for b in own):
                 raise InputError(
                     f"Subject {self.names[int(subject[i])]} has more than one "
-                    f"{self.y}. Choose one row with where=, or name the column that "
+                    f"{self.y}. Choose one row with where=, or name the variable that "
                     "tells them apart with pair=."
                 )
             own.append(_Bar(int(subject[i]), float(y[i]), int(part[i])))

@@ -509,8 +509,8 @@ FEW = pd.DataFrame({"id": range(6), "arm": list("AB") * 3, "x": range(6), "y": 2
     [
         ("y", {"columns": "arm"}, "needs rows="),
         ("y", {"rows": "arm", "stat": "max"}, "stat="),
-        (["x"], {}, "two or more different columns"),
-        ("y", {"rows": "arm", "sort": "alphabet"}, "sort= is for percents"),
+        (["x"], {}, "two or more different variables"),
+        ("y", {"rows": "arm", "sort": ts.ALPHABET}, "sort= is for percents"),
         ("y", {"rows": "arm", "at_least": 2}, "at_least= is for percents"),
         ("y", {"rows": "arm", "correlation": "kendall"}, "correlation= needs a list"),
         ("arm", {"stat": "median"}, "stat= needs rows="),
@@ -518,7 +518,7 @@ FEW = pd.DataFrame({"id": range(6), "arm": list("AB") * 3, "x": range(6), "y": 2
         (["x", "y"], {"stat": "mean"}, "Leave stat= out"),
         (["x", "y"], {"rows": "arm"}, "Leave rows= out"),
         (["x", "y"], {"columns": "arm"}, "Leave columns= out"),
-        (["x", "y"], {"sort": "alphabet"}, "Leave sort= out"),
+        (["x", "y"], {"sort": ts.ALPHABET}, "Leave sort= out"),
         (["x", "y"], {"at_least": 2}, "Leave at_least= out"),
     ],
 )

@@ -189,7 +189,7 @@ def test_panels_say_how_many_in_their_heading_or_beside_the_names():
     plot = ts.plot.ecdf(data, "change", panels="week", id="id")
     sizes = data.dropna(subset="change")["week"].value_counts()
     want = [f"{w} (n = {sizes[w]})" for w in (2, 8)]
-    assert texts(plot._layout_of(), "panel_headings") == want
+    assert texts(plot._layout_of(), "panel_labels") == want
     grouped = draw(data, panels="week")
     n = data.dropna(subset="change").groupby(["week", "group"]).size()
     assert texts(grouped._layout_of(), "add_stats") == [
@@ -259,7 +259,7 @@ def test_all_values_equal():
     ("more", "says"),
     [
         ({"count": "below"}, "at or below"),
-        ({"x": "chnge"}, "^x=: there is no column 'chnge'. Did you mean 'change'"),
+        ({"x": "chnge"}, "^x=: there is no variable 'chnge'. Did you mean 'change'"),
         ({"at": "low"}, "at="),
         ({"at": True}, "at="),
         ({"at": {-4: "Responder"}}, r'\{"Responder": -4\}'),

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from typing import Any
 
 from .._errors import InputError
 from .._groups import many
@@ -27,6 +28,13 @@ def p_format(text: str | None) -> Iterator[None]:
         yield
     finally:
         _FORMAT.reset(token)
+
+
+def p_of_theme(theme: Any) -> str | None:
+    """What the theme of the study says with ``.precision(p=".4f")``."""
+    steps = [one for one in getattr(theme, "steps", ()) if one.name == "precision"]
+    said = [one.words["p"] for one in steps if "p" in one.words]
+    return str(said[-1]) if said and is_precision(said[-1]) else None
 
 
 def checked_p_format(text: object) -> str:

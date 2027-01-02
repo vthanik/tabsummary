@@ -2,7 +2,7 @@
   Figure 3
   Measurements of 344 penguins
 
-Scatter plots and correlations of each two of Bill length (mm), Bill depth (mm), Flipper (mm), Body mass (g), by group: Adelie, Chinstrap, Gentoo, 7.2 x 7.88 inches
+Scatter plots and correlations of each two of Bill length (mm), Bill depth (mm), Flipper (mm), Body mass (g), by group: Adelie, Chinstrap, Gentoo, 7.2 x 7.9 inches
 2 of 344 subjects are not shown: 2 with fewer than two values.
 r = Pearson correlation. n = subjects with both values.
 Larger symbols = up to 3 points at the same position. Histograms: number of subjects.

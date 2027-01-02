@@ -1,0 +1,18 @@
+Table 1. Patients in intensive care
+────────────────────────────────────────────────────────────
+Variables                     Level  Is null     Overall
+────────────────────────────────────────────────────────────
+n                                               1000
+Age (years), median (Q1-Q3)              0        68 (53-79)
+SysABP (mmHg), mean (SD)               291    114.25 (40.16)
+Height (cm), mean (SD)                 475    170.09 (22.06)
+Weight (kg), mean (SD)                 302     82.93 (23.83)
+ICU type, n (%)               CCU        0       162 (16.2)
+                              CSRU               202 (20.2)
+                              MICU               380 (38.0)
+                              SICU               256 (25.6)
+In-hospital mortality, n (%)  0          0       864 (86.4)
+                              1                  136 (13.6)
+────────────────────────────────────────────────────────────
+Abbreviations: ICU, intensive care unit; SysABP, systolic arterial
+blood pressure.

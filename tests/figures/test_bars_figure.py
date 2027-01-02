@@ -194,7 +194,7 @@ def test_parts_stand_on_each_other_up_to_100():
 
 def test_each_subject_counts_at_its_worst():
     plot = effects(stack="severity", panels="group")
-    headings = texts(plot._layout_of(), "panel_headings")
+    headings = texts(plot._layout_of(), "panel_labels")
     assert headings == [t for g in ARMS for t in (g, f"N = {SIZE[g]}")]
     seen = 0
     for i, group in enumerate(ARMS):
@@ -342,7 +342,7 @@ def test_a_known_order_goes_before_the_most_frequent():
     assert plot.numbers["name"].tolist() == ["Week 4", "Week 8", "Week 12"]
     grades = pd.DataFrame({"g": [3] * 5 + [1] * 2 + [2]})
     assert ts.plot.bars(grades, "g").numbers["name"].tolist() == ["1", "2", "3"]
-    plot = ts.plot.bars(grades, "g", sort="subjects")
+    plot = ts.plot.bars(grades, "g", sort=ts.FREQUENCY)
     assert plot.numbers["name"].tolist() == ["3", "1", "2"]
     colors = pd.DataFrame({"c": ["red"] * 2 + ["blue"] * 3})
     assert ts.plot.bars(colors, "c").numbers["name"].tolist() == ["blue", "red"]
@@ -354,7 +354,7 @@ def test_sort_and_its_direction():
     counts = effects(sort="Placebo", ascending=True).numbers
     placebo = counts.loc[counts["group"] == "Placebo", "percent"]
     assert placebo.is_monotonic_increasing
-    by_name = effects(sort="alphabet").numbers["name"]
+    by_name = effects(sort=ts.ALPHABET).numbers["name"]
     assert [*dict.fromkeys(by_name)] == sorted({*by_name}, key=str.casefold)
 
 
@@ -489,7 +489,7 @@ def test_a_line_shown_in_one_panel_is_counted_in_all():
     sizes = who.groupby(["sex", "group"]).size()
     lines = [f"N = {', '.join(str(sizes[s, g]) for g in ARMS)}" for s in "FM"]
     page = plot._layout_of()
-    assert texts(page, "panel_headings") == ["F", lines[0], "M", lines[1]]
+    assert texts(page, "panel_labels") == ["F", lines[0], "M", lines[1]]
     note = "N = number of subjects in each group, in the order of the legend."
     assert note in plot.notes and "Placebo" in texts(page, "legend")
 
@@ -512,14 +512,14 @@ def test_a_panel_for_each_group_also_for_a_whole():
     page = plot._layout_of()
     names = [p.panel.name for p in page.plots]
     assert sorted(names) == sorted([*ARMS, "Any dose", "All"])
-    assert "N = 254" in texts(page, "panel_headings")
+    assert "N = 254" in texts(page, "panel_labels")
     assert texts(page, "legend") == []
     with pytest.raises(InputError, match="Leave out panels="):
         ages(panels="group").add_comparison("p-value", to=ARMS[0])
 
 
 def test_the_legend_shows_the_number_that_is_100_percent():
-    plot = effects(percent_of="with a record")
+    plot = effects(percent_of=ts.WITH_RECORD)
     whole = plot.numbers.groupby("group")["N"].max()
     assert whole["Placebo"] < 86
     legend = texts(plot._layout_of(), "legend")
@@ -634,7 +634,7 @@ def doses(**more):
 def test_no_n_above_a_panel_if_each_bar_has_its_own(stack):
     table, who, more = doses(percent_of="arm", stack=stack)
     plot = ts.plot.bars(table, "arm", out_of=who, **more)
-    assert texts(plot._layout_of(), "panel_headings") == ["X", "Y"]
+    assert texts(plot._layout_of(), "panel_labels") == ["X", "Y"]
     found = plot.numbers.groupby(["panel", "name"])["N"].unique()
     size = {"K": 3, "L": 4, "M": 5, "N": 6}
     for (panel, name), out_of in found.items():
@@ -653,25 +653,25 @@ def test_the_n_above_a_panel_is_the_group_also_with_at_risk():
     risk = {name: {"sex": "M"} for name in "KLMN"}
     with pytest.warns(ts.SummaryWarning, match="not counted"):
         plot = ts.plot.bars(table, "arm", out_of=who, at_risk=risk, **more)
-    found = texts(plot._layout_of(), "panel_headings")
+    found = texts(plot._layout_of(), "panel_labels")
     assert found == ["X", "N = 18", "Y", "N = 18"]
     assert (plot.numbers["N"] == (who["sex"] == "M").sum()).all()
 
 
-@pytest.mark.parametrize("base", ["arm", "with a record"])
+@pytest.mark.parametrize("base", ["arm", ts.WITH_RECORD])
 def test_subjects_with_a_row_are_100_percent_without_out_of(base):
     table, who, more = doses(percent_of=base)
     alone = ts.plot.bars(table, "arm", **more).numbers
     pd.testing.assert_frame_equal(
         alone, ts.plot.bars(table, "arm", out_of=who, **more).numbers
     )
-    if base == "with a record":
+    if base == ts.WITH_RECORD:
         assert set(alone["N"]) == {18, 15}
 
 
 def test_out_of_is_still_asked_for_where_100_percent_is_not_known():
     table, _, more = doses()
-    with pytest.raises(InputError, match='write percent_of="with a record"'):
+    with pytest.raises(InputError, match=r"write percent_of=ts\.WITH_RECORD"):
         ts.plot.bars(table, "arm", **more)
     twice = table.assign(period=table["event"])  # a subject in both groups
     with pytest.raises(InputError, match="out_of="):
@@ -702,7 +702,7 @@ def test_no_highest_level_if_every_subject_has_one():
 @pytest.mark.parametrize(
     ("more", "says"),
     [
-        ({"stack": 3}, "write True, or one column"),
+        ({"stack": 3}, "write True, or one variable"),
         ({"stack": True, "at_least": "5%"}, "all parts"),
         ({"stats": "mean"}, "stats"),
         ({"stats": "percent (ci)", "stack": True}, "stats=: .*Leave out stack="),

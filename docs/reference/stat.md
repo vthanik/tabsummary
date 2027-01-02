@@ -15,7 +15,7 @@ ts.stat.t_test(high, placebo)
 ```
 
 **Input.** `x`, `y`, `time`, `event`, `group` and similar parameters are lists of values: a Python
-list, a NumPy array, or a column of a data frame. Missing values are left out. The functions for
+list, a NumPy array, or a variable of a data frame. Missing values are left out. The functions for
 percentages take counts instead: `events` is the number of subjects with the event in each group, and
 `out_of` the number of all subjects.
 
@@ -40,8 +40,7 @@ Write the name of a line after a dot to use its value. The numbers are not round
 
 ```python
 answer = ts.stat.t_test(high, placebo)
-answer.p_value
-answer.more["sd_pooled"]
+answer.p_value, answer.more["sd_pooled"]
 ```
 
 The parts of an `Answer`:

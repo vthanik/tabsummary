@@ -12,7 +12,7 @@ from numpy.typing import ArrayLike
 
 from .._errors import InputError, one_of
 from ._catalogue import Entry
-from ._design import WEIGHTS, Design, by_column, make_design
+from ._design import WEIGHTS, Design, Floats, by_column, make_design
 from ._fit import (
     LINEAR,
     LOGARITHMS,
@@ -39,6 +39,12 @@ __all__ = ["linear"]
 
 class _F(Solution):
     test_name = "F test, type 3"
+
+    def estimate(self, c: Floats) -> float:
+        """What is left of rounding is no effect either, if the model fits exactly."""
+        found = super().estimate(c)
+        noise = 1e-12 * float(abs(c) @ abs(self.beta))
+        return 0.0 if abs(found) <= noise and not self.cov.any() else found
 
 
 def linear(
@@ -70,13 +76,13 @@ def linear(
     value
         The outcome. Rows with a missing value anywhere are excluded and counted.
     data
-        A data frame, or a dictionary with the columns by name.
+        A data frame, or a dictionary with the variables by name.
     predictors
         ``["TRT01A", "BASE", "TRT01A*SEX"]``, or one name. ``"a*b"`` is both and their
-        interaction, ``"a:b"`` the interaction only. Without it: all columns.
+        interaction, ``"a:b"`` the interaction only. Without it: all variables.
     reference
         The level that the others are compared with, such as ``{"TRT01A": "Placebo"}``.
-        Without it, the first level. A column of numbers that is named here is a
+        Without it, the first level. A variable of numbers that is named here is a
         category.
     levels
         All levels of a category in their order, such as
@@ -93,7 +99,8 @@ def linear(
         Fit the logarithms of ``value``. The effects are then ratios of geometric means
         (``.ratios``), and the adjusted means are geometric means.
     id
-        The subject of each row, or the name of its column. Only to count the subjects.
+        The subject of each row, or the name of its variable. Only to count the
+        subjects.
     confidence
         ``0.90`` gives 90% limits.
     """
@@ -205,8 +212,8 @@ def sums_of_squares(design: Design, solution: Solution) -> Named:
 def inflation(design: Design, estimates: Iterable[Row]) -> Named:
     """The variance inflation of each term.
 
-    One column: 1 / (1 - R squared) of the regression on all others, as VIF of PROC
-    REG. Several columns: the generalized one of Fox and Monette (1992), Journal of
+    One variable: 1 / (1 - R squared) of the regression on all others, as VIF of PROC
+    REG. Several variables: the generalized one of Fox and Monette (1992), Journal of
     the American Statistical Association 87:178, one number for the whole term.
     ``nan`` for a term without an effect that can be estimated.
     """

@@ -40,6 +40,7 @@ def sankey(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -57,31 +58,34 @@ def sankey(
 
     Args:
         data: Data frame with one row for each subject and visit, or one row for each
-            subject with a column for each visit.
-        value: Column with the category, for example ``"response"``, or a list with a
-            column for each visit, for example ``["before", "after"]``. At most 10
+            subject with a variable for each visit.
+        value: Variable with the category, for example ``"response"``, or a list with a
+            variable for each visit, for example ``["before", "after"]``. At most 10
             categories; combine some with ``levels`` if there are more.
-        x: Column with the visit, for example ``x="month"``. Required if ``value`` is
-            one column. The figure shows 2 to 8 visits; select them in ``levels``.
-        id: Column that identifies the subject, for example ``id="patient"``.
-        by: Column with the groups, for example ``by="arm"``. Each group has its own
+        x: Variable with the visit, for example ``x="month"``. Required if ``value`` is
+            one variable. The figure shows 2 to 8 visits; select them in ``levels``.
+        id: Variable that identifies the subject, for example ``id="patient"``.
+        by: Variable with the groups, for example ``by="arm"``. Each group has its own
             plot.
         where: Selects rows, for example ``where={"country": "France"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``. Those without
             any row are then shown as "Missing".
         levels: Selection, order and names of the visits, categories and groups, for
             example ``levels={"month": {"Month 2": 2, "Month 6": 6}}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a plot for all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"response": "Best response"}``.
+        labels: Labels for your variables, for example
+            ``{"response": "Best response"}``.
 
     Returns:
         A `Figure`. ``.numbers`` has a row for each bar and each band.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a subject has two
+        InputError: A variable, a group or a value does not exist, or a subject has two
             categories at one visit.
 
     Examples:
@@ -163,25 +167,25 @@ class _Steps:
 def _steps(asked: Ask, value: Any, x: str | None, notes: list[str]) -> _Steps:
     if value is None:
         raise InputError(
-            "sankey(): name the column with the category and x=, or a list of "
-            'columns, ["before", "after"].'
+            "sankey(): name the variable with the category and x=, or a list of "
+            'variables, ["before", "after"].'
         )
     if isinstance(value, str):
         asked.data.need(value, "value")
         if x is None:
             raise InputError(
-                f"sankey(): when was {value} measured? Name the column with x=, or "
-                "write a list of columns, one for each visit."
+                f"sankey(): when was {value} measured? Name the variable with x=, or "
+                "write a list of variables, one for each visit."
             )
         return _long(asked, value, x, notes)
     if x is not None:
-        raise InputError("x=: has no meaning with a list of columns.")
+        raise InputError("x=: has no meaning with a list of variables.")
     if not isinstance(value, list | tuple) or not 2 <= len(value) <= 8:
-        raise InputError("sankey(): write 2 to 8 columns, one for each visit.")
+        raise InputError("sankey(): write 2 to 8 variables, one for each visit.")
     for name in value:
         asked.data.need(name, "value")
     if len(set(value)) < len(value):
-        raise InputError("sankey(): a column is listed twice.")
+        raise InputError("sankey(): a variable is listed twice.")
     return _wide(asked, [*value])
 
 
@@ -198,7 +202,7 @@ def _that_occur(steps: _Steps, everybody: Mask) -> _Steps:
 def _long(asked: Ask, value: str, x: str, notes: list[str]) -> _Steps:
     data = asked.data
     if asked.people.id is None:
-        raise InputError("sankey(): name the column with the subject, id=.")
+        raise InputError("sankey(): name the variable with the subject, id=.")
     visits = _read.values_in_order(asked, data, data.need(x, "x="))
     if not 2 <= len(visits) <= 8:
         raise InputError(
@@ -219,7 +223,7 @@ def _long(asked: Ask, value: str, x: str, notes: list[str]) -> _Steps:
 
 
 def _wide(asked: Ask, columns: Sequence[str]) -> _Steps:
-    """The same names in the same order for all columns."""
+    """The same names in the same order for all variables."""
     data = asked.data
     said = next((asked.levels[c] for c in columns if c in asked.levels), None)
     if said is None:
@@ -394,8 +398,8 @@ class _Picture:
         heads = [layout.lines(v, top, space) if shown else [] for v in visits]
         self.deep = deep = max(map(len, heads)) * top.line
         self.above = deep + 0.6 * f + 0.95 * self.font.size
-        title = self.looks.font("panel_headings")
-        named = self.looks.visible("panel_headings") and self.groups[0][0]
+        title = self.looks.font("panel_labels")
+        named = self.looks.visible("panel_labels") and self.groups[0][0]
         panels = [Panel(n, size=f"(N = {many})") for n, many in self.groups]
         said = [
             layout.lines(layout._heading_of(p), title, self.wide) if named else []
@@ -421,8 +425,9 @@ class _Picture:
             left = 0.5 + column * (self.wide + between)
             y = self.sheet.out.height - row * step
             for j, line in enumerate(said[i]):
-                self.sheet.write(line, title, left, y - (j + 0.5) * title.line,
-                                 "panel_headings", panel=group)  # fmt: skip
+                x = left + layout._shift(self.wide - width(line, title))
+                self.sheet.write(line, title, x, y - (j + 0.5) * title.line,
+                                 "panel_labels", panel=group)  # fmt: skip
             y -= titles
             self._heads(heads, top, left, y - deep, group)
             y -= self.above

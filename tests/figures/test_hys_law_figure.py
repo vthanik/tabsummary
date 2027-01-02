@@ -245,12 +245,12 @@ def test_hys_law_is_about_alt_and_ast() -> None:
 @pytest.mark.parametrize(
     ("more", "message"),
     [
-        ({"id": None}, 'write id="subject" for the column with the subject'),
+        ({"id": None}, 'write id="subject" for the variable with the subject'),
         ({"test": None}, 'write test="test"'),
         ({"bilirubin": "ALT"}, "names a test that is in liver= too"),
         ({"bilirubin": "XY"}, r"bilirubin=: test never holds 'XY'\. It holds: 'ALT'"),
         ({"liver": "ALAT"}, "liver=: test never holds 'ALAT'"),
-        ({"upper": 0}, "a column or a number above 0"),
+        ({"upper": 0}, "a variable or a number above 0"),
         ({"limits": 3}, "write two multiples"),
         ({"within_days": 30}, "within_days= needs time="),
         ({"stats": "%"}, "stats"),

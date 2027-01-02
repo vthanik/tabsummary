@@ -298,7 +298,7 @@ def test_a_subject_in_lost_and_stopped_is_counted_once() -> None:
         ({"stopped": {"B": {"id": 3}, "C": {"id": 3}}}, "two reasons"),
         ({"levels": {"arm": ["Group 1"]}}, "'Group 2' are in no group"),
         ({"stopped": "ends"}, "Did you mean 'end'"),
-        ({"stopped": 3}, "write a column, or who it was"),
+        ({"stopped": 3}, "write a variable, or who it was"),
         ({"stopped": {}}, "is empty"),
         ({"received": "got"}, "write who it was"),
         ({"excluded": {"id": ">0"}}, "but also in excluded="),
@@ -361,7 +361,7 @@ def test_the_names_of_low_stages_are_whole() -> None:
         flow(data, by="arm", excluded="out", stopped=lost, analyzed={"used": "Y"}),
     ):
         page = plot._layout_of()
-        assert {"Enrollment", "Allocation"} <= set(texts(page, "panel_headings"))
+        assert {"Enrollment", "Allocation"} <= set(texts(page, "panel_labels"))
         assert faults(page) == []
 
 
@@ -415,7 +415,7 @@ def test_each_part_can_be_changed() -> None:
     plot = flow(study(), **FULL)
     page = (
         plot.boxes(color="#EEEEEE", linewidth=2).arrows(color="gray")
-        .data_labels(fontsize=7, color="navy").panel_headings(fontsize=6)
+        .data_labels(fontsize=7, color="navy").panel_labels(fontsize=6)
         .stripes(color="lightblue").texts({"Randomized": "Randomised"})
         .title("Participants")._layout_of()
     )  # fmt: skip
@@ -424,7 +424,7 @@ def test_each_part_can_be_changed() -> None:
     assert looks["stripes"]["color"] == "lightblue"
     fonts = {t.part: t.font for t in page.texts}
     assert (fonts["data_labels"].size, fonts["data_labels"].color) == (7, "navy")
-    assert fonts["panel_headings"].size == 6
+    assert fonts["panel_labels"].size == 6
     assert any(t.startswith("Randomised") for t in texts(page))
     assert faults(page) == [] and list(crossed(page)) == []
 
@@ -434,7 +434,7 @@ def test_the_words_of_one_subject() -> None:
     said = {"Randomized": "Randomised", "Analyzed": "Analysed", "Analysis": "End"}
     page = plot.texts(said)._layout_of()
     assert {"Randomised", "Analysed"} <= {k for box in counts(page) for k in box}
-    assert "End" in texts(page, "panel_headings")
+    assert "End" in texts(page, "panel_labels")
     assert plot.alt == "Flow of 1 subject: 1 randomized (A 1)"
     with pytest.raises(InputError, match="Did you mean 'Randomized"):
         plot.texts({"Randomised": "x"}).notes  # noqa: B018
@@ -455,7 +455,7 @@ def test_the_words_of_all_groups_change_together() -> None:
 def test_parts_can_be_hidden() -> None:
     plot = flow(study(), **FULL)
     bare = plot.boxes(visible=False).arrows(visible=False).stripes(visible=False)
-    page = bare.panel_headings(visible=False)._layout_of()
+    page = bare.panel_labels(visible=False)._layout_of()
     assert page.boxes == [] and page.marks == []
     assert {t.part for t in page.texts} == {"data_labels"}
     assert faults(page) == []
@@ -474,7 +474,7 @@ def test_a_sheet_has_no_axes() -> None:
 
 def test_the_names_of_its_parts() -> None:
     names = flow(study(), **FULL).show(names=True)
-    assert {"boxes", "arrows", "data_labels", "stripes", "panel_headings"} <= {
+    assert {"boxes", "arrows", "data_labels", "stripes", "panel_labels"} <= {
         i.key for i in names._items
     }
 

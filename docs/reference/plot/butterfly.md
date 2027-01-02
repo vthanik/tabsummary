@@ -22,15 +22,15 @@
     without an event are not in it, so the figure also needs all subjects, from `ts.subject_data` or
     `out_of`.
 
-    After `ts.subject_data`, you can leave it out to count a column of the subjects themselves.
+    After `ts.subject_data`, you can leave it out to count a variable of the subjects themselves.
 
 `column`
-:   Column to count, for example `"AEDECOD"`, the name of the adverse event, or a column of the
+:   Variable to count, for example `"AEDECOD"`, the name of the adverse event, or a variable of the
     subjects such as `"AGEGR1"`, the age group. Each value becomes a row. Empty cells have the row
     [`Missing`](bars.md#missing-values).
 
 `stack`
-:   Column with the severity of the event: `stack="AESEV"`. Each bar is divided from mild, in the
+:   Variable with the severity of the event: `stack="AESEV"`. Each bar is divided from mild, in the
     middle, to severe, at the end. A subject with several events of the same kind is counted once,
     at the worst, so the length of the bar does not change.
 
@@ -51,15 +51,17 @@
 `sort`
 :   Order of the events, from top to bottom.
 
-    - `"subjects"`: most subjects first. This is the default.
-    - `"events"`: most rows first. A subject can count several times.
-    - `"alphabet"`: alphabetical.
+    - `ts.FREQUENCY`: most subjects first. This is the default.
+    - `ts.EVENTS`: most rows first. A subject can count several times.
+    - `ts.ALPHABET`: alphabetical.
     - The name of one of your groups, for example `"Placebo"`: the highest percent in this group first.
-    - The name of a numeric column of your data: the smallest value first.
-    - A list of these, for example `["Placebo", "alphabet"]`: the second rule breaks ties of the first.
+    - The name of a numeric variable of your data: the smallest value first.
+    - A list of these, for example `["Placebo", ts.ALPHABET]`: the second rule breaks ties of the first.
 
     For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
     "Vomiting"]}`.
+
+    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events.
 
 `ascending`
 :   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
@@ -74,7 +76,7 @@
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
     percent of this event is then calculated only for the men. If another subject has the event, it is
-    not counted, and a warning says so. Write the condition as in `where`, with a column of the
+    not counted, and a warning says so. Write the condition as in `where`, with a variable of the
     subjects. All other events do not change.
 
 `per_page`
@@ -115,7 +117,7 @@ began = {"TRTEMFL": "Y"}
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%")
 ```
 
-### `column=`: another column
+### `column=`: another variable
 
 `AEBODSYS` is the system organ class of each event. A subject is counted once in each class:
 
@@ -164,7 +166,7 @@ safety.plot.butterfly(
 )
 ```
 
-### `stats=`: show counts
+### `stats=`: the number of subjects
 
 The default is `"percent"`. `"n"` shows the number of subjects:
 
@@ -184,18 +186,19 @@ safety.plot.butterfly(adae, "AEDECOD", where=began, at_least=10)
 
 ### `sort=`: sort the rows
 
-The default is `"subjects"`, the number of subjects with the event. `"events"` counts all
-events, including several of one subject:
+The default is `ts.FREQUENCY`, the number of subjects with the event. `ts.EVENTS` counts all
+events, including several of one subject. Application site irritation moves above rash, because fewer subjects
+had it, but more often:
 
 ```python
-safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort="events")
+safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort=ts.EVENTS)
 ```
 
-`"alphabet"` sorts by name:
+`ts.ALPHABET` sorts by name:
 
 ```python
 safety.plot.butterfly(
-    adcm, "CMCLAS", sort="alphabet", labels={"CMCLAS": "Medication class"}
+    adcm, "CMCLAS", sort=ts.ALPHABET, labels={"CMCLAS": "Medication class"}
 )
 ```
 
@@ -208,21 +211,8 @@ safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort="Placeb
 The second value of a list is used for ties:
 
 ```python
-order = ["Placebo", "alphabet"]
+order = ["Placebo", ts.ALPHABET]
 safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", sort=order)
-```
-
-`ascending=True` puts the smallest number at the top. With a list in `sort`, write a list here too:
-
-```python
-safety.plot.butterfly(
-    adae,
-    "AEDECOD",
-    where=began,
-    at_least="10%",
-    sort=["Placebo", "alphabet"],
-    ascending=[True, True],
-)
 ```
 
 With `levels`, you set the order and select the events:
@@ -230,6 +220,28 @@ With `levels`, you set the order and select the events:
 ```python
 stomach = ["Nausea", "Vomiting", "Diarrhoea"]
 safety.plot.butterfly(adae, "AEDECOD", where=began, levels={"AEDECOD": stomach})
+```
+
+### `ascending=`: turn the order around
+
+`ascending=True` puts the smallest first:
+
+```python
+safety.plot.butterfly(adae, "AEDECOD", where=began, at_least="10%", ascending=True)
+```
+
+With a list in `sort`, write a list here too. Here, the highest percent with placebo is at the top, and equal
+percents go from Z to A:
+
+```python
+safety.plot.butterfly(
+    adae,
+    "AEDECOD",
+    where=began,
+    at_least="10%",
+    sort=["Placebo", ts.ALPHABET],
+    ascending=[False, False],
+)
 ```
 
 ### `at_risk=`: events that only some subjects can have

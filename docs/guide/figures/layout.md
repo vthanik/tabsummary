@@ -6,7 +6,9 @@ hide:
 
 # The layout of a figure
 
-Every area and every part of a figure has a name. Point at one to see what it is and how to change it.
+Every area and every part of a figure has a name. Point at one to see what it is and how to change it. Click to keep it, then copy the line.
+
+With the keyboard, Tab goes from part to part, Enter goes to the line, and Escape goes back.
 
 {{graph_layout}}
 

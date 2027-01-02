@@ -56,7 +56,7 @@ def random_forest(seed: int) -> tuple[Any, Any]:
             )  # fmt: skip
     plot = ts.plot.forest(
         pd.DataFrame(rows), label="label", estimate="y", low="a", high="b",
-        heading="head" if heads else None,
+        sections="head" if heads else None,
         panels="panel" if len(panels) > 1 else None,
         columns=r.choice([None, "n", ["n", "text"]]), p=r.choice([None, "p"]),
         weight=r.choice([None, "n"]),
@@ -132,7 +132,8 @@ def random_boxes(seed: int, horizontal: bool = False) -> tuple[Any, Any]:
                 try:
                     return p.add_bracket(*pair, text=text, **{at: x})
                 except InputError as error:
-                    if "were not compared" not in str(error):
+                    known = "were not compared|not estimable|have a bracket"
+                    if not re.search(known, str(error)):
                         raise
                     return p
 
@@ -206,9 +207,8 @@ def random_bars(seed: int) -> tuple[Any, Any]:
                 try:
                     return p.add_bracket(*pair)
                 except InputError as error:
-                    if "not compared" not in str(error) and "there is no" not in str(
-                        error
-                    ):
+                    known = "not compared|there is no|not estimable"
+                    if not re.search(known, str(error)):
                         raise
                     return p
 

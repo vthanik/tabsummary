@@ -124,9 +124,9 @@ def mmrm(
         What the model holds, such as ``["TRT01A*AVISIT", "BASE*AVISIT"]``. ``"a*b"`` is
         both and their interaction, ``"a:b"`` the interaction only. Always needed.
     id
-        The subject of each row: the name of its column, or the column.
+        The subject of each row: the name of its variable, or the variable.
     time
-        The name of the column with the visit.
+        The name of the variable with the visit.
     covariance
         How the visits of a subject go together: one of the structures above.
     group
@@ -152,7 +152,9 @@ def mmrm(
     complete = ~np.isnan(y)
     for word, name in (("time", time), ("group", group)):
         if name is not None and name not in data:
-            raise InputError(f"{word}= names {name!r}, which is not a column of data.")
+            raise InputError(
+                f"{word}= names {name!r}, which is not a variable of data."
+            )
     predictors = [predictors] if isinstance(predictors, str) else list(predictors)
     extra = [c for c in (time, group) if c is not None]
     outside = [c for c in extra if not _is_used(c, predictors)]

@@ -286,3 +286,18 @@ def test_a_name_at_a_line_keeps_away_from_the_box_in_the_corner() -> None:
     around = rectangle(np.array([[box.x, box.y], [box.x + box.w, box.y + box.h]]))
     assert names
     assert not [t.line for t in names if meets(around, t.corners)]
+
+
+def test_a_missing_value_is_no_place() -> None:
+    for wrong in (np.nan, [2, np.nan], float("inf")):
+        with pytest.raises(InputError, match=r"(nan|inf) is no place on the y axis"):
+            own().add_refline(y=wrong)
+    with pytest.raises(InputError, match="nan is no place on the x axis"):
+        own().add_text("here", x=np.nan, y=2)
+    with pytest.raises(InputError, match="nan is no place on the y axis"):
+        own().add_shading(y=(1, np.nan))
+
+
+def test_a_value_named_twice_is_one_line() -> None:
+    lines = own().add_refline(y=[3, 2, 2.0, 3])._spec.refs
+    assert [r.at for r in lines if r.part == "reflines"] == [(3,), (2,)]

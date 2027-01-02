@@ -21,7 +21,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         },
         labels={"LDDTHELD": "Time of death", "DTHCAUS": "Cause"},
     )
-    .add_count(label="Patients who died", where={"DTHFL": "Y"})
+    .add_count(rows="Patients who died", where={"DTHFL": "Y"})
     .add_count("DTHCAUS", inside="LDDTHELD", where={"DTHFL": "Y"})
     .title("Table 14.3.2.1", "Deaths", "Safety population")
     .save("deaths.pdf", "deaths.docx", "deaths.rtf", "deaths.xlsx")

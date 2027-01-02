@@ -16,6 +16,7 @@ from . import _points, _read
 from ._base import Draft
 from ._colors import styles
 from ._layout import EVERYBODY
+from ._limits import limit
 from ._parts import parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Results, Spec, no_values
 from .figure import Figure, of_study
@@ -35,8 +36,10 @@ def shift(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     low: str | float | None = None,
     high: str | float | None = None,
     multiples: bool = False,
@@ -58,21 +61,25 @@ def shift(
     Args:
         data: Data frame with one row for each subject, test and visit. Select a test
             with ``where={"PARAMCD": "ALT"}``, or use ``panels`` for one plot each.
-        y: Column with the measured values, for example ``"AVAL"``. Its label is used
+        y: Variable with the measured values, for example ``"AVAL"``. Its label is used
             for both axes, so include the unit in ``labels``.
-        baseline: Baseline value of each subject: a column such as ``"BASE"``, or the
+        baseline: Baseline value of each subject: a variable such as ``"BASE"``, or the
             rows that hold it, such as ``baseline={"AVISIT": "Baseline"}``.
         take: Later value to show: ``"highest"``, ``"lowest"`` or ``"last"``.
-        time: Column with the day or the number of the visit, for example ``"ADY"``.
+        time: Variable with the day or the number of the visit, for example ``"ADY"``.
             Required for ``take="last"``. If ``baseline`` selects rows, only later
             values are then used.
-        by: Column with the groups, for example ``"TRT01A"``.
-        id: Column that identifies the subject. Without it, each row counts as one.
+        by: Variable with the groups, for example ``"TRT01A"``.
+        id: Variable that identifies the subject. Without it, each row counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
-        low: Lower limit of normal, a number or a column, for example ``low=2.1``. The
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
+        low: Lower limit of normal, a number or a variable, for example ``low=2.1``. The
             figure then shows how many of those who were not low became low.
         high: Upper limit of normal, for example ``high="ANRHI"``. If a limit differs
             between subjects, a band covers the range of the limits.
@@ -85,13 +92,13 @@ def shift(
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"ARM": ["Placebo", "Low Dose"]}``.
-        labels: Labels for your columns, for example ``{"AVAL": "ALT (U/L)"}``.
+        labels: Labels for your variables, for example ``{"AVAL": "ALT (U/L)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a subject has
+        InputError: A variable, a group or a value does not exist, or a subject has
             several values at baseline.
 
     Examples:
@@ -183,7 +190,7 @@ class _Shift:
         day = np.zeros(len(y))
         if time is not None:
             day = data.floats(data.need(time, "time="), "time=")
-        low, high = (self._limit(w) for w in ("low", "high"))
+        low, high = (limit(data, w, self.limits[w]) for w in ("low", "high"))
         first, later = self._baseline(baseline, y)
         use = (subject >= 0) & (self.group >= 0) & (self.panel >= 0)
         who = _read.subject_names(asked)
@@ -210,17 +217,6 @@ class _Shift:
             )  # fmt: skip
         self._say_lost(use, reasons, len(seen))
 
-    def _limit(self, which: str) -> Floats:
-        """The limit for each row."""
-        said, data = self.limits[which], self.asked.data
-        if said is None:
-            return np.full(data.count, np.nan)
-        if isinstance(said, str):
-            return data.finite(data.need(said, f"{which}="), f"{which}=")
-        if isinstance(said, bool) or not isinstance(said, int | float):
-            raise InputError(f"{which}=: write a column or a number, not {said!r}.")
-        return np.full(data.count, float(said))
-
     def _baseline(self, baseline: Any, y: Floats) -> tuple[Floats, Mask]:
         """The baseline value in its rows, and which rows are later values."""
         data = self.asked.data
@@ -229,8 +225,8 @@ class _Shift:
             return np.where(rows, y, np.nan), ~rows
         if baseline is None:
             raise InputError(
-                'shift(): baseline= is the column with the baseline value, "base", or '
-                'says which rows have it: {"visit": "Baseline"}.'
+                'shift(): baseline= is the variable with the baseline value, "base", '
+                'or says which rows have it: {"visit": "Baseline"}.'
             )
         column = data.need(baseline, "baseline=")
         return data.finite(column, "baseline="), np.ones(data.count, bool)

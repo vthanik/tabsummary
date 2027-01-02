@@ -183,7 +183,7 @@ def emax(
 
     def predict(data: Mapping[str, Any]) -> list[Row]:
         if "dose" not in data:
-            raise InputError("The new data need the column 'dose'.")
+            raise InputError("The new data need the variable 'dose'.")
         at = outcome(data["dose"], "dose")
         s = np.array([math.log(theta[2]), *([math.log(theta[3])] if hill else [])])
         value = theta[0] + theta[1] * curve(s, np.nan_to_num(at))

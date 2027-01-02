@@ -219,11 +219,11 @@ def test_odd_numbers_and_long_names(n: int, groups: int) -> None:
 @pytest.mark.parametrize(
     ("more", "message"),
     [
-        ({"baseline": None}, "baseline= is the column"),
+        ({"baseline": None}, "baseline= is the variable"),
         ({"take": "last"}, 'take="last" needs time='),
         ({"take": "first"}, "take"),
         ({"multiples": True}, "needs high="),
-        ({"high": True}, "high=: write a column or a number"),
+        ({"high": True}, "high=: write a variable or a number"),
         ({"changes": 0}, "changes=: write a number other than 0"),
         ({}, "more than one baseline value: 1 and 2"),
     ],

@@ -14,6 +14,7 @@ from looking import faults, texts
 import tabsummary as ts
 from tabsummary import InputError
 from tabsummary.plot import sankey
+from tabsummary.plot._measure import width
 
 RNG = np.random.default_rng(11)
 WEEKS = ["Baseline", "Week 4", "Week 12"]
@@ -122,7 +123,7 @@ def test_groups_side_by_side() -> None:
     rows = rows[rows["visit"] == "Baseline"][["from", "to", "subjects"]]
     got = {(a, b): n for a, b, n in rows.itertuples(index=False)}
     assert got == table("Baseline", "Week 4", drug)
-    assert f"Drug (N = {len(drug)})" in texts(plot._layout_of(), "panel_headings")
+    assert f"Drug (N = {len(drug)})" in texts(plot._layout_of(), "panel_labels")
     subjects = ts.subject_data(PEOPLE, id="id", by="arm")
     again = subjects.plot.sankey(LONG, "state", x="week", levels=LEVELS)
     assert again.alt == plot.alt
@@ -134,11 +135,14 @@ def test_the_columns_of_the_layout_decide_how_many_plots_stand_side_by_side() ->
     plot = draw(by="arm")
     beside, below = plot._layout_of(), plot.layout(columns=1)._layout_of()
     heads = [
-        [(t.x, t.y) for t in page.texts if t.part == "panel_headings"]
+        [(t.x + width(t.line, t.font) / 2, t.y) for t in page.texts
+         if t.part == "panel_labels"]
         for page in (beside, below)
-    ]
-    assert heads[0][0][1] == heads[0][1][1]
-    assert heads[1][0][0] == heads[1][1][0]
+    ]  # fmt: skip
+    (left, high), (right, other) = heads[0]
+    assert high == other and right > left + 100
+    (left, high), (right, lower) = heads[1]
+    assert left == pytest.approx(right) and high > lower + 100
     with pytest.raises(InputError, match="none that can stand so"):
         draw().layout(columns=2)
 
@@ -293,16 +297,16 @@ TWICE = {**LEVELS, "week": {"A": ["Baseline", "Week 4"], "B": "Week 12"}}
 @pytest.mark.parametrize(
     ("more", "says"),
     [
-        ({"value": None}, "name the column with the category"),
+        ({"value": None}, "name the variable with the category"),
         ({"x": None}, "when was state measured.*x="),
         ({"value": ["state", "week"]}, "x=: has no meaning"),
-        ({"value": ["state"], "x": None}, "2 to 8 columns"),
+        ({"value": ["state"], "x": None}, "2 to 8 variables"),
         ({"value": ["state", "state"], "x": None}, "listed twice"),
         ({"value": "stat"}, "Did you mean 'state'"),
         ({"levels": {**LEVELS, "state": ["Low", "High"]}}, "also holds 'Normal'"),
         ({"levels": {"week": ["Baseline"]}}, "1 value"),
         ({"levels": TWICE}, "has two values at A"),
-        ({"id": None, "out_of": None}, "name the column with the subject"),
+        ({"id": None, "out_of": None}, "name the variable with the subject"),
     ],
 )
 def test_what_does_not_fit_stops_with_help(more: Any, says: str) -> None:

@@ -20,24 +20,24 @@
     `where`, for example the row of one visit with `where={"AVISIT": "Week 24"}`.
 
 `y`
-:   Numeric column, for example `"CHG"`, the change from baseline. The figure shows its mean at each
+:   Numeric variable, for example `"CHG"`, the change from baseline. The figure shows its mean at each
     dose. Leave it out if you use `event`.
 
 `x`
-:   Numeric column with the dose, drawn to scale. Its values are numbers such as `0.5`, not texts such as
+:   Numeric variable with the dose, drawn to scale. Its values are numbers such as `0.5`, not texts such as
     `"0.5 mg"`. Placebo is 0. Required.
 
 `event`
-:   Condition that defines a response, for example `event={"AVALC": "Y"}`, a column with yes or no, or
+:   Condition that defines a response, for example `event={"AVALC": "Y"}`, a variable with yes or no, or
     `event={"CHG": "<=-4"}`, a decrease of at least 4. The figure then shows the percent with a
     response at each dose instead of a mean. The conditions are written as in `where`. Not available
     with `y` or `fit`.
 
 `empty`
-:   Meaning of an empty cell in the column of `event`. `"no"`: no response, and the subject stays in
+:   Meaning of an empty cell in the variable of `event`. `"no"`: no response, and the subject stays in
     the denominator. Default: unknown, and the subject is excluded.
 
-    Use `"no"` for a column that is filled only for some subjects, such as the reason for
+    Use `"no"` for a variable that is filled only for some subjects, such as the reason for
     discontinuation. Otherwise the percentages are far too high.
 
 `fit`
@@ -57,7 +57,7 @@
     the fit. Their dose may be empty.
 
 `by`
-:   Column with the groups, for example `by="SEX"`. Each group has its own line or curve. If each group
+:   Variable with the groups, for example `by="SEX"`. Each group has its own line or curve. If each group
     received a single dose, as with treatment groups, all of them make one line.
 
 `confidence`
@@ -117,7 +117,7 @@ safety.plot.dose_response(
 ).y_axis(label="Discontinued due to an adverse event (%)", limits=(0, None))
 ```
 
-### `fit="emax"`: an Emax curve
+### `fit=`: an Emax curve
 
 A curve requires more doses. These are 210 simulated subjects with diabetes. They received
 placebo, one of five doses of a new drug, or the established drug metformin.
@@ -179,7 +179,7 @@ ts.plot.dose_response(
 ).x_axis(scale="log")
 ```
 
-### `fit="sigmoid emax"`: a sigmoid Emax curve
+### `fit=`: a sigmoid Emax curve
 
 This curve has an additional parameter for its steepness, the Hill exponent, so it can start flat and
 rise later. It requires more doses and more subjects.
@@ -257,7 +257,7 @@ ts.plot.dose_response(
 
 ### Errors
 
-The names of the groups are not doses. First create a numeric column with the dose, as above:
+The names of the groups are not doses. First create a numeric variable with the dose, as above:
 
 ```{.python .error}
 ts.plot.dose_response(adsl, "AGE", x="TRT01A")

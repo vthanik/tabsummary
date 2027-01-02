@@ -209,3 +209,28 @@ answers = [ts.stat.normality(placebo, name) for name in methods]
 answers += [ts.stat.normality(days, name) for name in methods]
 pd.DataFrame(answers, index=methods * 2)[["statistic", "p_value", "note"]]
 ```
+
+## `dip`
+
+{{stat dip}}
+
+**Examples**
+
+The flippers of penguins, all three species together:
+
+```python
+penguins = pd.read_csv("data/penguins.csv")
+ts.stat.dip(penguins["flipper_length"])
+```
+
+One species:
+
+```python
+ts.stat.dip(penguins.query("species == 'Gentoo'")["flipper_length"])
+```
+
+A variable with text stops with an error:
+
+```{.python .error}
+ts.stat.dip(penguins["species"])
+```

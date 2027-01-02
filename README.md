@@ -15,8 +15,6 @@
   <a href="https://vthanik.github.io/tabsummary/examples/">Examples</a>
   -
   <a href="https://vthanik.github.io/tabsummary/reference/">API reference</a>
-  |
-  <a href="https://vthanik.github.io/tabsummary/changelog.html">Changelog</a>
 </p>
 
 ## tabsummary: tables and figures for clinical trials and journal articles
@@ -55,8 +53,8 @@ adae = pd.read_csv("docs/examples/data/adae.csv")  # one row for each adverse ev
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 table = (
     safety.table(adae, where={"TRTEMFL": "Y"}, labels={"AEDECOD": "Preferred term"})
-    .add_count(label="Any adverse event")
-    .add_count("AEDECOD", at_least="12%", sort="frequency")
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", at_least="12%", sort=ts.FREQUENCY)
     .title("Table 1", "Frequent adverse events")
     .add_footnote("Safety population.")
     .save("table-1.pdf", "table-1.docx", "table-1.rtf", "table-1.xlsx")
@@ -73,6 +71,7 @@ print(table)
 Preferred term                 n (%)      n (%)      n (%)
 ────────────────────────────────────────────────────────────
 Any adverse event            65 (75.6)  84 (87.5)  68 (94.4)
+
 Pruritus                      8 ( 9.3)  21 (21.9)  25 (34.7)
 Application site pruritus     6 ( 7.0)  23 (24.0)  21 (29.2)
 Erythema                      8 ( 9.3)  14 (14.6)  14 (19.4)

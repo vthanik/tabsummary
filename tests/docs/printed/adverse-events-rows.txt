@@ -54,3 +54,5 @@ Skin and subcutaneous tissue disorders
     Number of subjects, n (%)        5 ( 5.8)   13 (13.5)    8 (11.1)
     Number of events                 9          18          13
 ─────────────────────────────────────────────────────────────────────
+Each subject is counted once in each row and can be in more than one
+row.

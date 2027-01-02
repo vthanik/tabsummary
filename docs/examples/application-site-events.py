@@ -1,7 +1,7 @@
 """Application site events, counted as events
 
 The other tables count each patient once. This one describes the events: each row of the data is one
-event, so a patient with three events counts three times. `id="row"` says so, and 100% is the number of
+event, so a patient with three events counts three times. `id=ts.ROW` says so, and 100% is the number of
 events. `levels` makes classes of the duration for `add_count`. `add_summary` takes the days themselves.
 """
 
@@ -15,7 +15,7 @@ events = adae[adae["AEDECOD"].str.startswith("Application site")].copy()
 events["DURATION"] = events["AENDY"] - events["ASTDY"] + 1
 each_event = ts.subject_data(
     events,
-    id="row",  # one row for each event
+    id=ts.ROW,  # one row for each event
     by="TRT01A",
     where={"SAFFL": "Y", "TRTEMFL": "Y"},
     levels={
@@ -38,14 +38,14 @@ each_event = ts.subject_data(
     each_event.table()
     .add_count("AESEV")
     .add_summary("ASTDY", "DURATION", stats=["n", "mean (sd)", "median (min, max)"])
-    .add_count("DURATION", label="Duration in categories")
+    .add_count("DURATION")
     .add_count(
         rows={
             "Probably related to the treatment": {"AEREL": "PROBABLE"},
             "Not resolved": {"AEOUT": "NOT RECOVERED/NOT RESOLVED"},
         }
     )
-    .column_headings(n_text="{n} events")
+    .column_labels(n_text="{n} events")
     .add_footnote({"n": "number of events"})
     .title("Table 14.3.1.9", "Application site events", "Safety population")
     .save(

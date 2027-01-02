@@ -1,0 +1,4 @@
+<Report: 1 figure>
+  Figure 14.3.5.3
+  Systolic blood pressure: change from baseline
+  Safety population

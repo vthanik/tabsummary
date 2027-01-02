@@ -11,6 +11,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError, one_of
 from .._groups import SINGLE, Group, many
+from .._package_words import SortRule
 from .._print import rounded
 from ._colors import styles
 from ._levels import part_styles
@@ -34,11 +35,12 @@ def butterfly(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     stack: str | None = None,
     stats: Literal["percent", "n"] = "percent",
     at_least: int | str | None = None,
-    sort: str | Sequence[str] | None = None,
+    sort: SortRule | None = None,
     ascending: bool | Sequence[bool] | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
     out_of: Any = None,
@@ -59,23 +61,26 @@ def butterfly(
         data: Data frame with one row for each event. Subjects without an event are not
             in it, so the figure also needs all subjects, from ``ts.subject_data`` or
             with ``id`` and ``out_of``.
-        column: Column to count, for example ``"AEDECOD"``, or a column of the subjects
-            such as ``"AGEGR1"``. A subject with the same event several times is
-            counted once.
-        by: Column with the two groups, for example ``"TRT01A"``.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
+        column: Variable to count, for example ``"AEDECOD"``, or a variable of the
+            subjects such as ``"AGEGR1"``. A subject with the same event several times
+            is counted once.
+        by: Variable with the two groups, for example ``"TRT01A"``.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
-        stack: Column with the severity, for example ``"AESEV"``. Each bar is divided
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        stack: Variable with the severity, for example ``"AESEV"``. Each bar is divided
             from mild, in the middle, to severe, at the end. A subject counts at its
             highest severity.
         stats: Length of the bars: ``"percent"`` or ``"n"``, the number of subjects.
         at_least: Shows only events that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the events: ``"subjects"``, ``"events"``, ``"alphabet"``, the
+        sort: Order of the events: ``ts.FREQUENCY``, ``ts.EVENTS``, ``ts.ALPHABET``, the
             name of a group or a list of these. Default: the order of ``levels``, or
-            most subjects first.
+            most subjects first. ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS`` counts
+            all events.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
@@ -83,14 +88,14 @@ def butterfly(
         levels: Order and names of the groups and events, for example
             ``{"TRT01A": ["Placebo", "High Dose"]}``. The first group stands at the
             left.
-        labels: Labels for your columns, for example ``{"AEDECOD": "Adverse event"}``.
+        labels: Labels for your variables, for example ``{"AEDECOD": "Adverse event"}``.
         per_page: Number of rows in one picture. Default: up to 20, divided evenly.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, there are not two
+        InputError: A variable, a group or a value does not exist, there are not two
             groups, or the data do not have the required rows.
 
     Examples:
@@ -103,7 +108,7 @@ def butterfly(
     """
     one_of(stats, ("percent", "n"), "stats")
     if stack is not None and not isinstance(stack, str):
-        raise InputError('stack=: write one column such as "severity".')
+        raise InputError('stack=: write one variable such as "severity".')
     if per_page is not None and (not isinstance(per_page, int) or per_page < 1):
         raise InputError(f"per_page=: write a number of rows, 15, not {per_page!r}.")
     words = {
@@ -123,7 +128,7 @@ def _two_sides(terms: Terms) -> None:
     names = [group_name(g) for g in terms.groups]
     by = terms.asked.people.by
     if not by:
-        raise InputError("butterfly(): write by=, the column with the two groups.")
+        raise InputError("butterfly(): write by=, the variable with the two groups.")
     if len(names) == 2:
         return
     text = (

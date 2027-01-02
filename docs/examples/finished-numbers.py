@@ -25,6 +25,7 @@ numbers = pd.DataFrame(
         columns="arm",
         stats="{estimate:.1f} ({low:.1f}, {high:.1f})",
     )
+    .theme("journal")
     .title("Table 18", "Time to relapse (months), with 95% confidence interval")
     .save(
         "finished-numbers.pdf",

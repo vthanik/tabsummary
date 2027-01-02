@@ -14,6 +14,7 @@ from .._ask import Ask
 from .._errors import InputError, nearest
 from .._groups import many, natural
 from .._order import turned
+from .._package_words import ALPHABET, START, TIMELINE_WORDS, PeriodRule
 from . import _dates, _events, _marks, _read, _rows
 from . import _one_subject as one
 from ._parts import parts_of
@@ -33,7 +34,7 @@ def timeline(
     *,
     bars: Mapping[str, Any] | None = None,
     marks: Mapping[str, str | Mapping[str, Any]] | None = None,
-    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    sort: PeriodRule | Mapping[str, PeriodRule] | None = None,
     ascending: bool
     | Sequence[bool]
     | Mapping[str, bool | Sequence[bool]]
@@ -41,6 +42,7 @@ def timeline(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = "days",
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
     start: Any = None,
@@ -51,8 +53,8 @@ def timeline(
     """Draw the adverse events, medications and other periods of one subject over time.
 
     Each period is a bar. An arrow marks a period without a recorded end, or one that
-    started before day 1. If the columns hold dates, the axis is a calendar that begins
-    at the first date.
+    started before day 1. If the variables hold dates, the axis is a calendar that
+    begins at the first date.
 
     To change a part, call the method with its name: ``.group("Severe", color="red")``
     colors a value, ``.marks(group="Death", marker="square")`` changes a symbol, and
@@ -67,22 +69,24 @@ def timeline(
             writes a file for each. Leave it out if the data hold one subject.
         bars: What to draw. Each row of the data frame is a bar. Words of the
             dictionary: ``"start"``, ``"end"``, ``"text"``, ``"color"``, ``"data"``,
-            ``"where"`` and ``"id"``. Several types of bars have a heading each:
+            ``"where"`` and ``"id"``. Several types of bars have a label each:
             ``bars={"Adverse events": {...}, "Medications": {...}}``.
         marks: Events of a single day as symbols, each in a row at the top: a name and
-            the column with the day, for example ``marks={"Death": "death_day"}``. A
+            the variable with the day, for example ``marks={"Death": "death_day"}``. A
             dictionary has the words ``"data"``, ``"day"``, ``"where"``, ``"keep"``,
             ``"split"``, ``"text"`` and ``"id"``.
-        sort: Order of the rows: ``"start"``, the earliest first, ``"alphabet"``, or a
-            column of the data frame with the bars, for example ``sort="severity"``. Of
-            several bars in a row, the one that comes first decides. A list has several
-            rules, and a dictionary one for each heading of ``bars``. Default:
-            ``"start"``, which also decides between equal values.
+        sort: Order of the rows: ``ts.START``, the earliest first, ``ts.ALPHABET``,
+            or a variable of the data frame with the bars, for example
+            ``sort="severity"``. Of several bars in a row, the one that comes first
+            decides. A list has several rules, and a dictionary one for each label of
+            ``bars``. Default: ``ts.START``, which also decides between equal values.
         ascending: Direction of ``sort``. ``True``: smallest value first, or A to Z.
-        id: Column that identifies the subject, for example ``id="patient"``.
-        by: Column with the group of the subject, for example ``by="arm"``. The group
+        id: Variable that identifies the subject, for example ``id="patient"``.
+        by: Variable with the group of the subject, for example ``by="arm"``. The group
             stands beside the id.
         where: Selects rows, for example ``where={"AESER": "Y"}``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
             or ``"years"``. With days, a bar includes its last day, and there is no day
             0. ``None``: the unit is not known. Dates have no unit.
@@ -92,16 +96,16 @@ def timeline(
             ``start=-28``, or a date. Default: day 1 or the first date, or the first
             mark if it is earlier. A period that ended before is counted in a note.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
-        levels: Order and names of the values of a column, for example
+        levels: Order and names of the values of a variable, for example
             ``levels={"severity": ["Mild", "Severe"]}``.
-        labels: Labels for your columns, for example ``labels={"sev": "Severity"}``.
+        labels: Labels for your variables, for example ``labels={"sev": "Severity"}``.
 
     Returns:
         A `Figure`. ``.numbers`` has a row for each bar and symbol.
 
     Raises:
-        InputError: A column, a subject or a value does not exist, or a bar ends before
-            it starts.
+        InputError: A variable, a subject or a value does not exist, or a bar ends
+            before it starts.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -134,7 +138,7 @@ def timeline(
         if name in (levels or {}) and said.get("color") != name:
             raise InputError(
                 f"levels=: {name!r} holds the names of the bars. Their order is that "
-                'of sort=: "start", "alphabet" or a column.'
+                f"of sort=: {START}, {ALPHABET} or a variable."
             )
     reader: Any = clock
     sections = [
@@ -167,7 +171,7 @@ def timeline(
     pages = []
     common = clock.notes
     for s in who:
-        clock.notes = [*common]
+        clock.notes = [*one.codes_of(asked, s), *common]
         pages.append(chart.spec(s, begin))
     groups = tuple(dict.fromkeys(g for p in pages for g in p.groups))
     parts = {k: v for p in pages for k, v in p.parts.items()}
@@ -199,11 +203,11 @@ def _by_heading(sort: Any, ascending: Any, names: Sequence[str]) -> _Order:
                     "There is one kind of bars, so write it without a dictionary."
                 )  # fmt: skip
                 raise InputError(
-                    f"{word}=: {name!r} is not one of the headings in bars=. {known}"
+                    f"{word}=: {name!r} is not one of the labels in bars=. {known}"
                 )
     if isinstance(sort, Mapping) and not isinstance(ascending, Mapping | None):
         raise InputError(
-            "ascending=: sort= has a rule for each heading, so write the heading here "
+            "ascending=: sort= has a rule for each label, so write the label here "
             f"too: ascending={{{next(iter(sort), names[0])!r}: {ascending!r}}}."
         )
     return {
@@ -347,24 +351,33 @@ class _Chart:
         self, name: str, subject: int, texts: set[str], head: str
     ) -> Callable[[str, float], Any]:
         """Where a row stands, from its name and its first day."""
+        sort, ascending = self.order[name]
+        sort = _rows.with_words(sort, TIMELINE_WORDS, self._has)
         rules = [
             (rule, up is not False)
-            for rule, up in _rows.rules(*self.order[name], "start")
+            for rule, up in _rows.rules(sort, ascending, str(START))
         ]
         columns = {
             rule: self._by_column(name, self.bars[name], rule, up, subject, texts, head)
             for rule, up in rules
-            if rule not in ("start", "alphabet")
+            if rule not in map(str, TIMELINE_WORDS)
         }
 
         def place(text: str, start: float) -> list[Any]:
-            own = {"start": start, "alphabet": natural(text)}
+            own = {str(START): start, str(ALPHABET): natural(text)}
             return [
                 columns[rule][text] if rule in columns else turned(own[rule], up)
                 for rule, up in rules
             ]
 
         return place
+
+    def _has(self, name: str) -> bool:
+        """Is it a variable of the bars, whatever their label?"""
+        return any(
+            name in one.rows_of(self.asked, said, "bars=")[0].names
+            for said in self.bars.values()
+        )
 
     def _by_column(
         self, name: str, said: Mapping[str, Any], rule: str, up: bool, subject: int,
@@ -375,8 +388,8 @@ class _Chart:
         for heading, other in self.bars.items() if rule not in table.names else ():
             if rule in one.rows_of(self.asked, other, "bars=")[0].names:
                 raise InputError(
-                    f"sort=: the data of {name!r} have no column {rule!r}. Say for "
-                    f"which heading it is: sort={{{heading!r}: {rule!r}}}."
+                    f"sort=: the data of {name!r} have no variable {rule!r}. Say for "
+                    f"which label it is: sort={{{heading!r}: {rule!r}}}."
                 )
         rank = _rows.ranks(self.asked, table, rule)
         names = one.texts_of(table, said, name, "bars=")

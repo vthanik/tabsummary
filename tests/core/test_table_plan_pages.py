@@ -31,6 +31,8 @@ from table_data import (
     stops,
 )
 
+import tabsummary as ts
+
 NAMES = {"arm": "Treatment", "sex": "Sex", "stage": "Stage", "param": "Parameter"}
 
 
@@ -136,7 +138,7 @@ def test_a_combination_without_subjects_has_a_page_if_it_is_listed():
 def test_a_row_with_a_label_prints_0_on_a_page_without_records():
     """Only two women had a serious event."""
     table = safety().table(EVENTS, where={"serious": "Y"}, pages="sex")
-    women, men = table.add_count(label="Serious event").pages
+    women, men = table.add_count(rows="Serious event").pages
     assert row(women, "Serious event") == ["1 (50.0)", "1 (33.3)"]  # S01 | S06
     assert n_of(men) == {"Placebo": 2, "Drug": 2}
     assert row(men, "Serious event") == ["0", "0"]
@@ -230,7 +232,7 @@ def test_the_treatment_on_the_pages_with_grades_in_the_columns():
 
 def test_a_shift_table_with_one_page_for_each_treatment():
     table = safety().table(SHIFT, columns="worst", pages="arm", percent_of="base")
-    placebo, drug = table.add_count("base").pages
+    placebo, drug = table.add_count("base").add_denominator().pages
     # 100 % is the same in all columns of a row, so it stands in a column N before them.
     assert [heading(c)[-1] for c in placebo.columns] == ["N", "0", "1", "2"]
     # start 0: S01 S02 S04, worst 0, 1 and 2. Start 1: S03, worst 1.
@@ -242,10 +244,10 @@ def test_a_shift_table_with_one_page_for_each_treatment():
 
 
 def test_the_row_total_stands_in_each_cell_and_nobody_is_0_of_0():
-    table = safety().table(EVENTS, pages="arm", columns="grade", percent_of="row",
+    table = safety().table(EVENTS, pages="arm", columns="grade", percent_of=ts.ROW,
                            levels={"grade": GRADES, "term": TERMS},
                            per_subject={"grade": "highest"})  # fmt: skip
-    placebo, drug = table.add_count("term").pages
+    placebo, drug = table.add_count("term", stats="n/N (%)").pages
     assert row(placebo, "Headache") == ["1/2 (50.0)", "1/2 (50.0)", "0/2"]  # S03, S01
     assert row(drug, "Headache") == ["1/3 (33.3)"] * 3  # S05, S07, S06
     assert row(drug, "Itching") == ["0/0 (-)"] * 3  # nobody
@@ -333,7 +335,7 @@ def test_sex_outside_the_visits_is_the_first_of_two_sections():
 
 
 def test_one_country_is_one_page_and_n_is_that_of_the_study():
-    table = pilot_safety().table(pilot("adae"), pages="COUNTRY").add_count(label="Any")
+    table = pilot_safety().table(pilot("adae"), pages="COUNTRY").add_count(rows="Any")
     page = only_page(table)
     assert page.label.endswith("United States")
     assert n_of(page) == {"Placebo": 86, "Low Dose": 96, "High Dose": 72}
@@ -341,7 +343,7 @@ def test_one_country_is_one_page_and_n_is_that_of_the_study():
 
 def test_each_site_has_its_own_n():
     adsl = pilot("adsl")
-    table = pilot_safety().table(pilot("adae"), pages="SITEID").add_count(label="Any")
+    table = pilot_safety().table(pilot("adae"), pages="SITEID").add_count(rows="Any")
     ill = set(pilot("adae")["USUBJID"])
     assert sorted(ends(table)) == sorted(str(x) for x in adsl["SITEID"].unique())
     for page in table.pages:
@@ -360,7 +362,7 @@ def test_the_laboratory_shift_of_the_pilot_study():
                                  pages="TRT01A", percent_of="BTOXGR",
                                  where={"PARAMCD": "WBC"},
                                  levels={"BTOXGR": [0, 1, 2, 3]})  # fmt: skip
-    table = table.add_count("BTOXGR")
+    table = table.add_count("BTOXGR").add_denominator()
     full = data[data["PARAMCD"] == "WBC"].merge(pilot("adsl")[["USUBJID", "TRT01A"]])
     assert sorted(ends(table)) == ["High Dose", "Low Dose", "Placebo"]
     for page in table.pages:
@@ -373,13 +375,13 @@ def test_the_laboratory_shift_of_the_pilot_study():
 
 
 def test_a_treatment_with_a_number_column_beside_it_follows_this_number():
-    table = pilot_safety().table(pilot("adae"), pages="TRT01A").add_count(label="Any")
+    table = pilot_safety().table(pilot("adae"), pages="TRT01A").add_count(rows="Any")
     assert ends(table) == ["Placebo", "Low Dose", "High Dose"]  # TRT01AN 1 2 3
 
 
 def test_a_page_column_that_nobody_has_stops():
     stops(lambda: safety().table(EVENTS, pages="zone").add_count("term"), "zone",
-          "no column")  # fmt: skip
+          "no variable")  # fmt: skip
     stops(lambda: safety().table(EVENTS, pages="contry").add_count("term"), "country")
 
 

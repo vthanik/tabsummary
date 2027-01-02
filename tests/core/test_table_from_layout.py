@@ -27,7 +27,7 @@ def tables() -> dict[str, Any]:
     return {
         "summary": STUDY.table(total=True).add_summary("age").add_count("sex", "grade"),
         "tests": STUDY.table().add_count("sex").add_comparison("p-value"),
-        "events": STUDY.table(EVENTS).add_count(label="Any").add_count(
+        "events": STUDY.table(EVENTS).add_count(rows="Any").add_count(
             "term", inside="group"
         ),
         "two headings": STUDY.table(columns=["arm", "smoker"]).add_count("sex"),
@@ -37,7 +37,7 @@ def tables() -> dict[str, Any]:
 @pytest.mark.parametrize("name", tables())
 def test_great_tables_has_the_same_cells_in_the_same_order(name: str) -> None:
     table = tables()[name]
-    html = table.to_great_tables().as_raw_html()
+    html = table.to_gt().as_raw_html()
     body = re.search(r"<tbody.*?</tbody>", html, re.S)
     assert body
     found = [

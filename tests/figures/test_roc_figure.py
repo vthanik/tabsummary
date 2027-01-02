@@ -364,7 +364,7 @@ def test_long_names(more, size):
         (lambda d: ts.plot.roc(d, "y"), "event= says who has the event"),
         (
             lambda d: ts.plot.roc(d, ["y", "y"], event={"arm": "Group 1"}),
-            "different columns with scores",
+            "different variables with scores",
         ),
         (
             lambda d: ts.plot.roc(
@@ -385,7 +385,7 @@ def test_long_names(more, size):
             "'high', 'low'",
         ),
         (lambda d: ts.plot.roc(d, "arm", event={"y": ">30"}), "must be numeric"),
-        (lambda d: ts.plot.roc(d, event={"y": ">30"}), "name a column with score"),
+        (lambda d: ts.plot.roc(d, event={"y": ">30"}), "name a variable with score"),
     ],
 )
 def test_errors_say_what_to_write(ask, match):

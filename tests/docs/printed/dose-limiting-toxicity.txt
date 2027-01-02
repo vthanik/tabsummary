@@ -7,6 +7,7 @@
 Toxicity                                   n (%)       n (%)
 ──────────────────────────────────────────────────────────────
 Subjects with a dose-limiting toxicity    9 (11.3)    2 (2.5)
+
 Anaemia                                   2 ( 2.5)    1 (1.3)
 Dyspnoea                                  2 ( 2.5)    0
 Pyrexia                                   2 ( 2.5)    0

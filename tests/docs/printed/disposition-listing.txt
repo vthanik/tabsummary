@@ -1,0 +1,49 @@
+                             Listing 16.2.1.1
+       Patients who stopped by their own or the physician's decision
+                             Safety population
+───────────────────────────────────────────────────────────────────────────
+Patient        Period       Reason                 Detail
+───────────────────────────────────────────────────────────────────────────
+Placebo
+  01-701-1047  Follow-up    Withdrawal by subject  Burden of the procedures
+  01-701-1415  Maintenance  Withdrawal by subject  Moved away
+  01-704-1388  Titration    Withdrawal by subject  Other treatment
+  01-705-1059  Maintenance  Withdrawal by subject  Moved away
+  01-708-1158  Follow-up    Withdrawal by subject  Burden of the procedures
+  01-709-1259  Maintenance  Withdrawal by subject  Burden of the procedures
+  01-709-1339  Titration    Withdrawal by subject  Other treatment
+  01-710-1183  Maintenance  Withdrawal by subject  Moved away
+  01-713-1256  Maintenance  Withdrawal by subject  Burden of the procedures
+  01-716-1024  Maintenance  Physician decision     Not recorded
+  01-716-1044  Maintenance  Withdrawal by subject  Moved away
+  01-718-1355  Follow-up    Withdrawal by subject  Other treatment
+
+Low Dose
+  01-701-1111  Maintenance  Withdrawal by subject  Other treatment
+  01-701-1115  Titration    Withdrawal by subject  Burden of the procedures
+  01-701-1324  Follow-up    Withdrawal by subject  Moved away
+  01-703-1086  Maintenance  Withdrawal by subject  Other treatment
+  01-705-1031  Follow-up    Withdrawal by subject  Moved away
+  01-705-1382  Maintenance  Withdrawal by subject  Burden of the procedures
+  01-708-1213  Titration    Withdrawal by subject  Other treatment
+  01-709-1020  Maintenance  Withdrawal by subject  Burden of the procedures
+  01-709-1326  Titration    Withdrawal by subject  Moved away
+  01-710-1358  Follow-up    Withdrawal by subject  Moved away
+  01-714-1425  Maintenance  Withdrawal by subject  Burden of the procedures
+  01-715-1405  Follow-up    Withdrawal by subject  Moved away
+  01-716-1157  Follow-up    Withdrawal by subject  Burden of the procedures
+  01-718-1066  Titration    Physician decision     Not recorded
+
+High Dose
+  01-703-1295  Follow-up    Withdrawal by subject  Moved away
+  01-703-1335  Follow-up    Withdrawal by subject  Other treatment
+  01-704-1008  Follow-up    Withdrawal by subject  Other treatment
+  01-704-1093  Follow-up    Withdrawal by subject  Other treatment
+  01-704-1332  Titration    Physician decision     Not recorded
+  01-705-1303  Titration    Withdrawal by subject  Moved away
+  01-710-1070  Follow-up    Withdrawal by subject  Burden of the procedures
+  01-710-1408  Maintenance  Withdrawal by subject  Other treatment
+  01-713-1106  Titration    Withdrawal by subject  Burden of the procedures
+  01-718-1427  Titration    Withdrawal by subject  Other treatment
+───────────────────────────────────────────────────────────────────────────
+Columns not shown: PERIODN, STATUS, OUTCOME, RELATED, TRT01AN

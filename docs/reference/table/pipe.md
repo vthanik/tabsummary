@@ -1,7 +1,5 @@
 {{signature}}
 
-Use it for steps that several tables share, such as a house style.
-
 ## See also
 
 | | |
@@ -41,7 +39,7 @@ safety = ts.subject_data(
 table = safety.table().add_summary("AGE", stats="mean (sd)").add_count("SEX")
 ```
 
-### `function=`: your house style
+### `function`: your house style
 
 Write a function that takes a table and returns a table:
 
@@ -49,8 +47,8 @@ Write a function that takes a table and returns a table:
 def house_style(table):
     return (
         table.precision(percent=".0f")
-        .row_labels(heading="Characteristic")
-        .borders("above headings", "below headings", "below table")
+        .column_labels(row_labels="Characteristic")
+        .borders("above column labels", "below column labels", "below table")
     )
 
 table.pipe(house_style)
@@ -62,7 +60,9 @@ table.pipe(house_style)
 table.pipe(house_style).title("Table 1", "Demographic data")
 ```
 
-### `args=`: pass more arguments
+### `args`: pass more arguments
+
+What stands after the name of the function goes to the function, in the same order. Here these are two variables:
 
 ```python
 def show(table, *variables):
@@ -71,7 +71,9 @@ def show(table, *variables):
 safety.table().pipe(show, "AGE", "WEIGHTBL")
 ```
 
-### `words=`: pass arguments by name
+### `words`: pass arguments by name
+
+Here `mean` and `sd` are parameters of your own function:
 
 ```python
 def decimals(table, mean=1, sd=2):
@@ -81,6 +83,8 @@ table.pipe(decimals, mean=2, sd=3)
 ```
 
 ### Something else than a table
+
+`.pipe()` returns what your function returns. This one makes a sentence from the numbers of the table:
 
 ```python
 def sentence(table, treatment):

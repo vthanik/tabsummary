@@ -20,7 +20,7 @@
 `data`
 :   The estimates, in one of two forms:
 
-    - A data frame with one row for each estimate. Name its columns in `label`, `estimate`, `low`
+    - A data frame with one row for each estimate. Name its variables in `label`, `estimate`, `low`
       and `high`.
     - A table of this package with an estimate and its interval, from
       [`.add_comparison("hazard ratio (ci)", to="Placebo")`](../table/add_comparison.md) or from
@@ -28,31 +28,35 @@
       `line` and `favors` go with it.
 
 `label`
-:   Column with the names of the rows, such as `Women`. Default: the column `label`, `level` or
-    `group`. If a name occurs twice, `heading` or `panels` must tell the rows apart.
+:   Variable with the names of the rows, such as `Women`. Default: the variable `label`, `level` or
+    `group`. If a name occurs twice, `sections` or `panels` must tell the rows apart.
 
 `estimate`
-:   Column with the estimate, such as the hazard ratio, as a number and not as text. An empty cell
-    is printed as `NE` (not estimable). Default: the column `estimate`.
+:   Variable with the estimate, such as the hazard ratio, as a number and not as text. An empty cell
+    is printed as `NE` (not estimable). Default: the variable `estimate`.
 
 `low`
-:   Column with the lower confidence limit. Default: the column `conf_low`.
+:   Variable with the lower confidence limit. Default: the variable `conf_low`.
 
 `high`
-:   Column with the upper confidence limit. Default: the column `conf_high`. An estimate outside its
+:   Variable with the upper confidence limit. Default: the variable `conf_high`. An estimate outside its
     limits raises an error that names the row.
 
-`heading`
-:   Column that groups the rows, for example `heading="part"`. It contains the heading of each row,
-    such as `Sex` for the rows `Women` and `Men`. Each new value is a bold heading with its rows
-    indented below. Sort the data by this column first. A row with an empty cell has no heading, for
+`sections`
+:   Variable that groups the rows, for example `sections="part"`. It contains the label of each row,
+    such as `Sex` for the rows `Women` and `Men`. Each new value is a bold label with its rows
+    indented below. Sort the data by this variable first. A row with an empty cell has no label, for
     example the row with all subjects.
 
 `by`
-:   Column that says which result a row of your data is, if each row of the figure has several, for example
+:   Variable that says which result a row of your data is, if each row of the figure has several, for example
     `by="model"` with `Crude` and `Adjusted`. The results stand below each other in the row. Each has its own
     color, symbol and numbers, and a legend names them. The name of the row, and a text that is the same for all
     results, are printed once. If a row has no such result, its line stays empty and a note names it.
+
+`per_page`
+:   Number of rows in one picture, with the labels, for example `per_page=30`. The other rows are in the next
+    pictures, with the same axis. A label whose rows go on there comes again. Default: all in one picture.
 
 `overall`
 :   Name of the row with the overall estimate, for example `overall="All patients"`, or a list of
@@ -60,21 +64,21 @@
     has its diamond already. With `by`, only the name is bold, because the symbols show the results.
 
 `columns`
-:   Further columns of your data between the names and the plot, printed as they are.
+:   Further variables of your data, as columns between the names and the plot. They are printed as they are.
 
-    - A dictionary with the column and its heading, for example `{"patients": "Patients"}`.
-    - One column, for example `"patients"`, or a list of columns. The heading is the label of the
-      column, or its name.
+    - A dictionary with the variable and its label, for example `{"patients": "Patients"}`.
+    - One variable, for example `"patients"`, or a list of variables. The text above it is the
+      label of the variable, or its name.
 
     [`.text_columns()`](../figure/legend-and-texts.md#text_columns) puts a column at the right of the
     plot, renames it or leaves it out.
 
 `p`
-:   Column with the p-values, printed at the right of the estimates. Numbers are rounded as in the
+:   Variable with the p-values, printed at the right of the estimates. Numbers are rounded as in the
     tables: `0.0262` is printed as `0.026`, and `0.0004` as `<0.001`. Texts are printed as they are.
 
 `weight`
-:   Column that sets the size of the squares, such as the number of subjects or events:
+:   Variable that sets the size of the squares, such as the number of subjects or events:
     `weight="patients"`. A larger number gives a larger square, and a note says so. Default: squares of
     equal size. A table with `subgroups=` uses the number of subjects.
 
@@ -105,7 +109,7 @@
     keeps its own format, set with [`.precision()`](../table/precision.md).
 
 `confidence`
-:   Confidence level of your limits, for the heading only, if `measure` does not name it: `confidence=0.90`
+:   Confidence level of your limits, for the label only, if `measure` does not name it: `confidence=0.90`
     prints `90% CI`.
     Nothing is calculated. For a table of this package, write the level in the table:
     `.add_comparison("hazard ratio (90% ci)", to="Placebo")`.
@@ -130,17 +134,16 @@ numbers = pd.DataFrame({
 })
 ```
 
-### `label=`, `estimate=`, `low=` and `high=`: the columns
+### `label=`, `estimate=`, `low=` and `high=`: the variables
 
-Name the columns with the row name, the estimate and its limits. Each square is an estimate, and the
+Name the variables with the row name, the estimate and its limits. Each square is an estimate, and the
 line its confidence interval. An interval that includes 1 is compatible with no difference:
 
 ```python
-columns = {"label": "who", "estimate": "ratio", "low": "from", "high": "to"}
-ts.plot.forest(numbers, **columns)
+ts.plot.forest(numbers, label="who", estimate="ratio", low="from", high="to")
 ```
 
-If your columns are called `label`, `estimate`, `conf_low` and `conf_high`, the figure finds them:
+If your variables are called `label`, `estimate`, `conf_low` and `conf_high`, the figure finds them:
 
 ```python
 found = pd.DataFrame({
@@ -152,23 +155,35 @@ found = pd.DataFrame({
 ts.plot.forest(found, measure="Odds ratio")
 ```
 
-### `heading=` and `overall=`: headings and the overall estimate
+The next examples use the same variables, so they stand in a dictionary once.
+
+### `sections=`: the rows below a label
+
+`part` has the label of each row. The row with an empty cell has none:
 
 ```python
-columns = {**columns, "heading": "part", "overall": "All patients"}
-ts.plot.forest(numbers, **columns)
+columns = {"label": "who", "estimate": "ratio", "low": "from", "high": "to"}
+ts.plot.forest(numbers, **columns, sections="part")
 ```
 
-### `measure=` and `favors=`: the texts at the axis
+### `overall=`: the overall estimate
 
-`measure` states what the estimate is. `favors` says what each side of the line means:
+It gets a diamond and a bold name:
 
 ```python
-columns = {**columns, "measure": "Hazard ratio"}
-ts.plot.forest(
-    numbers, **columns, favors=("New drug better", "Chemotherapy better")
-)
+ts.plot.forest(numbers, **columns, sections="part", overall="All patients")
 ```
+
+### `measure=`: what the estimate is
+
+The name stands at the axis and above the printed numbers:
+
+```python
+columns = {**columns, "sections": "part", "overall": "All patients"}
+ts.plot.forest(numbers, **columns, measure="Hazard ratio")
+```
+
+It also chooses the axis:
 
 | Name in `measure` | Axis | Line of no effect |
 |---|---|---|
@@ -178,7 +193,26 @@ ts.plot.forest(
 
 For a change, a slope or a mean, set [`line=0`](#line-the-line-of-no-effect). The axis is then linear.
 
-### `columns=` and `p=`: more columns
+### `favors=`: what each side of the line means
+
+The first text is for the left side, the second for the right:
+
+```python
+columns = {**columns, "measure": "Hazard ratio"}
+ts.plot.forest(numbers, **columns, favors=("New drug better", "Chemotherapy better"))
+```
+
+### `columns=`: more columns
+
+The key is the variable of your data, and the value its label in the figure:
+
+```python
+ts.plot.forest(numbers, **columns, columns={"patients": "Patients"})
+```
+
+### `p=`: the p-values
+
+They stand at the right of the estimates, rounded as in the tables:
 
 ```python
 plot = ts.plot.forest(numbers, **columns, columns={"patients": "Patients"}, p="p")
@@ -187,8 +221,8 @@ plot
 
 ### `.text_columns()`: move, rename and leave out columns
 
-The names are `"estimate"`, `"p-value"` and the columns of your data. This puts all three at the right, in
-the order given, with other headings:
+The names are `"estimate"`, `"p-value"` and the variables of your data. This puts all three at the right, in
+the order given, with other labels:
 
 ```python
 plot.text_columns(
@@ -207,11 +241,15 @@ plot.text_columns("estimate")
 
 ### `weight=`: the size of the squares
 
+A row with more patients gets a larger square:
+
 ```python
 ts.plot.forest(numbers, **columns, weight="patients")
 ```
 
 ### `decimals=`: decimals of the estimates
+
+One decimal instead of two:
 
 ```python
 ts.plot.forest(numbers, **columns, decimals=1)
@@ -239,9 +277,9 @@ ts.plot.forest(
 )
 ```
 
-### `confidence=`: 90% intervals and the limits of equivalence
+### `confidence=`: the confidence level
 
-`confidence` changes only the heading, not your numbers. Two formulations of a drug are considered
+`confidence` changes only the label, not your numbers. Two formulations of a drug are considered
 equivalent if the whole 90% interval lies between 0.80 and 1.25. `.add_shading()` shows this range:
 
 ```python
@@ -291,6 +329,14 @@ models = pd.DataFrame({
     "to": [1.67, 3.08, 2.12, 1.56, 2.77, 1.77],
 })
 words = {"label": "factor", "estimate": "odds", "low": "from", "high": "to"}
+ts.plot.forest(models, **words, by="model", measure="Odds ratio")
+```
+
+### `levels=`: the order and the names of the results
+
+By default, the results stand from A to Z, so `Adjusted` comes first. `levels` sets the order:
+
+```python
 compared = ts.plot.forest(
     models,
     **words,
@@ -302,14 +348,18 @@ compared = ts.plot.forest(
 compared
 ```
 
+A dictionary also sets names, for example `{"model": {"Not adjusted": "Alone", "Adjusted": "Adjusted"}}`.
+
 `.group()` changes one of the results, and `.legend()` the legend:
 
 ```python
 compared.group("Alone", color="gray", marker="open circle").legend("right", title="Model")
 ```
 
+### Two models in one figure
+
 Results of two models come into one figure the same way. Each model is a table. `.numbers` of its forest plot has the
-estimates and limits, and a further column says which model they are from:
+estimates and limits, and a further variable says which model they are from:
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -319,14 +369,12 @@ first = data.add_model(
     "logistic",
     event={"low_weight": "yes"},
     predictors=["age", "smokes"],
-    classes=["smokes"],
     reference={"smokes": "no"},
 )
 second = data.add_model(
     "logistic",
     event={"low_weight": "yes"},
     predictors=["age", "smokes", "race"],
-    classes=["smokes", "race"],
     reference={"smokes": "no", "race": "White"},
 )
 both_models = pd.concat([
@@ -337,7 +385,7 @@ ts.plot.forest(
     both_models,
     low="low",
     high="high",
-    heading="heading",
+    sections="section",
     by="model",
     levels={"model": ["Without race", "With race"]},
     measure="Odds ratio",
@@ -373,11 +421,20 @@ ts.plot.forest(groups, favors=("New drug better", "Chemotherapy better"))
 
 The left columns show the first row of the table for each subgroup, here the number of deaths.
 
+### `per_page=`: many rows on several pages
+
+A page holds about 30 rows. Here, the short table above is divided after 3 rows, to show what happens. The label
+of a group that goes on comes again:
+
+```python
+ts.plot.forest(groups, per_page=3, favors=("New drug better", "Chemotherapy better"))
+```
+
 ### p-values and the test for interaction
 
-The p-value for interaction tests whether the effect differs between the groups of one column.
+The p-value for interaction tests whether the effect differs between the groups of one variable.
 `"interaction p-value"` in [`.add_comparison()`](../table/add_comparison.md) calculates it, and the figure
-prints it beside the name of the column:
+prints it beside the name of the variable:
 
 ```python
 tested = (
@@ -467,7 +524,7 @@ plain = ts.plot.forest(numbers, **columns).stripes(visible=False)
 plain.group("Women", color="#c8553d").add_shading(y=("Women", "Women"))
 ```
 
-If two rows have the same name, write the heading first, for example `"Smoker, Yes"`.
+If two rows have the same name, write the label first, for example `"Smoker, Yes"`.
 
 `.group("Women", visible=False)` hides the square and the interval, but the row and its texts stay. To leave out the
 whole row, take it out of the data:
@@ -484,13 +541,13 @@ plot.points(marker="circle", color="black").stripes(visible=False).grid(axis="x"
 
 ### Errors
 
-The estimate must lie between its limits. Here, two columns are swapped:
+The estimate must lie between its limits. Here, two variables are swapped:
 
 ```{.python .error}
 ts.plot.forest(numbers, label="who", estimate="ratio", low="to", high="from")
 ```
 
-Two results have the same name, and no column tells them apart:
+Two results have the same name, and no variable tells them apart:
 
 ```{.python .error}
 ts.plot.forest(models, **words)

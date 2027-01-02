@@ -10,30 +10,40 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, S
 from copy import copy
 from dataclasses import dataclass, field, replace
 from functools import cached_property, partial
-from itertools import product
+from itertools import groupby, pairwise, product
 from typing import Any
 
 import numpy as np
 
-from ._board import NOTHING, Board, Column, Row, leads_to
-from ._cells import EMPTY, MISSING, Chosen, Cut, Records
+from . import _package_words as words
+from ._adjust import listed
+from ._board import NOTHING, Board, Column, Row, leads_to, size
+from ._cells import EMPTY, LEFT, MISSING, NO_PLACE, Chosen, Cut, Records
 from ._data import Mask
 from ._errors import InputError, nearest
 from ._explain import Behind, in_words, of_records
 from ._groups import SINGLE, TOTAL, Group
+from ._missing import mentioned, note_of_codes
+from ._own_words import equal
 from ._precision import Look, Step
+from ._weight import note_of
 from ._words import Pattern, Slot, joined_name
 
 EVERYBODY = "All subjects"
-STATISTICS, VARIABLES = "statistics", "variables"
+STATISTICS, VARIABLES = str(words.STATS), str(words.VARIABLES)
 WORDS = (STATISTICS, VARIABLES)
-"""In ``columns=`` these are no columns of the data."""
-WHOLE, KNOWN, RECORD, ACROSS = "N", "non-missing", "with a record", "row"
+"""In ``columns=`` these are no variables of the data."""
+WHOLE, KNOWN = str(words.N), str(words.NON_MISSING)
+RECORD, ACROSS = str(words.WITH_RECORD), str(words.ROW)
+DENOMINATOR = "add_denominator()"
 PART = "part"
-"""The column of the headings of ``add_part()``."""
+"""The column of the texts of ``ts.concat()``, and of a step with its own N."""
 NO_ROWS = "no rows"
 SHARES = "Percentages: "
 """How the note about 100 % begins."""
+LIMIT = " and its limit"
+"""Behind a value that counts only beside a limit of the data."""
+OF_VALUE = "the subjects with a value of"
 BASES = (WHOLE, KNOWN, RECORD, ACROSS)
 JUST_N = Pattern("n", (Slot("n"),))
 
@@ -54,18 +64,34 @@ class RowStep:
     variables: tuple[str, ...] = ()
     stats: tuple[Pattern, ...] = ()
     label: str | None = None
-    percent_of: str = "N"
+    heading: str | bool = True
+    """Does the name of a variable stand above its rows, or this text?"""
+    text: str | None = None
+    """``label=`` in place of the name of its only variable, which has one row."""
+    percent_of: str = WHOLE
     where: Mapping[str, Any] | None = None
+    among: Mapping[str, Any] | None = None
+    """``where=`` without the condition of one row, if it says who is 100 %."""
     by_value: bool = False
     """Is there a row for each value of a variable?"""
     can_stand_beside = False
-    """Can its variables stand beside each other, ``columns="variables"``?"""
+    """Can its variables stand beside each other, ``columns=ts.VARIABLES``?"""
     given = False
     """Are its numbers finished, and not calculated here?"""
+    groups: tuple[str | None, ...] = (None,)
+    """The headings above its statistics, if models stand beside each other."""
     gives_columns = False
     """Are its statistics the columns, and not the treatments? So it is with a model."""
+    has_whole = False
+    """Is a number 100 % in its rows: ``.add_denominator()``?"""
+    own_whole = False
+    """Is it another one than N?"""
+    has_missing = False
+    """Does it know how many subjects have no value: ``.add_missing()``?"""
     kinds: frozenset[str] = frozenset()
     """What a comparison can find in its rows: ``Source.kind``, on every page."""
+    together: Any = None
+    """The same for the steps of one call that `in_order` chooses and sorts as one."""
 
     @property
     def blocks(self) -> int:
@@ -73,10 +99,28 @@ class RowStep:
         return len(self.variables)
 
     def name(self, records: Records) -> str:
-        """The line above the values. An empty text leaves it out."""
-        if self.label is not None:
+        """The line above the values, or an empty text without one."""
+        if isinstance(self.heading, str):
+            return self.heading
+        if not self.heading:
+            return ""
+        if self.label is not None and len(self.variables) < 2:
             return self.label
-        return " / ".join(filter(None, map(records.label, self.variables)))
+        return self.name_of_all(records)
+
+    def name_of_all(self, records: Records) -> str:
+        """The names of its variables, also without a line above the values."""
+        names = (self.called(records, name) for name in self.variables)
+        return " / ".join(filter(None, names))
+
+    def called(self, records: Records, name: str) -> str:
+        """What a variable is called in this step."""
+        return records.label(name) if self.text is None else self.text
+
+    def line(self, records: Records, table: Arranged) -> str:
+        """What prints above the values. With ``inside=`` the classes stand there."""
+        classes = len(self.variables) > 1 and not table.levels_beside
+        return "" if classes and self.heading is True else self.name(records)
 
     @property
     def tells_size(self) -> bool:
@@ -91,12 +135,14 @@ class RowStep:
         """Can its rows stand below the same heading as those of the step before?"""
         return False
 
-    def printed_in(self, table: Arranged) -> RowStep:
-        """The step with the cells that print in this table, such as n/N for n."""
-        return self
-
     def lines(self, body: Body, scope: Pairs) -> list[Line]:
         raise NotImplementedError
+
+    def in_order(
+        self, steps: Sequence[RowStep], body: Body, scope: Pairs
+    ) -> Sequence[RowStep]:
+        """Which of these steps print in this section, and in which order."""
+        return steps
 
     def finish(self, table: Arranged) -> None:
         """What can be said only after the last page, from ``table.kept``."""
@@ -104,6 +150,9 @@ class RowStep:
 
 class ColumnStep:
     """A step that adds something to the rows of all others: ``.add_comparison()``."""
+
+    shows_missing = False
+    """Has it the number of empty values? Then the row "Missing" does not repeat it."""
 
     def start(self, table: Arranged) -> Beside:
         raise NotImplementedError
@@ -142,16 +191,30 @@ class Side(Group):
     """One of the groups that a comparison compares, as a column of the table."""
 
     splits: Pairs = ()
-    """The columns of the data and their values here, in the order of the table."""
+    """The variables of the data and their values here, in the order of the table."""
 
     @property
     def key(self) -> str:
         return " | ".join(label for _, label in self.splits) or EVERYBODY
 
 
+@dataclass(frozen=True, eq=False)
+class Call:
+    """What the user wrote as one step. It can make several row steps."""
+
+    heading: str | None = None
+    """A line above all its rows, if it does not stand in place of a variable name."""
+    alone: bool = False
+    """Rows that the user wrote, one line each, without a heading. Steps of such rows
+    stand together without an empty line."""
+
+
 @dataclass(frozen=True)
 class Part:
-    """The rows below one heading, with their data."""
+    """Steps with the same records, one after the other.
+
+    Parts of one ``place`` stand below the same heading, each with data of its own.
+    """
 
     heading: str | None
     records: Records
@@ -159,6 +222,19 @@ class Part:
     steps: tuple[RowStep, ...] = ()
     own_unit: bool = False
     """Does it count something else than the table, such as events: ``id=``?"""
+    calls: tuple[Call, ...] = ()
+    """The call of the user behind each step."""
+    place: int = 0
+    own: Any = None
+    """The words of the steps that chose these records, see ``_own_words.py``."""
+
+    def with_step(self, step: RowStep, call: Call) -> Part:
+        return replace(self, steps=(*self.steps, step), calls=(*self.calls, call))
+
+    def stands_with(self, other: Part) -> bool:
+        """Do the rows of both stand in the same sections, below one heading?"""
+        same = (self.place, self.sections) == (other.place, other.sections)
+        return same and (self.records is other.records or not self.own_unit)
 
 
 @dataclass(frozen=True)
@@ -199,6 +275,19 @@ class Asked:
             )
 
 
+@dataclass
+class Lost:
+    """Who is not counted on a page, together over its sections."""
+
+    page: Pairs
+    text: Callable[[int], str]
+    """The note for this number of subjects."""
+    at: list[tuple[Part, RowStep]]
+    rows: list[tuple[Part, RowStep]]
+    """All steps that can have a row of this name."""
+    who: set[int] = field(default_factory=set)
+
+
 @dataclass(frozen=True)
 class Leaf:
     """One column of the table."""
@@ -207,12 +296,19 @@ class Leaf:
     splits: Pairs
     statistic: str | None = None
     variable: str | None = None
-    whole: bool = False
-    """The number that is 100 %, for the columns beside it."""
+    whole: Pairs | None = None
+    """A column with the number that is 100 %: the place of the first one beside it."""
+    group: str | None = None
+    """Which of the models beside each other."""
+
+    @property
+    def is_whole(self) -> bool:
+        return self.whole is not None
 
     @property
     def key(self) -> str:
-        return " | ".join(self.path)
+        """Without the empty text below a treatment that has such a column."""
+        return " | ".join(self.path if self.path[-1:] != ("",) else self.path[:-1])
 
 
 @dataclass(frozen=True)
@@ -254,9 +350,7 @@ class Page:
     size: int | None = None
     """N, if it is the same in all columns of the page."""
 
-    def label(
-        self, without: Iterable[str] = (), sized: bool = False
-    ) -> str | None:
+    def label(self, without: Iterable[str] = (), sized: bool = False) -> str | None:
         """``sized``: with N behind it, as it prints."""
         left_out = {*without}
         said = [
@@ -293,9 +387,13 @@ class Line:
     look: Look | None = None
     """How the numbers of this row print."""
     unseen: Line | None = None
-    """The heading above this first row, if ``label=""`` leaves it out."""
+    """The heading above this first row, if it does not print."""
     who: Mask | None = None
     """The subjects of a subgroup. They stay if its only row takes its place."""
+    variable: str | None = None
+    """The variable that this row and those below it are about, at its first row."""
+    gap: bool | None = None
+    """Does an empty line stand above it? None: the report decides, as for classes."""
 
     def take(self, other: Line) -> None:
         """The cells of another row stand in this one."""
@@ -361,17 +459,71 @@ def _listed(value: Any) -> Iterable[Any]:
     return value if isinstance(value, list | tuple | set | frozenset) else [value]
 
 
-def _rows_of(
-    here: Sequence[tuple[Part, RowStep]], every: Sequence[tuple[Part, RowStep]]
-) -> list[str]:
-    """``Race``, ``Sex``: the headings of these parts, or the names of their rows."""
-    names: dict[str, None] = {}
-    for part, step in here:
-        own = {id(s) for p, s in here if p is part}
-        whole = part.heading and own == {id(s) for p, s in every if p is part}
-        name = None if whole else step.name(part.records)
-        names[", ".join(filter(None, (part.heading, name)))] = None
-    return [*filter(None, names)]
+def _names(words: Sequence[str]) -> str:
+    """``Sex, Race and Age``, or with semicolons if a name has a comma of its own."""
+    if len(words) > 2 and any("," in one or " and " in one for one in words):
+        return "; ".join(words)
+    return listed(words)
+
+
+def _is_n(part: Part, step: RowStep) -> bool:
+    """Is 100 % the N that the table prints, above the columns or beside ``id=``?"""
+    beside = part.own_unit and not part.sections and step.percent_of == RECORD
+    return beside or not step.own_whole
+
+
+def _filter(part: Part, step: RowStep) -> dict[str, Any]:
+    """``where=`` of the table, or that of a step with data of its own."""
+    own = part.own
+    if own is None or own.data is None:
+        return dict(part.records.where)
+    late = step.where if step.percent_of in (WHOLE, KNOWN, ACROSS) else step.among
+    return {**(own.where or {}), **(late or {})}
+
+
+def set_apart(lines: Sequence[Line]) -> Sequence[Line]:
+    """Classes below a label have the empty lines between them that they have alone.
+
+    The report sets blocks of indented rows apart, but only at the left edge.
+    """
+    for before, line in pairwise(lines):
+        if line.gap is None and printed([before, line]) > 2:
+            line.gap = True
+    return lines
+
+
+def _in_blocks(
+    made: Iterable[tuple[Call, list[Line]]], apart: bool = True
+) -> list[Line]:
+    """The rows of all steps, each step below its heading and apart from the others.
+
+    ``apart``: also the classes below a heading.
+    """
+    out: list[Line] = []
+    before: Call | None = None
+    for call, pairs in groupby(made, key=lambda pair: pair[0]):
+        lines = [line for _, own in pairs for line in own]
+        if not lines:
+            continue
+        if call.heading is not None:
+            if apart:
+                set_apart(lines)
+            lines = [Line(call.heading, kind="heading", below=lines)]
+        if before is not None:
+            lines[0].gap = not (before.alone and call.alone)
+        out, before = [*out, *lines], call
+    return out
+
+
+def _groups(parts: Sequence[Part]) -> list[list[Part]]:
+    """Parts beside each other that stand in the same sections."""
+    out: list[list[Part]] = []
+    for part in parts:
+        if out and out[-1][-1].stands_with(part):
+            out[-1].append(part)
+        else:
+            out.append([part])
+    return out
 
 
 def printed(lines: Sequence[Line]) -> int:
@@ -388,31 +540,48 @@ class Arranged:
         self, asked: Asked, parts: Sequence[Part], look: Look, by_row: ByRow = (),
         beside: Sequence[ColumnStep] = (), first: Records | None = None,
         without: Collection[tuple[str, str]] = (), may_fold: bool = True,
-        mark: str = ".",
+        mark: str = ".", levels_beside: bool = False,
+        denominator: tuple[str | None] | None = None,
     ) -> None:  # fmt: skip
         """``without``: columns that the table leaves out, ``("AESEV", "Missing")``.
 
         ``may_fold=False``: each section has a heading, also with one row only.
         ``mark``: the decimal mark of the numbers.
+        ``levels_beside``: the values stand in a column beside the name of their
+        variable, so each variable needs its name.
+        ``denominator``: the label of ``.add_denominator()``, if the table has one.
         """
         # A look of its own: it remembers which steps changed a number of this table.
         look = Look(look.steps)
         self.asked, self.parts, self.look, self.by_row = asked, parts, look, by_row
-        self.without, self.may_fold, self.mark = without, may_fold, mark
+        self.without, self.mark, self._said_beside = without, mark, beside
+        self.may_fold, self.levels_beside = may_fold, levels_beside
         self.folded: dict[str, None] = {}
         """What the heading of the folded rows is on each page, ``""`` without one."""
         self._looks: dict[tuple[int, ...], Look] = {(): look}
         self._hit: dict[int, dict[str, None]] = {}
         """Which ``rows=`` name a row, and the statistics of these rows."""
         self._splits: dict[str, dict[str, None]] = {}
-        """The values of each column that a row can stand for, for ``rows=``."""
+        """The values of each variable that a row can stand for, for ``rows=``."""
         self._labels: dict[str, None] = {}
         self.notes: list[str] = []
         self.at: list[tuple[Part, RowStep]] = []
         """The step that makes its rows now."""
         self.said: dict[str, list[tuple[Part, RowStep]]] = {}
         """Who said a note."""
+        self.of_value: dict[str, str] = {}
+        """Notes with the variable of one row, and the same ones without it."""
+        self.short: dict[str, str] = {}
+        """Notes with a condition, and the same ones without it."""
         """Of each variable, by section and column: the subjects without a value."""
+        self.of_row: dict[str, list[tuple[Part, RowStep]]] = {}
+        """The notes about one row, and all steps that can have a row of this name."""
+        self.on: dict[str, set[Pairs] | None] = {}
+        """The pages on which a note is true, ``None`` for all."""
+        self.lost: dict[Any, Lost] = {}
+        """Who has a row without being at risk, on each page."""
+        self.about: dict[str, str] = {}
+        """The notes on the values of a variable that some steps use."""
         self.kept: dict[Any, Any] = {}
         """What the steps remember from one page to the next."""
         self.has_rows: set[int] = set()
@@ -421,7 +590,7 @@ class Arranged:
         steps = [step for part in parts for step in part.steps]
         self.steps = steps
         if not steps:
-            example = '.add_count(label="Any adverse event") or .add_summary("age")'
+            example = '.add_count(rows="Any adverse event") or .add_summary("age")'
             if asked.finished:
                 example = '.add_numbers(frame, rows="label", stats="{mean:.1f}")'
             raise InputError(
@@ -431,39 +600,52 @@ class Arranged:
         """The records that say who is counted: N."""
         self._outer: Arranged | None = None
         self._check_words()
-        for part in parts if beside else ():
+        self.shows_missing = any(one.shows_missing for one in beside)
+        for part in parts if not all(one.shows_missing for one in beside) else ():
             if part.own_unit:
                 raise InputError(
-                    f"add_comparison(): the part {part.heading!r} does not count "
+                    f"add_comparison(): the rows below {part.heading!r} do not count "
                     "subjects, and several events of one subject are not independent, "
-                    "so no test fits. Put this part into a table of its own."
+                    "so no test fits. Put them into a table of their own."
                 )
         self.gives_columns = any(step.gives_columns for step in steps)
         if self.gives_columns:
             self.asked = asked = replace(asked, columns=(STATISTICS,))
-        self.parts = parts = [
-            replace(part, steps=tuple(step.printed_in(self) for step in part.steps))
-            for part in parts
-        ]
-        self.steps = steps = [step for part in parts for step in part.steps]
-        self.leaves = self._leaves()
+        self.parts, self.steps = parts, steps
+        self.groups = _groups(parts)
+        calls = [(s, c) for p in parts for s, c in zip(p.steps, p.calls, strict=True)]
+        self.above = {id(step): call.heading for step, call in calls}
+        """The heading of the call behind each step."""
+        self.leaves = self._plain_leaves()
+        if self.leaves and denominator:
+            self.leaves = self._with_whole(self.leaves, *denominator)
         if not self.leaves and not asked.finished:
             name = next(n for n in reversed(asked.columns) if n not in WORDS)
             raise InputError(
                 f"columns=: no record has a value of {name}, so the table has no "
-                "columns. To print the headings without data, list the values: "
+                "columns. To print the column labels without data, list the values: "
                 f'levels={{"{name}": ["first value", "second value"]}}.'
             )
         named = {(step.given, p.text) for step in steps for p in step.stats}
         lists = any(len(s.stats) > 1 for s in steps)
         self.same = (
             steps[0].stats[0]
-            if len(named) == 1 and not lists and STATISTICS not in asked.columns
+            if len(named) == 1
+            and not lists
+            and STATISTICS not in asked.columns
             and not any(p.listed for step in steps for p in step.stats)
             else None
         )
         """The cell of all rows. It is named once, below the headings."""
         self.beside = [one.start(self) for one in beside]
+
+    @property
+    def sets_apart(self) -> bool:
+        """Do empty lines stand between the classes below a label?
+
+        They stand deeper in a subgroup, or with the names in a column of their own.
+        """
+        return not self.asked.subgroups and not self.levels_beside
 
     def for_part(self, part: Part) -> Arranged:
         """The table as a part sees it: its own records say who is counted."""
@@ -477,11 +659,6 @@ class Arranged:
         found: Arranged = self.kept[key]
         return found
 
-    @cached_property
-    def differs(self) -> bool:
-        """Is 100 % not the same number of subjects in all rows? Then each says it."""
-        return len({s.percent_of for s in self.steps if s.has_percent}) > 1
-
     @property
     def across(self) -> bool:
         """Does each statistic have a column?"""
@@ -492,38 +669,217 @@ class Arranged:
             step.can_stand_beside for step in self.steps
         ):
             raise InputError(
-                'columns=: "variables" puts numeric columns beside each other, so it '
-                "works with add_summary() only. Put the other rows into another "
+                "columns=: ts.VARIABLES puts numeric variables beside each other, so "
+                "it works with add_summary() only. Put the other rows into another "
                 "table."
             )
 
-    def note(self, text: str | None) -> None:
+    def note(
+        self, text: str | None, short: str | None = None, page: Pairs | None = None
+    ) -> None:
+        """``short``: the same note without its conditions, see `_in_one_note`.
+
+        ``page``: the only page on which it is true, such as one with a number.
+        """
         if text and self.first.counts_records:
             text = of_records(text, self._words_of_user)
+            short = short and of_records(short, self._words_of_user)
+        if text and short and short != text:
+            self.short[text] = short
         if text and text not in self.notes:
             self.notes.append(text)
         if text:
+            self._true_on(self.on, text, None if page is None else {page})
             own = self.said.setdefault(text, [])
             own += [x for x in self.at if not any(s is x[1] for _, s in own)]
+
+    @staticmethod
+    def _true_on(
+        on: dict[str, set[Pairs] | None], text: str, pages: set[Pairs] | None
+    ) -> None:
+        """Another place has the same text."""
+        old = on.get(text, set())
+        on[text] = None if old is None or pages is None else old | pages
+
+    def _note_lost(self) -> None:
+        for one in self.lost.values():
+            if one.who:
+                self.at[:] = one.at
+                text = one.text(len(one.who))
+                self.note(text, page=one.page)
+                self.of_row[text] = one.rows
+        self.at.clear()
+
+    def note_about(
+        self, name: str | None, text: str, steps: Sequence[tuple[Part, RowStep]]
+    ) -> None:
+        """A note on a variable, from these steps. Another step can have another one."""
+        self.note(text)
+        if name is not None and self.first.counts_records:
+            text = of_records(text, self._words_of_user)
+        if name is not None:
+            self.about[text] = name
+            own = self.said[text] = self.said.get(text, [])
+            own += [x for x in steps if not any(s is x[1] for _, s in own)]
+
+    def _in_one_note(self) -> None:
+        """One note on 100 % for steps that differ only in ``where=``.
+
+        Each has a text of its own above its rows, which says what the condition says.
+        """
+        every = [(p, s) for p in self.parts for s in p.steps if s.has_percent]
+        for short in dict.fromkeys(self.short.values()):
+            long = [text for text in self.notes if self.short.get(text) == short]
+            each = [
+                {(p.heading, self._label_above(s)) for p, s in self.said[text]}
+                for text in long
+            ]
+            names = set().union(*each)
+            twice = len(names) < sum(map(len, each))  # one label, two conditions
+            blocks = [{id(s) for _, s in self.said[text]} for text in long]
+            # The text of a block says it only if it is about these rows alone.
+            silent = any(
+                self._label_above(s) is None and id(other) not in own
+                for text, own in zip(long, blocks, strict=True)
+                for p, s in self.said[text]
+                for q, other in every if q.place == p.place
+            )  # fmt: skip
+            if len(long) > 1 and not twice and not silent and (None, None) not in names:
+                self._join(long, short)
+        each_row = [text for text in self.notes if text in self.of_value]
+        for short in dict.fromkeys(self.of_value[text] for text in each_row):
+            by_row = [text for text in each_row if self.of_value[text] == short]
+            if len(by_row) > 3:
+                self._join(by_row, short)
+
+    def _join(self, notes: Sequence[str], text: str) -> None:
+        """One note in place of several."""
+        said = self.said.setdefault(text, [])
+        said += [pair for one in notes for pair in self.said[one] if pair not in said]
+        self.notes[self.notes.index(notes[0])] = text
+        self.notes[:] = dict.fromkeys(one for one in self.notes if one not in notes)
+
+    def _label_above(self, step: RowStep) -> str | None:
+        """The text of ``label=``."""
+        own = step.heading if isinstance(step.heading, str) else None
+        return self.above.get(id(step)) or own or None
 
     def _with_rows(self, text: str) -> str:
         """The note with the name of its rows, if it is not true for all of them."""
         here = self.said.get(text, [])
         if here and text.startswith(SHARES):
             every = [(p, s) for p in self.parts for s in p.steps if s.has_percent]
-            if {id(s) for _, s in here} < {id(s) for _, s in every}:
-                text, names = text.removeprefix(SHARES), _rows_of(here, every)
-                if len(names) < 3 or len({s.percent_of for _, s in every}) > 2:
-                    return f"{' and '.join(names)}: {text}"
+            mine = {id(s) for _, s in here}
+            others = [(p, s) for p, s in every if id(s) not in mine]
+            if others:
+                text, names = text.removeprefix(SHARES), self._rows_of(here, every)
+                if len(names) < 3 or not all(_is_n(*one) for one in others):
+                    return f"{_names(names)}: {text}"
                 return f"Where 100 % is not N, it {text.removeprefix('100 % ')}"
+        if here and len(self.of_row.get(text, here)) > len(here):
+            return f"{_names(self._rows_of(here, self.of_row[text]))}, {text}"
+        mine = {id(s) for _, s in here}
+        if here and (name := self.about.get(text)) and (any(
+            {id(s) for _, s in self.said[x]} != mine
+            for x, other in self.about.items() if other == name
+        ) or any(
+            name in (s.where or {}) and id(s) not in mine
+            for p in self.parts for s in p.steps
+        )):  # fmt: skip
+            start = text[:1].lower() if text.startswith((LEFT, NO_PLACE)) else text[:1]
+            every = [(p, s) for p in self.parts for s in p.steps]
+            if names := self._rows_of(here, every):
+                return f"{_names(names)}, {start}{text[1:]}"
         if here and text.startswith("Each "):
             alike = [own for one, own in self.said.items() if one.startswith("Each ")]
             parts = [{id(p) for p, _ in own} for own in alike]
+            # The rows of a step with id= count events, and not each subject once.
+            parts += [{id(p)} for p in self.parts if p.own_unit]
+            every = [pair for own in alike for pair in own]
+            if all(p.own is not None and p.own.per_subject for p, _ in here):
+                every = [(p, s) for p in self.parts for s in p.steps]
+                parts = [{id(p) for p, _ in every}]  # the choice of one step only
             if {id(p) for p, _ in here} < set().union(*parts):
-                every = [pair for own in alike for pair in own]
-                who = " and ".join(_rows_of(here, every))
+                who = _names(self._rows_of(here, every))
                 return f"{who}: {text[0].lower()}{text[1:]}"
         return text
+
+    def _rows_of(
+        self, here: Sequence[tuple[Part, RowStep]],
+        every: Sequence[tuple[Part, RowStep]],
+    ) -> list[str]:  # fmt: skip
+        """``Race``, ``Sex (2 of 2)``: the lines above these steps, or their rows.
+
+        A line stands for all steps of ``every`` below it. ``every``: those that could
+        be meant too.
+        """
+        mine, all_ = ({id(s) for _, s in pairs} for pairs in (here, every))
+        left, out = {*mine}, dict[str, None]()
+        for name, steps in self._places:
+            own = steps & all_
+            if not own & left or not own <= mine:
+                continue
+            # "Any event" can stand in a block too, where its name is longer.
+            alike = [
+                x for other, x in self._places if f", {other}".endswith(f", {name}")
+            ]
+            if any((x & all_) - mine for x in alike):
+                name = f"{name} ({alike.index(steps) + 1} of {len(alike)})"
+            left, out[name] = left - own, None
+        return [*out]
+
+    @cached_property
+    def _places(self) -> list[tuple[str, set[int]]]:
+        """The text of each block, each ``label=`` and each step, and what is below."""
+        out: list[tuple[str, set[int]]] = []
+        for (_, block), some in groupby(self.parts, lambda p: (p.place, p.heading)):
+            parts = [*some]
+            pairs = [
+                (call, step.name(part.records) or step.name_of_all(part.records), step)
+                for part in parts
+                for step, call in zip(part.steps, part.calls, strict=True)
+                if id(step) in self.has_rows
+            ]
+            if block:
+                out.append((block, {id(step) for *_, step in pairs}))
+            else:
+                out += self._in_sections(parts)
+            for _, made in groupby(pairs, lambda pair: id(pair[0])):
+                own = [*made]
+                label = own[0][0].heading
+                above = ", ".join(filter(None, (block, label)))
+                if label:
+                    out.append((above, {id(step) for *_, step in own}))
+                for _, name, step in own:
+                    out.append((", ".join(filter(None, (above, name))), {id(step)}))
+        return out
+
+    def _in_sections(self, parts: Sequence[Part]) -> Iterator[tuple[str, set[int]]]:
+        """``Each Visit``: several steps in sections, beside rows outside of them."""
+        if len({p.sections for p in self.parts}) < 2:
+            return
+        for names, own in groupby(parts, lambda p: p.sections):
+            made = [(p, s) for p in own for s in p.steps if id(s) in self.has_rows]
+            if names and len(made) > 1:
+                label = made[0][0].records.label
+                said = listed(label(x).strip() or x for x in names)
+                yield f"Each {said}", {id(step) for _, step in made}
+
+    def filter_of(self, part: Part, step: RowStep) -> dict[str, Any]:
+        """What chose the records of a step, if other rows use the same data without it.
+
+        So a filter that holds for all of them is not repeated in a note.
+        """
+        data = part.records.data.native
+        alike = [
+            _filter(p, s) for p in self.parts for s in p.steps
+            if p.records.data.native is data
+        ]  # fmt: skip
+        return {
+            name: want
+            for name, want in _filter(part, step).items()
+            if not all(name in one and equal(one[name], want) for one in alike)
+        }
 
     @cached_property
     def _words_of_user(self) -> set[str]:
@@ -536,7 +892,7 @@ class Arranged:
             for said in records.levels.values():
                 out += [said] if isinstance(said, str) else said
             for step in part.steps:
-                out.append(step.label)
+                out += [step.label, step.text, step.heading, self.above.get(id(step))]
                 for name in step.variables if step.by_value else ():
                     out += records.codes(name)[1]
         return {x for x in out if isinstance(x, str)}
@@ -548,8 +904,8 @@ class Arranged:
         """The look of a row, with the steps that name it in ``rows=``.
 
         ``chain``: the names of all that stands above it, of the row, and of its
-        statistic. ``pairs``: the columns and values that it stands for. ``shown``: its
-        statistics.
+        statistic. ``pairs``: the variables and values that it stands for. ``shown``:
+        its statistics.
         """
         at = {name: {*map(str, _listed(want))} for name, want in pairs}
         for name, values in at.items():
@@ -589,12 +945,12 @@ class Arranged:
         strange = [name for name in rows if name not in self._splits]
         if not self._splits:
             return (
-                "Only a column that splits this table can stand there, and it has "
+                "Only a variable that splits this table can stand there, and it has "
                 'none. Write the printed label of a row, rows="age".'
             )
         if strange:
             return (
-                "Only columns that split this table can stand there: "
+                "Only variables that split this table can stand there: "
                 f"{', '.join(self._splits)}, and not {strange[0]}."
             )
         name = next(iter(rows))
@@ -620,13 +976,14 @@ class Arranged:
                 at += range(first[i], first[i + 1])
             used |= {at[i] for i in look.used}
         for i, (rows, step, named) in enumerate(own):
-            if i not in used and (text := _idle(rows, step, numbers, named)):
+            idle = i not in used and not step.of_theme
+            if idle and (text := _idle(rows, step, numbers, named)):
                 raise InputError(text)
 
     # ---- values of the columns that split the table
 
     def cut(self, records: Records, name: str, label: str) -> Cut:
-        """One value of a column, for the records of a part."""
+        """One value of a variable, for the records of a part."""
         if label == self.asked.total and name == self.asked.whose_total:
             return records.total(name, label, "total=")
         cuts = records.cuts(name, "columns=")
@@ -692,7 +1049,7 @@ class Arranged:
         return self._sizes[pairs]
 
     def is_subject(self, name: str) -> bool:
-        """Does this column split N?"""
+        """Does this variable split N?"""
         if self._outer and name in (*self.asked.columns, *self.asked.pages):
             return self._outer.is_subject(name)
         return self.first.of_subject(name)
@@ -701,10 +1058,10 @@ class Arranged:
         return tuple(p for p in pairs if self.is_subject(p[0]))
 
     def row_total(self, splits: Pairs) -> Pairs:
-        """The columns inside which the percentages of a row add up to 100.
+        """The variables inside which the percentages of a row add up to 100.
 
-        It is the treatment, if another column splits it. If the table names none, or
-        nothing else, all columns but the inner one: birth weight alone, beside each
+        It is the treatment, if another variable splits it. If the table names none, or
+        nothing else, all variables but the inner one: birth weight alone, beside each
         other, gives the total over all of them.
         """
         own = self.subjects_only(splits)
@@ -715,7 +1072,13 @@ class Arranged:
 
     # ---- columns
 
-    def _leaves(self) -> list[Leaf]:
+    def _plain_leaves(self) -> list[Leaf]:
+        if self.gives_columns:
+            return [*dict.fromkeys(
+                Leaf((*filter(None, (group,)), text), (), text, group=group)
+                for step in self.steps for group in step.groups
+                for text in dict.fromkeys(p.label(level_of(p)) for p in step.stats)
+            )]  # fmt: skip
         options: list[list[tuple[str, str]]] = []
         for name in self.asked.columns:
             if name == STATISTICS:
@@ -724,11 +1087,17 @@ class Arranged:
                 found = [v for v, _ in self._variables()]
             else:
                 found = self.values(name, "columns=", self.parts)
-            options.append(
-                [(name, x) for x in found if (name, x) not in self.without]
-            )
-        leaves = [self._leaf(path) for path in product(*options)]
-        return self._with_whole(leaves) if self.shows_whole else leaves
+            options.append([(name, x) for x in found if (name, x) not in self.without])
+        return [self._leaf(path) for path in product(*options)]
+
+    def _words_of(self, leaf: Leaf) -> tuple[str, ...]:
+        """``"estimate (ci)"`` and ``"odds ratio (ci)"``: the words for this column."""
+        texts = [
+            (p.text, p.slots[0].base) for step in self.steps for p in step.stats
+            if p.label(level_of(p)) == leaf.statistic
+        ]  # fmt: skip
+        return tuple(w for text, own in texts
+                     for w in (text, text.replace("estimate", own)))  # fmt: skip
 
     def _statistics(self) -> list[str]:
         cells = [p for step in self.steps for p in step.stats]
@@ -737,14 +1106,22 @@ class Arranged:
     def _variables(self) -> list[tuple[str, str]]:
         """The label and the name of each variable of ``add_summary()``."""
         out: dict[str, str] = {}
+        texts: dict[str, str] = {}
         for part in self.parts:
             for step in part.steps:
                 for name in step.variables:
-                    label = part.records.label(name)
+                    label = step.called(part.records, name)
+                    if (other := texts.setdefault(name, label)) != label:
+                        raise InputError(
+                            f"columns=ts.VARIABLES: {name} has one column and two "
+                            f"names, {other!r} and {label!r}. Write the same label= in "
+                            "each step, or leave ts.VARIABLES out of columns=: then "
+                            "each step has a row."
+                        )
                     if out.setdefault(label, name) != name:
                         raise InputError(
-                            f'columns="variables": {out[label]} and {name} both have '
-                            f"the heading {label!r}. Give one of them another one: "
+                            f"columns=ts.VARIABLES: {out[label]} and {name} both have "
+                            f"the label {label!r}. Give one of them another one: "
                             f"labels={{{name!r}: ...}}."
                         )
         return [*out.items()]
@@ -758,44 +1135,78 @@ class Arranged:
             dict(self._variables())[said[VARIABLES]] if VARIABLES in said else None,
         )
 
-    @cached_property
-    def shows_whole(self) -> bool:
-        """Is 100 % the same for the columns beside each other, and not N?
+    # ---- the column of .add_denominator()
 
-        Then it has a column of its own, and does not repeat in every cell.
-        """
-        columns = self.asked.columns
-        if {*columns} & {*WORDS} or all(map(self.is_subject, columns)):
-            return False
-        last = [self.is_subject(name) for name in columns]
-        if sorted(last, reverse=True) != last:
-            return False  # a treatment stands below a grade
-        other = [s for s in self.steps if s.percent_of != WHOLE]
-        return bool(other) and all(
-            not self.moves(s) and not any("N" in p.names for p in s.stats)
-            for s in other
-        )
-
-    def moves(self, step: RowStep) -> bool:
-        """Is 100 % another number in each column of a visit or grade?"""
+    def _decides(self, part: Part, step: RowStep) -> list[str]:
+        """The columns in which another number is 100 %, by the rules of `_Counted`."""
+        names = [name for name in self.asked.columns if name not in WORDS]
+        who = [name for name in names if self.is_subject(name)]
         of = step.percent_of
         if of == WHOLE or of in step.variables:
-            return False
-        return of in (KNOWN, RECORD, ACROSS) or not self.is_subject(of)
+            return who
+        if of == ACROSS:
+            return [name for name, _ in self.row_total(tuple((x, "") for x in names))]
+        ranks = part.records.ranks
+        free = [x for x in names if x in who or ranks.get(x) is None]
+        if of in (KNOWN, RECORD):
+            return free
+        if of not in names:
+            outside = of in (*self.asked.pages, *part.sections)
+            return [] if outside and of in part.records.people.by else who
+        upto = free[: free.index(of) + 1] if of in free else []
+        return upto if of in who else [*upto, *who]
 
-    def _with_whole(self, leaves: list[Leaf]) -> list[Leaf]:
+    def _with_whole(self, leaves: list[Leaf], label: str | None) -> list[Leaf]:
+        """A column with the number that is 100 % before the columns that it is for."""
+        steps = [(p, s) for p in self.parts for s in p.steps if s.has_whole]
+        if not steps:
+            raise InputError(
+                f"{DENOMINATOR}: no percentage stands in this table, so no number is "
+                "100 %. Leave this step out."
+            )
+        if not any(s.own_whole for _, s in steps):
+            n = self._first_n()
+            raise InputError(
+                f"{DENOMINATOR}: 100 % is the number of subjects of each column, and "
+                f"it stands in its label already, (N={n}). Leave it out. The step is "
+                "for another 100 %, such as percent_of=ts.WITH_RECORD."
+            )
+        columns = self.asked.columns
+        names = {name for part, step in steps for name in self._decides(part, step)}
+        depth = max((columns.index(name) + 1 for name in names), default=0)
+        if STATISTICS in columns[:depth]:
+            raise InputError(
+                f"{DENOMINATOR}: each treatment has its own number, so the statistics "
+                "stand below the treatments. Write ts.STATS last in columns=."
+            )
         out: list[Leaf] = []
-        seen: set[Pairs] = set()
-        taken = {one.path[-1] for one in leaves}  # "N" for normal is a value too
-        heading = next(x for x in (WHOLE, "100 % (N)", "") if x not in taken)
-        for one in leaves:
-            outer = self.subjects_only(one.splits)
-            if outer not in seen:
-                seen.add(outer)
-                path = (*(label for _, label in outer), heading)
-                out.append(Leaf(path, outer, whole=True))
-            out.append(one)
+        for above, own in groupby(leaves, lambda one: one.path[:depth]):
+            beside = [*own]
+            taken = {one.path[depth] for one in beside if len(one.path) > depth}
+            first = beside[0]
+            splits = first.splits[:depth]
+            path = (*above, self._whole_label(label, taken))
+            out.append(Leaf(path, splits, whole=first.splits))
+            if depth == len(columns):  # below the treatment, beside this number
+                beside = [replace(one, path=(*one.path, "")) for one in beside]
+            out += beside
         return out
+
+    def _first_n(self) -> int:
+        first = next(iter(self.combinations(self.asked.pages, "pages=", self.parts)))
+        return self.size(self.subjects_only(first + self._plain_leaves()[0].splits))
+
+    @staticmethod
+    def _whole_label(label: str | None, taken: Collection[str]) -> str:
+        """N for normal is a value too."""
+        if label is None:
+            return next(x for x in ("N", "100 % (N)", "") if x not in taken)
+        if label in taken:
+            raise InputError(
+                f"{DENOMINATOR}: the table has a column {label!r} already. Write "
+                'another label, for example label="Patients".'
+            )
+        return label
 
     def columns(self, page: Pairs) -> list[Column]:
         """The headings, with N at the last column that changes it."""
@@ -807,18 +1218,26 @@ class Arranged:
                 for leaf in self.leaves
             ]
         if self.gives_columns:
-            return [Column(one.key, one.key, role="effect") for one in self.leaves]
+            return [
+                Column(one.key, one.path[-1], one.path[:-1], role="effect",
+                       said=self._words_of(one))
+                for one in self.leaves
+            ]  # fmt: skip
         out = []
         last = self._last_with_n
         elsewhere = self.size_of(page) is not None or self._sections_say_n
         for leaf in self.leaves:
-            if elsewhere:
-                path = [*filter(None, [self._named_above(), *leaf.path])]
+            role = "whole" if leaf.is_whole else "group"
+            # A number for several treatments is no column of subjects.
+            wide = role == "whole" and last is not None and last >= len(leaf.path) - 1
+            if elsewhere or wide:
+                above = "" if wide else self._named_above()
+                path = [*filter(None, [above]), *leaf.path]
                 path = path or [""]
                 out.append(
                     Column(
                         leaf.key or EVERYBODY, path[-1], tuple(path[:-1]), None,
-                        self._group(page, leaf), "whole" if leaf.whole else "group",
+                        self._group(page, leaf), role,
                         path=tuple(path),
                     )
                 )  # fmt: skip
@@ -840,7 +1259,7 @@ class Arranged:
             out.append(
                 Column(
                     leaf.key or EVERYBODY, path[-1], tuple(path[:-1]), count,
-                    self._group(page, leaf), "whole" if leaf.whole else "group",
+                    self._group(page, leaf), role,
                     path=plain, size=(size, at or 0),
                 )
             )  # fmt: skip
@@ -888,12 +1307,12 @@ class Arranged:
     def combinations(
         self, names: Sequence[str], word: str, parts: Sequence[Part], above: Pairs = ()
     ) -> Iterator[Pairs]:
-        """The values of these columns, without those that nobody has."""
+        """The values of these variables, without those that nobody has."""
         for name in names:
             if any(p.records.hides_n(name) for p in parts) and word != "subgroups=":
                 self.note(
                     f"N is not split by {self.label(name) or name}: the subject data "
-                    "have no such column, so nobody knows the value of subjects "
+                    "have no such variable, so nobody knows the value of subjects "
                     "without a record."
                 )
         options = [
@@ -937,12 +1356,16 @@ class Arranged:
         for part in self.parts:
             records = part.records
             for step in () if part.own_unit else part.steps:
-                first = step.variables[:1]
-                if records.own or step.where or not all(map(records.of_subject, first)):
+                yes = getattr(step, "yes", None)
+                first = (yes,) if yes else step.variables[:1]
+                only = step.where and not yes
+                if records.own or only or not all(map(records.of_subject, first)):
                     continue
+                if records.of_subject(step.percent_of):
+                    continue  # 100 % is every subject of this column, its note says so
                 for name in step.variables if step.can_stand_beside else first:
                     if records.of_subject(name):
-                        names[records.label(name)] = records.all.count
+                        names[step.called(records, name)] = records.all.count
         who = self.first.people
         if who.single and who.twice and not (self.gives_columns or self.asked.finished):
             self.note("N counts the subjects with a record in these data.")
@@ -967,7 +1390,7 @@ class Arranged:
             own = [one for one in self.leaves if (name, MISSING) in one.splits]
             keys = {one.key for one in own}
             if (
-                0 < len(own) < sum(not one.whole for one in self.leaves)
+                0 < len(own) < sum(not one.is_whole for one in self.leaves)
                 and self._is_empty(name, self.parts)
                 and not any(
                     row.why[key]().is_used
@@ -982,12 +1405,42 @@ class Arranged:
     def _note_empty(self) -> None:
         """Say how many empty values ``"!=NONE"`` lets in, in every ``where=``."""
         for part in () if self.asked.finished else self.parts:
-            for text in part.records.notes_of_filters():
-                self.note(text)
+            for name, text in part.records.notes_of_filters():
+                self.note_about(name, text, [(part, step) for step in part.steps])
+
+    def _note_weight(self) -> None:
+        """Say what ``weight=`` did, and which values have nobody."""
+        asked = self.asked
+        for part in self.parts:
+            used = {*asked.columns, *asked.pages, *asked.subgroups, *part.sections}
+            used |= {x for s in part.steps if s.by_value for x in s.variables}
+            self.note(note_of(part.records.data, used))
+
+    def _note_codes(self) -> None:
+        """Say how many values ``missing=`` took out, of the variables that are used."""
+        counts: list[Any] = []
+        for part in () if self.asked.finished else self.parts:
+            records, own = part.records, part.records.people
+            names = {**records.table.emptied, **records.data.emptied}
+            always = mentioned(
+                names, self.asked, part.sections, self._said_beside, records.where,
+                records.also, own.where, own.by,
+            )  # fmt: skip
+            for name in names:
+                used = [
+                    (step.where, getattr(step, "risk", None)) for step in part.steps
+                    if name in records.ranks or mentioned([name], step)
+                ]  # fmt: skip
+                if used or name in always:
+                    used = [(None, None)] if name in always else used
+                    counts.append(records.emptied(name, used))
+        self.note(note_of_codes(counts))
 
     def pages(self) -> list[Page]:
+        self._note_weight()
         self._note_who()
         self._note_empty()
+        self._note_codes()
         names = self.asked.pages
         labels = {name: self.label(name) for name in names}
         made = [
@@ -1002,11 +1455,15 @@ class Arranged:
         self._check_used([board for _, _, board, *_ in made])
         for step in self.steps:
             step.finish(self)
-        self.notes[:] = map(self._with_rows, self.notes)
+        self._note_lost()
+        self._in_one_note()
+        on: dict[str, set[Pairs] | None] = {}
+        for text in self.notes:
+            self._true_on(on, self._with_rows(text), self.on.get(text))
         if not made:  # nobody is left, but the headings print
             made.append(((), {}, *self._board(())))
         stub = Stub()
-        if len(self.parts) == 1:
+        if len(self.groups) == 1:
             # A page without data does not know whether the others fold.
             *_, first, folds = next((one for one in made if one[-1]), made[0])
             stub = first.stub(folds)
@@ -1014,10 +1471,11 @@ class Arranged:
             Page(dict(page), own, board, stub, self.size_of(page))
             for page, own, board, *_ in made
         ]
-        for one in out:
+        for one, (page, *_) in zip(out, made, strict=True):
             one.board.stub = stub.text()
-            for text in self.notes:
-                one.board.note(text)
+            for text, pages in on.items():
+                if pages is None or page in pages:
+                    one.board.note(text)
             if self.first.counts_records:
                 own = self._words_of_user
                 one.board.notes[:] = [of_records(x, own) for x in one.board.notes]
@@ -1035,20 +1493,30 @@ class Arranged:
         board.columns = self.columns(page)
         for step in self.beside:
             step.page(board, page)
-        bodies = [Body(self, board, part, page) for part in self.parts]
-        folds = self.may_fold and len(self.parts) == 1 and bodies[0].folds
+        bodies = [Body(self, board, parts, page) for parts in self.groups]
+        folds = self.may_fold and len(bodies) == 1 and bodies[0].folds
+        named = [body.nested[0] for body in bodies if body.nested and not body.heading]
+        section = named[0] if named else ""
+        said: set[int] = set()
         for body in bodies:
-            part = {PART: body.heading} if body.heading else {}
+            own = body.part.own_unit and not body.nested
+            # A step with an N of its own, or a block of ts.concat().
+            level = section if section and own else PART
+            part = {level: body.heading} if body.heading else {}
             lines = body.lines(folds)
             if _has_rows(lines):
                 self.folded[body.only if folds else ""] = None
             else:
                 lines = body.nothing() or lines
-            for heading in part.values() if lines or not body.part.steps else ():
+            new = body.part.place not in said and (lines or not body.steps)
+            for heading in part.values() if new else ():
+                said.add(body.part.place)
                 sizes = body.sizes(()) if body.part.own_unit else {}
                 board.rows.append(
-                    Row(heading, sizes, 0, "heading", section=PART, at=part)
+                    Row(heading, sizes, 0, "heading", section=level, at=part)
                 )
+            if section and not body.nested and not part:
+                _as_sections(lines, section)
             _add_rows(board, lines, len(part), part)
         board.look = self.look
         if self.same is not None and not self.across and not self.steps[0].given:
@@ -1072,10 +1540,20 @@ def _add_rows(
                 one.label, one.cells, indent, one.kind, line=one.line,
                 said=one.said or one.label, why=one.why, numbers=one.numbers,
                 at=at, section=one.at[0] if one.at and one.section else "",
-                source=one.source, who=one.who,
+                source=one.source, who=one.who, gap=one.gap,
             )
         )  # fmt: skip
         _add_rows(board, one.below, indent + 1, at)
+
+
+def _as_sections(lines: Iterable[Line], section: str) -> None:
+    """Headings of a step without sections, in a table that has some.
+
+    They stand where the values of the column ``section`` stand, and look the same.
+    """
+    for one in lines:
+        if one.kind == "heading":
+            one.at, one.section = (section, one.label), True
 
 
 def _leaves_out(part: Part, step: RowStep, scope: Pairs) -> bool:
@@ -1108,49 +1586,72 @@ def level_of(pattern: Pattern) -> float:
     return pattern.level or 0.95
 
 
-# ---- the rows of one part on one page
+# ---- the rows of some parts on one page
 
 
 class Body:
-    def __init__(self, table: Arranged, board: Board, part: Part, page: Pairs) -> None:
+    def __init__(
+        self, table: Arranged, board: Board, parts: Sequence[Part], page: Pairs,
+        lead: Body | None = None,
+    ) -> None:  # fmt: skip
+        """``parts``: those that stand in the same sections, each with its own records.
+
+        A body calculates with the records of the first one. It leads those of the
+        others, and prints their rows with its own. ``lead``: who does it for this one.
+        """
+        part = parts[0]
         self.table, self.board = table.for_part(part), board
         self.part, self.page = part, page
+        self.parts: Sequence[Part] = parts if lead is None else lead.parts
+        self.steps = [step for one in self.parts for step in one.steps]
+        """The steps of all of them."""
         self.records = part.records
         self.leaves = table.leaves
         self.section = ""
         self.kept: dict[Any, Any] = {}
-        blocks = sum(s.blocks for s in part.steps)
+        steps = self.steps
+        blocks = sum(s.blocks for s in steps)
         if VARIABLES in table.asked.columns:
             blocks = 1
         mixed = table.same is None and not table.across
-        counts = any(s.by_value for s in part.steps)
-        in_parts = len(table.parts) > 1 or part.heading is not None
+        counts = any(s.by_value for s in steps)
+        in_parts = len(table.groups) > 1 or part.heading is not None
+        in_parts |= any(
+            table.above.get(id(s)) or isinstance(s.heading, str) for s in steps
+        )
         self.headed = blocks > 1 or (mixed and counts) or in_parts
+        self.headed |= table.levels_beside
         # "AGE" stands above its mean only, and not above the rows of another step.
-        self.headed |= len(part.steps) > 1 and any(
-            s.blocks and not s.by_value and self._has_list(s) for s in part.steps
+        self.headed |= len(steps) > 1 and any(
+            s.blocks and not s.by_value and self._has_list(s) for s in steps
         )
         self.for_test = not self.headed and any(
-            one.needs_heading(part) for one in table.beside
+            one.needs_heading(own) for one in table.beside for own in self.parts
         )
         """Is the only reason for a heading that a p-value stands beside it?"""
         self.headed |= self.for_test
         """Does each variable have a heading of its own?"""
         self.nested = tuple(name for name in part.sections)
+        more = [Body(table, board, [one], page, self) for one in parts[1:]]
+        self.bodies: list[Body] = [self, *more]
 
     @property
     def unsaid(self) -> Pattern | None:
         """What the cells of a part show, if no line but its heading can say it."""
-        steps = self.part.steps
+        place = self.part.place
+        steps = [s for p in self.table.parts if p.place == place for s in p.steps]
         if not self.part.heading or len(steps) != 1 or not steps[0].by_value:
+            return None
+        if self.table.above.get(id(steps[0])):
             return None
         if self.table.same is not None or self.table.across or self._has_list(steps[0]):
             return None
-        return None if steps[0].name(self.records) else steps[0].stats[0]
+        said = steps[0].line(self.records, self.table)
+        return None if said else steps[0].stats[0]
 
     @property
     def heading(self) -> str | None:
-        """The text of ``add_part()``."""
+        """The text of ``ts.concat()``, or ``label=`` above an N of its own."""
         text, said = self.part.heading, self.unsaid
         if not text or said is None:
             return text
@@ -1165,11 +1666,12 @@ class Body:
         found, steps = [], []
         for pairs in self._sections():
             scope = self.page + pairs
-            if not self.is_other(self.part, scope):
+            if not self.is_out(scope):
                 found.append(self._rows(scope))
-                steps.append(
-                    [_leaves_out(self.part, step, scope) for step in self.part.steps]
-                )
+                steps.append([
+                    _leaves_out(part, step, scope)
+                    for part in self.parts for step in part.steps
+                ])  # fmt: skip
         if any(one != steps[0] for one in steps):  # each row needs its own name
             return False
         if not found or any(printed(lines) != 1 for lines in found):
@@ -1183,10 +1685,11 @@ class Body:
 
         Then the numbers stand beside the name of the subgroup, as in a forest plot.
         """
-        steps = self.part.steps
+        steps = self.steps
         return (
             bool(self.table.asked.subgroups)
-            and len(self.table.parts) == len(steps) == len(steps[0].stats) == 1
+            and len(self.table.groups) == len(steps) == len(steps[0].stats) == 1
+            and not self.table.above.get(id(steps[0]))
             and steps[0].tells_size
             and not (steps[0].by_value or steps[0].stats[0].listed)
         )
@@ -1201,11 +1704,15 @@ class Body:
             _leaves_out(part, step, scope) for step in part.steps
         )
 
+    def is_out(self, scope: Pairs) -> bool:
+        """Have no steps of any part rows here?"""
+        return all(self.is_other(part, scope) for part in self.parts)
+
     def _sections(self) -> list[Pairs]:
         if "sections" not in self.kept:
             self.kept["sections"] = [
                 *self.table.combinations(
-                    self.nested, "sections=", [self.part], self.page
+                    self.nested, "sections=", self.parts, self.page
                 )
             ]
         found: list[Pairs] = self.kept["sections"]
@@ -1215,13 +1722,13 @@ class Body:
         """The heading above the names of the rows."""
         names = [(name, self.records.label(name)) for name in self.nested]
         steps = [
-            s for s in self.part.steps
+            s for s in self.steps
             if s.variables and (s.by_value or self._has_list(s))
             and (id(s) in self.table.has_rows or not self.table.has_rows)
         ]  # fmt: skip
         if folds or self.is_forest:
             every = [self.page + pairs for pairs in self._sections() or [()]]
-            here = next(x for x in every if not self.is_other(self.part, x))
+            here = next(x for x in every if not self.is_out(x))
             only = self._rows(here)[0].label
             if VARIABLES in self.table.asked.columns and self.table.same:
                 return Stub(tuple(names))  # it is the statistic, below the headings
@@ -1232,9 +1739,8 @@ class Body:
         headed = self.headed and not (self.for_test and not self.table.has_rows)
         if len(steps) == 1 and not headed:
             if VARIABLES not in self.table.asked.columns:
-                own = [self.records.label(name) for name in steps[0].variables]
-                own = [steps[0].label] if steps[0].label else own
-                names += [("", x) for x in own]
+                own = steps[0]
+                names += [("", own.called(self.records, x)) for x in own.variables]
         return Stub(tuple(names))
 
     def _has_list(self, step: RowStep) -> bool:
@@ -1243,9 +1749,12 @@ class Body:
 
     def nothing(self) -> list[Line]:
         """One line that says so, if this page has no records for the part at all."""
-        empty = self.part.steps and not self.chosen(self.page, None).count
-        return [Line("No data", kind=NOTHING)] if empty and not self.is_other(
-            self.part, self.page) else []  # fmt: skip
+        empty = self.steps and not self._has_records(self.page)
+        return [Line("No data", kind=NOTHING)] if empty and not self.is_out(
+            self.page) else []  # fmt: skip
+
+    def _has_records(self, scope: Pairs) -> bool:
+        return any(len(body.chosen(scope, None).at) for body in self.bodies)
 
     def lines(self, folds: bool) -> list[Line]:
         if not self.nested:
@@ -1253,8 +1762,9 @@ class Body:
         out: list[Line] = []
         at: list[Line] = []
         before: Pairs = ()
+        given = all(step.given for step in self.steps)
         for pairs in self._sections():
-            if self.is_other(self.part, self.page + pairs):
+            if self.is_out(self.page + pairs):
                 continue
             same = 0
             while same < len(pairs) and pairs[: same + 1] == before[: same + 1]:
@@ -1270,7 +1780,7 @@ class Body:
                 at[-1].take(rows[0])
             elif (only := _nameless(rows)) and not at[-1].cells:
                 at[-1].take(only)
-            elif rows or not len(self.chosen(self.page + pairs, None).at):
+            elif rows or not (given or self._has_records(self.page + pairs)):
                 at[-1].below += rows  # a visit of nobody prints if levels= names it
             else:
                 at[-1].kind = NO_ROWS  # a change does not exist at baseline
@@ -1285,13 +1795,15 @@ class Body:
     def sizes(self, pairs: Pairs) -> dict[str, str]:
         """N of the rows below a heading, in the first column of each treatment."""
         table = self.table
+        if table.asked.finished:
+            return {}
         out: dict[str, str] = {}
         seen: set[Pairs] = set()
         for leaf, column in zip(self.leaves, self.board.columns, strict=True):
             own = table.subjects_only(leaf.splits)
             if own not in seen:
                 seen.add(own)
-                out[column.key] = f"(N={table.size(self.page + pairs + own)})"
+                out[column.key] = size(table.size(self.page + pairs + own))
         return out
 
     def _subgroups(self, scope: Pairs) -> list[Line]:
@@ -1303,9 +1815,9 @@ class Body:
         for name in names:
             group = Line(self.records.label(name), kind="heading")
             for pairs in self.table.combinations(
-                [name], "subgroups=", [self.part], scope
+                [name], "subgroups=", self.parts, scope
             ):
-                if self.is_other(self.part, scope + pairs):
+                if self.is_out(scope + pairs):
                     continue
                 rows = self._rows(scope + pairs)
                 sizes = self._sizes((*scope[len(self.page) :], *pairs))
@@ -1327,27 +1839,48 @@ class Body:
         return self.table.first.group((), SINGLE, self.table.who(scope)).members
 
     def _rows(self, scope: Pairs) -> list[Line]:
-        if scope not in self.kept:
-            self.section = ", ".join(
-                f"{name} = {label}" for name, label in scope[len(self.page) :]
-            )
-            made: list[tuple[RowStep, list[Line]]] = []
-            for step in self.part.steps:
-                skip = _leaves_out(self.part, step, scope)
-                self.table.at[:] = [(self.part, step)]
-                lines = [] if skip else step.lines(self, scope)
-                self.table.at.clear()
-                before, last = next((x for x in made[::-1] if x[1]), (step, []))
-                if step.goes_on(before) and _same_heading(last[-1:], lines[:1]):
-                    last[-1].below += lines.pop(0).below
-                made.append((step, lines))
-                if lines:
-                    self.table.has_rows.add(id(step))
-            for one in self.table.beside:
-                one.rows(self, scope, made)
-            self.kept[scope] = [line for _, lines in made for line in lines]
-        found: list[Line] = self.kept[scope]
+        """The rows of all parts in one section."""
+        key = "rows", scope
+        if key not in self.kept:
+            bodies = [b for b in self.bodies if not self.is_other(b.part, scope)]
+            made = (x for body in bodies for x in body.made(scope))
+            self.kept[key] = _in_blocks(made, self.table.sets_apart)
+        found: list[Line] = self.kept[key]
         return found
+
+    def made(self, scope: Pairs) -> list[tuple[Call, list[Line]]]:
+        """The rows of each step with the records of this body."""
+        self.section = ", ".join(
+            f"{name} = {label}" for name, label in scope[len(self.page) :]
+        )
+        made: list[tuple[RowStep, list[Line]]] = []
+        for step, prints in self._in_order(scope):
+            self.table.at[:] = [(self.part, step)]
+            lines = step.lines(self, scope) if prints else []
+            self.table.at.clear()
+            before, last = next((x for x in made[::-1] if x[1]), (step, []))
+            if step.goes_on(before) and _same_heading(last[-1:], lines[:1]):
+                last[-1].below += lines.pop(0).below
+            made.append((step, lines))
+            if lines:
+                self.table.has_rows.add(id(step))
+        for one in self.table.beside:
+            one.rows(self, scope, made)
+        return [(c, x) for c, (_, x) in zip(self.part.calls, made, strict=True)]
+
+    def _in_order(self, scope: Pairs) -> Iterator[tuple[RowStep, bool]]:
+        """The steps of this section, and whether each of them prints.
+
+        Only the steps of one call change their places, so ``part.calls`` stays true.
+        """
+        for _, group in groupby(self.part.steps, key=lambda s: id(s.together or s)):
+            steps = [*group]
+            here = [s for s in steps if not _leaves_out(self.part, s, scope)]
+            if here and here[0].together:
+                self.table.at[:] = [(self.part, here[0])]
+                here = [*here[0].in_order(here, self, scope)]
+            yield from ((step, True) for step in here)
+            yield from ((s, False) for s in steps if not any(s is x for x in here))
 
     # ---- help for the steps
 
@@ -1369,13 +1902,19 @@ class Body:
             {*page, ", ".join(page)},
             {*filter(None, (self.part.heading, self.heading))},
             *({value, f"{name} > {value}"} for name, value in inside),
-            {EVERYBODY, step.name(self.records)},
+            {EVERYBODY, *self._names_above(step)},
             *({value} for _, value in path[:-1]),
             {*names, *(joined_name(one, p, level) for one in names)},
             {p.label(level)},
         ]
         shown = [slot.base for slot in p.slots]
         return self.table.look_of(chain, [*scope, *path], shown)
+
+    def _names_above(self, step: RowStep) -> list[str]:
+        """The headings of a step, and the row that stands in place of one."""
+        above = step.label if len(step.variables) == 1 else None
+        names = [step.name(self.records), self.table.above.get(id(step)), above]
+        return [name for name in names if name is not None]
 
     def where_in_words(
         self, scope: Pairs, where: Mapping[str, Any] | None, *more: tuple[str, str]
@@ -1409,15 +1948,20 @@ class Body:
                 found = self.records.all
                 if where:
                     rows = self.records.meets(where, "where=")
-                    for text in self.records.notes_of_empty(where, rows):
-                        self.table.note(text)
+                    steps = [(self.part, s) for s in self.part.steps
+                             if s.where is where or s.among is where]  # fmt: skip
+                    for name, text in self.records.notes_of_empty(where, rows):
+                        self.table.note_about(name, text, steps)
                     for name in where:
+                        if name in self.records.ranks:
+                            lost = self.records.without_limit(name, where[name])
+                            found = found.without(lost)
                         found = found.and_(name, self.records.meets(
                             {name: where[name]}, "where="))  # fmt: skip
             else:
                 found = self.chosen(scope[:-1], where)
                 one = self.table.cut(self.records, *scope[-1])
-                found = found.and_(one.name, one.rows)
+                found = found.with_class(one.name).and_(one.name, one.rows)
             self.kept[key] = found
         out: Chosen = self.kept[key]
         return out
@@ -1426,10 +1970,12 @@ class Body:
         self, line: Line, patterns: Sequence[Pattern], cell: Callable[..., str],
         ways: Callable[[Pattern], str], why: Callable[[Leaf], Behind] | None = None,
         source: Callable[[Sequence[Pattern]], Any] = lambda _: None,
+        group: str | None = None,
     ) -> Line:  # fmt: skip
         """Fill the cells of a row, or of one row for each statistic below it.
 
         ``source``: what a comparison needs of a row with these statistics.
+        ``group``: the heading of these columns, if models stand beside each other.
         """
         columns = [c.key for c in self.board.columns]
 
@@ -1443,8 +1989,10 @@ class Body:
 
         if self.table.across:
             by_name = {p.label(level_of(p)): p for p in patterns}
+            of = next((p for p in patterns if p.has(("percent",))), patterns[0])
             for key, leaf in zip(columns, self.leaves, strict=True):
-                if (p := by_name.get(str(leaf.statistic))) is not None:
+                p = of if leaf.is_whole else by_name.get(str(leaf.statistic))
+                if p is not None and leaf.group == group:
                     fill(line, key, p, leaf)
             line.line, line.source = ways(patterns[0]), source(patterns)
             return line

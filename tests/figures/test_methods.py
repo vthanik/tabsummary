@@ -249,7 +249,7 @@ def test_a_figure_can_be_copied():
         (lambda p: p.legend(ncols=0), "ncols= is 1 or more"),
         (lambda p: p.x_axis(limits=5), "limits= are two values"),
         (lambda p: p.x_axis(rotation=120), "from -90 to 90"),
-        (lambda p: p.y_axis(scale="ln"), "'linear', 'log' or 'equal'"),
+        (lambda p: p.y_axis(scale="ln"), "'linear' or 'log'"),
         (lambda p: p.boxes(), "a survival plot has no boxes"),
         (
             lambda p: p.add_refline(x=6).reflines(color="red", group="Drug"),
@@ -398,7 +398,7 @@ def test_the_help_of_every_method_explains_every_word():
 
 @pytest.mark.parametrize("part", [*PARTS])
 def test_a_method_takes_every_word_of_its_kind_and_no_other(part):
-    look = {w for words in WORDS.values() for w in words}
+    look = {w for words in WORDS.values() for w in words} | {*PARTS[part].more}
     takes = {*inspect.signature(getattr(ts.plot.Figure, part)).parameters} & look
     assert takes == {*PARTS[part].words}
 

@@ -1,7 +1,7 @@
 # Programs for the usual tables
 
-Each program uses these data and subjects. Replace the files and the columns with those of the user. `print(table)` shows
-the table, and `table.save("table.pdf", "table.docx", "table.rtf", "table.xlsx")` writes the files.
+Each program uses these data and subjects. Replace the files and the variables with those of the user. `print(table)`
+shows the table, and `table.save("table.pdf", "table.docx", "table.rtf", "table.xlsx")` writes the files.
 
 ```python
 import pandas as pd
@@ -39,14 +39,15 @@ table = (
 )
 ```
 
-A subject without a value gets the row "Missing". `percent_of="non-missing"` takes these subjects out of the 100%.
+A subject without a value gets the row "Missing". `percent_of=ts.NON_MISSING` takes these subjects out of the 100%.
+In a row with only a condition, `rows={"Diabetes": {"DIAB": 1}}`, it takes out those without a value in `DIAB`.
 The table says nothing about missing numbers, such as an age, unless you ask: `stats=["mean (sd)", "missing"]`. A step
-can have its own `percent_of` and `where`, and `each="row"` gives a p-value to each value of a column:
+can have its own `percent_of` and `where`, and `each="row"` gives a p-value to each value of a variable:
 
 ```python
 table = (
     safety.table(labels={"TRTDURD": "Days on treatment, completed"})
-    .add_count("RACE", percent_of="non-missing")
+    .add_count("RACE", percent_of=ts.NON_MISSING)
     .add_summary("TRTDURD", stats="median (min, max)", where={"EOSSTT": "COMPLETED"})
     .add_comparison("p-value", each="row", tests={"RACE": "fisher"})
 )
@@ -67,7 +68,7 @@ table = (
     )
     .add_summary("age", stats="mean (sd)")
     .add_summary("weight_loss", stats="median (q1, q3)")
-    .add_count(label="ECOG 2 or more", where={"ecog": ">=2"})
+    .add_count(rows="ECOG 2 or more", where={"ecog": ">=2"})
     .precision(percent=".0f", p=".2f")
     .add_comparison("p-value", tests={"age": "t test", "ECOG 2 or more": "fisher"})
     .theme("journal")
@@ -87,12 +88,12 @@ table = (
     .add_count(
         rows={
             "Any adverse event": {},
-            "Severe": {"AESEV": "SEVERE"},
-            "Serious": {"AESER": "Y"},
-            "Fatal": {"AEOUT": "FATAL"},
+            "Any severe adverse event": {"AESEV": "SEVERE"},
+            "Any serious adverse event": {"AESER": "Y"},
+            "Any adverse event leading to death": {"AEOUT": "FATAL"},
         }
     )
-    .add_footnote("Coded as severe by the investigator.", rows="Severe")
+    .add_footnote("Coded as severe by the investigator.", rows="Any severe adverse event")
 )
 ```
 
@@ -101,25 +102,26 @@ table = (
 ```python
 table = (
     safety.table(adae, where={"TRTEMFL": "Y"})
-    .add_count(label="Any adverse event")
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort="frequency")
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort=ts.FREQUENCY)
 )
 ```
 
-`at_least` is a rule for the last column, the terms. Subjects and events side by side:
+`at_least` is a rule for the last variable, the terms. Subjects and events side by side:
 
 ```python
 table = safety.table(
-    adae, columns=["TRT01A", "statistics"], where={"TRTEMFL": "Y"}
+    adae, columns=["TRT01A", ts.STATS], where={"TRTEMFL": "Y"}
 ).add_count("AEDECOD", stats=["n (%)", "events"], at_least="10%", sort="High Dose")
 ```
 
-An event that only some subjects can have needs its own 100%. Write the text of the row, and who can have it:
+Events that only some subjects can have need their own 100%. For one row among others, write its text too,
+`at_risk={"Prostate cancer": {"SEX": "M"}}`:
 
 ```python
 prostate = ["Benign prostatic hyperplasia", "Prostate cancer"]
 table = safety.table(adae, where={"AEDECOD": prostate}).add_count(
-    "AEDECOD", at_risk={name: {"SEX": "M"} for name in prostate}
+    "AEDECOD", at_risk={"SEX": "M"}
 )
 ```
 
@@ -164,8 +166,8 @@ table = (
         levels={"AETOXGR": {"Grade 1-2": [1, 2], "Grade 3-5": [3, 4, 5], "Any": [1, 2, 3, 4, 5]}},
         labels={"AETOXGR": "Highest grade", "AEDECOD": "Preferred term"},
     )
-    .add_count(label="Any adverse event")
-    .add_count("AEDECOD", sort="frequency")
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", sort=ts.FREQUENCY)
 )
 ```
 
@@ -193,10 +195,10 @@ at_risk = {
     "per": "100 years",
 }
 table = (
-    safety.table(adae, columns=["TRT01A", "statistics"], where={"TRTEMFL": "Y"})
-    .add_rate(label="Severe", where={"AESEV": "SEVERE"}, stats=["n", "rate (ci)"], **at_risk)
+    safety.table(adae, columns=["TRT01A", ts.STATS], where={"TRTEMFL": "Y"})
+    .add_rate(rows="Severe", where={"AESEV": "SEVERE"}, stats=["n", "rate (ci)"], **at_risk)
     .add_rate(
-        "AEDECOD", stats=["n", "rate (ci)"], at_least="12%", sort="frequency", **at_risk
+        "AEDECOD", stats=["n", "rate (ci)"], at_least="12%", sort=ts.FREQUENCY, **at_risk
     )
 )
 ```
@@ -207,10 +209,8 @@ table = (
 stopped = {"EOSSTT": "DISCONTINUED"}
 table = (
     safety.table()
-    .add_count(label="Completed", where={"EOSSTT": "COMPLETED"})
-    .add_count(label="Discontinued", where=stopped)
-    .add_part("Reason for discontinuation")
-    .add_count("DCSREAS", label="", where=stopped, sort="frequency")
+    .add_count(rows={"Completed": {"EOSSTT": "COMPLETED"}, "Discontinued": stopped})
+    .add_count("DCSREAS", label="Reason for discontinuation", where=stopped, sort=ts.FREQUENCY)
 )
 ```
 
@@ -220,7 +220,7 @@ table = (
 table = safety.table(
     adlb,
     sections=["PARAM", "AVISIT"],
-    levels={"AVISIT": "AVISITN"},  # this column has the order of the visits
+    levels={"AVISIT": "AVISITN"},  # this variable has the order of the visits
     labels={"AVAL": "Value", "CHG": "Change from baseline"},
 ).add_summary("AVAL", "CHG", stats=["n", "mean (sd)"])
 ```
@@ -231,7 +231,7 @@ Value and change side by side, one test on each page:
 table = (
     safety.table(
         adlb,
-        columns=["TRT01A", "variables"],
+        columns=["TRT01A", ts.VARIABLES],
         pages="PARAM",
         sections="AVISIT",
         levels={"AVISIT": "AVISITN"},
@@ -239,8 +239,8 @@ table = (
     )
     .add_summary("AVAL", "CHG", stats=["n", "mean (sd)"])
     .title("Table 14.3.4.1", "{PARAM}")
-    .section_headings("column")
-    .row_labels("Statistic")
+    .section_labels(own_column=True)
+    .column_labels(row_labels="Statistic")
     .page_breaks(
         column_groups=[["Placebo", "Low Dose"], ["High Dose"]],
         repeat_columns=["Visit", "Statistic"],
@@ -254,7 +254,7 @@ too wide, and `repeat_columns` those that stand on all of them. Without `repeat_
 
 ## A value above a limit at any visit
 
-With `percent_of="with a record"`, only subjects with a value of this test count. Without it, a subject who was never
+With `percent_of=ts.WITH_RECORD`, only subjects with a value of this test count. Without it, a subject who was never
 measured counts as a subject below the limit:
 
 ```python
@@ -263,9 +263,9 @@ table = (
     safety.table(
         adeg,
         where={"PARAMCD": "QTCF", "AVISITN": ">1"},
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
     )
-    .add_count(label="QTcF above 450 ms", where={"AVAL": ">450"}, stats="n/N (%)")
+    .add_count(rows={"QTcF above 450 ms": {"AVAL": ">450"}}, stats="n/N (%)")
     .add_comparison("difference (ci)", to="Placebo")
 )
 ```
@@ -277,7 +277,7 @@ table = safety.table(
     adeg,
     sections="AVISIT",
     where={"PARAMCD": "QTCF"},
-    percent_of="non-missing",
+    percent_of=ts.NON_MISSING,
     levels={
         "AVISIT": "AVISITN",
         "AVAL": {"450 ms or less": "<=450", "451 to 480 ms": ">450, <=480", "Above 480 ms": ">480"},
@@ -338,7 +338,6 @@ table = efficacy.table(adqs, where={"AVISIT": visits}).add_model(
     value="CHG",
     time="AVISIT",
     predictors=["TRT01P*AVISIT", "BASE*AVISIT", "SITEGR1"],
-    classes=["TRT01P", "AVISIT", "SITEGR1"],
     reference={"TRT01P": "Placebo"},
     show=["TRT01P"],
     stats=["n", "mean (se)", "estimate (ci)", "p-value"],
@@ -397,51 +396,53 @@ The same words work with `.add_count()` and `"difference (ci)"`. For the forest 
 ```python
 table = (
     trial.table()
-    .add_count(label="Objective response", where={"BOR": ["CR", "PR"]}, stats="n (%) (ci)")
+    .add_count(rows="Objective response", where={"BOR": ["CR", "PR"]}, stats="n (%) (ci)")
     .add_comparison("odds ratio (ci)", "p-value", to="Chemotherapy", strata=["STAGE"])
 )
 ```
 
 ## Regression
 
-The kind is `"linear"`, `"logistic"`, `"ordinal"`, `"poisson"`, `"negative binomial"`, `"cox"` or `"mmrm"`. Name each
-predictor with categories in `classes`, and its category to compare with in `reference`. The estimate of a number
-belongs to an increase of 1, so divide the column first to get that of 10 years. A table with a model holds models only:
+The kind is `"linear"`, `"logistic"`, `"ordinal"`, `"poisson"`, `"negative binomial"`, `"cox"` or `"mmrm"`. Text is
+used as categories by itself: name the category to compare with in `reference`. Text such as `"701"`, or `"<0.5"` beside
+`"1.2"`, stops: make the variable numeric, or write `classes=["site"]`. A number with few different values, such
+as a score, needs `classes=["ecog"]` for categories or `classes=[]` for a number. The estimate of a number belongs to an
+increase of 1. `per={"age": 10}` gives that of 10 years. A table with a model holds models only:
 
 ```python
-lung["age_10"] = lung["age"] / 10
 table = ts.table(
-    lung, id="patient", labels={"age_10": "Age, per 10 years", "sex": "Sex", "ecog": "ECOG score"}
+    lung, id="patient", labels={"age": "Age (years)", "sex": "Sex", "ecog": "ECOG score"}
 ).add_model(
     "cox",
     time="days",
     event={"died": 1},
-    predictors=["age_10", "sex", "ecog"],
-    classes=["sex"],
+    predictors=["age", "sex", "ecog"],
+    classes=[],
     reference={"sex": "Men"},
+    per={"age": 10},
 )
 ```
 
-Each predictor alone (unadjusted), then all of them in one model (adjusted):
+Each predictor in a model of its own (crude), and beside it the model with all of them (adjusted):
 
 ```python
 births = pd.read_csv("data/births.csv")
-model = {
-    "event": {"low_weight": "yes"},
-    "predictors": ["age", "smokes"],
-    "classes": ["smokes"],
-    "reference": {"smokes": "no"},
-}
-table = (
-    ts.table(births, id="mother", labels={"age": "Age (years)", "smokes": "Smoker"})
-    .add_part("Unadjusted")
-    .add_model("logistic", separate=True, **model)
-    .add_part("Adjusted")
-    .add_model("logistic", **model)
+table = ts.table(
+    births, id="mother", labels={"age": "Age (years)", "smokes": "Smoker"}
+).add_model(
+    "logistic",
+    event={"low_weight": "yes"},
+    predictors=["age", "smokes"],
+    reference={"smokes": "no"},
+    estimates=["crude", "adjusted"],
+    stats=["estimate (ci)", "p-value"],
 )
 ```
 
-Several outcomes in one call: `value=["AUC", "CMAX"]`. The headings come from `labels` of the table.
+Your own models beside each other: `predictors={"Model 1": ["smokes"], "Model 2": ["smokes", "age"]}`.
+
+Several outcomes in one call: `value=["AUC", "CMAX"]`, or for variables of yes and no `event=["RESP24", "REMIT24"]` in a
+logistic model. The labels come from `labels` of the table.
 
 ## Crossover trial
 
@@ -464,7 +465,7 @@ table = ts.table(crossover, id="SUBJECT").add_model(
     "linear",
     value="AUC",
     predictors=["SUBJECT", "PERIOD", "TREATMENT"],
-    classes=["SUBJECT", "PERIOD", "TREATMENT"],
+    classes=["PERIOD"],
     reference={"TREATMENT": "Reference"},
     show=["TREATMENT"],
     log=True,
@@ -473,36 +474,67 @@ table = ts.table(crossover, id="SUBJECT").add_model(
 )
 ```
 
-## Several parts in one table
+## Several blocks in one table
 
-`data` gives a part its own records. It starts without the filter of the table:
+If one step stands below each line, write `label=` in the step. `data=` gives a step its own records. It starts without
+the filter of the table, and N stays:
+
+```python
+table = (
+    safety.table()
+    .add_count("SEX")
+    .add_summary(
+        "AVAL",
+        data=adlb,
+        where={"PARAMCD": "ALT", "AVISIT": "Week 24"},
+        label="ALT at week 24 (U/L)",
+        stats=["n", "mean (sd)"],
+    )
+)
+```
+
+If several steps stand below one line, each block is a table of its own. `ts.concat` puts them below each other. The
+title, the footnotes and `.save()` come after it:
+
+```python
+table = ts.concat(
+    {
+        "Demographics": safety.table().add_summary("AGE", stats="mean (sd)").add_count("SEX"),
+        "Adverse events": safety.table(
+            adae,
+            where={"TRTEMFL": "Y"},
+            levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
+        )
+        .add_count(rows="Any adverse event")
+        .add_count(
+            "AESEV",
+            label="Highest severity",
+            per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]},
+        ),
+        "Liver tests at week 24": safety.table(
+            adlb, where={"AVISIT": "Week 24"}, sections="PARAM", labels={"AVAL": "Value"}
+        ).add_summary("AVAL", stats="mean (sd)"),
+    }
+).title("Table 1. Overview")
+```
+
+## The same statistics in all steps
+
+`count_stats` is for the counts, `summary_stats` for the summaries. `stats` in a step replaces them:
 
 ```python
 table = (
     safety.table(
-        levels={"AESEV": {"Mild": "MILD", "Moderate": "MODERATE", "Severe": "SEVERE"}},
-        labels={"AESEV": "severity", "AVAL": "Value"},
+        count_stats="n", summary_stats=["n", "mean (sd)"], labels={"WEIGHTBL": "Weight (kg)"}
     )
-    .add_part("Demographics")
-    .add_summary("AGE", stats="mean (sd)")
-    .add_count("SEX")
-    .add_part("Safety", data=adae, where={"TRTEMFL": "Y"})
-    .add_count(label="Any adverse event")
-    .add_part(
-        "Highest severity",
-        data=adae,
-        where={"TRTEMFL": "Y"},
-        per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]},
-    )
-    .add_count("AESEV", label="")
-    .add_part("Liver tests at week 24", data=adlb, where={"AVISIT": "Week 24"}, sections="PARAM")
-    .add_summary("AVAL", stats="mean (sd)")
+    .add_summary("AGE", "WEIGHTBL")
+    .add_count("SEX", "RACE")
 )
 ```
 
 ## Numbers that another program calculated
 
-One row of the frame for each cell. `stats` has the names of its columns in braces:
+One row of the frame for each cell. `stats` has the names of its variables in braces:
 
 ```python
 results = pd.DataFrame(
@@ -532,8 +564,8 @@ import tabreport as tr
 severe = adae[adae["AESEV"] == "SEVERE"].sort_values(["USUBJID", "ASTDY"])
 table = (
     tr.Report(severe, sections="USUBJID")
-    .section_headings("column")
-    .column_headings({"USUBJID": "Patient", "AEDECOD": "Adverse event", "ASTDY": "First day"})
+    .section_labels(own_column=True)
+    .column_labels({"USUBJID": "Patient", "AEDECOD": "Adverse event", "ASTDY": "First day"})
     .page_breaks(keep_together="USUBJID")
     .title("Listing 16.2.7", "Severe adverse events")
 )

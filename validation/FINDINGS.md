@@ -230,3 +230,17 @@ About 180 random data sets for each kind of model in `ts.stat` (200 for MMRM) we
 - **Adjusted means with a product of two numbers.** SAS takes the mean of the product and so do we.
   `emmeans` takes the product of the two means.
 - **Ratios of 1000 and more** print as >999.99, as PROC LOGISTIC does with >999.999.
+
+## shape
+
+- **The dip test finds the rounding of the values.** 1,000 normal values rounded to whole years, or heights in inches
+  written in cm, have a dip with p < 0.05 in all of 400 samples. So `ts.describe` first spreads each value over its
+  rounding step. `ts.stat.dip` gives the published test without this step.
+- **Pollard 2018, the article about the Python package tableone**, names several peaks for Age, Height and SysABP in its
+  1,000 patients. `ts.stat.dip` agrees: p = 0.015, below 0.001 and below 0.001, and 0.95 for Weight. `ts.describe` names
+  only SysABP (51 rows with 0). Without the rounding, Age and Height have one peak. The dip of Age, 0.019, is half of the
+  38 rows with an age of 90.
+- **Far outliers in the same article:** only Height, 5 rows, as here. We also name the single far outlier of Weight, 202.
+  tableone is silent for one.
+- **The p-value of the 63 departments of Hartigan and Hartigan** is 0.0879 here and 0.0867 in `diptest`. Both come from
+  simulated tables.

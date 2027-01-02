@@ -69,25 +69,23 @@ TABLES = {
         "term"
     ),
     "a section of one row": lambda s: s.table(
-        SUBJECTS, sections="sex", columns=["arm", "statistics"]
+        SUBJECTS, sections="sex", columns=["arm", ts.STATS]
     ).add_summary("age", stats=["n", "mean"]),
     "one row for each visit": lambda s: s.table(
-        EVENTS, sections=["cls", "visit"], columns=["arm", "statistics"]
+        EVENTS, sections=["cls", "visit"], columns=["arm", ts.STATS]
     ).add_summary("grade", stats=["n", "mean"]),
     "subgroups": lambda s: s.table(subgroups=["sex"]).add_summary("age"),
-    "parts": lambda s: (
-        s.table()
-        .add_part("Baseline")
-        .add_summary("age")
-        .add_part("Safety", data=EVENTS, sections="visit")
-        .add_count("term")
+    "blocks": lambda s: ts.concat(
+        {
+            "Baseline": s.table().add_summary("age"),
+            "Safety": s.table(EVENTS, sections="visit").add_count("term"),
+        }
     ),
-    "a part with one row for each section": lambda s: (
-        s.table()
-        .add_part("Women and men", sections="sex")
-        .add_summary("age", stats="mean")
-        .add_part("Safety", data=EVENTS)
-        .add_count(label="Any event")
+    "a block with one row for each section": lambda s: ts.concat(
+        {
+            "Women and men": s.table(sections="sex").add_summary("age", stats="mean"),
+            "Safety": s.table(EVENTS).add_count(rows="Any event"),
+        }
     ),
     "columns below each other": lambda s: s.table(
         EVENTS, columns=["arm", "grade"], per_subject={"grade": "highest"}
@@ -154,7 +152,7 @@ def test_a_condition_reads_the_number_and_not_the_text(study):
 
 
 def test_blank_lines_after_each_visit(study):
-    table = study.table(EVENTS, sections="visit").add_count("term", label="Term")
+    table = study.table(EVENTS, sections="visit").add_count("term")
     empty = [not any(c.plain for c in row.cells) for row in pages(table)[0].body]
     assert sum(empty) == 1
     none = table.blank_lines(visible=False)
@@ -176,7 +174,7 @@ def test_notes_of_all_pages_stand_once_and_short_forms_last():
     stage = ["I", "II"] * 4
     data = SUBJECTS.assign(age=[61, None, 58, None, 55, 66, 71, 39], stage=stage)
     study = ts.subject_data(data, id="id", by="arm")
-    table = study.table(pages="sex").add_count("stage", percent_of="non-missing")
+    table = study.table(pages="sex").add_count("stage", percent_of=ts.NON_MISSING)
     table = table.add_summary("age", stats="mean")
     assert [len(page.notes) for page in table.pages] == [1, 2]
     table = table.add_footnote("Safety population.", {"AE": "adverse event"})
@@ -249,6 +247,6 @@ def test_the_column_with_the_100_percent_holds_no_percentages():
     data = pd.DataFrame({"id": [1, 2, 3], "before": [0, 0, 1], "after": [0, 1, 1]})
     study = ts.subject_data(SUBJECTS, id="id", by="arm")
     table = study.table(data, pages="arm", columns="after", percent_of="before")
-    page = pages(table.add_count("before"))[0]
+    page = pages(table.add_count("before").add_denominator())[0]
     assert headings(page)[-1][1:] == ["N", "0\nn (%)", "1\nn (%)"]
     assert body(page)[0] == ["0", "2", "1(50.0)", "1(50.0)"]

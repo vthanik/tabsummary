@@ -1,0 +1,41 @@
+<Report: 1 figure>
+  Figure 14.3.4.15
+  Liver tests and adverse events of one patient
+
+Profile of subject 01-708-1286, Placebo. Panels: Liver tests (x ULN), Treatment, Adverse events, 7.2 x 4.05 inches
+Arrow at the end of a bar = no end recorded.
+subject | panel | part | text | group | start | end | value | low | high | range
+01-708-1286 | Liver tests (x ULN) | value |  | ALP | 14 | 14 | 0.6087 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALT | 14 | 14 | 0.375 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | AST | 14 | 14 | 0.70588 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | Bilirubin | 14 | 14 | 0.24429 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALP | 30 | 30 | 0.51304 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALP | 40 | 40 | 0.57391 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALT | 40 | 40 | 0.4375 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | AST | 40 | 40 | 0.91176 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | Bilirubin | 40 | 40 | 0.32571 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALP | 55 | 55 | 0.58261 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALT | 55 | 55 | 0.375 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | AST | 55 | 55 | 0.79412 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | Bilirubin | 55 | 55 | 0.24429 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALP | 111 | 111 | 0.66087 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALT | 111 | 111 | 0.4375 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | AST | 111 | 111 | 0.79412 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | Bilirubin | 111 | 111 | 0.40714 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALP | 145 | 145 | 0.67826 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALT | 145 | 145 | 0.40625 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | AST | 145 | 145 | 0.82353 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | Bilirubin | 145 | 145 | 0.24429 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALP | 167 | 167 | 1.2609 | nan | 1 | above
+01-708-1286 | Liver tests (x ULN) | value |  | ALT | 167 | 167 | 3.875 | nan | 1 | above
+01-708-1286 | Liver tests (x ULN) | value |  | AST | 167 | 167 | 4.9412 | nan | 1 | above
+01-708-1286 | Liver tests (x ULN) | value |  | Bilirubin | 167 | 167 | 0.32571 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALP | 180 | 180 | 0.82609 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | ALT | 180 | 180 | 0.6875 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | AST | 180 | 180 | 0.97059 | nan | 1 | 
+01-708-1286 | Liver tests (x ULN) | value |  | Bilirubin | 180 | 180 | 0.24429 | nan | 1 | 
+01-708-1286 | Treatment | bar | Placebo |  | 0 | 180 | nan | nan | nan | None
+01-708-1286 | Adverse events | bar | Application site pruritus |  | 2 | nan | nan | nan | nan | None
+01-708-1286 | Adverse events | bar | Myocardial infarction |  | 13 | nan | nan | nan | nan | None
+01-708-1286 | Adverse events | bar | Abdominal pain |  | 161 | 162 | nan | nan | nan | None
+01-708-1286 | Adverse events | bar | Constipation |  | 161 | 162 | nan | nan | nan | None

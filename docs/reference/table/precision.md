@@ -20,7 +20,6 @@ If several places name the decimals of one number, the most exact one wins, in a
 3. a step with the name of the statistic, for example `precision(mean=".2f")`
 4. a step with one format for all, for example `precision(".1f")`
 
-Of two equal steps the last one wins. A step that changes nothing in the whole table raises an error.
 
 ## See also
 
@@ -37,11 +36,11 @@ Of two equal steps the last one wins. A step that changes nothing in the whole t
     `precision(".1f")`. Counts, percentages, ratios and p-values do not change. Default: each statistic keeps its own.
 
 `rows`
-:   Only these rows, so that one laboratory test or one column gets its own decimals. Default: all rows.
+:   Only these rows, so that one laboratory test or one variable gets its own decimals. Default: all rows.
 
-    - The printed label, for example `rows="Weight (kg)"`. The rows below a heading belong to it.
-    - A dictionary with a column of your data and its value, for example `rows={"PARAM": "Potassium (mmol/L)"}`. The
-      column must be one that the table shows.
+    - The printed label, for example `rows="Weight (kg)"`. The rows below a label belong to it.
+    - A dictionary with a variable of your data and its value, for example `rows={"PARAM": "Potassium (mmol/L)"}`. The
+      variable must be one that the table shows.
 
 `statistics`
 :   The format of single statistics, by name, for example `precision(mean=".2f", sd=".3f")`. The others keep theirs.
@@ -84,6 +83,8 @@ safety = ts.subject_data(
 
 ### The default
 
+Without this step, the mean of the weight has one decimal, its SD two, and a percentage one:
+
 ```python
 table = (
     safety.table()
@@ -95,11 +96,15 @@ table
 
 ### Single statistics, for example `mean=`
 
+The mean and the SD get two decimals. All other numbers stay as they are:
+
 ```python
 table.precision(mean=".2f", sd=".2f")
 ```
 
 ### `percent=`: percentages
+
+Percentages without decimals:
 
 ```python
 table.precision(percent=".0f")
@@ -113,8 +118,10 @@ table.precision(percent=".1%")
 
 ### `format=`: all statistics of the numbers
 
+The word `format` can be left out, because it is the first one. Counts and percentages do not change:
+
 ```python
-table.precision(".2f")
+table.precision(format=".2f")
 ```
 
 Significant figures suit concentrations, and tables with both large and small numbers:
@@ -152,15 +159,21 @@ labs.precision(mean="data", sd="data+1")
 
 ### `"xx.x"`: as in a table shell
 
+The number of `x` behind the point is the number of decimals:
+
 ```python
 table.precision(mean="xx.xx", sd="xx.xxx", percent="xx%")
 ```
 
 ### `rows=`: one row or one laboratory test
 
+Write the label as it prints. Only the rows of the weight change:
+
 ```python
 table.precision(".2f", rows="Weight (kg)")
 ```
+
+With a dictionary, name a variable of the data and its value:
 
 ```python
 labs.precision(".1f", rows={"PARAM": "Potassium (mmol/L)"})
@@ -168,12 +181,16 @@ labs.precision(".1f", rows={"PARAM": "Potassium (mmol/L)"})
 
 ### Comparisons and p-values
 
+A difference, its interval and the p-value have names of their own:
+
 ```python
 compared = table.add_comparison(
     "difference (ci)", "p-value", to="Placebo", groups="High Dose"
 )
 compared.precision(difference=".2f", ci=".1f", p=".4f")
 ```
+
+`ratio` is for risk ratios, odds ratios and hazard ratios:
 
 ```python
 (
@@ -197,7 +214,7 @@ stops with a message.
 
 ### Errors
 
-The names are statistics. For one column of your data, use `rows`:
+The names are statistics. For one variable of your data, use `rows`:
 
 ```{.python .error}
 table.precision(WEIGHTBL=".2f")

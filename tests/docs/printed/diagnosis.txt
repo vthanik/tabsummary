@@ -1,5 +1,4 @@
-                                                Table 16
-                      Diagnostic accuracy of blood values for cirrhosis, % (95% CI)
+Table 16. Diagnostic accuracy of blood values for cirrhosis, % (95% CI)
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
                            Sensitivity  Specificity  Positive predictive value  Negative predictive value
 ─────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -195,7 +195,7 @@ def test_the_largest_effect_is_at_the_top():
     assert len(values) == 22 and values == sorted(values, reverse=True)
     up = draw(ascending=True).numbers.query("group == 'High dose'")["estimate"]
     assert up.is_monotonic_increasing
-    by_name = names(draw(sort="alphabet"))
+    by_name = names(draw(sort=ts.ALPHABET))
     assert by_name == sorted(by_name)
 
 
@@ -208,7 +208,7 @@ def test_own_order_wins():
 
 
 def test_events_stand_below_their_class():
-    plot = draw(heading="class")
+    plot = draw(sections="class")
     of = data("effects").drop_duplicates("term").set_index("term")["class"]
     head, seen, last = None, 0, {}
     values = plot.numbers.query("group == 'High dose'").set_index("name")["estimate"]
@@ -322,7 +322,7 @@ def test_more_groups_stand_above_each_other_in_their_order(groups):
 
 
 def test_text_and_dots_of_a_row_have_one_height():
-    for groups, more in ((TWO, {}), (ARMS, {}), (ARMS, {"heading": "class"})):
+    for groups, more in ((TWO, {}), (ARMS, {}), (ARMS, {"sections": "class"})):
         page = draw(groups=groups, at_least="8%", **more)._layout_of()
         left, right = page.plots
         dots = {
@@ -449,7 +449,7 @@ def test_columns_with_n_and_percent():
         assert f"{row.n} ({row.percent:.1f})" in shown
     assert shown.count("n (%)") == 2 and "(95% CI)" in shown
     assert faults(plot._layout_of()) == []
-    beside = draw(heading="class", at_least="8%").text_columns("Placebo")
+    beside = draw(sections="class", at_least="8%").text_columns("Placebo")
     assert faults(beside._layout_of()) == []
     assert "(95% CI)" not in texts(beside._layout_of())
 
@@ -522,7 +522,7 @@ def test_a_height_without_room_is_told():
 
 
 def test_many_events_stand_on_pages_with_the_same_axes():
-    plot = draw(heading="class", at_least=None, per_page=9)
+    plot = draw(sections="class", at_least=None, per_page=9)
     pages = plot._pages()
     assert len(pages) > 2
     classes = data("effects").drop_duplicates("term").set_index("term")["class"]
@@ -540,7 +540,7 @@ def test_many_events_stand_on_pages_with_the_same_axes():
     for a, b in zip(first.plots, last.plots, strict=True):
         assert (a.x.scale.low, a.x.scale.high) == (b.x.scale.low, b.x.scale.high)
     assert texts(first, "legend") == texts(last, "legend")
-    whole = draw(heading="class", at_least=None, per_page=500)
+    whole = draw(sections="class", at_least=None, per_page=500)
     assert len(whole._pages()) == 1
     assert seen == [r for r in names(whole) if r not in set(classes)]
     for name in ("numbers", "results"):
@@ -579,12 +579,12 @@ def test_every_page_fits_into_a_report(tmp_path):
         ({"compare": "hazard ratio (ci)"}, "'hazard ratio .ci.' is no comparison"),
         ({"to": "Nobody"}, "there is no group 'Nobody'"),
         ({"sort": "effect"}, "the largest effect stands first"),
-        ({"sort": ["effect", "alphabet"]}, "the largest effect stands first"),
+        ({"sort": ["effect", ts.ALPHABET]}, "the largest effect stands first"),
         ({"favors": "better"}, "two texts"),
         ({"compare": "difference (wold ci)"}, "method"),
         ({"compare": "difference (120% ci)"}, "confidence"),
         ({"compare": "difference"}, r'write "difference \(ci\)"'),
-        ({"heading": "term"}, "twice"),
+        ({"sections": "term"}, "twice"),
         ({"at_least": 0.05}, "at_least"),
     ],
 )

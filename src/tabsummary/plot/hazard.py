@@ -14,7 +14,7 @@ from .._ask import Ask
 from .._data import Floats
 from .._errors import InputError
 from .._words import ci
-from . import _axes, _times
+from . import _axes, _read, _times
 from ._colors import Style, styles
 from ._parts import parts_of
 from ._spec import Axis, Below, Entry, Mark, Panel, PartNote, Spec, no_values
@@ -33,8 +33,10 @@ def hazard(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     width: float | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
@@ -55,38 +57,42 @@ def hazard(
 
     Args:
         data: Data frame with one row for each subject.
-        time: Column with the time to the event, or to the last contact for subjects
+        time: Variable with the time to the event, or to the last contact for subjects
             without the event.
         event: Condition that defines the event, for example ``event={"died": 1}``. All
             other subjects are censored.
-        by: Column with the groups. Each gets a line.
-        id: Column that identifies the subject.
+        by: Variable with the groups. Each gets a line.
+        id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"PARAMCD": "OS"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         width: Width of the intervals, in the unit of the axis, for example
             ``width=10``. In a short interval, few events decide the hazard. Default:
             about 10 intervals.
         time_unit: Unit of the time in the data.
         show_in: Unit to convert the times to. Requires ``time_unit``. The hazard is
             then the number of events per subject and this unit.
-        empty: Meaning of an empty cell in the column of ``event``. ``"no"``: the event
-            did not occur.
+        empty: Meaning of an empty cell in the variable of ``event``. ``"no"``: the
+            event did not occur.
         confidence: Confidence level of ``.intervals()``, between 0 and 1. Default:
             0.95.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a line for all subjects.
-        labels: Labels for your columns.
+        labels: Labels for your variables.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or ``width`` makes too
-            many intervals.
+        InputError: A variable, a group or a value does not exist, or ``width`` makes
+            too many intervals.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -181,7 +187,9 @@ def _spec(ask: Ask, width: Any) -> Spec:
     look = styles(groups, places=ask.people.places)
     per = times.unit[:-1] if times.unit else ""
     x = _times.time_axis(times, float(edges[-1]))
-    y = _y_axis(lines, f"Hazard (events per subject-{per})" if per else "Hazard rate")
+    y = _y_axis(
+        lines, f"Hazard rate (events per subject-{per})" if per else "Hazard rate"
+    )
     known = {(v.panel, v.group): v.curve for v in lines}
 
     def count(word: str, panel: str, group: str, at: Sequence[float]) -> list[str]:
@@ -191,11 +199,10 @@ def _spec(ask: Ask, width: Any) -> Spec:
     if lines:
         unit = (f" {per}" if step == 1 else f" {times.unit}") if per else ""
         notes.append(
-            f"Hazard = events per subject and unit of time in intervals of {step:g}"
-            f"{unit} (life table)."
+            f"Hazard rate = events per subject and unit of time in intervals of "
+            f"{step:g}{unit} (life table)."
         )
     level = ci(ask.confidence)
-    many = "1 group" if len(groups) == 1 else f"{len(groups)} groups"
     return Spec(
         "hazard", parts_of("hazard"),
         tuple(
@@ -209,10 +216,11 @@ def _spec(ask: Ask, width: Any) -> Spec:
         below=Below(_times.AT_RISK, count, groups, ("at risk",)),
         notes=_times.in_order(notes),
         part_notes=(
-            PartNote("intervals", f"{{Bars}} = {level} for the hazard (normal "
+            PartNote("intervals", f"{{Bars}} = {level} for the hazard rate (normal "
                      "approximation)."),
         ),
-        alt=f"Hazard of {times.label}, {many}" if lines else "No data",
+        alt=f"Hazard rate, {x.label}, {_read.groups_text(groups)}"
+        if lines else "No data",
         numbers=tuple(r for v in lines for r in _rows(v)), data=ask.data,
     )  # fmt: skip
 

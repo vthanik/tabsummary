@@ -344,7 +344,7 @@ def test_if_it_does_not_converge_the_error_names_the_next_covariance(
         ({"data": {"week": [1, 1, 3] * 6}}, "two rows at 1"),
         ({"covariance": "un"}, "unstructured"),
         ({"df": "kr"}, "kenward-roger"),
-        ({"time": "visit"}, "week|column"),
+        ({"time": "visit"}, "week|variable"),
         ({"id": "subject"}, "subject"),
         (
             {

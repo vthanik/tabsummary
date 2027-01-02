@@ -20,6 +20,8 @@ plot
 
 **Example**
 
+Arial in 10 points. Where it is not installed, Liberation Sans:
+
 ```python
 plot.font("Arial", "Liberation Sans", fontsize=10)
 ```
@@ -56,10 +58,10 @@ plot.layout(width=1)
 
 **Examples**
 
-The look of a journal, with Times New Roman. `"clinical"` is the default:
+The look of an article, with the title below the figure. `"clinical"` is the default:
 
 ```python
-plot.theme("journal")
+plot.theme("journal").title("Figure 1", "Survival by sex")
 ```
 
 What the figure itself says lies on top, wherever `.theme()` stands:
@@ -69,7 +71,7 @@ plot.theme("journal").font(fontsize=10)
 ```
 
 A theme of your own comes from `tabreport`, so tables and figures of a report share it. A figure takes its
-font and the look of its title and footnotes:
+font, the look of its title and footnotes, and the words of its `.texts()`:
 
 ```python
 import tabreport as tr
@@ -84,6 +86,35 @@ For all figures of a study, give the theme once to the subjects:
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A").plot_theme("journal")
 safety.plot.boxplot(y="AGE")
+```
+
+### `colors=`: one color for each treatment
+
+`safety.theme(ours)` holds for the tables and listings too. Its footnotes stand below each figure, in a report and in a
+picture, and its texts and footnotes stay if a figure has `.theme("journal")`.
+
+Give the colors of the treatments there too, with or without a theme. Each figure of the study then uses them:
+
+```python
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A").plot_theme(
+    "journal",
+    colors={
+        "Placebo": "gray",
+        "Low Dose": "#56B4E9",
+        "High Dose": "#0072B2",
+    },
+)
+safety.plot.boxplot(y="AGE")
+```
+
+A figure without one of the treatments leaves it out. A treatment that you do not name keeps its color. For another
+color in one figure, write [`.group()`](legend-and-texts.md#group). In a flow chart, a forest plot and a plot of
+missing values, the colors mean something else, so these figures keep their own.
+
+A misspelled treatment stops:
+
+```{.python .error}
+ts.subject_data(adsl, id="USUBJID", by="TRT01A").plot_theme(colors={"Placbo": "gray"})
 ```
 
 A name that is no theme:
@@ -137,16 +168,17 @@ plot.pipe(our_look)
 
 **Examples**
 
-Only for what no method can do. `figure` and `axes` belong to matplotlib:
+A circle around the median of the women. `figure` and `axes` belong to matplotlib:
 
 ```python
-def arrow(figure, axes):
-    axes.annotate(
-        "Half of the men", (9.3, 50), (14, 75), arrowprops={"arrowstyle": "->"}
-    )
+from matplotlib.patches import Ellipse
 
 
-plot.customize(arrow)
+def circle(figure, axes):
+    axes.add_patch(Ellipse((14, 50), width=3, height=15, fill=False, edgecolor="firebrick"))
+
+
+plot.customize(circle)
 ```
 
 ## `save`

@@ -47,7 +47,7 @@ def test_a_wrong_step_stops_and_names_the_right_one() -> None:
     for wrong, right in {
         "footnote": "add_footnote",
         "add_p": "add_comparison",
-        "header": "column_headings",
+        "header": "column_labels",
         "adcount": "add_count",
     }.items():
         stops(lambda wrong=wrong: getattr(table, wrong), right)
@@ -70,7 +70,12 @@ def test_a_subject_with_the_event_who_is_not_at_risk_is_said() -> None:
     page = only_page(
         safety()
         .table(EVENTS)
-        .add_count(label="Rash", where={"term": "Rash"}, at_risk={"Rash": {"sex": "F"}})
+        .add_count(
+            rows="Rash",
+            where={"term": "Rash"},
+            at_risk={"Rash": {"sex": "F"}},
+            stats="n/N (%)",
+        )
     )
     # Rash: S01 F, S05 F, S08 M. Women: 2 and 3.
     assert row(page, "Rash") == ["1/2 (50.0)", "1/3 (33.3)"]

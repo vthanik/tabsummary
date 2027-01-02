@@ -1,5 +1,4 @@
-                                  Table 4
-                 Body measurements of three penguin species
+Table 4. Body measurements of three penguin species
 ────────────────────────────────────────────────────────────────────────────
                          Adelie        Chinstrap         Gentoo
                         (N=152)          (N=68)         (N=124)

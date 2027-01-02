@@ -24,7 +24,7 @@ def test_no_message_suggests_an_order_of_a_text() -> None:
     table = TRIAL.table(EVENTS, columns=["arm", "level"], levels=levels)
     say = r"per_subject=\{'level': \[\.\.\.\]\}.*your order.*A to Z"
     with pytest.raises(ts.InputError, match=say):
-        _ = table.add_count(label="Any").numbers
+        _ = table.add_count(rows="Any").numbers
     with pytest.raises(ts.InputError, match=r"is text.*your order.*\[\.\.\.\]"):
         TRIAL.table(EVENTS, per_subject={"level": "highest"})
 

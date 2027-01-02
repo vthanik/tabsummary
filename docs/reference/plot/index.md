@@ -18,17 +18,17 @@ These parameters choose the rows and the groups. They mean the same in every fig
 <div class="parameters" markdown>
 
 `id`
-:   Column that identifies the subject: `id="USUBJID"`. Required if a subject has several rows, if
+:   Variable that identifies the subject: `id="USUBJID"`. Required if a subject has several rows, if
     you use `out_of`, or if the figure draws a line for each subject. Not needed after
     [`ts.subject_data`](../subject_data.md).
 
 `by`
-:   Column that defines the groups, for example the treatment. Each group has its own color, and in
+:   Variable that defines the groups, for example the treatment. Each group has its own color, and in
     many figures its own line type and symbol. Default: one group with all subjects, or the groups
     of `ts.subject_data`.
 
-    - One column, for example `by="TRT01A"`, the treatment.
-    - A list of columns, for example `by=["TRT01A", "SEX"]`. Each combination, such as `Placebo, F`, is
+    - One variable, for example `by="TRT01A"`, the treatment.
+    - A list of variables, for example `by=["TRT01A", "SEX"]`. Each combination, such as `Placebo, F`, is
       a group.
 
     A subject without a group is excluded, and a note counts them. The order of the groups also sets
@@ -36,30 +36,38 @@ These parameters choose the rows and the groups. They mean the same in every fig
 
 `out_of`
 :   Data frame with all subjects, one row each: `out_of=adsl`. Use it if `data` does not contain the
-    groups, or lacks the subjects without an event. The two are joined on the `id` column. Not
+    groups, or lacks the subjects without an event. The two are joined on the `id` variable. Not
     needed after `ts.subject_data`.
 
 `where`
 :   Selects rows of the data. Default: all rows.
 
-    - The column has one value, for example `{"PARAMCD": "SYSBP"}` for the systolic blood pressure.
-    - The column has one of several values, for example `{"AVISIT": ["Week 8", "Week 16"]}` for two
+    - The variable has one value, for example `{"PARAMCD": "SYSBP"}` for the systolic blood pressure.
+    - The variable has one of several values, for example `{"AVISIT": ["Week 8", "Week 16"]}` for two
       visits.
     - A comparison with `>`, `>=`, `<` or `<=`, for example `{"AGE": ">=65, <75"}`. A comma means
       "and". Dates and times work too: `{"RANDDT": ">=2013-06-01"}`, `{"CLOCK": ">=2024-03-04 08:30"}`.
+      A date without a sign is the whole day or month: `{"RANDDT": "2013-06"}`.
       [More on them](../../guide/order.md#select-dates-and-times).
     - Any other value, for example `{"RACE": "!=White"}`.
     - The cell is empty, for example `{"DTHMONTH": None}` for subjects without a month of death, or not
       empty, `{"DTHMONTH": "!="}`.
 
-    If you name several columns, all conditions must be true. If no rows are left, an error says so. A
-    value that nobody has is an error too, and the message shows the values of the column. If you expect it
+    If you name several variables, all conditions must be true. If no rows are left, an error says so. A
+    value that nobody has is an error too, and the message shows the values of the variable. If you expect it
     later, as in a study that still runs, name it in `levels`.
-    After `ts.subject_data`, a column of the subjects, such as the sex, belongs in the `where` of
+    After `ts.subject_data`, a variable of the subjects, such as the sex, belongs in the `where` of
     `ts.subject_data`.
 
+`missing`
+:   Values that stand for a missing one, always with their variable, for example `{"AVAL": [-9], "LB*": [999]}`. They
+    become empty before every `where`, also in a data frame inside a part such as `marks`, and a note says how many
+    of them the data of the figure have. It is the same word as in [a table](../table.md#missing-values-that-stand-for-a-missing-one).
+    Codes of the subjects stand in [`ts.subject_data`](../subject_data.md#missing-values-that-stand-for-a-missing-one),
+    once for all tables and figures.
+
 `levels`
-:   Order and names of the values of a column: groups, visits, the values of `panels` and of a
+:   Order and names of the values of a variable: groups, visits, the values of `panels` and of a
     color.
 
     - A list sets the order, for example `{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}`.
@@ -71,7 +79,8 @@ These parameters choose the rows and the groups. They mean the same in every fig
       are an error.
 
     A value that you do not list is excluded, so you can also use `levels` to select groups. A note
-    counts it, except for visits. Methods such as
+    counts it, except for visits. The note also names a dose that stands only inside a class, if the
+    others stand there on their own. Methods such as
     [`.group()`](../figure/legend-and-texts.md#group) use the new names.
 
 `total`
@@ -79,23 +88,28 @@ These parameters choose the rows and the groups. They mean the same in every fig
     `total="All patients"`. Not in figures that draw each subject once.
 
 `labels`
-:   Labels for your columns on axes, in the legend and in headings: `labels={"AVAL": "Systolic blood
+:   Labels for your variables on axes, in the legend and above panels: `labels={"AVAL": "Systolic blood
     pressure (mmHg)"}`. One dictionary can serve all figures. An empty text, `{"AGE": ""}`,
     leaves the name out. Not needed if the data frame has its labels, as a SAS data set does. For a
     single axis: [`.y_axis(label=)`](../figure/axes-and-grid.md#y_axis).
 
 `panels`
-:   One column that splits the figure into panels, one for each value: `panels="SEX"`. Their order and
+:   One variable that splits the figure into panels, one for each value: `panels="SEX"`. Their order and
     names come from `levels`. [`.layout(columns=2)`](../figure/the-whole-figure.md#layout) sets how many
     stand beside each other. The panels share the time axis, and also the value axis if their values
     are similar. In figures of values over time, such as `means`, each panel has its own value axis if
     the ranges differ strongly, as for several laboratory tests, and a note says so.
 
 `pages`
-:   One picture for each value of a column: `pages="SEX"`. A list, `pages=["TRT01A", "SEX"]`, gives one for
-    each combination, and its first column changes slowest. Each picture has its own label, such as
+:   One picture for each value of a variable: `pages="SEX"`. A list, `pages=["TRT01A", "SEX"]`, gives one for
+    each combination, and its first variable changes slowest. Each picture has its own label, such as
     `Sex: F`, its own numbers of subjects and its own axes. The groups have the same colors on all of them.
     Not in `profile` and `timeline`, which show one subject.
+
+`per_page`
+:   Number of plots in one picture, for a figure with many `panels` or with a list of variables: `per_page=6`. The
+    other plots are in the next pictures, with the same size, axes and legend. In `bars`, `butterfly`, `dots`,
+    `forest`, `heatmap` and `swimmer`, it is the number of rows.
 
 </div>
 
@@ -118,7 +132,7 @@ advs = pd.read_csv("data/advs.csv")
 ts.plot.boxplot(adsl, "AGE", id="USUBJID", by="TRT01A")
 ```
 
-Two columns form one group for each combination:
+Two variables form one group for each combination:
 
 ```python
 ts.plot.boxplot(adsl, "AGE", id="USUBJID", by=["TRT01A", "SEX"])
@@ -182,6 +196,7 @@ Other conditions:
 | `{"SEX": ["!=F", "!=M"]}` | None of these values |
 | `{"DCSREAS": None}` | The cell is empty |
 | `{"DCSREAS": "!="}` | The cell is not empty |
+| `{"RANDDT": "2013-06-15"}` | On this day, at any time. `"2013-06"` is the whole month |
 | `{"RANDDT": ">=2013-06-01"}` | On or after this date |
 | `{"CLOCK": ">=2024-03-04 08:30"}` | From this date and time |
 | `{"TIME": ">=08:30, <12:00"}` | Between these times on any day |
@@ -191,6 +206,15 @@ youngest and the oldest subjects together:
 
 ```python
 ts.plot.boxplot(adsl, "AGE", id="USUBJID", by="TRT01A", where={"AGE": [">80", "<60"]})
+```
+
+### `missing=`: values that stand for a missing one
+
+Here, the value -9 says that nobody measured the blood pressure. Without `missing`, it would be drawn as a pressure:
+
+```python
+coded = advs.assign(AVAL=advs["AVAL"].where(advs["AVAL"] >= 100, -9))
+safety.plot.boxplot(coded, "AVAL", x="AVISIT", where=pressure, missing={"AVAL": [-9]})
 ```
 
 ### `levels=`: order, names and combined groups
@@ -238,7 +262,7 @@ safety.plot.boxplot("AGE", levels={"TRT01A": doses})
 safety.plot.boxplot("AGE", total="All patients")
 ```
 
-### `labels=`: label the columns
+### `labels=`: label the variables
 
 ```python
 safety.plot.boxplot("AGE", labels={"AGE": "Age (years)"})
@@ -261,7 +285,7 @@ safety.plot.boxplot(
 
 ### `pages=`: one picture for each value
 
-`{SEX}` in a title or in the name of a file is the value of the page. A picture whose title does not say it
+`{SEX}` in a title, in another text that you write or in the name of a file is the value of the page. A picture whose title does not say it
 has the label above the plot:
 
 ```python
@@ -290,16 +314,42 @@ A list gives a picture for each combination:
 safety.plot.boxplot("AGE", pages=["TRT01A", "SEX"])
 ```
 
-A combination without subjects has no page. If you want to see it, name its values in `levels`:
+A value or combination without subjects has no page. If you want to see it, name its values in `levels`. Here,
+no man is 89 or older, and the page for men stays, without values:
 
 ```python
-oldest = {"where": {"AGE": ">=88"}, "levels": {"SEX": ["F", "M"]}}
+oldest = {"where": {"AGE": ">=89"}, "levels": {"SEX": ["F", "M"]}}
 safety.plot.boxplot("AGE", pages="SEX", **oldest)
+```
+
+### `per_page=`: many plots on several pages
+
+One plot for each test, and four plots in each picture:
+
+```python
+adlb = pd.read_csv("data/adlb.csv")
+tests = safety.plot.boxplot(
+    adlb, "AVAL", x="AVISIT", panels="PARAM", per_page=4, labels={"AVAL": "Value"}
+)
+tests
+```
+
+As with `pages`, a PDF holds all pictures. `{page}` is the number of the picture, in the name of a file and in
+a title:
+
+```{.python .skip}
+tests.save("tests.pdf", "tests-{page}.png")
+```
+
+Of several variables, each has a plot, and `per_page` divides them in the same way:
+
+```python
+safety.plot.histogram(["AGE", "WEIGHTBL", "HEIGHTBL"], per_page=3)
 ```
 
 ### Errors
 
-A column with a wrong name:
+A variable with a wrong name:
 
 ```{.python .error}
 ts.plot.boxplot(adsl, "AGE", by="TRT1A")

@@ -34,8 +34,10 @@ def concentration(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     stats: str = "mean (sd)",
     limit: float | None = None,
     below: Literal["zero", "half", "limit", "exclude"] | None = None,
@@ -54,20 +56,24 @@ def concentration(
     Args:
         data: Data frame with one row for each subject and time. If it holds several
             analytes, choose one with ``where``.
-        y: Column with the concentration, for example ``"AVAL"``. It holds numbers.
+        y: Variable with the concentration, for example ``"AVAL"``. It holds numbers.
             Leave the cell of a text such as ``<BLQ`` empty, and name the text in
             ``below_where``.
-        x: Column with the planned time after the dose, for example 0.5, 1 and 2 hours.
-            The actual time of a sample differs between the subjects, so it gives no
-            means.
-        by: Column with the groups, for example ``"TRT01A"``.
-        id: Column that identifies the subject, for example ``"USUBJID"``. It is then
+        x: Variable with the planned time after the dose, for example 0.5, 1 and 2
+            hours. The actual time of a sample differs between the subjects, so it gives
+            no means.
+        by: Variable with the groups, for example ``"TRT01A"``.
+        id: Variable that identifies the subject, for example ``"USUBJID"``. It is then
             checked that a subject has one value at each time. Without it, each row
             counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "XAN"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         stats: Estimate and error bar: ``"mean (sd)"``, ``"mean (se)"``,
             ``"mean (ci)"``, ``"geometric mean (ci)"``, ``"median (q1, q3)"``, or
             without a bar ``"mean"``, ``"median"`` or ``"geometric mean"``.
@@ -84,13 +90,13 @@ def concentration(
             ``{"TRT01A": ["Low Dose", "High Dose"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group of all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"AVAL": "Drug (ng/mL)"}``.
+        labels: Labels for your variables, for example ``{"AVAL": "Drug (ng/mL)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, a subject has two
+        InputError: A variable, a group or a value does not exist, a subject has two
             values at one time, or values lie below the limit and ``below`` is not
             given.
 
@@ -107,7 +113,7 @@ def concentration(
     """
     if x is None:
         raise InputError(
-            "concentration(): name the column with the time after the dose, x=."
+            "concentration(): name the variable with the time after the dose, x=."
         )
     upper = one_of(intervals, ("both", "upper"), "intervals") == "upper"
     show = replace(read_show(stats), up=upper)

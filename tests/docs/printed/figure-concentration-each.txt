@@ -1,0 +1,19 @@
+<Report: 1 figure>
+  Figure 14.4.4
+  Drug concentration of each subject
+  Subject S01, Tablet
+
+<Report: 1 figure>
+  Figure 14.4.4
+  Drug concentration of each subject
+  Subject S02, Capsule
+
+<Report: 1 figure>
+  Figure 14.4.4
+  Drug concentration of each subject
+  Subject S03, Tablet
+
+<Report: 1 figure>
+  Figure 14.4.4
+  Drug concentration of each subject
+  Subject S04, Capsule

@@ -10,34 +10,51 @@ births = pd.read_csv("data/births.csv")
 ts.describe(births)
 ```
 
-You do not have to name a column. Each column has its own few lines, in the order of your data.
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
+You do not have to name a variable. Each variable has its own few lines, in the order of your data.
 
 | Word | Meaning |
 |---|---|
 | missing | The cell is empty |
-| distinct | How many different values the column has |
+| distinct | How many different values the variable has |
 | mean (SD) | The average, and how far the values spread around it |
 | median | Half of the values are below it, half above |
 | Q1, Q3 | A quarter of the values is below Q1, a quarter above Q3 |
 
 ## Read the first line
 
-The first line counts the rows, the duplicate rows and the complete rows. A duplicate row is the same as an earlier row
-in every column. A complete row has no missing value. After `unique` stand the columns that are different in every row,
-such as a patient number. Compare it with what you expect: 189 mothers should be 189 rows.
+The first line counts the rows, the duplicate rows and, if values are missing, the complete rows. A duplicate row is the
+same as an earlier row in every variable. A complete row has no missing value. After `unique` stand the variables that
+are different in every row, such as a patient number. Compare it with what you expect: 189 mothers should be 189 rows.
 
 If a value looks wrong, a list with the title "Look at" follows.
 [What it finds](../reference/describe.md#look-at-values-that-may-be-wrong).
 
+The list also says where mean (SD) is not a fair summary: a skewed variable, more than one peak, or values far away from
+the others. Here only the weight of the mothers is skewed, so a table should show its median and quartiles.
+[How it decides](../reference/describe.md#look-at-is-mean-sd-a-fair-summary).
+
 ## Find missing values
 
-`.frame` has the same numbers as a data frame. Here the columns with the most missing values come first:
+`.frame` has the same numbers as a data frame. Here the variables with the most missing values come first:
 
-```python
-lung = pd.read_csv("data/lung.csv")
-found = ts.describe(lung).frame.sort_values("missing", ascending=False)
-found[["column", "missing", "missing_percent"]].head(3)
-```
+=== "pandas"
+
+    ```python
+    lung = pd.read_csv("data/lung.csv")
+    found = ts.describe(lung).frame.sort_values("missing", ascending=False)
+    found[["column", "missing", "missing_percent"]].head(3)
+    ```
+
+=== "Polars"
+
+    ```python
+    lung = pl.read_csv("data/lung.csv")
+    found = ts.describe(lung).frame.sort("missing", descending=True)
+    found.select("column", "missing", "missing_percent").head(3)
+    ```
 
 Do men or women lack more values? Add `by`:
 
@@ -56,15 +73,12 @@ To see the rows, you do not need a package for tables:
 === "Polars"
 
     ```python
-    import polars as pl
-
-    lung_pl = pl.read_csv("data/lung.csv")
-    lung_pl.filter(pl.col("ecog").is_null())
+    lung.filter(pl.col("ecog").is_null())
     ```
 
-## Look at one column
+## Look at one variable
 
-Name the column. For text, you see every value with its count:
+Name the variable. For text, you see every value with its count:
 
 ```python
 ts.describe(births, "race")
@@ -90,8 +104,7 @@ If you only need the counts, pandas and Polars have them too:
 === "Polars"
 
     ```python
-    births_pl = pl.read_csv("data/births.csv")
-    births_pl["race"].value_counts(sort=True)
+    births["race"].value_counts(sort=True)
     ```
 
 ## Compare groups
@@ -120,7 +133,7 @@ For one or two statistics of your own choice, use your library:
 === "Polars"
 
     ```python
-    births_pl.group_by("smokes").agg(
+    births.group_by("smokes").agg(
         pl.col("birth_weight").count().alias("count"),
         pl.col("birth_weight").median().alias("median"),
     ).sort("smokes")
@@ -133,6 +146,15 @@ For one or two statistics of your own choice, use your library:
 ```python
 ts.describe(births, "race").counts
 ```
+
+## Save it as a file
+
+```{.python .skip}
+ts.describe(births).save("overview.xlsx")
+```
+
+The file has counts of 1 and the smallest and the largest value, so it is not anonymous. Check it before you give it to
+others. Only ids and free text are left out: [what the file shows](../reference/describe.md#save-a-file-for-others).
 
 ## Which function counts what
 

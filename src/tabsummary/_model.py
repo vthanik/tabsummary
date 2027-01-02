@@ -1,15 +1,16 @@
 """A regression model of ``.add_model()``: fitted by ``ts.stat``, and its rows.
 
-Here the words of the step become the columns that a model needs, and its answer becomes
-the lines of the table. `_add_model.py` checks the words and writes the cells.
+Here the words of the step become the variables that a model needs, and its answer
+becomes the lines of the table. `_add_model.py` checks the words and writes the cells.
 """
 
 from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from types import SimpleNamespace
 from typing import Any
 
 import narwhals.stable.v2 as nw
@@ -17,9 +18,9 @@ import numpy as np
 
 from . import _print
 from ._ask import Ask
-from ._board import Board, Have
-from ._data import Data, Mask, same_value
-from ._errors import InputError, nearest, warn
+from ._board import Have
+from ._data import Data, Found, Mask, same_value
+from ._errors import InputError, warn
 from ._groups import Level, People, levels_of, many, unnamed
 from ._names import in_text
 from .stat._answer import AS_NUMBER
@@ -47,13 +48,9 @@ KINDS: dict[str, About] = {
     "mmrm": About(("value", "time", "id"), "difference"),
     "ordinal": About(("value",), "odds ratio", has_means=False),
     "poisson": About(("value",), "rate ratio", "Adjusted rate"),
-    "negative binomial": About(
-        ("value",), "rate ratio", "Adjusted rate"
-    ),
+    "negative binomial": About(("value",), "rate ratio", "Adjusted rate"),
 }
-LOGARITHMS = About(
-    ("value",), "mean ratio", mean="Adjusted geometric mean"
-)
+LOGARITHMS = About(("value",), "mean ratio", mean="Adjusted geometric mean")
 """A linear model with ``log=True``."""
 OUTCOME = ("value", "event", "time")
 """Words that fit some kinds only."""
@@ -67,7 +64,7 @@ def about_of(kind: str, ratios: bool) -> About:
 def _with_subjects(
     data: Data, subject: Any, people: People, names: list[str], levels: Any
 ) -> tuple[Data, dict[str, Any]]:
-    """The columns that only the subjects have, and the order of their values."""
+    """The variables that only the subjects have, and the order of their values."""
     table, order = people.table, dict(levels)
     new = [n for n in names if n in table.names and n not in data.names]
     if not new:
@@ -82,11 +79,14 @@ def _with_subjects(
         columns.append(
             nw.new_series(name, here, backend=nw.get_native_namespace(data.frame))
         )
-        if name not in order and not (table.is_number(name) or table.is_date(name)):
+        by_value = table.is_number(name) or table.is_date(name)
+        if name not in order and (table.is_category(name) or not by_value):
             shown = [one for one in levels_of(table, name) if one.mask[at].any()]
             kinds = table.codes(name)[1]
             order[name] = {
-                one.label: [v for v, hit in zip(kinds, one.hits, strict=False) if hit]
+                one.label: Found(
+                    v for v, hit in zip(kinds, one.hits, strict=False) if hit
+                )
                 for one in shown
             }
     frame = data.frame.with_columns(*columns)
@@ -102,14 +102,14 @@ def _parts(term: str) -> Term:
 
 @dataclass
 class Read:
-    """The words of the call, checked, and the columns as the model needs them."""
+    """The words of the call, checked, and the variables as the model needs them."""
 
     kind: str
     options: dict[str, Any]
     about: About
     predictors: list[str]
     labels: dict[str, str]
-    """How columns, and whole interactions, print."""
+    """How variables, and whole interactions, print."""
     columns: dict[str, Any]
     """What the model gets: a text for each level, or the numbers."""
     levels: dict[str, list[str]]
@@ -127,9 +127,31 @@ class Read:
     notes: list[str] = field(default_factory=list)
     masks: dict[tuple[str, str], Mask] = field(default_factory=dict)
     outcome_label: str = ""
+    per: Mapping[str, float] = field(default_factory=dict)
+    """The increase that the estimate of a number belongs to, if it is not 1."""
 
     def label(self, name: str) -> str:
         return self.labels.get(name) or name
+
+    @property
+    def row_labels(self) -> dict[str, str]:
+        """The names of the rows: ``"Age (years), per 10"``."""
+        return {**self.labels, **{
+            name: _with_increase(self.label(name), amount)
+            for name, amount in self.per.items()
+        }}  # fmt: skip
+
+
+def in_digits(amount: float) -> str:
+    """``"10"`` for 10 and 10.0, ``"0.5"`` for a half."""
+    return str(int(amount)) if float(amount).is_integer() else repr(float(amount))
+
+
+def _with_increase(label: str, amount: float) -> str:
+    """A label that says it already, ``"Age, per 10 years"``, stays as it is."""
+    text = f"per {in_digits(amount)}"
+    said = re.search(rf"\b{re.escape(text)}(?![\d.,]*\d)", label)
+    return label if said else f"{label}, {text}"
 
 
 def _check_words(kind: str, said: Mapping[str, Any], id: str | None) -> None:
@@ -144,17 +166,17 @@ def _check_words(kind: str, said: Mapping[str, Any], id: str | None) -> None:
             raise InputError(f"{step} needs {word}=: {hint}")
     if not said.get("predictors"):
         raise InputError(
-            "predictors=: name the columns that may explain the outcome, for example "
+            "predictors=: name the variables that may explain the outcome, for example "
             'predictors=["age", "sex"].'
         )
 
 
 _HELP: dict[Any, str] = {
-    "event": 'the column and the value that mean it happened, {"died": 1}.',
-    "value": "the column with the outcome.",
-    "time": "the column with the time to the event or to the end.",
-    "id": "the column that names the subject.",
-    ("mmrm", "time"): "the column with the visit.",
+    "event": 'the variable and the value that mean it happened, {"died": 1}.',
+    "value": "the variable with the outcome.",
+    "time": "the variable with the time to the event or to the end.",
+    "id": "the variable that names the subject.",
+    ("mmrm", "time"): "the variable with the visit.",
 }
 
 
@@ -169,14 +191,14 @@ def _read(ask: Ask) -> Read:
     kind, id, options = said["kind"], said["id_column"], dict(said["options"])
     out = Read(
         kind, options, about_of(kind, bool(options.get("log"))), said["predictors"],
-        {n: data.label(n) for n in data.names}, {}, {}, {},
+        {n: data.label(n) for n in data.names}, {}, {}, {}, per=said["per"],
     )  # fmt: skip
     for one in out.predictors:
         if one in data.names and not {*_parts(one)} <= {one, *data.names}:
             sign = "*" if "*" in one else ":"
             raise InputError(
                 f"predictors=: {one!r} has a {sign!r} in its name, and that joins two "
-                "predictors here. Give the column another name first; labels= can "
+                "predictors here. Give the variable another name first; labels= can "
                 "still print the old one."
             )
     if id is not None and data.frame[id].n_unique() < data.count:
@@ -198,7 +220,7 @@ def _column(ask: Ask, out: Read, name: str) -> None:
     data, said = ask.data, ask.options
     reference = said["reference"]
     if name not in (*said["classes"], out.visit):
-        numbers = data.floats(name, "predictors=")
+        numbers = data.floats(name, "predictors=") / said["per"].get(name, 1)
         out.columns[name] = [None if math.isnan(v) else float(v) for v in numbers]
         out.empty_cells[out.label(name)] = int(np.isnan(numbers).sum())
         return
@@ -217,7 +239,7 @@ def _column(ask: Ask, out: Read, name: str) -> None:
     out.empty_cells[out.label(name)] = int((data.codes(name)[0] < 0).sum())
     out.levels[name] = [one.label for one in levels]
     if name in reference:
-        out.reference[name] = _reference(data, name, levels, reference[name])
+        out.reference[name] = _reference(out, data, name, levels, reference[name])
     elif data.is_yes_no(name) and name not in ask.levels:
         out.reference[name] = "No"
 
@@ -232,7 +254,11 @@ def _tell_unnamed(
         )
 
 
-def _reference(data: Data, name: str, levels: list[Level], want: Any) -> str:
+def _reference(
+    out: Read, data: Data, name: str, every: list[Level], want: Any
+) -> str:  # fmt: skip
+    """The step knows that the variable has this value: here nobody may have it."""
+    levels = [one for one in every if one.mask.any()]
     for one in levels:
         if same_value(one.label, want):
             return one.label
@@ -243,11 +269,10 @@ def _reference(data: Data, name: str, levels: list[Level], want: Any) -> str:
             for v, hit in zip(values, one.hits, strict=False)
         ):
             return one.label
-    names = [one.label for one in levels]
-    close = nearest(want, names)
-    close = f"{close} " if close.startswith("Did") else ""
+    names = ", ".join(repr(one.label) for one in levels)
     raise InputError(
-        f"reference=: {name} has no {want!r}. {close}It has {', '.join(names)}."
+        f"reference=: no {out.row} has {want!r} in {name}, so it cannot be the "
+        f"reference.{f' Write one of these: {names}.' * bool(names)}"
     )
 
 
@@ -378,10 +403,12 @@ class Known:
     mean_places: _print.Places
     fit: Any
     count_at: Callable[[Sequence[Any]], tuple[int, int | None]]
-    """Rows and events where every one of these pairs of column and level holds."""
+    """Rows and events where every one of these pairs of variable and level holds."""
     visits: tuple[str, str] | None = None
-    """For an MMRM: the column with the visit, and the category that is compared."""
+    """For an MMRM: the variable with the visit, and the category that is compared."""
     visit_counts: Mapping[tuple[str, str], int] = field(default_factory=dict)
+    listed: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    """All classes that ``levels=`` names, also those without subjects."""
 
     @property
     def about(self) -> About:
@@ -432,8 +459,12 @@ def _known(ask: Ask) -> Known:
         whole.means or (), tuple(notes), own, mean_places, whole, count_at,
         visits,
     )  # fmt: skip
+    listed = {k: tuple(v) for k, v in said.levels.items() if k in ask.levels}
+    out = replace(out, listed=listed)
     if visits:
         out = replace(out, visit_counts=_visit_counts(said, used, visits))
+    whole._design.let_go()  # many models may stand in one table
+    said.columns.clear()
     return out
 
 
@@ -508,7 +539,7 @@ class Line:
     is_reference: bool = False
     mean: Any = None
     at: tuple[Any, ...] = ()
-    """The places of the other columns of an interaction."""
+    """The places of the other variables of an interaction."""
 
 
 def _name(labels: Mapping[str, str], term: Term) -> str:
@@ -522,14 +553,18 @@ def _place_of(at: Any, labels: Mapping[str, str]) -> str:
     return ", if " + " and ".join(f"{labels.get(c) or c} is {v}" for c, v in at)
 
 
-def _lines(one: Known, labels: Mapping[str, str]) -> list[Line]:
+def _lines(
+    one: Known, labels: Mapping[str, str], plain: Mapping[str, str]
+) -> list[Line]:
+    """``plain``: the labels without "per 10", for the 0 of "if Age is 0"."""
+    nobody = (0, None if one.events is None else 0)
     out: list[Line] = []
     shown_means = False
     for term in one.terms:
         rows = [r for r in one.effects if tuple(r.columns) == term]
         text, block = _name(labels, term), "*".join(term)
         at = rows[0].at if rows else ()
-        suffix = _place_of(at, labels)
+        suffix = _place_of(at, plain)
         within = ", ".join(f"{c} = {v}" for c, v in at)
         if not any(c in one.levels for c in term):
             all_ = one.count_at(at) if at else (one.n, one.events)
@@ -547,11 +582,11 @@ def _lines(one: Known, labels: Mapping[str, str]) -> list[Line]:
                 r.levels[0]: r for r in one.means if tuple(r.columns) == term
             } if not at else {}  # fmt: skip
             shown_means = shown_means or bool(means)
-            for level in one.levels[name]:
+            for level in one.listed.get(name, one.levels[name]):
                 n, events = (
                     one.count_at([(name, level), *at])
                     if at
-                    else one.counts.get((name, level), (None, None))
+                    else one.counts.get((name, level), nobody)
                 )
                 effect = _with_levels(rows, (level,))
                 home = level == one.reference.get(name)
@@ -647,9 +682,7 @@ def _effect_places(one: Known, row: Any) -> _print.Places:
     if not size or not math.isfinite(size):
         return one.places
     need = 1 - math.floor(math.log10(size))
-    return _print.Places(
-        one.places.data, max(one.places.centre, need), one.places.same
-    )
+    return _print.Places(one.places.data, max(one.places.centre, need), one.places.same)
 
 
 def _counts(line: Line) -> Have:
@@ -661,15 +694,26 @@ def _counts(line: Line) -> Have:
 
 
 def _mean(one: Known, line: Line) -> Have | None:
-    if line.mean is None:
+    if (r := line.mean or _nobody(one, line)) is None:
         return None
-    r, scale = line.mean, 100 if one.kind == "logistic" else 1
+    scale = 100 if one.kind == "logistic" else 1
     pair = (scale * r.conf_low, scale * r.conf_high)
     how = {"mean": r.conf_method or ""}
     values = {"mean": scale * r.estimate, "mean ci": pair, "se": r.std_error}
     return Have(
         values, places=one.mean_places,
         methods=how, confidence=one.confidence,
+    )  # fmt: skip
+
+
+def _nobody(one: Known, line: Line) -> Any:
+    """A class without subjects prints "NE", as an empty column does."""
+    if line.n != 0 or line.is_reference or one.visits:
+        return None
+    return SimpleNamespace(
+        estimate=math.nan, std_error=math.nan, conf_low=math.nan, conf_high=math.nan,
+        statistic=math.nan, df=None, p_value=math.nan, conf_method=None,
+        columns=(line.column,),
     )  # fmt: skip
 
 
@@ -692,26 +736,31 @@ def _effect(one: Known, row: Any) -> Have:
 
 
 def _more_notes(
-    board: Board, one: Known, labels: Mapping[str, str], numbers_told: bool
-) -> None:
-    """``numbers_told``: does a note say already what a number in the model means?"""
+    one: Known, labels: Mapping[str, str], numbers_told: bool, per: Collection[str]
+) -> Iterator[tuple[str, bool]]:
+    """Each note, and if it holds for this model only.
+
+    ``numbers_told``: does a note say already what a number in the model means?
+    """
     if one.visits:
         others = [
             _name(labels, t)
             for t in one.terms
             if not set(t) & set(one.visits) or not set(t) <= set(one.visits)
         ]
-        board.note(
-            f"Differences are relative to {one.reference[one.visits[1]]} at the same "
-            f"{labels.get(one.visits[0]) or one.visits[0]}."
-        )
+        home, time = one.reference[one.visits[1]], one.visits[0]
+        when = labels.get(time) or time
+        yield f"Differences are relative to {home} at the same {when}.", False
         if others:
-            board.note(f"Other terms in the model: {', '.join(others)}.")
+            yield f"Other terms in the model: {', '.join(others)}.", True
         return
     numbers = [t for t in one.terms if not any(c in one.levels for c in t)]
     mixed = 0 < len(numbers) < len(one.terms)
-    if one.measure == "difference" and mixed and not numbers_told:
-        board.note("Numeric predictors: change in the outcome per unit increase.")
+    by_one = [t for t in numbers if not {*t} & {*per}]
+    if one.measure == "difference" and mixed and by_one and not numbers_told:
+        who = ", ".join(_name(labels, t) for t in by_one) if per else (
+            "Numeric predictors")  # fmt: skip
+        yield f"{who}: change in the outcome per unit increase.", False
     joined = [t for t in one.terms if len(t) > 1]
     if not joined:
         return
@@ -723,7 +772,5 @@ def _more_notes(
         text = _print.p_value(value, ".3f")
         text = f"p {text}" if text[0] in "<>" else f"p = {text}"
         what = "difference" if one.measure == "difference" else one.measure
-        board.note(
-            f"{_name(labels, term)}: interaction, the change in the {what} (overall "
-            f"{text})."
-        )
+        name = _name(labels, term)
+        yield f"{name}: interaction, the change in the {what} (overall {text}).", True

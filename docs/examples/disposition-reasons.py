@@ -1,8 +1,8 @@
 """Subject disposition with detailed reasons
 
-Each `add_part` starts a block with its own heading: the study status, the reasons for withdrawal with the
-details below each reason, and what became of the adverse events that led to withdrawal. 100% is always all
-subjects of the treatment. The data are simulated.
+Four blocks: the study status, the reasons for withdrawal with the details below each reason, the withdrawals
+related to study treatment, and the outcome of the adverse events that led to withdrawal. Each block is one
+step with its own `label`. 100% is always all subjects of the treatment. The data are simulated.
 """
 
 import pandas as pd
@@ -14,6 +14,7 @@ adds = pd.read_csv("data/adds.csv")  # one row for each subject and period
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 # the last period of each subject
 last = adds.sort_values("PERIODN").drop_duplicates("USUBJID", keep="last")
+withdrawn = {"STATUS": "Withdrawn"}
 (
     safety.table(
         last,
@@ -24,17 +25,25 @@ last = adds.sort_values("PERIODN").drop_duplicates("USUBJID", keep="last")
             "OUTCOME": ["Non-fatal", "Fatal"],
         },
     )
-    .add_part("Study status")
-    .add_count("STATUS", label="")
-    .add_part("Primary reason for withdrawal", where={"STATUS": "Withdrawn"})
-    .add_count("SUBREAS", inside="REASON", sort="frequency", label="")
-    .add_part("Withdrawal related to study treatment", where={"STATUS": "Withdrawn"})
-    .add_count("REASON", inside="RELATED", label="")
-    .add_part(
-        "Outcome of adverse events that led to withdrawal",
+    .add_count("STATUS", label="Study status")
+    .add_count(
+        "SUBREAS",
+        inside="REASON",
+        label="Primary reason for withdrawal",
+        where=withdrawn,
+        sort=ts.FREQUENCY,
+    )
+    .add_count(
+        "REASON",
+        inside="RELATED",
+        label="Withdrawal related to study treatment",
+        where=withdrawn,
+    )
+    .add_count(
+        "OUTCOME",
+        label="Outcome of adverse events that led to withdrawal",
         where={"REASON": "Adverse event"},
     )
-    .add_count("OUTCOME", label="")
     .title(
         "Table 14.1.2.1",
         "Subject disposition and reasons for withdrawal",

@@ -12,12 +12,23 @@ import numpy as np
 
 from ._data import Data, Mask, as_code, limits_of, plain, text_of, warn_every_number
 from ._errors import InputError, nearest, one_of, warn
-from ._groups import Group, Level, People, Rows, levels_of, many
+from ._groups import (
+    Group,
+    Level,
+    People,
+    Rows,
+    in_a_class,
+    levels_of,
+    many,
+    with_classes,
+)
+from ._missing import note_on_codes
 from ._names import in_text
+from ._patterns import spread
 
 Conditions = Mapping[str, Any]
 Part = tuple[str, Mask, Mask | None]
-"""A value of the column of ``panels=``, its rows, and its subjects if it is theirs."""
+"""A value of the variable of ``panels=``, its rows, and its subjects if theirs."""
 MISSING = "with missing"
 
 
@@ -48,11 +59,11 @@ class Ask:
     confidence: float = 0.95
     memo: dict[Any, Any] = field(default_factory=dict)
     panels: str | None = None
-    """The column that splits a figure."""
+    """The variable that splits a figure."""
     lost: list[str] = field(default_factory=list)
     """Notes about rows that are in no plot."""
     below: Mapping[str, Mapping[str, list[str]]] = field(default_factory=dict)
-    """The levels of a column by the row or the plot above them, if ``levels=`` names
+    """The levels of a variable by the row or the plot above them, if ``levels=`` names
     them like this: ``{"SUBREASON": {"Adverse event": ["Related", "Other"]}}``."""
 
     def once(self, key: Any, make: Callable[[], Any]) -> Any:
@@ -104,14 +115,29 @@ class Ask:
         ]  # fmt: skip
 
     def _parts(self, name: str) -> list[Part]:
-        """The values of a column, from the subjects if they have it.
+        """The values of a variable, from the subjects if they have it.
 
         A note says how many rows have none of these values.
         """
         subjects = self.people.table
         out: list[Part] = []
-        if self.of_subject(name):
-            for one in levels_of(subjects, name, self.levels):
+
+        def in_figure(rows: Mask) -> str | None:
+            """Who of them is in the figure. ``rows``: of the table that has it."""
+            if theirs:
+                members = np.zeros(self.people.count, bool)
+                members[self.people.subject[rows]] = True
+                rows = self._rows_of(members)
+            rows = rows & (self.rows.subject >= 0)
+            return self.who(rows) if rows.any() else None
+
+        theirs = self.of_subject(name)
+        table = subjects if theirs else self.data
+        levels = levels_of(table, name, self.levels)
+        if name in self.levels:
+            self.lost += in_a_class(table, name, levels, in_figure)
+        if theirs:
+            for one in levels:
                 who = np.zeros(self.people.count, bool)
                 who[self.people.subject[one.mask]] = True
                 out.append((one.label, self._rows_of(who), who))
@@ -119,7 +145,7 @@ class Ask:
             who[self.people.subject[subjects.codes(name)[0] < 0]] = True
             empty = self._rows_of(who)
         else:
-            for one in levels_of(self.data, name, self.levels):
+            for one in levels:
                 out.append((one.label, one.mask, None))
             empty = self.data.codes(name, "panels=")[0] < 0
         shown = np.any([mask for _, mask, _ in out], axis=0) if out else ~empty
@@ -135,14 +161,8 @@ class Ask:
         return out
 
     def of_subject(self, name: str) -> bool:
-        """Has every subject one value of this column? A laboratory test has not."""
-        people = self.people
-        if name not in people.table.names:
-            return False
-        if not people.twice:
-            return True
-        pairs = np.stack([people.subject, people.table.codes(name)[0]])
-        return len(np.unique(pairs, axis=1).T) == len(np.unique(people.subject))
+        """Has every subject one value of this variable? A laboratory test has not."""
+        return self.people.have_one(name)
 
     def _rows_of(self, who: Mask) -> Mask:
         """The rows of these subjects."""
@@ -171,14 +191,16 @@ class Ask:
                 others = full.where({k: v for k, v in rules.items() if k != name})
             if (empty := others & (full.codes(name)[0] < 0)).any():
                 known = full if self.people.id in full.names else None
-                who = self.who(empty, True, known) if known or not self.people.id else (
-                    many(int(empty.sum()), "record")
+                who = (
+                    self.who(empty, True, known)
+                    if known or not self.people.id
+                    else (many(int(empty.sum()), "record"))
                 )
                 label = in_text(full.label(name))
                 yield f"Excluded: {who} with missing {label}."
 
     def _no_group(self) -> Iterator[str]:
-        """The other table has the column of ``by=`` too, but some of it is empty."""
+        """The other table has the variable of ``by=`` too, but some of it is empty."""
         for name in self.people.by if not self.same_table else ():
             if name not in self.data.names:
                 continue
@@ -207,7 +229,7 @@ def names_people(name: str) -> bool:
 
 
 def _one_row_each(data: Data) -> bool:
-    """Has every row another subject? Nobody said it, but a column can show it."""
+    """Has every row another subject? Nobody said it, but a variable can show it."""
     return any(
         data.frame[name].n_unique() == data.count
         for name in data.names
@@ -216,7 +238,7 @@ def _one_row_each(data: Data) -> bool:
 
 
 def _has_repeats(data: Data) -> bool:
-    """Does a column with an id stand there, but no value of it only once?"""
+    """Does a variable with an id stand there, but no value of it only once?"""
     ids = any(names_people(n) or n.lower().endswith("id") for n in data.names)
     return ids and not _one_row_each(data)
 
@@ -238,13 +260,16 @@ def one_table(
     if out_of is not None:
         if id is None:
             raise InputError(
-                "id=: name the column with the subject, because out_of= is another "
+                "id=: name the variable with the subject, because out_of= is another "
                 "table. Both tables must have it."
             )
         people = People(Data(out_of, labels), id=id, **who)
-        return table.chosen(where), people
-    people = People(table, id=id, where=where, **who)
-    return people.table, people
+        table = table.chosen(where)
+    else:
+        people = People(table, id=id, where=where, **who)
+        table = people.table
+    people.notes = [*people.notes, *note_on_codes(table, people.table)]
+    return table, people
 
 
 def ask(
@@ -259,7 +284,8 @@ def ask(
 ) -> Ask:
     from .stat._input import confidence_level
 
-    both = {**people.levels, **(levels or {})}
+    both = spread({**people.levels, **(levels or {})}, data.names, "levels=")
+    both = {name: with_classes(name, said) for name, said in both.items()}
     for one in levels or {}:
         if one not in people.table.names:
             data.need(one, "levels=")
@@ -268,13 +294,14 @@ def ask(
             if isinstance(one, list | tuple):
                 warn_every_number(column, one, "levels=")
     both, below = _by_row_above(both)
+    rows = people.rows(data, id)
     if data is not people.table:
-        data.other = people.table
+        data.other, data.whose = people.table, (rows, str(id or people.id))
     return Ask(
         name,
         data,
         people,
-        people.rows(data, id),
+        rows,
         both,
         options | {"id": id},
         confidence_level(confidence),
@@ -287,8 +314,8 @@ def _by_row_above(
 ) -> tuple[dict[str, Any], dict[str, dict[str, list[str]]]]:
     """Read ``{"SUBREASON": {"Adverse event": {"Related": "REL"}}}``.
 
-    A dictionary in the dictionary of a column holds the levels below one row or plot.
-    Returns all levels of each column, and the names of those below each row.
+    A dictionary in the dictionary of a variable holds the levels below one row or plot.
+    Returns all levels of each variable, and the names of those below each row.
     """
     out, below = dict(levels), {}
     for name, said in levels.items():
@@ -362,7 +389,7 @@ def limit_in_words(want: Any) -> str | None:
     rules = limits_of(want) if isinstance(want, str) else None
     if not rules:
         return None
-    dates = any("-" in limit[1:] for _, limit in rules)
+    dates = any("-" in limit[1:] for _, limit in rules) and "*" not in want
     words = {
         "<": "{} or less", ">": "{} or more", "less": "less than {}",
         "more": "more than {}",
@@ -386,7 +413,7 @@ def said_as(value: Any) -> str:
 def block_levels(
     ask: Ask, block: Block, levels: list[Level], name: str, above: Sequence[str] = ()
 ) -> list[Level]:
-    """The levels of the column ``name`` that print in this plot.
+    """The levels of the variable ``name`` that print in this plot.
 
     A level that ``levels=`` names always prints, also with 0. There is one exception:
     plots that have no level in common are of different kinds, such as laboratory tests
@@ -451,7 +478,7 @@ def event_of(
 ) -> tuple[Mask, Mask, dict[str, int]]:
     """Return where the event happened and where it is known.
 
-    The last value is the number of cells of each column without this information.
+    The last value is the number of cells of each variable without this information.
     """
     if not isinstance(event, Mapping) or not event:
         if isinstance(event, str) and event in data.names:
@@ -463,7 +490,7 @@ def event_of(
                 f'{{"{event}": ...}}.'
             )
         raise InputError(
-            "event=: write the column and the value that mean it happened: "
+            "event=: write the variable and the value that mean it happened: "
             '{"died": 1}.'
         )
     if any(isinstance(v, Mapping) for v in event.values()):
@@ -474,8 +501,8 @@ def event_of(
     for name, value in event.items():
         if None in (value if isinstance(value, list | tuple) else [value]):
             raise InputError(
-                f"event=: an empty cell cannot be the event. Fill the column {name!r} "
-                "first, and name the value that you put there."
+                f"event=: an empty cell cannot be the event. Fill the variable "
+                f"{name!r} first, and name the value that you put there."
             )
     if empty is not None:
         one_of(empty, ("no",), "empty")

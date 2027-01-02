@@ -9,6 +9,8 @@ dist/
 .coverage
 out/
 .DS_Store
+# private notes, such as the history of changes
+.local/
 .env
 .env.*
 site/

@@ -422,7 +422,7 @@ def _on_log_scale(out: Answer, ratio: float, se: float, z: float) -> Answer:
 
 
 def _part_limits(x: float, n: float, z: float, middle: bool) -> Limits:
-    """Limits of a share: Clopper-Pearson, or with half of the observed result."""
+    """Limits of a proportion: Clopper-Pearson, or with half of the observed result."""
     a = float(stats.norm.sf(z))
     low = float(stats.beta.ppf(a, x, n - x + 1)) if x else 0.0
     high = float(stats.beta.isf(a, x + 1, n - x)) if x < n else 1.0
@@ -534,7 +534,7 @@ def time_at_risk(
     code, names = labels([0] * len(end) if group is None else group)
     if len({len(t), len(end), len(code)}) > 1:
         raise InputError(
-            f"The columns have different lengths: first_event {len(t)}, "
+            f"The variables have different lengths: first_event {len(t)}, "
             f"follow_up {len(end)}, group {len(code)}."
         )
     for name, v in (("first_event", t), ("follow_up", end)):

@@ -19,10 +19,10 @@
 `data`
 :   Data frame with one row for each subject. Several rows are possible if you select one with `where`, or
     tell them apart with `pair`. After [`ts.subject_data`](../subject_data.md), you can leave it out if the
-    column is in the data frame of the subjects, for example `patients.plot.waterfall("BESTCHG")`.
+    variable is in the data frame of the subjects, for example `patients.plot.waterfall("BESTCHG")`.
 
 `y`
-:   Numeric column with the height of the bars, for example `"BESTCHG"`, the best percent change in tumor
+:   Numeric variable with the height of the bars, for example `"BESTCHG"`, the best percent change in tumor
     size. The bars are sorted from the highest to the lowest, unless `sort` says otherwise. A subject without a value has no bar, and a
     note counts these subjects.
 
@@ -33,35 +33,35 @@
     follows from the height of a bar, because a new lesion can make the response worse although the tumor
     shrinks.
 
-    - A column of the subjects or of `data`, for example `color="BOR"`, the best response.
+    - A variable of the subjects or of `data`, for example `color="BOR"`, the best response.
     - A dictionary for a value in another data frame, for example `color={"data": adrs, "value":
       "AVALC", "where": {"PARAMCD": "BOR"}}`. `"value"` is required. `"where"` selects rows, and `"id"`
-      names the column with the subject if it has another name there.
+      names the variable with the subject if it has another name there.
 
     A subject can have only one value. A subject without a value has a white bar. The responses CR, PR, SD,
     PD and NE have a fixed order and fixed colors.
 
 `pair`
-:   Column that tells the bars of a subject apart, for example `pair="MONTH"`, the month of the scan. The
+:   Variable that tells the bars of a subject apart, for example `pair="MONTH"`, the month of the scan. The
     bars stand side by side, the first one plain and the others with a pattern. The higher bar decides the
     place of the subject. Select the bars with `where`, and set their order and names in `levels`.
 
 `sort`
 :   Order of the bars. Default: the highest bar at the left.
 
-    - A column of the subjects or of `data`, for example `sort="BOR"`, the best response. It needs one value
+    - A variable of the subjects or of `data`, for example `sort="BOR"`, the best response. It needs one value
       for each subject. The responses are in their order CR, PR, SD, PD, and `levels` can set another one.
       Subjects with the same value stay in the default order. Subjects without a value are last, and a
       note counts them.
-    - `"alphabet"`: by the id of the subjects.
-    - A list, for example `sort=["BOR", "BESTCHG"]`: by the first column, and within its values by the next.
+    - `ts.ALPHABET`: by the id of the subjects.
+    - A list, for example `sort=["BOR", "BESTCHG"]`: by the first variable, and within its values by the next.
 
     For an order of your own, list the subjects in `levels`, for example `levels={"USUBJID": ["C-024",
     "C-010"]}`. Only these are then shown.
 
 `ascending`
-:   Direction of `sort`. `True`, the default for a column: the smallest value or the first category is at the
-    left. `False`: the largest. With a list in `sort`, one for each column, for example `ascending=[True,
+:   Direction of `sort`. `True`, the default for a variable: the smallest value or the first category is at the
+    left. `False`: the largest. With a list in `sort`, one for each variable, for example `ascending=[True,
     False]`. Without `sort`, `ascending=True` puts the lowest bar at the left.
 
 `marks`
@@ -72,8 +72,8 @@
     |---|---|---|
     | `"where"` | Rows to use, as in `where` | All rows |
     | `"data"` | Another data frame with the event | The data frame of the subjects |
-    | `"split"` | Column whose values have a symbol each | One symbol |
-    | `"id"` | Column with the subject, if it has another name in `"data"` | The column in `id` |
+    | `"split"` | Variable whose values have a symbol each | One symbol |
+    | `"id"` | Variable with the subject, if it has another name in `"data"` | The variable in `id` |
 
     [`.marks()`](#marks-another-symbol-or-color) changes the symbols.
 
@@ -94,16 +94,19 @@ responses = pd.read_csv("data/cancer_adrs.csv")
 
 ### `y=`: one bar for each subject
 
-`id` is the column that identifies the subject. The data frame has a row for each patient of a study on
-anorexia, with the weight before and after the therapy:
+`id` is the variable that identifies the subject. The data frame has a row for each patient of a study on
+anorexia, with the weight before and after the therapy. `y` is the second parameter, so its name can be left out,
+as in the next examples:
 
 ```python
 anorexia = pd.read_csv("data/anorexia.csv")
 anorexia["gain"] = anorexia["after"] - anorexia["before"]
-ts.plot.waterfall(anorexia, "gain", id="patient", labels={"gain": "Weight gain (lb)"})
+ts.plot.waterfall(
+    anorexia, y="gain", id="patient", labels={"gain": "Weight gain (lb)"}
+)
 ```
 
-`by` is the column with the groups. Each group has its own color:
+`by` is the variable with the groups. Each group has its own color:
 
 ```python
 ts.plot.waterfall(
@@ -117,7 +120,7 @@ ts.plot.waterfall(
 
 ### `color=`: the recorded response
 
-With `ts.subject_data` you say only once who is in the figure and what the columns are called. The next
+With `ts.subject_data` you say only once who is in the figure and what the variables are called. The next
 examples show the 28 subjects with stage III on the new drug:
 
 ```python
@@ -133,7 +136,7 @@ stage3.plot.waterfall("BESTCHG", color="BOR")
 CR is a complete response, PR a partial response, SD stable disease and PD progressive disease. The legend
 counts the subjects of each response. The note says how many subjects have no bar.
 
-If the response is in another data frame, name the data frame and the column. A subject without a row there has
+If the response is in another data frame, name the data frame and the variable. A subject without a row there has
 a white bar:
 
 ```python
@@ -144,7 +147,7 @@ stage3.plot.waterfall(
 )
 ```
 
-### `sort=` and `ascending=`: the order of the bars
+### `sort=`: the order of the bars
 
 The bars of each response together, and within a response from the highest to the lowest:
 
@@ -152,7 +155,16 @@ The bars of each response together, and within a response from the highest to th
 stage3.plot.waterfall("BESTCHG", color="BOR", sort="BOR")
 ```
 
-By age, the oldest subject first:
+### `ascending=`: turn the order around
+
+`ascending=True` puts the smallest first:
+
+```python
+stage3.plot.waterfall("BESTCHG", color="BOR", ascending=True)
+```
+
+With a variable in `sort`, the smallest value is first by default. `ascending=False` puts the largest first, here
+the oldest subject:
 
 ```python
 stage3.plot.waterfall("BESTCHG", color="BOR", sort="AGE", ascending=False)
@@ -181,7 +193,7 @@ events = {
 stage3.plot.waterfall("BESTCHG", color="BOR", marks=events)
 ```
 
-`"data"` takes the event from another data frame. `"split"` gives each value of a column its own symbol:
+`"data"` takes the event from another data frame. `"split"` gives each value of a variable its own symbol:
 
 ```python
 stage3.plot.waterfall(
@@ -238,7 +250,7 @@ stage3.plot.waterfall("BESTCHG", color="BOR").y_axis(
 
 ### `pair=`: two bars for each subject
 
-`scans` has a row for each scan. `where` selects two of them, and `pair` is the column that tells them apart:
+`scans` has a row for each scan. `where` selects two of them, and `pair` is the variable that tells them apart:
 
 ```python
 stage3.plot.waterfall(
@@ -303,7 +315,7 @@ A subject with two values. The message says how to choose one:
 stage3.plot.waterfall(scans, "PCHG", where={"MONTH": [2, 12]})
 ```
 
-A column that is not in the data:
+A variable that is not in the data:
 
 ```{.python .error}
 stage3.plot.waterfall("BESTCHG", sort="RESPONSE")

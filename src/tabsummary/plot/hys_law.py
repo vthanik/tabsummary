@@ -40,12 +40,12 @@ HY, BOTH = "Possible Hy's law", "Both high"
 WITHIN = 30.0
 UPPER = "(times the upper limit of normal)"
 NEEDED = {
-    "y": 'y="result" for the column with the values',
-    "id": 'id="subject" for the column with the subject',
-    "test": 'test="test" for the column with the names of the tests',
+    "y": 'y="result" for the variable with the values',
+    "id": 'id="subject" for the variable with the subject',
+    "test": 'test="test" for the variable with the names of the tests',
     "liver": 'liver=["ALT", "AST"] for the liver enzymes in it',
     "bilirubin": 'bilirubin="BILI" for the total bilirubin in it',
-    "upper": 'upper="upper_limit" for the column with the upper limit of normal, or '
+    "upper": 'upper="upper_limit" for the variable with the upper limit of normal, or '
     "upper=1 if the values are multiples of it already",
 }
 """What to write for each argument that has no default."""
@@ -63,8 +63,10 @@ def hys_law(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     time: str | None = None,
     within_days: float | None = None,
     limits: tuple[float, float] = (3, 2),
@@ -89,24 +91,28 @@ def hys_law(
     Args:
         data: Data frame with one row for each subject, test and visit. It may contain
             other tests. Exclude visits before treatment with ``where``.
-        y: Column with the measured values, for example ``"AVAL"``. The highest value of
-            each subject is used.
-        test: Column with the name of the test, for example ``test="PARAMCD"``.
+        y: Variable with the measured values, for example ``"AVAL"``. The highest value
+            of each subject is used.
+        test: Variable with the name of the test, for example ``test="PARAMCD"``.
             ``liver`` and ``bilirubin`` refer to its values.
         liver: Liver enzyme, or a list such as ``["ALT", "AST"]``. For alkaline
             phosphatase, ``liver="ALP"``, the upper right quadrant is called "Both
             high", because Hy's law is about ALT and AST.
-        bilirubin: Name of total bilirubin in the column of ``test``, for example
+        bilirubin: Name of total bilirubin in the variable of ``test``, for example
             ``bilirubin="BILI"``. Do not use direct bilirubin.
-        upper: Upper limit of normal, by which all values are divided: a column such as
-            ``upper="ANRHI"``, or 1 if the values are multiples already.
-        by: Column with the groups, for example ``"TRT01A"``.
-        id: Column that identifies the subject.
+        upper: Upper limit of normal, by which all values are divided: a variable such
+            as ``upper="ANRHI"``, or 1 if the values are multiples already.
+        by: Variable with the groups, for example ``"TRT01A"``.
+        id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"AVISITN": ">1"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
-        time: Column with the day, for example ``time="ADY"``. The two elevations must
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
+        time: Variable with the day, for example ``time="ADY"``. The two elevations must
             then occur within ``within_days``. A subject with both, but further apart,
             is drawn as a cross and counted with a plus sign, such as "(+1)".
         within_days: Maximum number of days between the two elevations. Requires
@@ -120,14 +126,14 @@ def hys_law(
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels, for example
             ``{"ARM": ["Placebo", "Low Dose"]}``.
-        labels: Labels for your columns, for example ``{"ARM": "Treatment"}``.
+        labels: Labels for your variables, for example ``{"ARM": "Treatment"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or the data never hold
-            one of the tests.
+        InputError: A variable, a group or a value does not exist, or the data never
+            hold one of the tests.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -160,7 +166,7 @@ def hys_law(
     y = _read.column(asked, y, 'y, such as "result".')
     if time is None and within_days is not None:
         raise InputError(
-            'within_days= needs time=, the column with the day, such as time="day".'
+            'within_days= needs time=, the variable with the day, such as time="day".'
         )
     names = [liver] if isinstance(liver, str) else [text_of(v) for v in liver]
     test = asked.data.need(test, "test=")
@@ -221,7 +227,9 @@ def _multiples(asked: Ask, y: str, upper: Any, rows: Mask) -> Floats:
     elif isinstance(upper, int | float) and not isinstance(upper, bool) and upper > 0:
         top = np.full(len(value), float(upper))
     else:
-        raise InputError(f"upper=: write a column or a number above 0, not {upper!r}.")
+        raise InputError(
+            f"upper=: write a variable or a number above 0, not {upper!r}."
+        )
     value, top = np.where(rows, value, np.nan), np.where(rows, top, np.nan)
     if (top <= 0).any():
         raise InputError("upper=: an upper limit is 0 or less.")

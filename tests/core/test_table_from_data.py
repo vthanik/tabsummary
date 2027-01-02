@@ -22,7 +22,7 @@ import tabsummary as ts
 
 
 def table(data: Any = PEOPLE, columns: Any = "arm", **words: Any) -> Any:
-    return ts.table(data, id="row", columns=columns, **words)
+    return ts.table(data, id=ts.ROW, columns=columns, **words)
 
 
 def one(data: Any, stats: Any, name: str = "x", **words: Any) -> list[str]:
@@ -128,9 +128,9 @@ def test_what_is_no_data_frame_stops() -> None:
     stops(lambda: table(pl.from_pandas(PEOPLE).lazy()), r"LazyFrame.*\.collect")
     stops(lambda: table({"age": [1]}), "Polars or PyArrow, not 'dict'")
     twice = pd.DataFrame([[1, 2]], columns=["age", "age"])
-    stops(lambda: table(twice, None), "two columns 'age'")
+    stops(lambda: table(twice, None), "two variables 'age'")
     other = pd.DataFrame([[1, 2]], columns=["1", 1])
-    stops(lambda: table(other, None), "two columns '1'")
+    stops(lambda: table(other, None), "two variables '1'")
     lists = pd.DataFrame({"x": [[1], [2]]})
     stops(lambda: only_page(table(lists, None).add_count("x")), "lists")
 
@@ -159,7 +159,7 @@ def test_strange_names_and_texts(native: str) -> None:
     assert row(page, "Größe (cm)")[2] == "180.0"
     assert row(page, "sd") == ["0", "0", "1 (100)"]
     assert row(page, "x" * 200) == ["1 (100)", "0", "0"]
-    html = made.to_great_tables().as_raw_html()
+    html = made.to_gt().as_raw_html()
     assert "&lt;b&gt;A&lt;/b&gt;" in html
     assert "<b>A</b>" not in html
 
@@ -168,7 +168,7 @@ def test_strange_names_and_texts(native: str) -> None:
 
 
 def counted(data: pd.DataFrame, name: str, **words: Any) -> list[str]:
-    made = table(data, None, **words).add_count(name, label="")
+    made = table(data, None, **words).add_count(name, label=False)
     return names(only_page(made))
 
 
@@ -204,7 +204,7 @@ def test_the_order_of_a_categorical_column() -> None:
     kind = pd.CategoricalDtype(["low", "mid", "high"], ordered=True)
     data: Any = pd.DataFrame({"x": pd.Series(["high", "low", "low"], dtype=kind)})
     assert counted(data, "x")[0] == "low"
-    page = only_page(table(data, None).add_count("x", label=""))
+    page = only_page(table(data, None).add_count("x", label=False))
     assert names(page) == ["low", "mid", "high"]  # nobody has "mid"
     assert row(page, "mid") == ["0"]
     data = pl.DataFrame({"x": ["high", "low"]}, schema={"x": pl.Enum(kind.categories)})
@@ -231,7 +231,8 @@ def test_the_order_of_other_kinds(values: list[Any], want: list[str]) -> None:
 def test_a_class_can_stand_for_no_value() -> None:
     """One record has no grade. Three have "high", which the classes leave out."""
     levels = {"grade": {"low": "low", "?": None}}
-    page = only_page(table(columns=None, levels=levels).add_count("grade", label=""))
+    made = table(columns=None, levels=levels).add_count("grade", label=False)
+    page = only_page(made)
     assert names(page) == ["low", "?"]
     assert row(page, "low") + row(page, "?") == ["4 (50.0)", "1 (12.5)"]
     assert any("3 records" in n and "high" in n for n in page.notes)
@@ -365,7 +366,7 @@ def test_a_statistic_that_no_date_has_stops(stats: Any) -> None:
     data = pd.DataFrame({"x": DAYS})
     stops(
         lambda: table(data, None).add_summary("x", stats=stats),
-        "does not fit x, a column of dates", "median",
+        "does not fit x, a variable of dates", "median", "missing", "percentiles",
     )  # fmt: skip
 
 
@@ -426,7 +427,7 @@ def test_the_middle_of_two_times_of_day_and_of_two_periods() -> None:
     day = pd.to_datetime(["2024-01-01 10:00", "2024-01-01 16:00"])
     data = pd.DataFrame({"at": day, "long": pd.to_timedelta([1, 4], unit="D")})
     for made in (data, pl.from_pandas(data)):
-        table = ts.table(made, id="row").add_summary("at", "long", stats="median")
+        table = ts.table(made, id=ts.ROW).add_summary("at", "long", stats="median")
         page = only_page(table)
         assert row(page, "at") == ["2024-01-01 13:00:00"]
         assert row(page, "long") == ["2.5"]
@@ -440,7 +441,7 @@ def test_the_time_between_two_dates_is_a_time_to_an_event() -> None:
     data["days"] = [90, 89, 87, 60, 30]  # counted by hand
     between, days = (
         only_page(
-            ts.table(data, id="row", labels={name: "Time"})
+            ts.table(data, id=ts.ROW, labels={name: "Time"})
             .add_survival(time=name, time_unit="days", event={"died": 1})
         ).rows
         for name in ("between", "days")
@@ -451,6 +452,21 @@ def test_the_time_between_two_dates_is_a_time_to_an_event() -> None:
 def test_an_empty_flag_counts_as_no() -> None:
     """SDTM and ADaM write Y or nothing: 1 of 2 died, and not 1 of 1."""
     data = pd.DataFrame({"g": [*"aabb"], "died": ["Y", None, "", None]})
-    table = ts.table(data, id="row", columns="g")
+    table = ts.table(data, id=ts.ROW, columns="g")
     page = only_page(table.add_count(rows={"Died": {"died": "Y"}}))
     assert row(page, "Died") == ["1 (50.0)", "0"]
+
+
+def test_a_list_can_hold_limits_of_dates_and_times() -> None:
+    """Two of five days are before February or from 1 May on, as with numbers."""
+    days = ["2024-01-05", "2024-02-01", "2024-03-09", "2024-05-01", None]
+    for column in (pd.to_datetime(pd.Series(days)), pd.Series(days)):
+        table = ts.table(pd.DataFrame({"day": column}), id=ts.ROW)
+        for first in ("<2024-02-01", "2024-02-01"):
+            either = {"day": [first, ">=2024-05-01"]}
+            page = only_page(table.add_count(rows="x", where=either))
+            assert row(page, "x") == ["2 (40.0)"]
+    clock = pd.DataFrame({"at": ["07:10", "08:30", "12:00"]})
+    hours = {"at": ["<08:00", ">=12:00"]}
+    table = ts.table(clock, id=ts.ROW).add_count(rows="x", where=hours)
+    assert row(only_page(table), "x") == ["2 (66.7)"]

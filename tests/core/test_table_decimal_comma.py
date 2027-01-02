@@ -206,7 +206,7 @@ def test_a_note_changes_its_numbers_and_not_the_data() -> None:
     made = table().add_count("cream").add_footnote("Dose above 0.5 mg.")
     assert "Dose above 0.5 mg." in str(comma(made))
     made = table().add_rate(
-        label="Deaths",
+        rows="Deaths",
         count="events",
         where={"died": "Y"},
         time="time",

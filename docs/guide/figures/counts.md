@@ -21,8 +21,8 @@ safety = ts.subject_data(
 
 ## Bar charts
 
-Give the column to count and the column with the groups. Here: the best response of the tumor. The legend has
-the number of patients in each group, which is 100%:
+Give the variable to count and the variable with the groups. Here: the best response of the tumor. The legend has
+the number of subjects in each group, which is 100%:
 
 ```python
 cancer = pd.read_csv("data/cancer_adsl.csv")
@@ -57,8 +57,8 @@ ts.plot.bars(
 
 ### Adverse events by severity
 
-A column name in `stack` divides each bar by its categories. Each patient is counted once per event, at the
-highest severity. `panels` with the column of the treatment draws one plot for each group:
+A variable in `stack` divides each bar by its categories. Each subject is counted once per event, at the
+highest severity. `panels` with the variable of the treatment draws one plot for each group:
 
 ```python
 safety.plot.bars(
@@ -77,7 +77,7 @@ Without `panels`, the bars of the groups stand side by side.
 
 ## Histograms
 
-A histogram shows how the values of a column are spread. `binwidth` is the width of a bar, here five years.
+A histogram shows how the values of a variable are spread. `binwidth` is the width of a bar, here five years.
 Each treatment has its own plot, and all have the same axes:
 
 ```python
@@ -104,7 +104,7 @@ treatment, with a diamond for the mean:
 safety.plot.boxplot("AGE", labels={"AGE": "Age (years)"}).means()
 ```
 
-`x` is the column with the visits. The treatments then stand side by side at each visit. On a log axis, a few
+`x` is the variable with the visits. The treatments then stand side by side at each visit. On a log axis, a few
 high values do not make the boxes small:
 
 ```python
@@ -130,8 +130,8 @@ The whiskers end at the most extreme value within 1.5 times the interquartile ra
 
 ## Cumulative distribution
 
-At each value on the x axis, the curve shows the percentage of patients with this change or a smaller one.
-`at` marks a value that matters, and prints how many patients of each treatment reach it:
+At each value on the x axis, the curve shows the percentage of subjects with this change or a smaller one.
+`at` marks a value that matters, and prints how many subjects of each treatment reach it:
 
 ```python
 safety.plot.ecdf(
@@ -160,7 +160,7 @@ safety.plot.heatmap(
 )
 ```
 
-With a list of numeric columns, the heat map shows their correlations.
+With a list of numeric variables, the heat map shows their correlations.
 [`ts.correlations`](../../reference/correlations.md) gives the same numbers as a table:
 
 ```python

@@ -1,6 +1,6 @@
 # Time to an event
 
-These figures show the percentage of patients with or without an event over time. The data of the first
+These figures show the percentage of subjects with or without an event over time. The data of the first
 example are simulated. The second example uses the public CDISC pilot study.
 
 ```python
@@ -13,6 +13,9 @@ patients = ts.subject_data(
     labels={"SEX": "Sex", "STAGE": "Stage", "ECOG": "ECOG score"},
 )
 ```
+
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
 
 ## Survival curves
 
@@ -33,8 +36,8 @@ plot = (
 plot
 ```
 
-The numbers below the curves are the patients at risk. Each plus on a curve is a censored
-patient, at the time of the last observation.
+The numbers below the curves are the subjects at risk. Each plus on a curve is a censored
+subject, at the time of the last observation.
 
 ### Change the figure
 
@@ -62,7 +65,7 @@ chemotherapy group in gray, shades the confidence intervals and marks the first 
 | Show only the names of the groups | `.add_stats(visible=False)` |
 | Remove the legend | `.legend(visible=False)` |
 | Change the rows below the curves | `.axis_table("at risk", "events")`, or `.axis_table(visible=False)` for none |
-| Change the marks of the censored patients | `.censored(marker="open circle")`, or `.censored(visible=False)` for none |
+| Change the marks of the censored subjects | `.censored(marker="open circle")`, or `.censored(visible=False)` for none |
 | Remove the dotted lines at the median | `.medians(visible=False)` |
 | Write another word | `.texts({"Censored": "Lost to follow-up"})` |
 
@@ -70,15 +73,26 @@ chemotherapy group in gray, shades the confidence intervals and marks the first 
 
 ## Cumulative incidence with competing events
 
-A patient who has discontinued for another reason can no longer discontinue because of an adverse event.
-Kaplan-Meier estimates treat these patients as censored and overestimate the incidence. The cumulative
+A subject who has discontinued for another reason can no longer discontinue because of an adverse event.
+Kaplan-Meier estimates treat these subjects as censored and overestimate the incidence. The cumulative
 incidence function accounts for the competing event:
 
+=== "pandas"
+
+    ```python
+    trial = pd.read_csv("data/adsl.csv")
+    reasons = trial["DCSREAS"].dropna().unique()
+    ```
+
+=== "Polars"
+
+    ```python
+    trial = pl.read_csv("data/adsl.csv")
+    reasons = trial["DCSREAS"].drop_nulls().unique(maintain_order=True)
+    ```
+
 ```python
-trial = pd.read_csv("data/adsl.csv")
-other = [
-    reason for reason in trial["DCSREAS"].dropna().unique() if reason != "Adverse event"
-]
+other = [reason for reason in reasons if reason != "Adverse event"]
 stopped = ts.plot.cumulative_incidence(
     trial,
     id="USUBJID",
@@ -95,7 +109,7 @@ stopped
 ```
 
 `event` is the event of interest, and `competing` the events that prevent it. The reason is empty for
-patients who completed the study, and `empty="no"` says that this means no event. They are censored at their
+subjects who completed the study, and `empty="no"` says that this means no event. They are censored at their
 last observation. `at=84` prints the incidence at day 84. Gray's test compares all groups.
 
 To compare each dose with placebo, add a step:
@@ -113,8 +127,8 @@ To compare each dose with placebo, add a step:
 
 ## The hazard over time
 
-A survival curve shows how many patients are still without the event. The hazard shows when the events
-occur: it is the number of events per patient and month, in each interval of time. `width` sets the length
+A survival curve shows how many subjects are still without the event. The hazard shows when the events
+occur: it is the number of events per subject and month, in each interval of time. `width` sets the length
 of the intervals:
 
 ```python
@@ -128,7 +142,7 @@ patients.plot.hazard(
 ).intervals()
 ```
 
-`.intervals()` adds the confidence intervals. They are wide where few patients are left.
+`.intervals()` adds the confidence intervals. They are wide where few subjects are left.
 
 ## Parameters
 

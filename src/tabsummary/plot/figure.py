@@ -27,6 +27,7 @@ from .._ask import listed
 from .._data import text_of
 from .._errors import InputError, nearest, warn
 from . import _dates, _labels, _shades
+from ._codes import cleaned
 from ._comparison import (
     NOT_BESIDE,
     Comparable,
@@ -43,7 +44,8 @@ from ._foreign import not_asked, unknown
 from ._layout import Layout, Page, TooSmall, another_unit, arrange
 from ._levels import in_known_order
 from ._measure import installed
-from ._p_value import checked_p_format
+from ._p_value import checked_p_format, p_format, p_of_theme
+from ._pages import OF_ROWS, in_parts, paged
 from ._parts import (
     ADDED,
     EACH,
@@ -61,8 +63,8 @@ from ._parts import (
 )
 from ._read import no_table
 from ._spec import Ref, Spec
-from ._theme import says_of
-from ._where import check_where
+from ._theme import on_top
+from ._where import check_where, id_said, levels_said, total_said
 
 F = TypeVar("F", bound=Callable[..., Any])
 Linestyle = Literal["solid", "dashed", "dotted", "dashdot"] | tuple[float, ...]
@@ -73,7 +75,8 @@ Loc = Literal[
 ]  # fmt: skip
 OUTSIDE = ("top", "bottom", "left", "right", "lines")
 OWN_COLORS = ("flow", "forest", "missing")
-"""Their groups are not those of a study, so the lists of a theme are not for them."""
+"""Their groups are not those of a study, so the colors of a theme are not for them."""
+BOTH = ("self", "first", "second")
 WIDE = 7.2
 """Width of a figure in inches, if nothing is said."""
 
@@ -93,7 +96,9 @@ def part(function: F) -> F:
             if word not in known:
                 raise not_known(f"{name}()", word, known)
         try:
-            out = function(self, *args, **words)
+            out = self
+            for one in _each_panel(name, words):
+                out = function(out, *args, **one)
         except TypeError as error:
             if "positional" in str(error):
                 raise InputError(
@@ -104,6 +109,19 @@ def part(function: F) -> F:
         return out._with(_steps=(*self._steps, (name, args, words)))
 
     return cast(F, call)
+
+
+def _each_panel(name: str, words: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """``panel=["ALT", "AST"]`` is a call for each of them."""
+    panels = words.get("panel")
+    if not isinstance(panels, list | tuple):
+        return [words]
+    if not panels:
+        raise InputError(
+            f"{name}(): panel= is an empty list. Without panel=, it is for all panels."
+        )
+    once = [p for i, p in enumerate(panels) if p not in panels[:i]]
+    return [{**words, "panel": one} for one in once]
 
 
 def known_words(function: F) -> F:
@@ -137,17 +155,27 @@ def _on_pages(function: Callable[..., Any], said: Mapping[str, Any]) -> Any:
     """The figure for each page, if ``pages=`` asks for it."""
     if said.get("pages") is None:
         return None
-    from ._pages import paged
+    return paged(function.__name__, functools.partial(_drawn, function), said)
 
-    return paged(function.__name__, function, said)
+
+def _drawn(function: Callable[..., Any], **said: Any) -> Any:
+    """The figure of one page, with a plot for each variable if ``said`` names several.
+
+    ``per_page=`` counts its plots, or its rows, which the function does itself.
+    """
+    from ._columns import several
+
+    size = None if function.__name__ in OF_ROWS else said.pop("per_page", None)
+    plot = several(function, said) or function(**said)
+    return plot if size is None else in_parts(plot, size, "panels" in said)
 
 
 def _call(
     function: Callable[..., Any], args: Sequence[Any], words: Mapping[str, Any]
 ) -> Any:
-    return _on_pages(function, _bound(function, args, words)) or function(
-        *args, **words
-    )
+    if not (said := _bound(function, args, words)):
+        return function(*args, **words)
+    return _on_pages(function, said) or _drawn(function, **said)
 
 
 @dataclass(frozen=True)
@@ -187,6 +215,23 @@ def _side_by_side(plot: Figure, words: Mapping[str, Any]) -> Figure:
     return plot._with(_comparable=replace(can, no=NOT_BESIDE))
 
 
+def _with_own(plot: Figure, said: Mapping[str, Any]) -> Figure:
+    """In which panel does a row of ``add_points()`` stand? Every figure knows it."""
+    from ._own import Source
+
+    panels = said.get("panels")
+    split = panels if isinstance(panels, str) else None
+    source: Source = plot._own or Source(plot._spec.data, None, None, split)
+
+    def known(one: Source) -> Source:
+        named = {**levels_said(said), **one.named}  # a page knows its own group
+        names = replace(one, named=named, total=total_said(said), id=id_said(said))
+        bare = not (one.panels or one.inside)
+        return replace(names, panels=split) if bare and split else names
+
+    return plot._with(_own=replace(known(source), pages=(*map(known, source.pages),)))
+
+
 def of_study(function: F) -> F:
     """A figure of a table or of ``ts.subject_data`` has the theme of the study."""
     known = inspect.signature(function).parameters
@@ -204,21 +249,28 @@ def of_study(function: F) -> F:
                 )
         said = _bound(function, args, words)
         no_table(function.__name__, said.get("data"))
-        with warnings.catch_warnings():
+        finished = callable(getattr(said.get("data"), "__tabreport__", None))
+        if said and not finished:  # a table has read its missing= itself
+            args, words = (), (said := cleaned(function.__name__, said))
+        if called := getattr(words.get("out_of"), "_called", None):
+            words = {**words, "out_of": called(said)}
+        given = (*args, *words.values())
+        themes = (getattr(one, "_study_theme", None) for one in given)
+        ours = next(filter(None, themes), None)
+        with warnings.catch_warnings(), p_format(p_of_theme(ours)):
             for text in check_where(said):
                 warnings.filterwarnings("ignore", text)
             plot = _call(function, args, words)
-        plot = _side_by_side(plot, words)
-        finished = callable(getattr(said.get("data"), "__tabreport__", None))
+        plot = _with_own(_side_by_side(plot, words), said)
         if plot._comparable is None and plot._prints_p() and not finished:
             # A finished table has its own decimals, and a comparison its own data.
             kept = tuple(map(_kept, args)), {k: _kept(v) for k, v in words.items()}
             made = _Made(function.__module__, function.__name__, *kept)
             plot = plot._with(_make=made)
-        for one in (*args, *words.values()):
+        for one in given:
             if (theme := getattr(one, "_plot_theme", None)) is not None:
-                plot = plot._with_theme(says_of(theme))
-        return plot
+                plot = plot._with_theme(theme)._with(_study_look=theme)
+        return plot._with(_study_theme=ours) if ours else plot
 
     return cast(F, call)
 
@@ -266,13 +318,19 @@ class Figure(Saved):
     _spec: Spec
     _says: tuple[Say, ...] = ()
     _theme: tuple[Say, ...] = ()
+    _study_theme: Any = None
+    """``.theme()`` of the study, for a page of a report."""
+    _study_look: tuple[Say, ...] = ()
+    """``.plot_theme()`` of the study, also below a ``.theme()`` of this figure."""
+    _themed: bool = False
+    """The theme is its own, not that of the study or of `combine`."""
     _study: tuple[Say, ...] = ()
     """The ``.texts()`` of the table that a forest plot is made from."""
     _size: tuple[float | None, float | None] = (None, None)
     _across: int | None = None
     _change: tuple[Callable[..., Any], ...] = ()
     _own: Any = None
-    """For a figure of the user: where its numbers come from."""
+    """Where the numbers of ``add_points()`` and its sisters come from, and go to."""
     _beside: tuple[Spec, ...] = ()
     """All pictures of the figure, if this is one of them."""
     _steps: tuple[tuple[str, tuple[Any, ...], dict[str, Any]], ...] = ()
@@ -348,12 +406,12 @@ class Figure(Saved):
         if name in self._spec.needs and not self._spec.has_mark(name):
             raise InputError(f"{name}(): {self._spec.needs[name]}")
         spec = self._spec
-        if name == "panel_headings" and not (
+        if name == "panel_labels" and not (
             spec.sheet or spec.heading or spec.page or any(p.name for p in spec.panels)
         ):
             word = "by" if spec.name == "states" else "panels"
             raise InputError(
-                "panel_headings(): this figure has one plot, so no headings. Write "
+                "panel_labels(): this figure has one plot, so no labels. Write "
                 f"{word}= where the figure is made."
             )
         lines = name in ("reflines", "shading")
@@ -387,8 +445,9 @@ class Figure(Saved):
         word = name.replace("_", " ")
         if name == "add_stats":
             word, hint = "statistics in the legend", " plot.results has the numbers."
-            if "axis_table" in self._spec.parts:
-                hint = ' Write them below the axis: .axis_table("n").'
+            if (below := self._spec.below) and "axis_table" in self._spec.parts:
+                first = next(w for w in below.heads if w not in below.needs)
+                hint = f' Write numbers below the axis: .axis_table("{first}").'
         raise InputError(f"{name}(): {article} {kind} plot has no {word}.{hint}")
 
     def __dir__(self) -> list[str]:
@@ -426,7 +485,7 @@ class Figure(Saved):
                 + nearest(group, self._spec.groups or ("",), "The groups are")
             )
 
-    def _checked_panel(self, where: str, panel: str) -> None:
+    def _checked_panel(self, where: str, panel: Any) -> None:
         names = [p.name for p in self._spec.panels]
         if panel not in names:
             raise InputError(
@@ -501,11 +560,13 @@ class Figure(Saved):
         """
         out, lost = list[Say](), dict[str, None]()
         own = {(s.group, w) for s in says if s.part == "group" for w in s.words}
-        names = () if theme and self._spec.name in OWN_COLORS else self._groups()
+        others = theme and self._spec.name in OWN_COLORS
+        names = () if others else self._groups()
         ranked = theme and in_known_order(names)
         for say in says:
             if say.part != "groups":
-                out.append(say)
+                if not (others and say.part == "group"):
+                    out.append(say)
                 continue
             for word, values in say.words.items():
                 if (ranked and word == "colors") or (theme and self._lack(word)):
@@ -556,14 +617,15 @@ class Figure(Saved):
                 "place. Others are 'right' and 'upper right'."
             )
 
-    def _checked_labels(self, stats: Any, format: Any, group: str, panel: str) -> None:
+    def _checked_labels(self, stats: Any, format: Any, group: str, panel: Any) -> None:
         said = self._looks().words("data_labels", group, panel)
         _labels.check(self._spec, stats, format, said)
 
     def _one_panel(self, where: str) -> None:
         """In panels with their own y axes, a value has a place only in one of them."""
         names = [p.name for p in self._spec.panels]
-        if (self._spec.stacked or self._spec.matrix) and len(names) > 1:
+        own = self._spec.stacked or self._spec.matrix or "y" in self._spec.own
+        if own and len(names) > 1:
             raise InputError(
                 f"{where}: each panel has its own y axis. Say in which one: "
                 f"panel={names[0]!r}."
@@ -580,10 +642,9 @@ class Figure(Saved):
 
     def _pages(self) -> list[Self]:
         """One figure for each picture. Most have only one."""
-        spec = self._spec
-        if not spec.others:
+        every = tuple(self._spec.pictures())
+        if len(every) < 2:
             return [self]
-        every = (replace(spec, others=()), *spec.others)
         return [self._with(_spec=s, _beside=every) for s in every]
 
     def _checked_inside(self, where: str, loc: Any) -> None:
@@ -611,7 +672,7 @@ class Figure(Saved):
         }  # fmt: skip
         for word in ("color", "linewidth", "linestyle", "alpha", "marker", "markersize",
                      "hatch", "edgecolor", "fontsize", "bold", "italic", "underline",
-                     "border", "visible"):  # fmt: skip
+                     "border", "align", "visible"):  # fmt: skip
             if word in given:
                 given[word] = checked(where, word, given[word])
         one_line(where, given)
@@ -835,7 +896,7 @@ class Figure(Saved):
     def borders(
         self, *, color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Draw a line around each plot.
 
@@ -845,7 +906,7 @@ class Figure(Saved):
             linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("borders", locals())
@@ -910,14 +971,18 @@ class Figure(Saved):
         return self._say("tick_labels", locals())
 
     @part
-    def panel_headings(
-        self, *, color: str | None = None, fontsize: float | None = None,
+    def panel_labels(
+        self, *, align: Literal["left", "center", "right"] | None = None,
+        color: str | None = None, fontsize: float | None = None,
         bold: bool | None = None, italic: bool | None = None,
         underline: bool | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
-        """Set how the headings of the panels look.
+        """Set how the labels of the panels look, and where they stand.
 
         Args:
+            align: ``"center"``, the default, above the middle of the panel. ``"left"``
+                is the default of ``.theme("journal")``. Or ``"right"``. The labels of
+                ``venn`` and ``butterfly`` keep their place until you write a word here.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             fontsize: Size of the letters in points.
             bold: ``True`` writes bold letters, ``False`` normal ones.
@@ -925,7 +990,12 @@ class Figure(Saved):
             underline: ``True`` draws a line below the letters.
             visible: ``False`` hides it, ``True`` shows it.
         """
-        return self._say("panel_headings", locals())
+        if align and self._spec.name == "flow":
+            raise InputError(
+                "panel_labels(): the names of the stages stand at the left edge. Leave "
+                "out align=."
+            )
+        return self._say("panel_labels", locals())
 
     @part
     def stripes(
@@ -1031,7 +1101,7 @@ class Figure(Saved):
         self, *, color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
         missing: Literal["gap", "join"] | None = None, group: str | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the lines look, all or those of one group.
 
@@ -1044,7 +1114,7 @@ class Figure(Saved):
             missing: Where a visit has no value, ``"gap"`` interrupts the line and
                 ``"join"`` leads it on to the next value.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         if missing not in (None, "gap", "join"):
@@ -1055,7 +1125,8 @@ class Figure(Saved):
     def fit_lines(
         self, *, color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        group: str | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the lines through the points look, for example a regression line.
 
@@ -1069,7 +1140,7 @@ class Figure(Saved):
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("fit_lines", locals())
@@ -1078,7 +1149,8 @@ class Figure(Saved):
     def points(
         self, *, color: str | None = None, marker: str | None = None,
         markersize: float | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        group: str | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the symbols look.
 
@@ -1091,7 +1163,7 @@ class Figure(Saved):
             markersize: Size of the symbols in points.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("points", locals())
@@ -1100,7 +1172,8 @@ class Figure(Saved):
     def bars(
         self, *, color: str | None = None, hatch: str | None = None,
         edgecolor: str | None = None, linewidth: float | None = None,
-        alpha: float | None = None, group: str | None = None, panel: str | None = None,
+        alpha: float | None = None, group: str | None = None,
+        panel: str | Sequence[str] | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the bars look.
@@ -1113,7 +1186,7 @@ class Figure(Saved):
             linewidth: Width of the outline in points. ``0``: none.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("bars", locals())
@@ -1123,7 +1196,7 @@ class Figure(Saved):
         self, *, color: str | None = None, alpha: float | None = None,
         hatch: str | None = None, edgecolor: str | None = None,
         linewidth: float | None = None, group: str | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the thinner bars look that lie on the bars.
 
@@ -1135,7 +1208,7 @@ class Figure(Saved):
                 by itself. ``"none"`` removes it.
             linewidth: Width of the outline in points. ``0``: none.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("inner_bars", locals())
@@ -1145,7 +1218,7 @@ class Figure(Saved):
         self, *, color: str | None = None, linewidth: float | None = None,
         alpha: float | None = None, hatch: str | None = None,
         edgecolor: str | None = None, group: str | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the cells look.
 
@@ -1159,7 +1232,7 @@ class Figure(Saved):
             edgecolor: Color of the line between the cells, white at first. White or
                 very light cells have a dark one by themselves. ``"none"`` removes it.
             group: Only the cells of this kind, by its name in the legend.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         spec = getattr(self, "_spec", None)
@@ -1180,7 +1253,8 @@ class Figure(Saved):
     def areas(
         self, *, color: str | None = None, hatch: str | None = None,
         edgecolor: str | None = None, linewidth: float | None = None,
-        alpha: float | None = None, group: str | None = None, panel: str | None = None,
+        alpha: float | None = None, group: str | None = None,
+        panel: str | Sequence[str] | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the areas look, such as stacked percentages or circles.
@@ -1193,7 +1267,7 @@ class Figure(Saved):
             linewidth: Width of the outline in points. ``0``: none.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this area, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("areas", locals())
@@ -1201,7 +1275,8 @@ class Figure(Saved):
     @part
     def bands(
         self, *, color: str | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        group: str | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Show the confidence intervals as areas behind the lines.
 
@@ -1213,7 +1288,7 @@ class Figure(Saved):
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("bands", locals())
@@ -1222,7 +1297,8 @@ class Figure(Saved):
     def boxes(
         self, *, color: str | None = None, hatch: str | None = None,
         edgecolor: str | None = None, linewidth: float | None = None,
-        alpha: float | None = None, group: str | None = None, panel: str | None = None,
+        alpha: float | None = None, group: str | None = None,
+        panel: str | Sequence[str] | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the boxes look, from the first to the third quartile.
@@ -1235,7 +1311,7 @@ class Figure(Saved):
             linewidth: Width of the outline in points. ``0``: none.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("boxes", locals())
@@ -1244,7 +1320,8 @@ class Figure(Saved):
     def whiskers(
         self, *, color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        group: str | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the lines beyond the boxes look.
 
@@ -1255,7 +1332,7 @@ class Figure(Saved):
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("whiskers", locals())
@@ -1264,7 +1341,8 @@ class Figure(Saved):
     def medians(
         self, *, color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        group: str | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the medians look.
 
@@ -1275,7 +1353,7 @@ class Figure(Saved):
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("medians", locals())
@@ -1285,7 +1363,8 @@ class Figure(Saved):
         self, *, color: str | None = None, marker: str | None = None,
         markersize: float | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        group: str | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Mark the means: symbols in a box plot, thick lines over the subjects.
 
@@ -1301,7 +1380,7 @@ class Figure(Saved):
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         spec = getattr(self, "_spec", None)
@@ -1319,7 +1398,8 @@ class Figure(Saved):
     def outliers(
         self, *, color: str | None = None, marker: str | None = None,
         markersize: float | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        group: str | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the values beyond the whiskers look.
 
@@ -1332,7 +1412,7 @@ class Figure(Saved):
             markersize: Size of the symbols in points.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("outliers", locals())
@@ -1341,7 +1421,8 @@ class Figure(Saved):
     def intervals(
         self, *, at: Sequence[float] | None = None, color: str | None = None,
         linewidth: float | None = None, linestyle: Linestyle | None = None,
-        alpha: float | None = None, group: str | None = None, panel: str | None = None,
+        alpha: float | None = None, group: str | None = None,
+        panel: str | Sequence[str] | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Show the confidence intervals as lines.
@@ -1354,7 +1435,7 @@ class Figure(Saved):
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         if at is not None and not (
@@ -1374,7 +1455,8 @@ class Figure(Saved):
     def censored(
         self, *, color: str | None = None, marker: str | None = None,
         markersize: float | None = None, alpha: float | None = None,
-        border: bool | None = None, group: str | None = None, panel: str | None = None,
+        border: bool | None = None, group: str | None = None,
+        panel: str | Sequence[str] | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the marks of the censored subjects look.
@@ -1392,7 +1474,7 @@ class Figure(Saved):
             border: ``True`` draws a line around the word "Censored", ``False`` none.
                 Default: as the legend.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         if border is not None and (group is not None or panel is not None):
@@ -1406,7 +1488,8 @@ class Figure(Saved):
     def marks(
         self, *, color: str | None = None, marker: str | None = None,
         markersize: float | None = None, alpha: float | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        group: str | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the marks of single events look.
 
@@ -1419,7 +1502,7 @@ class Figure(Saved):
             markersize: Size of the symbols in points.
             alpha: How solid the color is, from 0 (invisible) to 1.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("marks", locals())
@@ -1446,7 +1529,7 @@ class Figure(Saved):
     def reflines(
         self, *, color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how all reference lines look. ``add_refline`` puts in a new one.
 
@@ -1456,7 +1539,7 @@ class Figure(Saved):
             linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("reflines", locals())
@@ -1464,14 +1547,14 @@ class Figure(Saved):
     @part
     def shading(
         self, *, color: str | None = None, alpha: float | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how the shaded ranges look. ``add_shading`` puts in a new one.
 
         Args:
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             alpha: How solid the color is, from 0 (invisible) to 1.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("shading", locals())
@@ -1480,7 +1563,7 @@ class Figure(Saved):
     def brackets(
         self, *, color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set how all brackets look. ``add_bracket`` puts in a new one.
 
@@ -1490,7 +1573,7 @@ class Figure(Saved):
             linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         return self._say("brackets", locals())
@@ -1498,7 +1581,8 @@ class Figure(Saved):
     @part
     def text_columns(
         self, *columns: str | Mapping[str, str],
-        loc: Literal["left", "right", "center"] | None = None, panel: str | None = None,
+        loc: Literal["left", "right", "center"] | None = None,
+        panel: str | Sequence[str] | None = None,
         color: str | None = None, fontsize: float | None = None,
         bold: bool | None = None, italic: bool | None = None,
         underline: bool | None = None, visible: bool | None = None,
@@ -1508,11 +1592,11 @@ class Figure(Saved):
         Args:
             *columns: The columns that are shown, in this order, for example
                 ``"estimate", "p-value"``. The names of the rows always stay. To write
-                your own heading, use a dictionary: ``{"estimate": "HR (95% CI)"}``.
+                your own label, use a dictionary: ``{"estimate": "HR (95% CI)"}``.
             loc: Moves these columns to the ``"left"`` or ``"right"`` of the plot. With
                 two panels, ``"center"`` puts them between the two plots. The others
                 stay.
-            panel: Only for this panel.
+            panel: Only for this panel, by its label, or for a list of them.
             color: Color of the letters.
             fontsize: Size of the letters in points.
             bold: ``True`` writes bold letters, ``False`` normal ones.
@@ -1532,7 +1616,8 @@ class Figure(Saved):
         format: str | None = None, color: str | None = None,
         fontsize: float | None = None, bold: bool | None = None,
         italic: bool | None = None, underline: bool | None = None,
-        group: str | None = None, panel: str | None = None, visible: bool | None = None,
+        group: str | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set what the numbers at the data show, and how the texts look.
 
@@ -1547,7 +1632,7 @@ class Figure(Saved):
             italic: ``True`` writes italic letters.
             underline: ``True`` draws a line below the letters.
             group: Only this group, by its name in the figure.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
             visible: ``False`` hides it, ``True`` shows it.
         """
         words = locals()
@@ -1588,10 +1673,9 @@ class Figure(Saved):
                     "have limits=(0, 60) and ticks=[20, 40, 60]."
                 )
         scale = given.get("scale")
-        if scale not in (None, "linear", "log", "equal"):
-            raise InputError(
-                f"{where}: scale= is 'linear', 'log' or 'equal', not {scale!r}."
-            )
+        scales = "'linear', 'log' or 'equal'" if which == "x" else "'linear' or 'log'"
+        if scale is not None and repr(scale) not in scales:
+            raise InputError(f"{where}: scale= is {scales}, not {scale!r}.")
         axes = [getattr(p, which) for p in self._spec.panels]
         if scale == "equal" and not any(a.places or a.kind == "names" for a in axes):
             raise InputError(
@@ -1625,7 +1709,8 @@ class Figure(Saved):
             given.get(word) is not None for word in measures
         ):  # fmt: skip
             self._one_x_axis(where)
-        if which == "y" and self._spec.matrix and given.get("panel") is None and any(
+        own = self._spec.matrix or "y" in self._spec.own
+        if which == "y" and own and given.get("panel") is None and any(
             given.get(word) is not None for word in measures
         ):  # fmt: skip
             self._one_panel(where)
@@ -1640,7 +1725,7 @@ class Figure(Saved):
         scale: Literal["linear", "log", "equal"] | None = None,
         format: str | None = None, rotation: float | None = None,
         reverse: bool | None = None, shared: bool | None = None,
-        panel: str | None = None, visible: bool | None = None,
+        panel: str | Sequence[str] | None = None, visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set the label, the ticks and the range of the x axis.
 
@@ -1662,7 +1747,7 @@ class Figure(Saved):
                 turn only if they have no room.
             reverse: ``True`` turns the direction.
             shared: ``False`` gives each panel its own range.
-            panel: Only for this panel.
+            panel: Only for this panel, by its label, or for a list of them.
             visible: ``False`` hides the axis.
         """
         return self._axis("x", locals())
@@ -1671,9 +1756,9 @@ class Figure(Saved):
     def y_axis(
         self, *, label: str | None = None, ticks: Any = None, minor_ticks: Any = None,
         limits: tuple[Any, Any] | None = None,
-        scale: Literal["linear", "log", "equal"] | None = None,
+        scale: Literal["linear", "log"] | None = None,
         format: str | None = None, reverse: bool | None = None,
-        shared: bool | None = None, panel: str | None = None,
+        shared: bool | None = None, panel: str | Sequence[str] | None = None,
         visible: bool | None = None,
     ) -> Self:  # fmt: skip
         """Set the label, the ticks and the range of the y axis. See ``x_axis``.
@@ -1693,7 +1778,7 @@ class Figure(Saved):
                 Python such as ``",.1f"``, or for dates ``"%d %b %Y"``.
             reverse: ``True`` turns the direction.
             shared: ``False`` gives each panel its own range.
-            panel: Only for this panel.
+            panel: Only for this panel, by its label, or for a list of them.
             visible: ``False`` hides the axis.
         """
         return self._axis("y", locals())
@@ -1776,7 +1861,7 @@ class Figure(Saved):
 
     def _columns_said(
         self, columns: Sequence[str | Mapping[str, str]], loc: str | None,
-        panel: str | None, visible: bool | None,
+        panel: Any, visible: bool | None,
     ) -> dict[str, Any]:  # fmt: skip
         where = "text_columns()"
         if loc not in (None, "left", "right", "center"):
@@ -1834,7 +1919,7 @@ class Figure(Saved):
             *rows: For curves ``"at risk"``, ``"events"`` and ``"censored"``. For means
                 and box plots any statistic, such as ``"n"`` or ``"mean (sd)"``, and
                 with ``.add_comparison()`` also ``"p-value"``. To write your own
-                heading, use a dictionary: ``{"at risk": "Still in study"}``.
+                label, use a dictionary: ``{"at risk": "Still in study"}``.
             at: Their places on the axis, ``at=[0, 12, 24]``. The ticks move there too.
             beside: ``True`` puts each number right below its box, if the groups stand
                 side by side. Default: a row for each group.
@@ -1898,7 +1983,7 @@ class Figure(Saved):
             *statistics: For example ``"median"``, ``"hazard ratio"``, ``"p-value"``, or
                 ``"at 12"`` for a time of ``at=``. The level of an interval can stand
                 in the word, ``"median (90% ci)"``, and is then that of the whole
-                figure. To write your own heading, use a dictionary:
+                figure. To write your own label, use a dictionary:
                 ``{"events": "Deaths / N"}``.
             loc: A corner of the plot such as ``"upper right"``, instead of the legend.
             fontsize: Size of the letters in points.
@@ -1987,8 +2072,8 @@ class Figure(Saved):
                 ``"chi-square"``, the default, or ``"fisher"``. Survival:
                 ``"log-rank"``, the default, ``"wilcoxon"``, ``"tarone-ware"`` or
                 ``"peto"``.
-            strata: For ``survival``: columns such as the site. The groups are compared
-                inside each of their values, ``strata=["SITE", "SEX"]``.
+            strata: For ``survival``: variables such as the site. The groups are
+                compared inside each of their values, ``strata=["SITE", "SEX"]``.
             favors: For ``dots``: the texts below the axis of the comparison, at the
                 left and at the right of the line, for example
                 ``("More with placebo", "More with the drug")``.
@@ -2012,7 +2097,7 @@ class Figure(Saved):
             )
 
     def _add_ref(
-        self, part: str, x: Any, y: Any, label: str, panel: str | None,
+        self, part: str, x: Any, y: Any, label: str, panel: Any,
         look: Mapping[str, Any],
     ) -> Self:  # fmt: skip
         name = "add_refline()" if part == "reflines" else "add_shading()"
@@ -2028,6 +2113,9 @@ class Figure(Saved):
         at = tuple(value) if part == "shading" else (value,)
         key = f"{part}-{len(self._spec.refs)}"
         ref = Ref(axis, at, label or "", panel, key)
+        same = (r for r in self._spec.refs if replace(r, key=key) == ref)
+        if old := next(same, None):  # two equal ones are one, with the new look
+            return self._say(part, look, key=old.key)
         spec = self._spec.each(lambda s: replace(s, refs=(*s.refs, ref)))
         layout = Layout(spec, self._looks(), WIDE * 72, None)
         for p in spec.panels:
@@ -2044,37 +2132,44 @@ class Figure(Saved):
         self, *, x: Any = None, y: Any = None, label: str | None = None,
         color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, alpha: float | None = None,
-        panel: str | None = None,
+        panel: str | Sequence[str] | None = None,
     ) -> Self:  # fmt: skip
-        """Put in a line at one value, behind the data. On bars it lies in front.
+        """Put in a line at a value, behind the data. On bars it lies in front.
+
+        The same line twice is one line, with the last look.
 
         Args:
-            x: Place on the x axis: a number, a date or a name such as ``"Week 12"``.
-            y: Place on the y axis. Write ``x`` or ``y``.
-            label: Text at the line, outside the plot, so that it covers nothing.
-            color: Color of this line.
+            x: Place on the x axis: a number, a date or a name such as ``"Week 12"``. A
+                list is a line at each value, ``x=[4, 12, 20]``.
+            y: Place on the y axis, or a list of them. Write ``x`` or ``y``.
+            label: Text at each line, outside the plot, so that it covers nothing.
+            color: Color of the line.
             linewidth: Its width in points.
             linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
                 own: ``(8, 2)`` is a line of 8 and a gap of 2, times the line width.
             alpha: How solid the color is, from 0 (invisible) to 1.
-            panel: Only in this panel.
+            panel: Only in this panel, by its label, or in a list of them.
         """
-        if isinstance(x, list | tuple | set) or isinstance(y, list | tuple | set):
+        if not isinstance(label, str | None):
             raise InputError(
-                "add_refline(): one line for each call: .add_refline(x=6)"
-                ".add_refline(x=12). A range is .add_shading(x=(6, 12))."
+                "add_refline(): label= is one text. For another text at each line "
+                "write one .add_refline() for each."
             )
         look = {
             "color": color, "linewidth": linewidth, "linestyle": linestyle,
             "alpha": alpha,
         }  # fmt: skip
-        return self._add_ref("reflines", x, y, label or "", panel, look)
+        out = self
+        for one in _each_value("x", x):
+            for other in _each_value("y", y):
+                out = out._add_ref("reflines", one, other, label or "", panel, look)
+        return out
 
     @part
     def add_shading(
         self, *, x: tuple[Any, Any] | None = None, y: tuple[Any, Any] | None = None,
         label: str | None = None, color: str | None = None, alpha: float | None = None,
-        panel: str | None = None,
+        panel: str | Sequence[str] | None = None,
     ) -> Self:  # fmt: skip
         """Shade the range between two values, behind the data.
 
@@ -2088,7 +2183,7 @@ class Figure(Saved):
             label: A text at the top of the range.
             color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
             alpha: How solid the color is, from 0 (invisible) to 1.
-            panel: Only this panel, by its heading.
+            panel: Only this panel, by its label, or a list of them.
         """
         for value in (x, y):
             if value is not None and (
@@ -2106,7 +2201,7 @@ class Figure(Saved):
         arrow_to: tuple[Any, Any] | None = None, align: str | None = None,
         border: bool = False, color: str | None = None, fontsize: float | None = None,
         bold: bool | None = None, italic: bool | None = None,
-        underline: bool | None = None, panel: str | None = None,
+        underline: bool | None = None, panel: str | Sequence[str] | None = None,
     ) -> Self:  # fmt: skip
         r"""Write a text into the plot: at a place of the data, or in a corner.
 
@@ -2134,7 +2229,7 @@ class Figure(Saved):
             bold: ``True`` writes bold letters, ``False`` normal ones.
             italic: ``True`` writes italic letters.
             underline: ``True`` draws a line below the letters.
-            panel: Only this panel, by its heading. Default: all panels.
+            panel: Only this panel, by its label, or a list. Default: all panels.
         """
         from ._own import text_mark
 
@@ -2175,8 +2270,7 @@ class Figure(Saved):
         key = f"text-{len(self._says)}"
         layout = Layout(self._spec, self._looks(), WIDE * 72, None)
         done, lost = [], None
-        for page in self._pages():
-            one = page._spec
+        for one in (replace(self._spec, others=()), *self._spec.others):
             first = next(p for p in one.panels if panel in (None, p.name))
             try:
                 at = [
@@ -2194,7 +2288,7 @@ class Figure(Saved):
                 label, at[:split], key=key, align=align, border=border, loc=loc,
                 arrow_to=tuple(at[split:]) or None,
             )  # fmt: skip
-            done.append(one.with_marks(panel, mark))
+            done.append(one.with_marks(cast(str | None, panel), mark))
         if lost and not any(m.key == key for s in done for p in s.panels
                             for m in p.marks):  # fmt: skip
             raise lost
@@ -2205,10 +2299,55 @@ class Figure(Saved):
             out = out._say("arrows", {"color": color}, key=key)
         return out._say("data_labels", look, key=key)
 
+    def _each_bracket(self, words: Mapping[str, Any]) -> Self:
+        """One for every two groups that were compared there and have none yet."""
+        from ._bracket import WHERE, NotComparedError, compared_pairs, noted
+
+        out, wrong = self, list[NotComparedError]()
+        for pair in compared_pairs(self._spec, self._comparable):
+            try:
+                out = out._one_bracket(*pair, rest=True, **words)
+            except NotComparedError as error:  # not at this place
+                wrong.append(error)
+        if out is self:
+            raise InputError(str(wrong[0]))
+        old, new = (sum(len(s.brackets) for s in one._spec.pictures())
+                    for one in (self, out))  # fmt: skip
+        if old == new:
+            raise InputError(
+                f"{WHERE}: these groups have brackets already. Write .add_bracket() "
+                'once. Their look: .brackets(color="gray").'
+            )
+        for one in wrong:
+            out = out._with(_spec=noted(out._spec, one.note))
+        return out
+
+    def _one_bracket(
+        self, first: str, second: str, *, text: str, x: Any, y: Any, panel: Any,
+        color: Any, linewidth: Any, linestyle: Any, alpha: Any, rest: bool = False,
+        **letters: Any,
+    ) -> Self:  # fmt: skip
+        """At two groups, in every place where they were compared."""
+        from ._bracket import on_every_page
+
+        if panel is not None:
+            self._checked_panel("add_bracket()", panel)
+        spec, key = on_every_page(
+            self._spec, self._looks(), WIDE * 72, rest, first, second, text, x, y,
+            panel,
+        )  # fmt: skip
+        look = {
+            "color": color, "linewidth": linewidth, "linestyle": linestyle,
+            "alpha": alpha,
+        }  # fmt: skip
+        out = self._with(_spec=spec)._say("brackets", look, key=key)
+        return out._say("data_labels", letters, key=key)
+
     @part
     def add_bracket(
-        self, first: str, second: str, *, text: str = "p = {p-value}", x: Any = None,
-        y: Any = None, panel: str | None = None, color: str | None = None,
+        self, first: str | None = None, second: str | None = None, *,
+        text: str = "p = {p-value}", x: Any = None, y: Any = None,
+        panel: str | Sequence[str] | None = None, color: str | None = None,
         linewidth: float | None = None, linestyle: Linestyle | None = None,
         alpha: float | None = None, fontsize: float | None = None,
         bold: bool | None = None, italic: bool | None = None,
@@ -2216,11 +2355,16 @@ class Figure(Saved):
     ) -> Self:  # fmt: skip
         """Connect two groups with a line and a text above them.
 
-        It stands higher than all boxes, whiskers and symbols between the two. Several
-        lie above each other. In a horizontal figure they stand at the right.
+        Without names, ``.add_bracket()``, each comparison of ``.add_comparison()`` gets
+        one, if it has none yet.
+
+        It stands higher than all boxes, whiskers, symbols and texts between the two,
+        and never on a reference line. Several lie above each other. In a horizontal
+        figure they stand at the right.
 
         Args:
-            first: One of the two, for example ``"Placebo"``.
+            first: One of the two, for example ``"Placebo"``. Default: all groups that
+                were compared, a bracket for each two of them.
             second: The other, for example ``"High Dose"``.
             text: What stands above the line. ``{p-value}`` is that of
                 ``.add_comparison()``.
@@ -2228,7 +2372,7 @@ class Figure(Saved):
             x: Place on the x axis, if each place has several groups, for example
                 ``x="Week 12"``. Default: every place where the two were compared.
             y: The same in a horizontal figure, where the places stand at the y axis.
-            panel: Only in this panel.
+            panel: Only in this panel, by its label, or in a list of them.
             color: Color of the line.
             linewidth: Its width in points.
             linestyle: ``"solid"``, ``"dashed"``, ``"dotted"``, ``"dashdot"``, or your
@@ -2239,21 +2383,20 @@ class Figure(Saved):
             italic: ``True`` writes italic letters.
             underline: ``True`` draws a line below the letters.
         """
-        from ._bracket import brackets
+        words = {k: v for k, v in locals().items() if k not in BOTH}
+        from ._bracket import NotComparedError
 
-        if panel is not None:
-            self._checked_panel("add_bracket()", panel)
-        layout = Layout(self._spec, self._looks(), WIDE * 72, None)
-        spec, key = brackets(self._spec, layout, first, second, text, x, y, panel)
-        out = self._with(_spec=spec)
-        look = {
-            "color": color, "linewidth": linewidth, "linestyle": linestyle,
-            "alpha": alpha,
-        }  # fmt: skip
-        out = out._say("brackets", look, key=key)
-        letters = {"fontsize": fontsize, "bold": bold, "italic": italic,
-                   "underline": underline}  # fmt: skip
-        return out._say("data_labels", letters, key=key)
+        if first is None and second is None:
+            return self._each_bracket(words)
+        if first is None or second is None:
+            raise InputError(
+                "add_bracket(): name two groups, or none for a bracket at each "
+                "comparison."
+            )
+        try:
+            return self._one_bracket(first, second, **words)
+        except NotComparedError as error:
+            raise InputError(str(error)) from None
 
     @part
     def add_line(
@@ -2262,17 +2405,21 @@ class Figure(Saved):
         color: str | None = None, linewidth: float | None = None,
         linestyle: Linestyle | None = None, marker: bool | str | None = None,
         markersize: float | None = None, alpha: float | None = None,
-        panel: str | None = None,
+        panel: str | Sequence[str] | None = None,
     ) -> Self:  # fmt: skip
         """Put in lines through your own numbers, one for each group.
 
         Args:
-            data: Data frame with the numbers. Default: that of the figure.
-            y: Column with the values. Without a data frame, a list of numbers.
-            x: Column with the places. Default: that of the figure.
-            by: Column with the groups. Default: that of the figure.
-            low: Column with the lower limits of an interval. It is drawn as a band.
-            high: Column with the upper limits.
+            data: Data frame with the numbers. Default: that of the figure. With
+                ``panels=``, a row goes to the panel that the same variable of ``data``
+                names. Without this variable, the rows stand in every panel. In a figure
+                of ``ts.subject_data``, rows with the id of a subject need neither
+                the variable of the groups nor that of the panels.
+            y: Variable with the values. Without a data frame, a list of numbers.
+            x: Variable with the places. Default: that of the figure.
+            by: Variable with the groups. Default: that of the figure.
+            low: Variable with the lower limits of an interval. It is drawn as a band.
+            high: Variable with the upper limits.
             label: Name in the legend, if there are no groups.
             color: One color for all of them.
             linewidth: Width in points.
@@ -2282,7 +2429,7 @@ class Figure(Saved):
                 its name, for example ``"circle"``.
             markersize: Size of the symbols in points.
             alpha: How solid the color is, from 0 (invisible) to 1.
-            panel: Only in this panel.
+            panel: Only in this panel, by its label, or in a list of them.
         """
         from ._own import add
 
@@ -2291,23 +2438,37 @@ class Figure(Saved):
 
     @part
     def add_points(
-        self, data: Any = None, *, y: Any, x: Any = None, by: str | None = None,
+        self, data: Any = None, *, y: Any = None, x: Any = None, by: str | None = None,
+        where: Mapping[str, Any] | None = None,
         low: str | None = None, high: str | None = None, label: str | None = None,
         color: str | None = None, marker: str | None = None,
         markersize: float | None = None, alpha: float | None = None,
-        panel: str | None = None,
+        panel: str | Sequence[str] | None = None,
     ) -> Self:  # fmt: skip
         """Put in a symbol for each of your numbers. See ``add_line``.
 
-        ``low`` and ``high`` draw an interval through each symbol.
+        ``low`` and ``high`` draw an interval through each symbol. Where a group such as
+        "Total" holds the rows of several treatments, a symbol stands at both. Where
+        the groups share one place, as on a curve, each symbol is drawn once.
 
         Args:
-            data: Data frame with the numbers. Default: that of the figure.
-            y: Column with the values. Without a data frame, a list of numbers.
-            x: Column with the places. Default: that of the figure.
-            by: Column with the groups. Default: that of the figure.
-            low: Column with the lower limits of an interval. It is drawn as a line.
-            high: Column with the upper limits.
+            data: Data frame with the numbers. Default: that of the figure. With
+                ``panels=``, a row goes to the panel that the same variable of ``data``
+                names. Without this variable, the rows stand in every panel. In a figure
+                of ``ts.subject_data``, rows with the id of a subject need neither
+                the variable of the groups nor that of the panels. Rows without the id
+                can be means of a group, so they stand at this group only, and not at
+                "Total".
+            y: Variable with the values. Default: that of a box plot, of lines, of means
+                or of a scatter plot. Without a data frame, a list of numbers.
+            x: Variable with the places. Default: that of the figure.
+            by: Variable with the groups. Default: that of the figure.
+            where: Only the rows with these values, for example ``{"sex": "F"}`` or
+                ``{"change": ">=20"}``. All conditions must be true. In a figure of
+                ``ts.subject_data``, the variables of the subjects can be named too.
+                With ``pages=``, each page gets those of its own rows.
+            low: Variable with the lower limits of an interval. It is drawn as a line.
+            high: Variable with the upper limits.
             label: Name in the legend. The symbols of all groups are then the same.
             color: One color for all of them.
             marker: The symbol: ``"circle"``, ``"square"``, ``"triangle"``,
@@ -2316,7 +2477,7 @@ class Figure(Saved):
                 ``"open circle"``.
             markersize: Size of the symbols in points.
             alpha: How solid the color is, from 0 (invisible) to 1. For many symbols.
-            panel: Only in this panel.
+            panel: Only in this panel, by its label, or in a list of them.
         """
         from ._own import add
 
@@ -2329,26 +2490,30 @@ class Figure(Saved):
         low: str | None = None, high: str | None = None, label: str | None = None,
         color: str | None = None, alpha: float | None = None, hatch: str | None = None,
         edgecolor: str | None = None, linewidth: float | None = None,
-        panel: str | None = None,
+        panel: str | Sequence[str] | None = None,
     ) -> Self:  # fmt: skip
         """Put in a bar for each of your numbers, groups side by side. See ``add_line``.
 
         ``low`` and ``high`` draw an interval at the end of each bar.
 
         Args:
-            data: Data frame with the numbers. Default: that of the figure.
-            y: Column with the values. Without a data frame, a list of numbers.
-            x: Column with the places. Default: that of the figure.
-            by: Column with the groups. Default: that of the figure.
-            low: Column with the lower limits of an interval. It is drawn as a line.
-            high: Column with the upper limits.
+            data: Data frame with the numbers. Default: that of the figure. With
+                ``panels=``, a row goes to the panel that the same variable of ``data``
+                names. Without this variable, the rows stand in every panel. In a figure
+                of ``ts.subject_data``, rows with the id of a subject need neither
+                the variable of the groups nor that of the panels.
+            y: Variable with the values. Without a data frame, a list of numbers.
+            x: Variable with the places. Default: that of the figure.
+            by: Variable with the groups. Default: that of the figure.
+            low: Variable with the lower limits of an interval. It is drawn as a line.
+            high: Variable with the upper limits.
             label: Name in the legend, if there are no groups.
             color: One color for all of them.
             alpha: How solid the color is, from 0 (invisible) to 1.
             hatch: A pattern in the area, for example ``"/"``, ``"x"`` or ``"."``.
             edgecolor: Color of the outline. ``"none"``: no outline.
             linewidth: Width of the outline in points. ``0``: none.
-            panel: Only in this panel.
+            panel: Only in this panel, by its label, or in a list of them.
         """
         from ._own import add
 
@@ -2365,11 +2530,12 @@ class Figure(Saved):
         A group without a number in the data gets no row.
 
         Args:
-            data: Data frame with one row for each group and place.
-            text: Column that is printed, for example ``text="n"``.
-            x: Column with the places. Default: that of the figure.
-            by: Column with the groups. Default: that of the figure.
-            label: Heading of the rows. Default: the name of the column.
+            data: Data frame with one row for each group and place. With ``panels=``,
+                it has the same variable too, or the numbers stand below every panel.
+            text: Variable that is printed, for example ``text="n"``.
+            x: Variable with the places. Default: that of the figure.
+            by: Variable with the groups. Default: that of the figure.
+            label: Label of the rows. Default: the name of the variable.
         """
         from ._own import add_table
 
@@ -2382,16 +2548,23 @@ class Figure(Saved):
         """Give the figure a look as a whole. It never changes what is calculated.
 
         What the figure itself says lies on top, wherever ``.theme()`` stands. To give
-        the same steps to several figures, write a function for ``.pipe()``.
+        the same steps to several figures, write a function for ``.pipe()``. The theme
+        of the study, ``safety.theme(ours)``, lies below: its texts, decimals and
+        footnotes stay, also with ``"journal"``.
 
         Args:
-            theme: ``"clinical"``, the default, or ``"journal"``, with Times New Roman.
+            theme: ``"clinical"``, the default, or ``"journal"``: Times New Roman, and
+                the title below the figure on one line,
+                ``Figure 1. Survival by sex``.
                 Or your own: a ``tabreport.Theme``, or any object that has some of the
                 attributes ``font``, ``fontsize``, ``color``, ``colors``,
                 ``linestyles``, ``markers`` and ``hatches``. The last four are lists in
                 the order of the groups, as in ``.groups()``.
         """
-        return self._with_theme(says_of(theme))
+        says = on_top(self._study_theme, theme)
+        if not any("colors" in say.words for say in says):
+            says = (*(s for s in self._theme if s.part == "group"), *says)
+        return self._with_theme(says)._with(_themed=True)
 
     def pipe(self, function: Callable[..., Self], /, *args: Any, **words: Any) -> Self:
         """Apply your own function to the figure, within the chain.
@@ -2517,13 +2690,13 @@ class Figure(Saved):
     @property
     def numbers(self) -> Any:
         """The numbers that are drawn, as a data frame, not rounded."""
-        rows = [r for p in self._pages() for r in p._spec.numbers]
+        rows = [r for s in (self._spec, *self._spec.others) for r in s.numbers]
         return frame(rows, self._spec)
 
     @property
     def results(self) -> Any:
         """The statistics of this figure as a data frame, printed or not."""
-        rows = [r for p in self._pages() for r in p._spec.statistics]
+        rows = [r for s in (self._spec, *self._spec.others) for r in s.statistics]
         return frame(rows, self._spec)
 
     @property
@@ -2535,13 +2708,19 @@ class Figure(Saved):
     @property
     def alt(self) -> str:
         """What the figure shows, in words, for people who cannot see it."""
-        texts, visible = [], self._looks().visible
-        for spec in (p._spec for p in self._pages()):
-            text = spec.alt or f"{spec.name} plot"
-            for axis in (p.y for p in spec.panels):
-                text = text.replace(axis.label, spec.label_of(axis, visible))
-            texts.append(text)
+        looks, texts = self._looks(), []
+        for page in self._pages():
+            found = page._spec.results
+            texts.append(page._shows() + (found.medians(looks) if found else ""))
         return "\n".join(texts)
+
+    def _shows(self) -> str:
+        """The first sentence of ``alt``."""
+        spec, visible = self._spec, self._looks().visible
+        text = spec.alt or f"{spec.name} plot"
+        for axis in (p.y for p in spec.panels):
+            text = text.replace(axis.label, spec.label_of(axis, visible))
+        return text
 
     # ---- to draw
 
@@ -2666,8 +2845,7 @@ class Figure(Saved):
     def _bytes(self, kind: str, dpi: float = 300, page: Page | None = None) -> bytes:
         from ._paint import as_bytes, as_one_pdf
 
-        if kind == "pdf" and self._spec.others:
-            pages = self._pages()
+        if kind == "pdf" and len(pages := self._pages()) > 1:
             sheets = [(p._layout_of(), p._looks()) for p in pages]
             return as_one_pdf(sheets, dpi, pages[0].alt, self._change)
         page = page or self._layout_of()
@@ -2682,7 +2860,7 @@ class Figure(Saved):
                 sets the format. In an HTML file, the values appear when you point at
                 them. If the figure has several pictures, one PDF holds all of them,
                 each on a page. For a file each, write what they differ in in braces:
-                the column of the subject, group or page, ``"profile-{patient}.png"``,
+                the variable of the subject, group or page, ``"profile-{patient}.png"``,
                 or the number of the page, ``"swimmer-{page}.png"``.
             dpi: Resolution of a PNG or TIFF file, in dots per inch.
 
@@ -2705,7 +2883,9 @@ class Figure(Saved):
 
     def _same_file(self, path: str, paths: Sequence[str]) -> str:
         """Why two pictures would be written into one file."""
-        words = " and ".join(f"{{{word}}}" for word in self._spec.file or {"id": ""})
+        words = " and ".join(
+            f"{{{word}}}" for word in self._pages()[0]._spec.file or ["id"]
+        )
         if {*paths} == {path}:
             name, braces = Path(path), words.replace(" and ", "-")
             return (
@@ -2744,8 +2924,8 @@ class Figure(Saved):
         return self._pages()[0]._bytes("png", 192)
 
     def _repr_html_(self) -> str:
-        if self._spec.others:
-            return "\n".join(p._repr_html_() for p in self._pages())
+        if len(pages := self._pages()) > 1:
+            return "\n".join(p._repr_html_() for p in pages)
         page = self._layout_of()
         data = base64.b64encode(self._bytes("png", 192, page)).decode()
         return (
@@ -2755,11 +2935,23 @@ class Figure(Saved):
         )
 
     def __repr__(self) -> str:  # noqa: D105
-        if self._spec.others:
-            return "\n".join(map(repr, self._pages()))
+        if len(pages := self._pages()) > 1:
+            return "\n".join(map(repr, pages))
         page = self._layout_of()
-        first = f"{self.alt}, {page.width / 72:.3g} x {page.height / 72:.3g} inches"
+        first = (
+            f"{self._shows()}, {page.width / 72:.3g} x {page.height / 72:.3g} inches"
+        )
         return "\n".join([first, *page.notes])
+
+
+def _each_value(word: str, said: Any) -> list[Any]:
+    """One value, or those of a list or a column, each of them once."""
+    if said is None or isinstance(said, str) or not isinstance(said, Iterable):
+        return [said]
+    if not (values := [*said]):
+        raise InputError(f"add_refline(): {word}= is an empty list.")
+    once = {float(v) if isinstance(v, Real) else repr(v): v for v in values}
+    return [*once.values()]
 
 
 def _texts(where: str, lines: Sequence[Any]) -> tuple[str, ...]:

@@ -23,11 +23,11 @@
     `out_of`.
 
 `column`
-:   Column with the name of the event, for example `"AEDECOD"`. Each value becomes a row of the figure.
+:   Variable with the name of the event, for example `"AEDECOD"`. Each value becomes a row of the figure.
     Empty cells have the row [`Missing`](bars.md#missing-values).
 
-`heading`
-:   Column with the class of the event: `heading="AEBODSYS"`. Each class is shown as a bold heading
+`sections`
+:   Variable with the class of the event: `sections="AEBODSYS"`. Each class is shown as a bold label
     with its events below it, and `sort` applies within each class. Default: one list.
 
 `at_least`
@@ -37,19 +37,21 @@
 `sort`
 :   Order of the events, from top to bottom.
 
-    - `"subjects"`: most subjects first. Default. After `.add_comparison()`, the default is the largest
+    - `ts.FREQUENCY`: most subjects first. Default. After `.add_comparison()`, the default is the largest
       difference or ratio first.
-    - `"events"`: most rows first. A subject can count several times.
-    - `"alphabet"`: alphabetical.
+    - `ts.EVENTS`: most rows first. A subject can count several times.
+    - `ts.ALPHABET`: alphabetical.
     - The name of one of your groups, for example `"High Dose"`: the highest percent in this group
       first.
-    - The name of a numeric column of your data: the smallest value first.
-    - A list of these, for example `["High Dose", "alphabet"]`: the second rule breaks ties of the first.
-    - With `heading`, a dictionary with a rule for the classes and one for the events within them, for
-      example `{"AEBODSYS": "alphabet", "AEDECOD": "subjects"}`.
+    - The name of a numeric variable of your data: the smallest value first.
+    - A list of these, for example `["High Dose", ts.ALPHABET]`: the second rule breaks ties of the first.
+    - With `sections`, a dictionary with a rule for the classes and one for the events within them, for
+      example `{"AEBODSYS": ts.ALPHABET, "AEDECOD": ts.FREQUENCY}`.
 
     For your own selection and order, list the events in `levels` instead: `{"AEDECOD": ["Nausea",
     "Vomiting"]}`.
+
+    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events.
 
 `ascending`
 :   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
@@ -59,18 +61,18 @@
     - `False`: largest number first, or Z to A.
     - A list with one value for each rule, if `sort` is a list: `sort=["Placebo", "High Dose"],
       ascending=[False, True]`.
-    - A dictionary with the same columns, if `sort` is a dictionary, for example
+    - A dictionary with the same variables, if `sort` is a dictionary, for example
       `{"AEBODSYS": False}`.
 
 `at_risk`
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
     percent of this event is then calculated only for the men. If another subject has the event, it is
-    not counted, and a warning says so. Write the condition as in `where`, with a column of the
+    not counted, and a warning says so. Write the condition as in `where`, with a variable of the
     subjects. All other events do not change.
 
 `per_page`
-:   Number of rows in one picture, with the headings, for example `per_page=15`. The other events are in further
+:   Number of rows in one picture, with the labels, for example `per_page=15`. The other events are in further
     pictures with the same axes, and a report puts each picture on its own page. Default: up to 20 rows, or fewer
     with three or more groups, divided evenly.
 
@@ -108,7 +110,7 @@ counted once:
 safety.plot.dots(adae, "AEDECOD", where={"TRTEMFL": "Y"}, at_least="12%")
 ```
 
-### `column=`: another column
+### `column=`: another variable
 
 `AEBODSYS` is the system organ class of each event. A subject is counted once in each class:
 
@@ -203,10 +205,10 @@ safety.plot.dots(
 )
 ```
 
-### `heading=`: the events below their class
+### `sections=`: the events below their class
 
 ```python
-safety.plot.dots(adae, "AEDECOD", heading="AEBODSYS", **two)
+safety.plot.dots(adae, "AEDECOD", sections="AEBODSYS", **two)
 ```
 
 Medications below their class:
@@ -215,7 +217,7 @@ Medications below their class:
 safety.plot.dots(
     adcm,
     "CMDECOD",
-    heading="CMCLAS",
+    sections="CMCLAS",
     at_least="8%",
     labels={"CMDECOD": "Medication"},
 )
@@ -223,23 +225,25 @@ safety.plot.dots(
 
 ### `sort=`: sort the rows
 
-`"subjects"` places the most frequent event at the top. It is the default without a comparison:
+`ts.FREQUENCY` places the most frequent event at the top. It is the default without a comparison:
 
 ```python
-by_number = safety.plot.dots(adae, "AEDECOD", sort="subjects", **two)
+by_number = safety.plot.dots(adae, "AEDECOD", sort=ts.FREQUENCY, **two)
 by_number.add_comparison("difference (ci)", to="Placebo")
 ```
 
-`"events"` counts all events, including several of one subject:
+`ts.EVENTS` counts all events, including several of one subject. Application site irritation moves above rash,
+because fewer subjects had it, but more often:
 
 ```python
-safety.plot.dots(adae, "AEDECOD", sort="events", **two)
+more = {**two, "at_least": "10%"}
+safety.plot.dots(adae, "AEDECOD", sort=ts.EVENTS, **more)
 ```
 
-`"alphabet"` sorts by name:
+`ts.ALPHABET` sorts by name:
 
 ```python
-safety.plot.dots(addv, "DVTERM", sort="alphabet", labels={"DVTERM": "Deviation"})
+safety.plot.dots(addv, "DVTERM", sort=ts.ALPHABET, labels={"DVTERM": "Deviation"})
 ```
 
 The name of a group sorts by the percent of this group:
@@ -248,24 +252,19 @@ The name of a group sorts by the percent of this group:
 safety.plot.dots(adae, "AEDECOD", sort="High Dose", **two)
 ```
 
-The second value of a list is used for ties. A dictionary sets the order for each column, here
+The second value of a list is used for ties. A dictionary sets the order for each variable, here
 the classes by name and the events by number:
 
 ```python
 safety.plot.dots(
     adae,
     "AEDECOD",
-    heading="AEBODSYS",
-    sort={"AEBODSYS": "alphabet", "AEDECOD": ["subjects", "alphabet"]},
+    sections="AEBODSYS",
+    sort={"AEBODSYS": ts.ALPHABET, "AEDECOD": [ts.FREQUENCY, ts.ALPHABET]},
     **two,
 )
 ```
 
-`ascending=True` puts the rarest event at the top:
-
-```python
-safety.plot.dots(adae, "AEDECOD", sort="subjects", ascending=True, **two)
-```
 
 With `levels`, you set the order and select the events:
 
@@ -279,6 +278,14 @@ safety.plot.dots(
         "AEDECOD": ["Nausea", "Vomiting", "Diarrhoea"],
     },
 ).add_comparison("difference (ci)", to="Placebo")
+```
+
+### `ascending=`: turn the order around
+
+`ascending=True` puts the smallest first:
+
+```python
+safety.plot.dots(adae, "AEDECOD", ascending=True, **two)
 ```
 
 ### `at_risk=`: events that only some subjects can have

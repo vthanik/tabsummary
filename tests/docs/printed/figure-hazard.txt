@@ -3,9 +3,9 @@
   Hazard of death in intervals of 6 months
   All randomized subjects
 
-Hazard of AVAL, months, 2 groups, 7.2 x 4.43 inches
-Hazard = events per subject and unit of time in intervals of 6 months (life table).
-Error bars = 95% CI for the hazard (normal approximation).
+Hazard rate, Time (months), 2 groups: Chemotherapy, New drug, 7.2 x 4.43 inches
+Hazard rate = events per subject and unit of time in intervals of 6 months (life table).
+Error bars = 95% CI for the hazard rate (normal approximation).
 panel | group | start | end | at_risk | events | censored | hazard | std_error | conf_low | conf_high
  | Chemotherapy | 0 | 6 | 80 | 5 | 0 | 0.010753 | 0.0048062 | 0.0013326 | 0.020173
  | Chemotherapy | 6 | 12 | 75 | 20 | 8 | 0.054645 | 0.012054 | 0.03102 | 0.07827

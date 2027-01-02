@@ -13,5 +13,5 @@ QTcF (ms)
   Increase of more than 30 ms  5/73 (6.8)   7/60 (11.7)  10/56 (17.9)
   Increase of more than 60 ms  0/73         2/60 ( 3.3)   0/56
 ─────────────────────────────────────────────────────────────────────
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record of the same Test.
 QTcF = QT interval corrected for heart rate by Fridericia's formula.

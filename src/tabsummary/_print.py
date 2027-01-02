@@ -83,36 +83,86 @@ def places(values: Iterable[float], said: int | None = None) -> Places:
     return Places(data, centre, int(kept.max()) if as_it_is else min(data, centre))
 
 
-def is_change(value: Any, change: Any, subject: Any) -> bool:
-    """Is the second column the change of the first one, also in percent?
+def is_change(values: Any, change: Any, subject: Any) -> Any:
+    """Of which of these variables, one in each line, is the last one the change?
 
-    Then the value without its change is the baseline value. It is the same at
-    every visit of a subject, or one of the values that the subject has.
+    It may also be the change in percent. Then the value without its change is the
+    baseline value. It is the same at every visit of a subject, or one of the values
+    that the subject has. A part of the subjects says first which variables can be it.
     """
-    ok = np.isfinite(value) & np.isfinite(change) & (change != 0)
-    count = int(ok.sum())
-    if count < 2:
-        return False
-    known = np.isfinite(value)
+    out = np.zeros(len(values), bool)
+    usable = np.isfinite(change) & (change != 0)
+    if not usable.any():
+        return out
+    people = np.unique(subject[usable])
+    step = max(4, int(usable.sum()) // _ENOUGH)
+    some = np.isin(subject, people[::step])
+    share, lost = _share_of_starts(values[:, some], change[some], subject[some])
+    records = (np.isfinite(values) & usable).sum(axis=1)
+    no = lost > 0.2 * records  # so many are too many for all subjects together
+    no |= (lost > _ENOUGH / 2) & (share < 0.5)
+    for i in np.flatnonzero(~no):
+        out[i] = _share_of_starts(values[[i]], change, subject)[0][0] >= 0.8
+    return out
+
+
+_ENOUGH = 2000
+"""So many records show whether a variable can be a change."""
+_ODD = np.array([0x9E3779B97F4A7C15, 0xC2B2AE3D27D4EB4F], np.uint64)
+_KIND = np.uint64(3)
+
+
+def _share_of_starts(values: Any, change: Any, subject: Any) -> tuple[Any, Any]:
+    """How often the value without its change is a baseline value, and how often not.
+
+    A subject and a number are one whole number here, and its last two bits say what it
+    is: 0 a start, 1 a start that says nothing, 2 a value, 3 missing. So one sorting of
+    each line brings together what is equal.
+    """
+    known = np.isfinite(values)
+    ok = known & np.isfinite(change) & (change != 0)
+    count = ok.sum(axis=1)
+    lines = np.arange(len(values))
+    size = np.sort(np.where(ok, np.abs(values), np.inf), axis=1)
+    middle = size[lines, np.maximum(count - 1, 0) // 2] / 2
+    middle += size[lines, np.minimum(count // 2, size.shape[1] - 1)] / 2
+    middle[(count == 0) | (middle == 0)] = 1.0
     # Files often keep 8 digits: 127.33333 less -12.666667 is 139.999997, not 140.
-    whole = math.floor(math.log10(float(np.median(np.abs(value[ok]))) or 1.0))
-    digits = min(6, 5 - whole)
-    owner = np.unique(subject, return_inverse=True)[1].ravel()
-    own = np.round(value, digits)[known]
-    with np.errstate(divide="ignore", invalid="ignore"):
-        for start in (value - change, value / (1 + change / 100)):
-            start = np.nan_to_num(
-                np.round(start[ok], digits), posinf=-1e300, neginf=-1e300
+    digits = np.minimum(6, 5 - np.floor(np.log10(middle)).astype(int))
+    owner = np.unique(subject, return_inverse=True)[1].ravel().astype(np.uint64)
+
+    def coded(x: Any, kind: Any, known: Any) -> Any:
+        number = (x + 0.0).view(np.uint64) * _ODD[0] + owner * _ODD[1]
+        return np.where(known, number & ~_KIND | kind.astype(np.uint64), ~np.uint64(0))
+
+    share, lost = np.zeros(len(values)), np.full(len(values), len(change))
+    with np.errstate(all="ignore"):
+        for start in (values - change, values / (1 + change / 100)):
+            now = _rounded(values, digits)
+            start = np.nan_to_num(_rounded(start, digits), posinf=-1e300, neginf=-1e300)
+            # 250000 less 0.3 is 250000 again, which says nothing.
+            still = start == now
+            all_ = np.sort(
+                np.hstack([coded(start, still, ok), coded(now, np.uint64(2), known)]),
+                axis=1,
             )
-            # A subject and a number are one whole number, which sorts much faster.
-            numbers, at = np.unique(np.r_[start, own], return_inverse=True)
-            pairs = np.r_[owner[ok], owner[known]] * len(numbers) + at.ravel()
-            mine = pairs[:count]
-            order = np.sort(mine)
-            twice = order[1:][order[1:] == order[:-1]]
-            if (np.isin(mine, pairs[count:]) | np.isin(mine, twice)).mean() >= 0.8:
-                return True
-    return False
+            same = all_[:, 1:] >> np.uint64(2) == all_[:, :-1] >> np.uint64(2)
+            hit = np.zeros(all_.shape, bool)
+            hit[:, 1:] = same
+            hit[:, :-1] |= same
+            hits = (hit & (all_ & _KIND == 0)).sum(axis=1)
+            moved = (ok & ~still).sum(axis=1)
+            share = np.maximum(share, np.where(moved > 1, hits / moved, 0))
+            lost = np.minimum(lost, moved - hits)
+    return share, lost
+
+
+def _rounded(x: Any, digits: Any) -> Any:
+    """Each line with its own number of digits."""
+    out = np.empty_like(x)
+    for one in np.unique(digits):
+        out[digits == one] = np.round(x[digits == one], one)
+    return out
 
 
 def _decimals(value: float) -> int:

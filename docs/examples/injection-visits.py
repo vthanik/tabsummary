@@ -22,7 +22,7 @@ months = range(1, 7)
         visits,
         sections="MONTH",
         total=True,
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
         per_subject={"GRADE": "highest"},
         levels={
             "MONTH": {
@@ -31,8 +31,9 @@ months = range(1, 7)
             }
         },
         labels={"MONTH": "Visit"},
+        count_stats="n/N (%)",
     )
-    .add_count(label="Subjects with an injection", stats="n")
+    .add_count(rows="Subjects with an injection", stats="n")
     .add_count(
         rows={
             "Any event": {"GRADE": ">=1"},
@@ -41,8 +42,8 @@ months = range(1, 7)
             "Grade 3": {"GRADE": 3},
         }
     )
-    .section_headings("column")
-    .row_labels(heading="Highest grade")
+    .section_labels(own_column=True)
+    .column_labels(row_labels="Highest grade")
     .title(
         "Table 14.3.1.36",
         "Injection site events by visit and highest grade",

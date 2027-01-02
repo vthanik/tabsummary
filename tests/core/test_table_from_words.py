@@ -27,7 +27,7 @@ TWO = THREE[THREE["g"] != "C"]
 
 
 def table(data: pd.DataFrame = TWO, **words: Any) -> Any:
-    return ts.table(data, id="row", columns="g", **words)
+    return ts.table(data, id=ts.ROW, columns="g", **words)
 
 
 def means(stats: Any = "mean") -> Any:
@@ -165,7 +165,7 @@ def test_an_event_column_with_y_and_nothing_stops() -> None:
         lambda: table(data).add_survival(
             time="days", time_unit="days", event={"died": "Y"}
         ),
-        "4 with an empty cell", "fill the column",
+        "4 with an empty cell", "fill the variable",
     )  # fmt: skip
 
 
@@ -202,8 +202,8 @@ def test_a_warning_about_the_data_comes_once_for_a_table() -> None:
     first = ts.table(people, id="id")
     for _ in range(2):  # another table says it again
         with pytest.warns(ts.SummaryWarning, match="only a part of a date") as said:
-            _ = first.add_count(label="late", where=late).add_count(
-                label="later", where=late
+            _ = first.add_count(rows="late", where=late).add_count(
+                rows="later", where=late
             ).pages  # fmt: skip
         assert len(said) == 1
 
@@ -220,7 +220,7 @@ def test_an_own_function_that_returns_a_list_names_our_word() -> None:
     [
         ({"sex": []}, "the list for sex is empty"),
         ({"sex": ["F", "F"]}, "'F' is listed twice for sex"),
-        ({"sex": {"young": "<30", "old": ">=30"}}, "needs a numeric column"),
+        ({"sex": {"young": "<30", "old": ">=30"}}, "needs a numeric variable"),
     ],
 )
 def test_lists_of_levels_that_cannot_be_meant(levels: Any, said: str) -> None:
@@ -235,7 +235,7 @@ def test_a_limit_leaves_out_what_is_no_date_and_says_so() -> None:
     people = pd.DataFrame({"id": range(4), "start": start})
     table = ts.table(people, id="id")
     with pytest.warns(ts.SummaryWarning) as found:
-        table = table.add_count(label="Late", where={"start": ">=2023-06-01"})
+        table = table.add_count(rows="Late", where={"start": ">=2023-06-01"})
         assert row(only_page(table), "Late") == ["1 (25.0)"]
     said = " ".join(str(one.message) for one in found)
     assert "1 value of start is no valid date ('2023-02-30') and is excluded" in said

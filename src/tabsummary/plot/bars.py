@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -13,9 +13,11 @@ from narwhals.stable.v2.typing import IntoDataFrame
 from .._board import Board, Have
 from .._errors import InputError, one_of
 from .._groups import Group, many
+from .._package_words import FigurePercentWord, N, SortRule
 from .._precision import Look
 from .._print import rounded
 from .._words import Pattern, read, read_cells
+from ._base import as_pages, rows_of_a_page
 from ._colors import INK, styles
 from ._comparison import (
     NEEDS_COMPARISON,
@@ -28,9 +30,10 @@ from ._comparison import (
     not_tested,
     p_notes,
 )
+from ._counted import GROUP
 from ._levels import part_styles, severity
 from ._measure import Font, lines, width
-from ._own import Source
+from ._own import Source, both_names, inside
 from ._p_value import p_printed
 from ._parts import parts_of
 from ._read import in_text, level_of, people_text
@@ -58,16 +61,18 @@ def bars(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     stack: bool | str = False,
     stats: str = "percent",
     horizontal: bool | None = None,
     at_least: int | str | None = None,
-    sort: str | Sequence[str] | None = None,
+    sort: SortRule | None = None,
     ascending: bool | Sequence[bool] | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
-    percent_of: str = "N",
+    percent_of: str | FigurePercentWord = N,
     percent_ci: str = "wilson",
     confidence: float | None = None,
     out_of: Any = None,
@@ -77,7 +82,7 @@ def bars(
 ) -> Figure:
     """Draw a bar chart: the percent of subjects in each category.
 
-    Give a column to count, for example the best response or the adverse event. Each
+    Give a variable to count, for example the best response or the adverse event. Each
     value has a bar for each group, and the number stands at the bar. A subject with the
     same event several times is counted once.
 
@@ -89,17 +94,21 @@ def bars(
         data: Data frame with one row for each subject, or one row for each event. For
             events, the figure also needs all subjects, from ``ts.subject_data`` or with
             ``id`` and ``out_of``.
-        column: Column to count, for example ``"BOR"`` or ``"AEDECOD"``.
-        by: Column with the groups, for example ``"TRT01A"``. Their bars stand side by
+        column: Variable to count, for example ``"BOR"`` or ``"AEDECOD"``.
+        by: Variable with the groups, for example ``"TRT01A"``. Their bars stand side by
             side.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"SAFFL": "Y"}``.
-        panels: Column that splits the figure, one plot for each value, for example
-            ``"SEX"``. The column of ``by`` gives a plot for each group.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value, for example
+            ``"SEX"``. The variable of ``by`` gives a plot for each group.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: Number of categories in one picture. The others are in the next
+            pictures, with the same axis.
         stack: ``True`` puts all categories of a group into one bar, up to 100%. The
-            name of a column, for example ``"AESEV"``, divides each bar by its values.
+            name of a variable, for example ``"AESEV"``, divides each bar by its values.
             A subject is counted once, at the highest value.
         stats: What the bars show: ``"percent"`` of subjects or ``"n"``, their number.
             ``"percent (ci)"`` also draws the confidence intervals, with a level and a
@@ -108,13 +117,14 @@ def bars(
             the bars, otherwise horizontal.
         at_least: Shows only categories that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the categories: ``"subjects"``, ``"events"``, ``"alphabet"``, the
-            name of a group or a list of these. Default: the order of ``levels``, or a
-            known order such as CR, PR, SD, PD, or most subjects first.
+        sort: Order of the categories: ``ts.FREQUENCY``, ``ts.EVENTS``, ``ts.ALPHABET``,
+            the name of a group or a list of these. Default: the order of ``levels``, or
+            a known order such as CR, PR, SD, PD, or most subjects first.
+            ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS`` counts all events.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
-        percent_of: What 100% is: ``"N"``, ``"with a record"`` or a column of the
+        percent_of: What 100% is: ``ts.N``, ``ts.WITH_RECORD`` or a variable of the
             subjects, for example ``"STAGE"``.
         percent_ci: Method of the confidence interval: ``"wilson"``, ``"exact"``,
             ``"wald"`` or another one of the tables.
@@ -125,14 +135,14 @@ def bars(
             ``{"BOR": ["CR", "PR", "SD", "PD"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"BOR": "Best response"}``.
+        labels: Labels for your variables, for example ``{"BOR": "Best response"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or the data do not have
-            the required rows.
+        InputError: A variable, a group or a value does not exist, or the data do not
+            have the required rows.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -152,7 +162,7 @@ def bars(
             )
         percent_ci = own.method
     if not isinstance(stack, bool | str):
-        raise InputError('stack=: write True, or one column such as "severity".')
+        raise InputError('stack=: write True, or one variable such as "severity".')
     if horizontal not in (None, True, False):
         raise InputError(f"horizontal=: write True or False, not {horizontal!r}.")
     if stack is True and at_least is not None:
@@ -176,9 +186,16 @@ def bars(
     }  # fmt: skip
     terms, notes, names, apart = _counted(data, column, words, options)
 
-    def chart_of() -> _Bars:
-        chart = _Bars(terms, [*notes], names, apart, stack, drawn)
-        chart.turn(horizontal)
+    rows_of_a_page(per_page, "categories, 30")
+    if per_page and stack is True:
+        raise InputError(
+            "per_page=: with stack=True each bar is a group with all its categories. "
+            "Leave out per_page=."
+        )
+
+    def chart_of(some: list[str] = names, level: bool | None = horizontal) -> _Bars:
+        chart = _Bars(terms, [*notes], some, apart, stack, drawn)
+        chart.turn(level)
         return chart
 
     chart = chart_of()
@@ -187,10 +204,33 @@ def bars(
     ):
         word = "confidence" if percent_ci == "wilson" else "percent_ci"
         raise InputError(f"{'stats' if own else word}=: {why}")
+    size = per_page or max(len(names), 1)
+    parts = [names[i : i + size] for i in range(0, len(names), size)]
+
+    def draw(how: Comparison | None) -> Figure:
+        def one(some: list[str], lying: bool | None) -> Figure:
+            chart = chart_of(some, lying)
+            return chart.figure(how, percent_ci, level, own is not None)
+
+        if len(parts) < 2:
+            return one(names, horizontal)
+        lying = any(chart_of(some).level for some in parts)
+        whole = one(names, lying)
+        return _in_pages(whole, [one(some, lying)._spec for some in parts])
+
     return comparable(
-        lambda how: chart_of().figure(how, percent_ci, level, own is not None),
+        draw,
         terms.groups, statistics=(P,), tests=TESTS, pairs=True, no=chart.no_test(),
     )  # fmt: skip
+
+
+def _in_pages(whole: Figure, pages: Sequence[Spec]) -> Figure:
+    """All pictures with the axis that the values of all bars need."""
+    value = "x" if whole._spec.horizontal else "y"
+    axis: dict[str, Any] = {value: getattr(whole._spec.panels[0], value)}
+    same = [replace(s, panels=tuple(replace(p, **axis) for p in s.panels))
+            for s in pages]  # fmt: skip
+    return whole._with(_spec=as_pages(whole._spec, same))
 
 
 def _shown(stats: Any) -> tuple[str, Pattern | None]:
@@ -309,7 +349,7 @@ class _Bars:
             if len({c.out_of for c in each.values()}) > 1:
                 raise InputError(
                     "stack=True: the parts of a bar need the same 100%, and here each "
-                    'has its own. Leave out stack=, or write percent_of="N" '
+                    "has its own. Leave out stack=, or write percent_of=ts.N "
                     "without at_risk=."
                 )
             n, of = sum(c.n for c in each.values()), max(
@@ -515,7 +555,7 @@ class _Bars:
         return (value, names) if self.level else (names, value)
 
     def _title(self) -> str:
-        """Of the categories. ``Rash`` needs no column name below it, but 3 does."""
+        """Of the categories. ``Rash`` needs no variable name below it, but 3 does."""
         column, labels = self.terms.label, self.terms.asked.data.labels
         numbers = all(n.replace(".", "", 1).isdigit() for n in self.names)
         return self.terms.title or (column if numbers and column not in labels else "")
@@ -598,7 +638,7 @@ class _Bars:
 
     def _all_of(self) -> str:
         """What 100% of a label is, where the axis does not count in percent."""
-        if self.stats != "n" or self.terms.asked.options["percent_of"] != "N":
+        if self.stats != "n" or self.terms.asked.options["percent_of"] != GROUP:
             return ""
         if len(self.all) > 1 or len(self.panels) > 1:
             return "the subjects in each group"
@@ -617,13 +657,14 @@ class _Bars:
     def _source(self) -> Source:
         """Where ``add_points`` finds the place and the group of a row."""
         asked = self.terms.asked
-        of = asked.people.by
-        by = of[0] if len(of) == 1 else None
-        panels = by if self.apart else asked.panels
+        groups = tuple(asked.people.by)
+        by = both_names(groups) or None
         x = next(iter(asked.options["columns"]))
         if self.stack is True:
             x, by = by, None
-        return Source(asked.data, x, by, panels)
+        apart = self.members if self.apart else {}
+        own = {name: inside(asked.people, group) for name, group in apart.items()}
+        return Source(asked.data, x, by, asked.panels, inside=own, groups=groups)
 
     # ---- texts and numbers
 

@@ -46,7 +46,7 @@ Excluded: 96 subjects in other groups.
 Each subject is counted once in each row and can be in more than one row.
 Rows with at least 12% in any group are shown.
 95% CI for the difference: Newcombe interval.
-heading | name | group | n | N | percent | estimate | conf_low | conf_high
+section | name | group | n | N | percent | estimate | conf_low | conf_high
  | Pruritus | Placebo | 8 | 86 | 9.3023 | nan | nan | nan
  | Pruritus | High Dose | 25 | 72 | 34.722 | 25.42 | 12.642 | 37.789
  | Application site pruritus | Placebo | 6 | 86 | 6.9767 | nan | nan | nan

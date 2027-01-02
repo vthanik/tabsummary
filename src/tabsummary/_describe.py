@@ -1,9 +1,10 @@
-"""``ts.describe``: get to know a data frame, one column, or a column by group."""
+"""``ts.describe``: get to know a data frame, one variable, or a variable by group."""
 
 from __future__ import annotations
 
 import datetime as dt
 import math
+import os
 import re
 import sys
 import textwrap
@@ -14,7 +15,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from html import escape
 from itertools import zip_longest
-from typing import Any
+from typing import Any, Self
 
 import narwhals.stable.v2 as nw
 import numpy as np
@@ -24,13 +25,13 @@ from . import _print
 from ._ask import names_people
 from ._data import Data, native_frame, text_of
 from ._date_texts import COMPLETE, FORMS, INCOMPLETE, TIME, WRONG, Form, forms_of
-from ._errors import InputError
+from ._errors import InputError, need_dictionary
 from ._groups import _order, natural
 
 FEW = 10
 """Up to so many different values are all shown."""
 TOP, MOST = 5, 50
-"""Of more values: the most frequent, in the overview and for a column by name."""
+"""Of more values: the most frequent, in the overview and for a variable by name."""
 WIDE, NARROW = 100, 22
 """Letters in a line of the console, and in the names at the left."""
 BLOCKS = "▁▂▃▄▅▆▇█"
@@ -38,31 +39,36 @@ NO_VALUE = {"na", "n/a", "#n/a", "null", "nan", "."}
 CODES = (99, 999, 9999, 99999, -9, -99, -999, -9999)
 """Numbers that often stand for "no value"."""
 GONE = "(missing)"
+PERCENT = "Percent: of non-missing values. Missing: of all rows."
 
 
 def describe(
-    data: IntoDataFrame, *columns: str | Sequence[str], by: str | Sequence[str] = ()
-) -> Description:
-    """Get to know a data frame: every column, one column in full, or by group.
+    data: IntoDataFrame, *variables: str | Sequence[str],
+    by: str | Sequence[str] = (), labels: Mapping[str, str] | None = None,
+) -> Description:  # fmt: skip
+    """Get to know a data frame: every variable, one variable in full, or by group.
 
     Every row counts, even if a subject has several. For a table for a report, use
     `ts.table`.
 
     Args:
         data: Data frame to describe, of pandas or Polars.
-        *columns: Names of columns to show in full, for example ``"race"`` or
+        *variables: Names of variables to show in full, for example ``"race"`` or
             ``"race", "age"``. Text shows its values, at most 50, with count, percent
             and cumulative percent; a number shows all its statistics; a date shows its
-            months or years. Default: all columns, a few lines each.
-        by: Column that defines groups, for example ``by="sex"``, or a list of columns.
-            Rows without a group are the group "(missing)".
+            months or years. Default: all variables, a few lines each.
+        by: Variable that defines groups, for example ``by="sex"``, or a list of
+            variables. Rows without a group are the group "(missing)".
+        labels: Texts for your variables, ``{"age": "Age (years)"}``. Each stands below
+            the name of its variable.
 
     Returns:
         A `Description`, which prints itself. ``.frame`` has the statistics as a data
-        frame, ``.counts`` has the count of every value.
+        frame, ``.counts`` has the count of every value, and ``.save("overview.xlsx")``
+        writes a table for Excel, Word, PDF or RTF.
 
     Raises:
-        InputError: A column does not exist, or a column of ``by`` holds lists.
+        InputError: A variable does not exist, or a variable of ``by`` holds lists.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -78,9 +84,10 @@ def describe(
     """
     if nw.dependencies.is_pandas_dataframe(data):
         data = data.copy(deep=False)  # a column that is replaced later does not count
-    table = data if isinstance(data, Data) else Data(data)
+    need_dictionary(labels, "labels=", '{"age": "Age (years)"}')
+    table = data if isinstance(data, Data) else Data(data, labels)
     said: list[Any] = []
-    for one in columns:
+    for one in variables:
         said += one if isinstance(one, list | tuple) else [one]
     names = [table.need(n, "ts.describe()") for n in said]
     own: Any = by if isinstance(by, list | tuple) else [] if by is None else [by]
@@ -94,8 +101,8 @@ def describe(
 def _numbers_the_rows(data: Data, name: str) -> bool:
     """Is it the number of a patient, and not a measurement?
 
-    Every row has another whole number, and the name says it, or they are 1, 2, 3 and so
-    on.
+    Every row has another whole number, and the name says it, or they are 1, 2, 3 or
+    101, 102, 103 and so on. From 2 to 100 they can be ages.
     """
     values = data.codes(name)[1]
     if not data.is_number(name) or not len(values) == data.count > 2:
@@ -104,11 +111,16 @@ def _numbers_the_rows(data: Data, name: str) -> bool:
         return False
     if names_people(name):
         return True
-    return len(values) >= 10 and max(values) - min(values) == len(values) - 1
+    low = min(values)
+    return (
+        len(values) >= 10
+        and max(values) - low == len(values) - 1
+        and not 1 < low <= 100
+    )
 
 
 class Column:
-    """One column of the data: its kind, its different values and what is odd."""
+    """One variable of the data: its kind, its different values and what is odd."""
 
     def __init__(self, data: Data, name: str) -> None:
         self.data, self.name = data, name
@@ -147,16 +159,14 @@ class Column:
                 return "date"
             if all(TIME.fullmatch(v.strip()) for v in self.own):
                 return "time"
-        category = isinstance(
-            self.data.frame[self.name].dtype, nw.Categorical | nw.Enum
-        )
+        category = self.data.is_category(self.name)
         return "category" if category and word in ("text", "other") else (
             "text" if word == "other" else word
         )  # fmt: skip
 
     @cached_property
     def forms(self) -> list[Form] | None:
-        """What each text says, if the column holds dates as text."""
+        """What each text says, if the variable holds dates as text."""
         if not self.own or not all(isinstance(v, str) for v in self.own):
             return None
         return forms_of(self.own, self.often(self.raw, len(self.own)).tolist())
@@ -216,7 +226,7 @@ class Column:
 
     @cached_property
     def rank(self) -> Any:
-        """The place of each value in the order of the column."""
+        """The place of each value in the order of the variable."""
         count = len(self.values)
         if self.kind == "number":
             if np.nanmax(np.abs(self.floats), initial=0) < 2**53:
@@ -237,7 +247,7 @@ class Column:
 
     @cached_property
     def ordered(self) -> bool:
-        """Has the column an order of its own? Else the most frequent comes first."""
+        """Has the variable an order of its own? Else the most frequent comes first."""
         if self.kind in ("number", "date", "time"):
             return True
         return self.kind == "category" and self.data.declared(self.name) is not None
@@ -271,12 +281,14 @@ class Column:
 
     # ---- what is odd
 
-    @cached_property
-    def findings(self) -> list[str]:
+    def findings(self, by_group: bool) -> list[str]:
         """Facts that need a look. None of them says that something is wrong."""
         often = self.often(self.raw, len(self.own))
         if self.kind == "number":
-            return [] if self.ident else self._code(often)
+            if self.ident:
+                return []
+            # Groups can differ: all rows together say nothing about the mean of each.
+            return self._code(often) + ([] if by_group else self._summary(often))
         if self.forms is not None and self.kind == "date":
             bad = [i for i, f in enumerate(self.forms) if f.state == WRONG]
             return _rows_that(bad, self.own, often, "not a valid date")
@@ -311,21 +323,73 @@ class Column:
 
     def _code(self, often: Any) -> list[str]:
         """A repeated 99, 999 or -9 far outside of all other values."""
+        found = self._codes
+        if not found:
+            return []
+        x = self.floats
+        said = ", ".join(f"{_many(often[i], 'row')} have {c}" for c, i in found.items())
+        others = x[~np.isin(x, [*found]) & np.isfinite(x)]
+        ends = f"{self.write(others.min())} to {self.write(others.max())}"
+        return [f"{said}, all others are {ends}"]
+
+    @cached_property
+    def _codes(self) -> dict[int, int]:
+        """Each such number, and its place among the values."""
         x = self.floats
         rest = x[~np.isin(x, CODES) & np.isfinite(x)]
         if len(rest) < 2:
-            return []
+            return {}
         low, high = float(rest.min()), float(rest.max())
         found = {}
         for code in CODES:
             hit = np.flatnonzero(x == code)
             far = max(low - code, code - high) > high - low
             apart = code < 0 <= low or abs(code) > 2 * max(abs(low), abs(high))
-            if len(hit) and often[hit[0]] > 1 and far and apart:
-                found[code] = f"{_many(often[hit[0]], 'row')} have {code}"
-        others = x[~np.isin(x, [*found]) & np.isfinite(x)]
-        ends = f"{self.write(others.min())} to {self.write(others.max())}"
-        return [f"{', '.join(found.values())}, all others are {ends}"] if found else []
+            if len(hit) and self.total[hit[0]] > 1 and far and apart:
+                found[code] = int(hit[0])
+        return found
+
+    def _summary(self, often: Any) -> list[str]:
+        """Why mean (SD) may not describe the numbers, in one sentence."""
+        from ._fair_mean import LEAST, Numbers
+
+        use = np.isfinite(self.floats)
+        use[[*self._codes.values()]] = False
+        known = np.argsort(self.rank)
+        known = known[use[known]]
+        if often[known].sum() < LEAST:
+            return []
+        with np.errstate(all="ignore"):  # a sum above 1.8e308
+            found = Numbers(self.floats[known], often[known])
+            own = known[found.far]
+            many = len(known) > FEW  # else each value is shown with its count
+            peaks = many and found.peaks
+            tail = many and not peaks and found.skewed
+        count = int(often[own].sum())
+        said = _many(count, "far outlier")
+        if peaks:
+            also = f", and {said}" if count else ""
+            return [f"more than one peak{also}: one mean or median hides this. "
+                    "Look at the histogram and at groups (by=)"]  # fmt: skip
+        if tail:
+            also = f", with {said} ({self._reach(own, found.median)})" if count else ""
+            return [f"skewed{also}: median (Q1, Q3) describes it better than mean (SD)"]
+        if not count:
+            return []
+        own = own[np.argsort(-np.abs(self.floats[own] - found.median), kind="stable")]
+        texts = [_as_it_is(self.values[i]) for i in own]
+        shown = _listed([*range(len(own))], texts, often[own])
+        right = "it is" if count == 1 else "they are"
+        return [f"{said}: {shown}. Check if {right} right"]
+
+    def _reach(self, own: Any, middle: float) -> str:
+        """``up to 154``: how far the outliers go."""
+        low, high = (self.write(self.values[i]) for i in (own[0], own[-1]))
+        if low == high:
+            return low
+        if self.floats[own[0]] > middle:
+            return f"up to {high}"
+        return f"down to {low}" if self.floats[own[-1]] < middle else f"{low} to {high}"
 
     # ---- numbers as text
 
@@ -403,9 +467,11 @@ def _as_it_is(value: Any) -> str:
 
 
 def _commas(text: str) -> str:
-    """``4,393,476``, but 2019 stays as it is."""
+    """``4,393,476``, but 2019 and 1e+17 stay as they are."""
     whole, dot, rest = text.partition(".")
-    return f"{int(whole):,}{dot}{rest}" if len(whole.lstrip("-")) > 4 else text
+    if len(whole.lstrip("-")) <= 4 or "e" in text:
+        return text
+    return f"{int(whole):,}{dot}{rest}"
 
 
 def _many(count: Any, word: str) -> str:
@@ -443,11 +509,12 @@ def _short(text: str, most: int = 30) -> str:
 
 
 class Part:
-    """The values of a column in one group of rows."""
+    """The values of a variable in one group of rows."""
 
     def __init__(self, column: Column, rows: Any) -> None:
         self.column = column
-        self.codes = column.codes if rows is None else column.codes[rows]
+        self.own = slice(None) if rows is None else rows
+        self.codes = column.codes[self.own]
         self.rows = len(self.codes)
         known = self.codes[self.codes >= 0]
         self.n = len(known)
@@ -604,14 +671,14 @@ class Table:
     rows: list[list[str]]
     align: str
     bold: set[int] = field(default_factory=set)
-    """Lines with the name of a column."""
+    """Lines with the name of a variable."""
     apart: bool = False
     """Needs an empty line above it. Others stand directly below their title."""
 
 
 @dataclass
 class Heading:
-    """The name of a column, with its type beside it."""
+    """The name of a variable, with its type beside it."""
 
     name: str
     kind: str = ""
@@ -635,7 +702,7 @@ class Description:
     # ---- the parts
 
     def _column(self, name: str) -> Column:
-        """Not kept, because the values of a column need much memory."""
+        """Not kept, because the values of a variable need much memory."""
         if name in self._own:
             return self._own[name]
         column = Column(self._data, name)
@@ -678,7 +745,7 @@ class Description:
 
     @cached_property
     def frame(self) -> Any:
-        """The statistics, not rounded: one row for each column and group."""
+        """The statistics, not rounded: one row for each variable and group."""
         return self._made(self._rows, SCHEMA)
 
     @cached_property
@@ -710,9 +777,9 @@ class Description:
     # ---- print
 
     def _all(self) -> Content:
-        """Everything that is printed. One column after the other is read and left."""
+        """Everything that is printed. One variable after the other is read and left."""
         same = Same(self._data.count)
-        heads = ["Column", "Type, missing", "Summary", "", ""]
+        heads = ["Variable", "Type, missing", "Summary", "", ""]
         table = Table(heads, [], "lllll", apart=True)
         body: Content = [] if self._named or self._by else [table]
         odd: list[list[str]] = []
@@ -724,7 +791,8 @@ class Description:
             if name not in shown:
                 continue
             said = _one_line(name)
-            odd += [[said if i == 0 else "", x] for i, x in enumerate(column.findings)]
+            facts = column.findings(bool(self._by))
+            odd += [[said if i == 0 else "", x] for i, x in enumerate(facts)]
             parts = self._parts(column)
             self._rows += [
                 part.numbers | {"column": name, "group": group}
@@ -746,9 +814,9 @@ class Description:
 
     def _first(self, same: Same) -> Content:
         """How many rows, duplicate rows and complete rows."""
-        count, columns = self._data.count, len(self._data.names)
-        said = [_many(count, "row"), _many(columns, "column")]
-        if not count or not columns:
+        count, variables = self._data.count, len(self._data.names)
+        said = [_many(count, "row"), _many(variables, "variable")]
+        if not count or not variables:
             return [", ".join([*said, *["no rows"] * (not count)])]
         said.append(_many(same.repeated, "duplicate row"))
         if same.full.all():
@@ -759,8 +827,7 @@ class Description:
         if unlike := same.unlike:
             more = [f"and {len(unlike) - TOP} more"] * (len(unlike) > TOP)
             said.append(f"unique: {', '.join([*unlike[:TOP], *more])}")
-        note = "Percent: of non-missing values. Missing: of all rows."
-        return [f"{', '.join(said)}\n{note}"]
+        return [f"{', '.join(said)}\n{PERCENT}"]
 
     def __repr__(self) -> str:
         return _as_text(self._content)
@@ -768,16 +835,64 @@ class Description:
     def _repr_html_(self) -> str:
         return _as_html(self._content)
 
+    # ---- a file
+
+    def __tabreport__(self) -> dict[str, Any]:
+        """The overview for `tabreport`: ``tr.Report(ts.describe(data))``."""
+        from ._describe_file import told
+
+        return told(self)
+
+    def save(self, *files: str | os.PathLike[str]) -> Self:
+        """Save the overview as a table, for example for Excel.
+
+        The file has counts of 1 and the smallest and the largest value, so it is not
+        anonymous. Check it before you give it to others.
+
+        It shows what the screen shows, without the bars. Only an id and free text print
+        nothing but how many different values there are:
+
+        - Free text is text with more than 10 different values. With fewer, a text of
+          four words or more that stands once does not print either.
+        - An id is text that is different in every row, a variable with a name such as
+          ``id``, ``USUBJID``, ``patient_no`` or ``surname``, or numbers that only count
+          the rows.
+        - Whole numbers follow these rules for text if their name ends in ``id``, or if
+          all have the same number of digits, five or more, and not all end in 0. An
+          income can look like this too. The file says so, and the variable prints if
+          you name it: ``ts.describe(data, "income")``.
+
+        Args:
+            files: Names that end in ``.xlsx``, ``.docx``, ``.pdf``, ``.rtf``,
+                ``.html``, ``.md``, ``.tex`` or ``.png``. An old file is replaced.
+
+        Returns:
+            The same overview. For a title, save it as a report:
+            ``tr.Report(ts.describe(data)).title("Overview").save("overview.docx")``.
+
+        Raises:
+            InputError: A variable of ``by`` is an id, free text or a date.
+
+        Examples:
+            >>> import pandas as pd, tabsummary as ts
+            >>> people = pd.DataFrame({"id": [1, 2, 3], "age": [61, 70, 58]})
+            >>> found = ts.describe(people).save("overview.xlsx")  # doctest: +SKIP
+        """
+        import tabreport as tr
+
+        tr.Report(self).save(*files)
+        return self
+
 
 class Same:
-    """Which rows are the same, looked at one column after the other."""
+    """Which rows are the same, looked at one variable after the other."""
 
     def __init__(self, count: int) -> None:
         self.key, self.different = np.zeros(count, np.int64), 1
         self.full = np.ones(count, bool)
-        """The rows with a value in every column."""
+        """The rows with a value in every variable."""
         self.unlike: list[str] = []
-        """The columns that are different in every row."""
+        """The variables that are different in every row."""
 
     def add(self, column: Column) -> None:
         here = column.raw >= 0
@@ -814,7 +929,7 @@ def _missing(part: Part, of: str = "") -> str:
 
 
 def _also(part: Part) -> list[str]:
-    """What else a column lacks."""
+    """What else a variable lacks."""
     found = part.numbers
     out = [f"{part.column.blank:,} of them empty text"] * (part.column.blank > 0)
     for word in ("incomplete", "not_valid", "infinite"):
@@ -824,7 +939,7 @@ def _also(part: Part) -> list[str]:
 
 
 def _overview(table: Table, part: Part) -> None:
-    """A column with a few lines of its own."""
+    """A variable with a few lines of its own."""
     column = part.column
     names = textwrap.wrap(_one_line(column.name), NARROW) or [""]
     left = [*names]
@@ -840,7 +955,7 @@ def _overview(table: Table, part: Part) -> None:
 
 
 def _short_view(part: Part) -> list[list[str]]:
-    """The lines of one column: label, value, and what stands at the right."""
+    """The lines of one variable: label, value, and what stands at the right."""
     column, found = part.column, part.numbers
     if not part.n:
         return [["all missing", "", ""]]
@@ -849,7 +964,8 @@ def _short_view(part: Part) -> list[list[str]]:
     different = f"{len(part.here):,} distinct"
     if column.kind == "mixed":
         held = column.data.values(column.name)
-        kinds = Counter(_word(v) for v in held if v is not None)
+        here = (held[i] for i in np.arange(len(held))[part.own])
+        kinds = Counter(_word(v) for v in here if v is not None)
         return _count_lines([Counted(k, n) for k, n in kinds.most_common()], part.n)
     if column.kind in ("date", "time"):
         first = ["first, last", f"{found['first']}, {found['last']}", ""]
@@ -923,30 +1039,38 @@ def _title(part: Part) -> Content:
     return [Heading(": ".join(names), column.type), ", ".join(said)]
 
 
-def _in_full(part: Part) -> Content:
-    """One column by its name."""
+def _statistics(part: Part) -> list[tuple[str, str]]:
+    """All statistics of a number: those of the mean, then from low to high."""
     column, found = part.column, part.numbers
+    mean, sd = _mean_and_sd(found["mean"], found["sd"])
+    words = ("min", "p5", "q1", "median", "q3", "p95", "max")
+    names = ("min", "5%", "Q1", "median", "Q3", "95%", "max")
+
+    def short(word: str, decimals: int = 2, end: str = "") -> str:
+        value = found[word]
+        return "-" if value is None else _print.rounded(value, decimals) + end
+
+    return [
+        ("mean", mean),
+        ("SD", sd),
+        ("CV", short("cv", 1, "%")),
+        ("sum", column.write(found["sum"])),
+        ("IQR", column.write(found["iqr"])),
+        ("skewness", short("skewness")),
+        ("excess kurtosis", short("kurtosis")),
+        *zip(names, column.writes([found[w] for w in words]), strict=True),
+    ]
+
+
+def _in_full(part: Part) -> Content:
+    """One variable by its name."""
+    column = part.column
     out = _title(part)
     if not part.n or column.kind == "list":
         return out
     if column.measured and len(part.x):
-        mean, sd = _mean_and_sd(found["mean"], found["sd"])
-        words = ("min", "p5", "q1", "median", "q3", "p95", "max")
-        low, p5, q1, middle, q3, p95, high = column.writes([found[w] for w in words])
-
-        def short(word: str, decimals: int = 2, end: str = "") -> str:
-            value = found[word]
-            return "-" if value is None else _print.rounded(value, decimals) + end
-
-        rows = [
-            ["mean", mean, "min", low],
-            ["SD", sd, "5%", p5],
-            ["CV", short("cv", 1, "%"), "Q1", q1],
-            ["sum", column.write(found["sum"]), "median", middle],
-            ["IQR", column.write(found["iqr"]), "Q3", q3],
-            ["skewness", short("skewness"), "95%", p95],
-            ["excess kurtosis", short("kurtosis"), "max", high],
-        ]
+        each = _statistics(part)
+        rows = [[*a, *b] for a, b in zip(each[:7], each[7:], strict=True)]
         lowest, highest = part.ends(TOP)
         ends = [
             [f"{len(own)} {word}", ", ".join(map(_as_it_is, own))]
@@ -1022,7 +1146,7 @@ def _dates_in_full(part: Part) -> Content:
 def _by_group(
     column: Column, parts: Sequence[Part], groups: Sequence[str], by: str, most: int
 ) -> Content:
-    """One column by group: numbers below each other, text side by side."""
+    """One variable by group: numbers below each other, text side by side."""
     by = _one_line(by)
     out: Content = [Heading(f"{_one_line(column.name)} by {by}", column.type)]
     if not any(part.n for part in parts):

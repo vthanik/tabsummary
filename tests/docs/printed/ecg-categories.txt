@@ -45,5 +45,5 @@ QTcF (ms)  Baseline  Value
                        More than 60 ms                   0/58          0/27          0/30
                        Any increase of more than 30 ms   2/58 ( 3.4)   3/27 (11.1)   2/30 ( 6.7)
 ────────────────────────────────────────────────────────────────────────────────────────────────
-Percentages: 100 % is the subjects with a value.
+Percentages: 100 % is the subjects with a value in the same Test and Visit.
 QTcF = QT interval corrected for heart rate by Fridericia's formula.

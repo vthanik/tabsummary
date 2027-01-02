@@ -1,4 +1,4 @@
-"""The time to an event: its columns, its unit, and the curves of a figure."""
+"""The time to an event: its variables, its unit, and the curves of a figure."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ DAYS = {"days": 1.0, "weeks": 7.0, "months": 30.4375, "years": 365.25}
 
 @dataclass(frozen=True)
 class Times:
-    """The two columns, read and checked."""
+    """The two variables, read and checked."""
 
     column: str
     label: str
@@ -63,27 +63,21 @@ def _read(ask: Ask) -> Times:
         label = f"{label}, {unit}"
     last = float(np.nanmax(time)) if known.any() else 0.0
     own = _print.places(time[known])
-    moments = _moments(said["at"], last)
-    if factor != 1 and known.any() and moments and min(moments) > last:
-        raise InputError(
-            f"at=: the last time is {last:.3g} {unit}, before {min(moments):g}. "
-            f"at= counts in {unit}, because show_in={unit!r}."
-        )
     return Times(
-        column, label, time, happened & known, known, moments,
+        column, label, time, happened & known, known, _moments(said["at"], last),
         unit, _print.Places(own.same, own.same, own.same),
     )  # fmt: skip
 
 
 def _column(said: Any, data: Data) -> tuple[str, str]:
-    """The column of ``time=`` and its label: ``"days"``, ``{"days": "Days"}``."""
+    """The variable of ``time=`` and its label: ``"days"``, ``{"days": "Days"}``."""
     if isinstance(said, str):
         return data.need(said, "time="), data.label(said)
     if isinstance(said, Mapping) and len(said) == 1:
         [(name, label)] = said.items()
         return data.need(name, "time="), str(label)
     raise InputError(
-        f'time=: write the name of one column, time="months", not {said!r}.'
+        f'time=: write the name of one variable, time="months", not {said!r}.'
     )
 
 
@@ -189,8 +183,8 @@ def _percent(share: float | None) -> float | None:
 def _repeated(ask: Ask, times: Times) -> str:
     """The note about rows that look like several for each subject, without ``id=``.
 
-    A column that names the subject has many values. It is unique for each value of
-    another column, and nearly every subject has nearly all of those.
+    A variable that names the subject has many values. It is unique for each value of
+    another variable, and nearly every subject has nearly all of those.
     """
     data = ask.data
     known = {times.column, *ask.options["event"], *ask.people.by, ask.panels}
@@ -225,7 +219,7 @@ def _repeated(ask: Ask, times: Times) -> str:
 def _visit_of(
     ask: Ask, rows: Codes, subject: Codes, known: Collection[str | None]
 ) -> tuple[str, str | None] | None:
-    """A column that makes the rows of a subject different, and its best value.
+    """A variable that makes the rows of a subject different, and its best value.
 
     With this value nobody has two rows, and at least half of the subjects have one. So
     a date, a result or a number of the row is never the advice.

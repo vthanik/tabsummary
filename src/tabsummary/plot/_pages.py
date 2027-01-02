@@ -1,19 +1,22 @@
-"""``pages=``: the same figure for each value of a column, each on a page of its own."""
+"""``pages=``: the same figure for each value of a variable, on a page of its own."""
 
 from __future__ import annotations
 
 import re
+import traceback
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from itertools import product
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from .._data import Data, Mask, is_frame, text_of
-from .._errors import InputError, nearest, warn
+from .._data import Data, Found, Mask, is_frame, text_of
+from .._errors import InputError, bare, nearest, warn
 from .._groups import Level, many, unnamed
+from ._own import Source
 from ._spec import Axis, Panel, Spec, no_values
 
 if TYPE_CHECKING:
@@ -21,13 +24,15 @@ if TYPE_CHECKING:
     from ._comparison import Comparison
     from .figure import Figure
 
+OF_ROWS = ("bars", "butterfly", "dots", "forest", "heatmap", "swimmer")
+"""Their ``per_page=`` is a number of rows."""
 MISSING = "Missing"
 """The last page: those without a value."""
 
 
 @dataclass(frozen=True)
 class _Value:
-    """One value of a column of ``pages=``."""
+    """One value of a variable of ``pages=``."""
 
     label: str
     values: list[Any]
@@ -50,12 +55,83 @@ def paged(
             "pages=: no rows are left. Look at where= and at the values of "
             f"{' and '.join(asked.names)} in your data."
         )
+    calls = [partial(asked.figure, pairs) for pairs in chosen]
+    try:
+        plots = each_once(calls)
+    except InputError as error:
+        pages = [asked.values_of(pairs) for pairs in chosen]
+        raise InputError(f"{error}{_on_which(calls, pages)}") from None
+    return _joined(plots, [asked.values_of(pairs) for pairs in chosen], asked)
+
+
+def _on_which(
+    calls: Sequence[Callable[[], Figure]], pages: Sequence[Mapping[str, str]]
+) -> str:
+    """``" This is the page SEX = F."``, unless every page has the same fault.
+
+    The kind of a fault is the line of our program that found it. Its text can name a
+    subject, who is another one on each page.
+    """
+    faults: list[Any] = []
+    for call in calls:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                call()
+                faults.append("")
+            except InputError as error:
+                found = traceback.extract_tb(error.__traceback__)[-1]
+                faults.append((found.filename, found.lineno))
+        if len({*faults}) > 1:
+            break
+    else:
+        return ""
+    page = pages[next(i for i, fault in enumerate(faults) if fault)]
+    return f" This is the page {', '.join(f'{k} = {v}' for k, v in page.items())}."
+
+
+def each_once(calls: Sequence[Callable[[], Figure]]) -> list[Figure]:
+    """The figures of these calls. What several of them warn about is said once."""
     with warnings.catch_warnings(record=True) as seen:
         warnings.simplefilter("always")
-        plots = [asked.figure(pairs) for pairs in chosen]
+        plots = [call() for call in calls]
     for text in dict.fromkeys(str(one.message) for one in seen):
         warn(text)
-    return _joined(plots, [asked.values_of(pairs) for pairs in chosen], asked)
+    return plots
+
+
+def in_parts(plot: Figure, size: Any, split: bool) -> Figure:
+    """``per_page=6``: so many plots in one picture."""
+    if not isinstance(size, int) or isinstance(size, bool) or size < 1:
+        raise InputError(f"per_page=: write a number of plots, 6, not {size!r}.")
+    if not split and len(plot._spec.panels) < 2:
+        raise InputError(
+            "per_page=: this figure has one plot. Name a variable with a plot for each "
+            "value, panels=."
+        )
+    spec = plot._spec.each(lambda s: replace(s, per_page=size))
+    out = plot._with(_spec=spec)
+    return as_one_comparison(out, [plot], lambda new: in_parts(new[0], size, split))
+
+
+def as_one_comparison(
+    out: Figure, plots: Sequence[Figure], join: Callable[[list[Figure]], Figure],
+    no: str = "",
+) -> Figure:  # fmt: skip
+    """``.add_comparison()`` compares in each of the plots that ``out`` joins."""
+    can = next((p._comparable for p in plots if p._comparable), None)
+    if can is None:
+        return out
+
+    def draw(how: Comparison | None) -> Figure:
+        return join([p._comparable.draw(how) if p._comparable else p for p in plots])
+
+    def at_level(level: float) -> Figure:
+        return join([p._comparable.at_level(level) if p._comparable
+                     and p._comparable.at_level else p for p in plots])  # fmt: skip
+
+    can = replace(can, draw=draw, at_level=at_level if can.at_level else None)
+    return out._with(_comparable=replace(can, no=no or can.no))
 
 
 class _Pages:
@@ -82,7 +158,7 @@ class _Pages:
         self.by = self.own_by or _listed(options.get("by"))
         self._check()
         self.on_pages = [n for n in self.names if n in self.by or not self.by]
-        """The columns of the groups, if these are on the pages."""
+        """The variables of the groups, if these are on the pages."""
         every = self.said.get("total") if self.on_pages else None
         self.total = "Total" if every is True else every or ""
         if self.on_pages:  # all subjects have pages, and are no group on each of them
@@ -121,7 +197,7 @@ class _Pages:
             self._table(name)
 
     def _table(self, name: str) -> Data:
-        """The table with this column. The one of the subjects goes first."""
+        """The table with this variable. The one of the subjects goes first."""
         tables = [t for t in (self.subjects, self.records) if t is not None]
         if not tables:
             raise InputError(f"{self.figure_name}(): give your data first.")
@@ -130,8 +206,8 @@ class _Pages:
                 return table
         known = [*dict.fromkeys(n for t in tables for n in t.names)]
         raise InputError(
-            f"pages=: there is no column {name!r}. "
-            + nearest(name, known, "The columns are")
+            f"pages=: there is no variable {name!r}. "
+            + nearest(name, known, "The variables are")
         )
 
     def of_subjects(self, name: str) -> bool:
@@ -159,10 +235,10 @@ class _Pages:
                     f"pages=: {name} is empty for {who}, who belong to no group. "
                     f'Leave them out: where={{"{name}": "!="}}.'
                 )
-            out.append(_Value(MISSING, [None], codes < 0))
+            out.append(_Value(MISSING, Found([None]), codes < 0))
         if self.total and name == next(iter(self.on_pages), None):
             whole = np.logical_or.reduce([one.rows for one in out])
-            every = [v for one in out for v in one.values]
+            every = Found(v for one in out for v in one.values)
             out.append(_Value(self.total, every, whole, whole=True))
         return out
 
@@ -174,7 +250,7 @@ class _Pages:
     # ---- which pages there are
 
     def combinations(self) -> list[tuple[_Value, ...]]:
-        """The first column changes slowest."""
+        """The first variable changes slowest."""
         return [c for c in product(*self.options.values()) if self._exists(c)]
 
     def _exists(self, pairs: Sequence[_Value]) -> bool:
@@ -193,7 +269,7 @@ class _Pages:
         return int((own & np.array(inside, bool)).sum())
 
     def _subject_rows(self, pairs: Sequence[_Value]) -> Mask | None:
-        """Of the table of the subjects. None: no page column is in it."""
+        """Of the table of the subjects. None: no page variable is in it."""
         own = [one.rows for name, one in zip(self.names, pairs, strict=True)
                if self.of_subjects(name)]  # fmt: skip
         return np.logical_and.reduce(own) if own else None
@@ -207,6 +283,19 @@ class _Pages:
 
     def values_of(self, pairs: Sequence[_Value]) -> dict[str, str]:
         return {n: one.label for n, one in zip(self.names, pairs, strict=True)}
+
+    def with_braces(self) -> frozenset[str]:
+        """The texts of the data like ``"{sex}"``, which name no page."""
+        named = [*self.by]
+        for one in self.said.values():
+            if isinstance(one, str | list | tuple | Mapping):
+                named += _listed(one)
+        return frozenset(
+            text_of(value) for table in (self.subjects, self.records) if table
+            for name in {n for n in named if isinstance(n, str)} & {*table.names}
+            for value in table.codes(name)[1]
+            if isinstance(value, str) and _WORD.search(value)
+        )  # fmt: skip
 
     def label(self, name: str) -> str:
         known = self.said.get("labels") or {}
@@ -276,7 +365,7 @@ def _columns(said: Any) -> list[str]:
         isinstance(one, str) for one in names
     ):  # fmt: skip
         raise InputError(
-            f'pages=: write a column, or a list of columns: pages=["arm", "sex"], '
+            f'pages=: write a variable, or a list of variables: pages=["arm", "sex"], '
             f"not {said!r}."
         )
     if len({*names}) < len(names):
@@ -291,7 +380,7 @@ def _listed(said: Any) -> list[str]:
 
 def _meant(level: Level, values: Sequence[Any]) -> list[Any]:
     """The values of the data behind a level."""
-    return [v for v, hit in zip(values, level.hits, strict=False) if hit]
+    return Found(v for v, hit in zip(values, level.hits, strict=False) if hit)
 
 
 def _each_text(table: Data, id: str) -> list[str]:
@@ -321,36 +410,44 @@ def _joined(
     taken = {k for _, s in pictures for row in (*s.numbers[:1], *s.statistics[:1])
              for k in row}  # fmt: skip
     first = next((s for _, s in pictures if s.parts), pictures[0][1])
-    specs = []
+    specs, braces = [], asked.with_braces()
     for page, one in pictures:
         columns = {f"page_{k}" if k in taken else k: v for k, v in page.items()}
         if not one.parts:  # a page without subjects takes every step too
             one = replace(one, parts=first.parts, groups=first.groups)
         specs.append(replace(
             one, page={k: (labels[k], v) for k, v in page.items()},
-            file={**one.file, **page}, alt=f"{_label(labels, page)}. {one.alt}",
+            file={**one.file, **page}, as_they_are=braces,
+            alt=f"{_label(labels, page)}. {one.alt}",
             numbers=[{**columns, **row} for row in one.numbers],
             statistics=[{**columns, **row} for row in one.statistics],
         ))  # fmt: skip
-    out = Figure._of(replace(specs[0], others=tuple(specs[1:])))
-    can = next((p._comparable for p in plots if p._comparable), None)
-    if can is None:
-        return out
-
-    def draw(how: Comparison | None) -> Figure:
-        again = [p._comparable.draw(how) if p._comparable else p for p in plots]
-        return _joined(again, values, asked)
-
-    def at_level(level: float) -> Figure:
-        again = [p._comparable.at_level(level) if p._comparable
-                 and p._comparable.at_level else p for p in plots]  # fmt: skip
-        return _joined(again, values, asked)
-
+    # Panels with other units have axes of their own, on every page.
+    says = next((plot._says for plot in plots if plot._says), ())
+    out = Figure._of(replace(specs[0], others=tuple(specs[1:])))._with(_says=says)
+    if len(specs) == len(plots):  # and not a picture for each subject
+        rows = Source(specs[0].data, None, None, None, pages=tuple(
+            _own_groups(p._own or Source(p._spec.data, None, None, None), page)
+            for p, page in zip(plots, values, strict=True)
+        ))  # fmt: skip
+        out = out._with(_own=rows)
     beside = [n for n in asked.names if n in asked.by]
     no = f"{beside[0]} is on the pages, so its groups do not stand side by side. " \
-         "Leave it out of pages=." if beside else can.no  # fmt: skip
-    can = replace(can, at_level=at_level if can.at_level else None)
-    return out._with(_comparable=replace(can, draw=draw, no=no))
+         "Leave it out of pages=." if beside else ""  # fmt: skip
+    return as_one_comparison(out, plots, lambda new: _joined(new, values, asked), no)
+
+
+def _own_groups(rows: Source, page: Mapping[str, str]) -> Source:
+    """All subjects of a page are in its group, also on the page of them all."""
+    whose = rows.data.whose if rows.data is not None else None
+    if whose is None or not whose[0].people.by:
+        return rows
+    people = whose[0].people
+    return replace(rows, named={
+        name: {one.label: _meant(one, people.table.codes(name)[1]) for one in levels}
+        for name, levels in zip(people.by, people.by_levels, strict=False)
+        if name in page
+    })  # fmt: skip
 
 
 def _label(labels: Mapping[str, str], page: Mapping[str, str]) -> str:
@@ -383,8 +480,38 @@ def title_lines(lines: Sequence[str], spec: Spec) -> list[str]:
         return known[found[1]]
 
     if not known:
-        return [*filter(None, lines)]
-    return [_WORD.sub(one, line) for line in lines if line]
+        return [line for line in lines if line.strip()]
+    return [type(x)(_WORD.sub(one, x)) for x in lines if x.strip()]  # also Markdown
+
+
+def filled(text: str, spec: Spec) -> str:
+    """Any other text with the value of this page. Other braces stay as they are.
+
+    A word that is nearly a variable of the pages is a slip, and stops as in the title.
+    """
+    if text in spec.as_they_are:
+        return text
+
+    def one(found: re.Match[str]) -> str:
+        if found[1] in spec.file:
+            return spec.file[found[1]]
+        if near := [name for name in spec.file if _nearly(found[1], name)]:
+            raise InputError(
+                f"{found[0]} in {str(text)!r} is not known. Did you mean {near[0]!r}?"
+            )
+        return found[0]
+
+    return type(text)(_WORD.sub(one, text))  # Markdown stays Markdown
+
+
+def _nearly(word: str, name: str) -> bool:
+    """In other letters, or one letter more, less or different."""
+    a, b = bare(word), bare(name)
+    if a == b or len(name) < 3:
+        return a == b
+    while a[:1] == b[:1]:
+        a, b = a[1:], b[1:]
+    return a[1:] == b[1:] or a[1:] == b or a == b[1:]
 
 
 def heading(lines: Sequence[str], spec: Spec) -> str:

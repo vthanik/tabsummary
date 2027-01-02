@@ -1,4 +1,4 @@
-"""Does the effect depend on a subgroup? One p-value for all values of a column."""
+"""Does the effect depend on a subgroup? One p-value for all values of a variable."""
 
 from __future__ import annotations
 

@@ -23,6 +23,9 @@ ALT or AST, and bilirubin within one day
   Above 3 x and 1.5 x ULN  1/84 (1.2)  0/90        0/72        1/246 (0.4)
   Above 3 x and 2 x ULN    1/84 (1.2)  0/90        0/72        1/246 (0.4)
 ──────────────────────────────────────────────────────────────────────────
-Percentages: 100 % is the subjects with a record.
+ALT or AST, Bilirubin and Alkaline phosphatase: 100 % is the subjects with
+a record for the label above the rows.
+ALT or AST, and bilirubin within one day: 100 % is the subjects with a
+record.
 Only values after baseline are used.
 Abbreviation: ULN, upper limit of normal.

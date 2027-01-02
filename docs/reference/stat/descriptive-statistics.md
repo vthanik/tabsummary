@@ -1,6 +1,6 @@
 # Descriptive statistics
 
-Each function takes one column and gives one number. The table calls the same functions: write the
+Each function takes the values of one variable and gives one number. The table calls the same functions: write the
 name of a statistic in `stats` of [`.add_summary()`](../table/add_summary.md) to see it for each group.
 
 The examples on this page use these data:
@@ -12,7 +12,6 @@ import tabsummary as ts
 adsl = pd.read_csv("data/adsl.csv")
 adpp = pd.read_csv("data/adpp.csv")
 age = adsl["AGE"]
-weight = adsl["WEIGHTBL"]
 cmax = adpp.loc[adpp["PARAMCD"] == "CMAX", "AVAL"]
 ```
 
@@ -24,7 +23,7 @@ The result is a normal Python number. You can calculate with it, or round it wit
 
 **Examples**
 
-All statistics of one column at once. The result is a dictionary.
+All statistics of one variable at once. The result is a dictionary.
 
 ```python
 every = ts.stat.describe(age)
@@ -49,8 +48,10 @@ ts.stat.describe(age, confidence=0.90)["geometric mean ci"]
 
 **Example**
 
+Two of the 254 subjects have no duration of treatment:
+
 ```python
-ts.stat.n(weight)
+ts.stat.n(adsl["TRTDURD"])
 ```
 
 ## `missing`
@@ -59,8 +60,10 @@ ts.stat.n(weight)
 
 **Example**
 
+The same variable has two empty values:
+
 ```python
-ts.stat.missing(weight)
+ts.stat.missing(adsl["TRTDURD"])
 ```
 
 ## `mean`

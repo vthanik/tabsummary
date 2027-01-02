@@ -20,7 +20,7 @@
     times. Select rows with `where`.
 
 `rings`
-:   Two or three columns, from the innermost to the outermost ring, for example `rings=["AEBODSYS",
+:   Two or three variables, from the innermost to the outermost ring, for example `rings=["AEBODSYS",
     "AEDECOD"]`. The first is the broadest category. The inner ring shows up to 8 categories; the
     others are combined into `Other`, or `All others` if your data have a category `Other`. Empty
     cells are shown as `Not recorded`.
@@ -52,7 +52,7 @@ cancer = pd.read_csv("data/cancer_adsl.csv")
 ### `rings=`: two rings
 
 The outer ring divides each part of the inner ring. With one row for each subject, the parts are
-numbers of subjects:
+numbers of subjects. `rings` is the second parameter, so its name can be left out, as in the next examples:
 
 ```python
 ts.plot.sunburst(
@@ -84,7 +84,7 @@ ring inside:
 ```python
 ts.plot.sunburst(
     cancer,
-    ["TRT01P", "STAGE", "BOR"],
+    rings=["TRT01P", "STAGE", "BOR"],
     id="USUBJID",
     levels={"STAGE": {"Stage III": "III", "Stage IV": "IV"}},
 )
@@ -141,25 +141,33 @@ picture:
 pictures.save("events-{TRT01A}.png")
 ```
 
-### `levels=`, `labels=`: order and names
+### `levels=`: order and names
 
-By default, the largest part comes first. `levels` sets another order and combines categories. The
-label of the inner column is the title of the legend:
+By default, the largest part comes first. `levels` sets another order and combines categories:
+
+```python
+order = {
+    "TRT01P": ["New drug", "Chemotherapy"],
+    "BOR": {
+        "Response": ["CR", "PR"],
+        "Stable": "SD",
+        "Growing": "PD",
+        "Not known": "NE",
+    },
+}
+ts.plot.sunburst(cancer, ["TRT01P", "BOR"], id="USUBJID", levels=order)
+```
+
+### `labels=`: label the variables
+
+The label of the inner variable is the title of the legend:
 
 ```python
 trial = ts.plot.sunburst(
     cancer,
     ["TRT01P", "BOR"],
     id="USUBJID",
-    levels={
-        "TRT01P": ["New drug", "Chemotherapy"],
-        "BOR": {
-            "Response": ["CR", "PR"],
-            "Stable": "SD",
-            "Growing": "PD",
-            "Not known": "NE",
-        },
-    },
+    levels=order,
     labels={"TRT01P": "Treatment"},
 )
 trial
@@ -207,7 +215,7 @@ figure.numbers.head(5)
 
 ### Errors
 
-The figure requires at least two columns:
+The figure requires at least two variables:
 
 ```{.python .error}
 ts.plot.sunburst(adae, "AEBODSYS")

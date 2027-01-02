@@ -334,7 +334,7 @@ def test_equal_distances():
     with pytest.raises(InputError, match=r"scale= is 'linear', 'log' or 'equal'"):
         plot.x_axis(scale="steps")
     with pytest.raises(InputError, match=r"equal.*places"):
-        plot.y_axis(scale="equal")
+        ts.plot.scatter(NAMED, x="id", y="value", id="id").x_axis(scale="equal")
 
 
 def test_visits_too_close_to_each_other_stand_at_equal_distances():

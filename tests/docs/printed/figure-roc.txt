@@ -2,7 +2,7 @@
   Figure 5
   Discrimination of two laboratory values for cirrhosis
 
-ROC curve of Bilirubin and Copper in urine, 310 subjects, 4.8 x 5.9 inches
+ROC curve of Bilirubin and Copper in urine, 310 subjects, 4.8 x 5.93 inches
 2 of 312 subjects are not shown: 2 with missing copper in urine.
 CI for the area: DeLong.
 Difference = area of Bilirubin minus area of Copper in urine. p-value: DeLong test.

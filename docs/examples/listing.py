@@ -1,27 +1,26 @@
 """Listing of adverse events
 
-A listing shows individual records and calculates nothing. `tr.Report` takes the data frame directly.
-`sections` with `section_headings("column")` prints each patient only once, in a column at the left.
+A listing shows individual records and counts nothing. `.listing()` joins the events with the subjects, so the
+treatment is there too. `sections` prints each patient only once, in a column at the left.
 """
 
 import pandas as pd
-import tabreport as tr
+
+import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
-adae = pd.read_csv("data/adae.csv")
-table = (
-    adae[(adae["AESEV"] == "SEVERE") & (adae["TRTEMFL"] == "Y")]
-    .merge(adsl[["USUBJID", "TRT01A"]])
-    .sort_values(["USUBJID", "ASTDY"])
-)
-table["AEREL"] = table["AEREL"].str.capitalize()
-table["AEOUT"] = table["AEOUT"].str.capitalize()
-table["AENDY"] = [f"{day:.0f}" if day > 0 else "Ongoing" for day in table["AENDY"]]
+adae = pd.read_csv("data/adae.csv").sort_values(["USUBJID", "ASTDY"])
+adae["AEREL"] = adae["AEREL"].str.capitalize()
+adae["AEOUT"] = adae["AEOUT"].str.capitalize()
+adae["AENDY"] = [f"{day:.0f}" if day > 0 else "Ongoing" for day in adae["AENDY"]]
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
 (
-    tr.Report(table, sections=["USUBJID", "TRT01A"])
-    .section_headings("column")
-    .column_headings(
-        {
+    safety.listing(
+        adae,
+        columns=["AEDECOD", "ASTDY", "AENDY", "AEREL", "AEOUT"],
+        sections=["USUBJID", "TRT01A"],
+        where={"AESEV": "SEVERE", "TRTEMFL": "Y"},
+        labels={
             "USUBJID": "Patient",
             "TRT01A": "Treatment",
             "AEDECOD": "Adverse event",
@@ -29,7 +28,7 @@ table["AENDY"] = [f"{day:.0f}" if day > 0 else "Ongoing" for day in table["AENDY
             "AENDY": "Last day",
             "AEREL": "Related",
             "AEOUT": "Outcome",
-        }
+        },
     )
     .page(width="100%")
     .page_breaks(keep_together="USUBJID")

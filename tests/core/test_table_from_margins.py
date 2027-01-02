@@ -58,7 +58,7 @@ def test_equal_means_need_both_tests() -> None:
 def test_a_margin_that_cannot_be_used(words: dict[str, Any], said: str) -> None:
     with pytest.raises(ts.InputError, match=said):
         ts.stat.t_test([1, 2], [2, 4], **words)
-    with pytest.raises(ts.InputError, match="compare two columns"):
+    with pytest.raises(ts.InputError, match="compare two variables"):
         ts.stat.t_test([1, 2, 4], equal_within=3)
 
 

@@ -1,7 +1,7 @@
 """Vaccine: doses received
 
 How many doses each subject received, and how many subjects received each dose. 100% is all subjects of the
-group. The first part counts the subjects, and the second part has its own `data`, with one row for each
+group. The first step counts the subjects, and the second step has its own `data`, with one row for each
 dose. The data are simulated.
 """
 
@@ -19,17 +19,16 @@ vaccinated = ts.subject_data(
 )
 (
     vaccinated.table(total=True)
-    .add_part("Number of doses")
     .add_count(
+        label="Number of doses",
         rows={
             "No dose": {"DOSES": "<1"},
             "Exactly 1 dose": {"DOSES": 1},
             "Exactly 2 doses": {"DOSES": 2},
             "At least 1 dose": {"DOSES": ">=1"},
-        }
+        },
     )
-    .add_part("Dose received", data=doses)
-    .add_count("DOSE", label="")
+    .add_count("DOSE", label="Dose received", data=doses)
     .title("Table 14.1.8.7", "Doses received", "All randomized subjects")
     .save(
         "exposure-vaccine.pdf",

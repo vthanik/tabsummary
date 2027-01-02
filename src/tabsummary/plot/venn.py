@@ -39,6 +39,7 @@ def venn(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -56,29 +57,31 @@ def venn(
     Args:
         data: Data frame with one row for each subject, or several, such as one for each
             adverse event. With several rows, ``id`` is required.
-        sets: The two or three sets: a column whose values are the sets, for example
-            ``sets="symptom"``, a list of columns with yes and no, or a condition for
+        sets: The two or three sets: a variable whose values are the sets, for example
+            ``sets="symptom"``, a list of variables with yes and no, or a condition for
             each set, for example ``sets={"Smokers": {"smoker": "yes"}}``.
-        id: Column that identifies the subject, for example ``id="patient"``.
-        by: Column with the groups, for example ``by="arm"``. Each group has its own
+        id: Variable that identifies the subject, for example ``id="patient"``.
+        by: Variable with the groups, for example ``by="arm"``. Each group has its own
             circles.
         where: Selects rows, for example ``where={"country": "France"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``. Those in none
             of the sets are then counted too.
         levels: Selection, order and names of the sets and groups, for example
             ``levels={"symptom": ["Rash", "Cough"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds circles for all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``labels={"smoker": "Smokes"}``.
+        labels: Labels for your variables, for example ``labels={"smoker": "Smokes"}``.
 
     Returns:
         A `Figure`. ``.numbers`` has a row for each combination.
 
     Raises:
-        InputError: A column, a group or a value does not exist, the values of ``sets``
-            cannot overlap, or there are more than three sets.
+        InputError: A variable, a group or a value does not exist, the values of
+            ``sets`` cannot overlap, or there are more than three sets.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -190,7 +193,7 @@ class _Circles:
         radius = max(least, min(GOOD * f, (self.wide - 2) / (2 + apart)))
 
         # From top to bottom.
-        title, names = looks.font("panel_headings"), looks.font("tick_labels")
+        title, names = looks.font("panel_labels"), looks.font("tick_labels")
         said = [self._heading(name, int(who.sum()), title) for name, who in self.groups]
         heads = max(map(len, said)) * title.line + (4 if any(said) else 0)
         half = min((self.wide - between) / 2, max(2 * radius, 12 * f))
@@ -222,8 +225,10 @@ class _Circles:
             x = shift + column * (self.wide + between) + self.wide / 2
             y = self.sheet.out.height - 1 - spare / 2 - row * step
             for j, line in enumerate(said[i]):
-                self.sheet.write(line, title, x, y - (j + 0.5) * title.line,
-                                 "panel_headings", "center", panel=group)  # fmt: skip
+                free = self.wide - width(line, title)
+                at = x - self.wide / 2 + self.layout._shift(free, "center")
+                self.sheet.write(line, title, at, y - (j + 0.5) * title.line,
+                                 "panel_labels", panel=group)  # fmt: skip
             self._one(group, who, x, y - heads - above, radius, lines, names)
         return self.sheet.out
 
@@ -239,7 +244,7 @@ class _Circles:
         return f"{said.replace('percent', '%')} = {self._text(count, group)}"
 
     def _heading(self, name: str, total: int, font: Font) -> list[Line]:
-        if not name or not self.layout.looks.visible("panel_headings"):
+        if not name or not self.layout.looks.visible("panel_labels"):
             return []
         panel = Panel(name, size=f"(N = {total})")
         return self.layout.lines(self.layout._heading_of(panel), font, self.wide)

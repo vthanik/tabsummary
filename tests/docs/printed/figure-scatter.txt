@@ -2,7 +2,7 @@
   Figure 2
   Mother's weight and birth weight
 
-Birth weight (g) against Weight of the mother (kg), 189 points, by group: No, Yes, 7.2 x 4.37 inches
+Birth weight (g) against Weight of the mother (kg), 189 points, by group: No, Yes, 7.2 x 4.38 inches
 r = Pearson correlation with 95% CI (Fisher z, bias adjusted).
 Larger symbols = 2 points at the same position. Line = least-squares regression. Band = 95% CI for the mean.
 panel | group | x | y | fit | conf_low | conf_high

@@ -13,7 +13,7 @@ lung = pd.read_csv("data/lung.csv")
 table = (
     ts.table(
         lung,
-        id="row",
+        id=ts.ROW,
         columns="sex",
         labels={"age": "Age (years)", "ecog": "ECOG score", "sex": "Sex"},
         levels={"ecog": [0, 1, 2, 3]},
@@ -25,30 +25,52 @@ table = (
 table
 ```
 
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
 ## Get all numbers without rounding
 
 `.numbers` is a data frame with one row for each number:
 
 ```python
 numbers = table.numbers
-numbers[["row", "group", "statistic", "value", "text"]].head(8)
 ```
 
-Filter by `row` to get the numbers of one printed row. Write it as it prints, with the headings above it and ` > `
+=== "pandas"
+
+    ```python
+    numbers[["row", "group", "statistic", "value", "text"]].head(8)
+    ```
+
+=== "Polars"
+
+    ```python
+    numbers.select("row", "group", "statistic", "value", "text").head(8)
+    ```
+
+Filter by `row` to get the numbers of one printed row. Write it as it prints, with the labels above it and ` > `
 between them:
 
-```python
-numbers[numbers["row"] == "ECOG score, n (%) > 2"]
-```
+=== "pandas"
+
+    ```python
+    numbers[numbers["row"] == "ECOG score, n (%) > 2"]
+    ```
+
+=== "Polars"
+
+    ```python
+    numbers.filter(row="ECOG score, n (%) > 2")
+    ```
 
 | Column | Meaning |
 |---|---|
 | `page` | The page, for example `Sex: Women`. Empty in a table without pages |
 | `kind` | The kind of number, for example `summary`, `count`, `rate` or `comparison` |
-| `row` | The printed row with the headings above it, for example `ECOG score, n (%) > 2` |
-| `column`, `level` | The column of your data, and its value. `level` is empty for a numeric column such as `age` |
+| `row` | The printed row with the labels above it, for example `ECOG score, n (%) > 2` |
+| `column`, `level` | The variable of your data, and its value. `level` is empty for a numeric variable such as `age` |
 | `within` | The section or the class above the row |
-| `group`, `versus` | The column of the table, and what it is compared with. Two headings stand in one text, `Drug \| F` |
+| `group`, `versus` | The column of the table, and what it is compared with. Two labels stand in one text, `Drug \| F` |
 | `statistic` | For example `mean`, `n`, `percent` or `p` |
 | `value`, `text` | The number without rounding, and as it is printed |
 | `count`, `out_of` | The two numbers behind a percent |
@@ -57,9 +79,21 @@ numbers[numbers["row"] == "ECOG score, n (%) > 2"]
 Use `.numbers` to compare the table with the results of a second programmer, or to write a result into a
 sentence:
 
+=== "pandas"
+
+    ```python
+    men = numbers[(numbers["row"] == "Age (years) > Mean (SD)") & (numbers["group"] == "Men")]
+    text = men.set_index("statistic")["text"]
+    ```
+
+=== "Polars"
+
+    ```python
+    men = numbers.filter(row="Age (years) > Mean (SD)", group="Men")
+    text = dict(zip(men["statistic"], men["text"]))
+    ```
+
 ```python
-men = numbers[(numbers["row"] == "Age (years) > Mean (SD)") & (numbers["group"] == "Men")]
-text = men.set_index("statistic")["text"]
 f"The men were {text['mean']} years old (SD {text['sd']})."
 ```
 
@@ -73,7 +107,7 @@ The sentence then follows the data, and nobody copies a result by hand.
 table.explain("Mean (SD)", "Men")
 ```
 
-If two rows have the same text, write the heading first, then `>`:
+If two rows have the same text, write the label first, then `>`:
 
 ```python
 cell = table.explain("ECOG score > 2", "Men")
@@ -104,12 +138,13 @@ tr.Report(table).frame.head(4)
 ```
 
 To write it to a file, use `data=True` when you save: [Save the numbers beside the
-table](files.md#save-the-numbers-beside-the-table).
+table](files.md#save-the-numbers-beside-the-table). To compare the numbers of two dates: [What changed since the last data
+cut](data-cut.md).
 
 ## Print numbers that you calculated elsewhere
 
 Results can come from another program or from a published article. Put them in a data frame with one row for
-each cell of the table, and one column for each number. `ts.table()` without data starts an empty table, and
+each cell of the table, and one variable for each number. `ts.table()` without data starts an empty table, and
 `add_numbers` fills it:
 
 ```python
@@ -131,16 +166,16 @@ ts.table().add_numbers(
 
 | Argument | Meaning |
 |---|---|
-| `rows` | The column with the text of the rows |
-| `columns` | The column that says in which column of the table a number stands |
-| `stats` | What stands in a cell, with the names of your columns in braces. `:.1f` prints one decimal |
+| `rows` | The variable with the text of the rows |
+| `columns` | The variable that says in which column of the table a number stands |
+| `stats` | What stands in a cell, with the names of your variables in braces. `:.1f` prints one decimal |
 
 Nothing is calculated, only the decimals change. A missing number prints `NE`, not estimable. A note says
 that the numbers were calculated elsewhere.
 
 ### Put rows inside rows
 
-Name two columns in `rows`. The second one stands inside the first:
+Name two variables in `rows`. The second one stands inside the first:
 
 ```python
 terms = pd.DataFrame({
@@ -156,11 +191,11 @@ terms = pd.DataFrame({
     .add_numbers(
         terms, rows=["class", "term"], columns="arm", stats="{n:.0f} ({percent:.1f})"
     )
-    .column_headings(n={"Drug": 72, "Placebo": 86})
+    .column_labels(n={"Drug": 72, "Placebo": 86})
 )
 ```
 
-`column_headings(n=...)` prints the number of subjects below each heading.
+`column_labels(n=...)` prints the number of subjects below each label.
 
 ### Add them to a table that is calculated here
 
@@ -194,7 +229,7 @@ finished = pd.DataFrame({
 
 own = (
     tr.Report(finished, row_labels="label")
-    .column_headings({"placebo": "Placebo", "drug": "Drug"}, n={"Placebo": 86, "Drug": 72})
+    .column_labels({"placebo": "Placebo", "drug": "Drug"}, n={"Placebo": 86, "Drug": 72})
     .title("Table 1", "Overview of adverse events")
 )
 own
@@ -204,7 +239,7 @@ It has the same steps for the look, the page and the files as every table here. 
 write the percentages, the brackets and the rounding, and the report cannot explain a cell. Choose it if the
 numbers must come from a program that is already validated.
 
-If the rows have headings, name their column in `sections`:
+If the rows have labels, name their variable in `sections`:
 
 ```python
 frame = pd.DataFrame({
@@ -216,7 +251,7 @@ frame = pd.DataFrame({
 tr.Report(frame, row_labels="term", sections="class")
 ```
 
-If the labels already stand in one column, `indent` names a column that says how far each label is
+If the labels already stand in one variable, `indent` names a variable that says how far each label is
 indented: 0, 1 or 2.
 
 ## All arguments

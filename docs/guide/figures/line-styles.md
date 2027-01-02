@@ -52,8 +52,8 @@ for row, name in enumerate(names):
 symbols.x_axis(visible=False, limits=(-0.3, 6)).y_axis(visible=False).grid(visible=False)
 ```
 
-`"x"` and `"line"` are strokes. They have no inside, so there is no open one. `"+"` is a thin plus, `"plus"` a thick one. At the end of a bar, there is also
-`"arrow"`.
+`"x"` and `"line"` are strokes. They have no inside, so there is no open one. `"+"` is a thin plus, `"plus"` a thick
+one. At the end of a bar, there is also `"arrow"`.
 
 ```python
 curves.censored(marker="open circle", markersize=5)
@@ -79,13 +79,16 @@ Repeat a sign to put its lines closer together. In Python, a backslash in a text
 ```python
 births = pd.read_csv("data/births.csv")
 weights = ts.plot.boxplot(births, "birth_weight", by="smokes", id="mother")
-weights.group("yes", color="white", hatch="//")
+weights.group("yes", color="white", hatch="//").outliers(color="black")
 ```
+
+A circle is a value beyond the whiskers and has the color of its group. A white circle is invisible on white paper.
+`.outliers(color="black")` at the end gives the circles their own color.
 
 All groups at once, in the order of the legend:
 
 ```python
-weights.groups(colors=["white", "lightgray"], hatches=["", "//"])
+weights.groups(colors=["white", "lightgray"], hatches=["", "//"]).outliers(color="black")
 ```
 
 ## Outlines

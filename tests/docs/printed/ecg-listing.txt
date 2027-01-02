@@ -1,0 +1,35 @@
+                          Listing 16.2.8.2
+                        ECG: QTcF with flags
+                         Safety population
+────────────────────────────────────────────────────────────────────
+Treatment  Subject, age, sex  Visit     QTcF (ms)  Change (ms)  Flag
+────────────────────────────────────────────────────────────────────
+High Dose  01-701-1239, 56M   Baseline     433
+                              Week 8       453          20      A
+                              Week 16      437           4
+                              Week 24      466          33      AD
+
+           01-703-1258, 78F   Baseline     403
+                              Week 8       434          31      D
+                              Week 16      406           3
+                              Week 24      418          15
+
+           01-703-1295, 88F   Baseline     440
+                              Week 8       473          33      AD
+                              Week 16      458          18      A
+
+           01-704-1241, 86M   Baseline     419
+                              Week 8       452          33      AD
+
+           01-708-1347, 61F   Baseline     421
+                              Week 8       458          37      AD
+
+           01-709-1029, 82M   Baseline     416
+                              Week 8       423           7
+                              Week 16      427          11
+                              Week 24      450          34      D
+
+────────────────────────────────────────────────────────────────────
+… and 58 more rows. A file from .save() holds all of them.
+Flags: A, B, C = QTcF above 450, 480, 500 ms. D, E = increase above
+30, 60 ms.

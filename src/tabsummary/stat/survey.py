@@ -179,7 +179,7 @@ def survey_design(
             that is used again in another stratum is another cluster.
         total: Only if a large part of the population was drawn: how many clusters it
             has in each stratum (without clusters: how many people). One number, or a
-            column that says it for the stratum of the row. The standard error gets
+            variable that says it for the stratum of the row. The standard error gets
             smaller. SAS: ``TOTAL=``.
         missing: ``"exclude"``: rows without a value do not count at all, the default
             of SAS. ``"keep"``: they stay for the standard error, as in R and with
@@ -320,7 +320,7 @@ def survey_total(
     where: ArrayLike | None = None,
     confidence: float = 0.95,
 ) -> Answer:
-    """Estimate the sum of a column in the whole population.
+    """Estimate the sum of a variable in the whole population.
 
     With yes or no in ``x``, it is the number of people.
 
@@ -457,7 +457,7 @@ def survey_proportion(
 
     The proportion of rows with the event, between 0 and 1.
 
-    ``event`` is a column of yes or no: ``df["smoker"] == "Yes"``.
+    ``event`` is a variable of yes or no: ``df["smoker"] == "Yes"``.
 
     ``method`` is the way to the interval:
 
@@ -748,7 +748,7 @@ def _first_order(p: Floats, cov: Floats, n: int) -> float:
 def _generalized_effects(p: Floats, cov: Floats) -> Floats:
     """Eigenvalues of ``(C' D^-1 C)^-1 (C' D^-1 V D^-1 C)``, Rao and Scott (1984).
 
-    ``D`` holds the shares and ``C`` the contrasts that are no row and no column
+    ``D`` holds the proportions and ``C`` the contrasts that are no row and no column
     effect.
     """
 

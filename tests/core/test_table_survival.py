@@ -119,7 +119,7 @@ def test_one_statistic_stands_beside_the_name() -> None:
 
 
 def test_statistics_beside_each_other() -> None:
-    words = {"columns": ["arm", "statistics"]}
+    words = {"columns": ["arm", ts.STATS]}
     page = only_page(table(words=words, at=[4, 8], stats=["at risk", "event-free"]))
     assert [heading(c) for c in page.columns] == [
         ("Placebo", "At risk"), ("Placebo", "Event-free, %"),
@@ -387,7 +387,7 @@ def lung(**said: Any) -> pd.DataFrame:
     words = {"time": "time", "time_unit": "days", "event": {"event": 1}}
     columns = said.pop("columns", False)
     levels = {"sex": {"Men": 1, "Women": 2}}
-    made = ts.table(LUNG, id="row", columns=columns, levels=levels)
+    made = ts.table(LUNG, id=ts.ROW, columns=columns, levels=levels)
     out: pd.DataFrame = made.add_survival(**words, **said).numbers
     return out.fillna({"level": ""})
 

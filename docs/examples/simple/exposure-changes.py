@@ -23,16 +23,22 @@ safety = ts.subject_data(people, id="USUBJID", by="TRT01P")
             "TIMES": {"0": 0, "1": 1, "2 or more": ">=2"},
             "REASON": reasons,
         },
-        labels={"LONGEST": ""},
+        count_stats="n/N (%)",
     )
-    .add_count(label="Subjects with a dose delay")
-    .add_count(label="Dose delays", stats="events")
-    .add_part("Dose delays for each subject", data=people)
-    .add_count("TIMES", label="")
-    .add_part("Longest delay (days)", data=people)
-    .add_summary("LONGEST", stats=["n", "median", "min, max"])
-    .add_part("Reason (% of subjects with a dose delay)", data=delays)
-    .add_count("REASON", percent_of="with a record", label="")
+    .add_count(rows="Subjects with a dose delay")
+    .add_count(rows="Dose delays", stats="events")
+    .add_count("TIMES", label="Dose delays for each subject", data=people)
+    .add_summary(
+        "LONGEST",
+        label="Longest delay (days)",
+        data=people,
+        stats=["n", "median", "min, max"],
+    )
+    .add_count(
+        "REASON",
+        label="Reason (% of subjects with a dose delay)",
+        percent_of=ts.WITH_RECORD,
+    )
     .title("Table 14.1.8.3", "Dose delays", "Safety population")
     .save("dose-delays.pdf", "dose-delays.xlsx")
 )

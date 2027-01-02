@@ -1,4 +1,4 @@
-"""The statistics of a column of numbers or dates: a mean, a median, their intervals."""
+"""The statistics of a variable of numbers or dates: means, medians, their intervals."""
 
 from __future__ import annotations
 
@@ -15,12 +15,12 @@ from ._groups import many
 from ._words import PERCENTILE, ci
 
 MIDDLE = {"mean", "median", "q1", "q3"}
-"""What a column of dates has as well, always a date again. Also percentiles."""
+"""What a variable of dates has as well, always a date again. Also percentiles."""
 DATES = {"n", "N", "missing", "missing percent", "min", "max", *MIDDLE}
 
 
 def of_dates(name: str) -> bool:
-    """Does a column of dates have this statistic?"""
+    """Does a variable of dates have this statistic?"""
     return name in DATES or PERCENTILE.fullmatch(name) is not None
 
 

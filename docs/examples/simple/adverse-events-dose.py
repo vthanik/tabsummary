@@ -9,37 +9,31 @@ doses["ANY"] = doses[["SITEFL", "SYSTFL"]].max(axis=1)  # "Y" if one of them is 
 vaccinated = ts.subject_data(
     adsl, id="USUBJID", by="TRT01A", levels={"TRT01A": ["Vaccine", "Placebo"]}
 )
-stats = ["n (%)", "exact ci"]
+events = {
+    "Any adverse event": {"ANY": "Y"},
+    "Administration site event": {"SITEFL": "Y"},
+    "Systemic event": {"SYSTFL": "Y"},
+}
+
+# What stands where
+table = vaccinated.table(
+    doses,
+    columns=["TRT01A", ts.STATS],
+    sections="DOSE",
+    total=True,
+    percent_of=ts.WITH_RECORD,  # the subjects who got this dose
+    labels={"DOSE": "Dose"},
+    count_stats=["n/N (%)", "exact ci"],
+)
 
 # Subjects after each dose
-table = (
-    vaccinated.table(
-        doses,
-        columns=["TRT01A", "statistics"],
-        sections="DOSE",
-        total=True,
-        percent_of="with a record",  # the subjects who got this dose
-    )
-    .add_count(label="Any adverse event", where={"ANY": "Y"}, stats=stats)
-    .add_count(label="Administration site event", where={"SITEFL": "Y"}, stats=stats)
-    .add_count(label="Systemic event", where={"SYSTFL": "Y"}, stats=stats)
-)
+table = table.add_count(rows=events)
 
 # Each subject once, over both doses
-table = (
-    table.add_part("Per subject", sections=[])
-    .add_count(label="Any adverse event", where={"ANY": "Y"}, stats=stats)
-    .add_count(label="Administration site event", where={"SITEFL": "Y"}, stats=stats)
-    .add_count(label="Systemic event", where={"SYSTFL": "Y"}, stats=stats)
-)
+table = table.add_count(label="Per subject", rows=events, sections=[])
 
 # Doses: the number of the dose takes the place of the subject
-table = (
-    table.add_part("Per dose", id="DOSEID", sections=[])
-    .add_count(label="Any adverse event", where={"ANY": "Y"}, stats=stats)
-    .add_count(label="Administration site event", where={"SITEFL": "Y"}, stats=stats)
-    .add_count(label="Systemic event", where={"SYSTFL": "Y"}, stats=stats)
-)
+table = table.add_count(label="Per dose", rows=events, id="DOSEID", sections=[])
 
 table = table.title(
     "Table 14.3.1.13",

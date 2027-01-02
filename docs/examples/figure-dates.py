@@ -1,6 +1,6 @@
 """Figure: Enrollment by month
 
-Each bar is a calendar month, and its height is the number of patients enrolled. The column contains dates,
+Each bar is a calendar month, and its height is the number of patients enrolled. The variable contains dates,
 so the axis is a calendar with the year below the months.
 """
 

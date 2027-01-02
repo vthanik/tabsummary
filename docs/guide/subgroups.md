@@ -1,6 +1,6 @@
 # Subgroups
 
-A subgroup is a part of the subjects, such as women, or patients with stage III. This page shows how to put one or
+A subgroup is a part of the subjects, such as women, or those with stage III. This page shows how to put one or
 several subgroups into a table. In all of them, `N` is the number of subjects in the subgroup, and the percentages are
 based on it.
 
@@ -20,11 +20,11 @@ efficacy = ts.subject_data(
     },
     labels={"SEX": "Sex", "STAGE": "Stage"},
 )
-response = {"label": "Objective response", "where": {"BOR": ["CR", "PR"]}}
+response = {"rows": "Objective response", "where": {"BOR": ["CR", "PR"]}}
 ```
 
-`response` holds the words of a row that several tables below share. It counts the patients whose best response, in the
-column `BOR`, is complete (`CR`) or partial (`PR`).
+`response` holds the words of a row that several tables below share. It counts the subjects whose best response, in the
+variable `BOR`, is complete (`CR`) or partial (`PR`).
 
 | You want | Write |
 |---|---|
@@ -36,8 +36,8 @@ column `BOR`, is complete (`CR`) or partial (`PR`).
 
 ## Show all subjects and each subgroup
 
-`subgroups` of the table repeats the rows for all subjects and for each value of the columns. Each subject is counted
-once in every column that you name, here once by sex and once by stage:
+`subgroups` of the table repeats the rows for all subjects and for each value of the variables. Each subject is counted
+once in every variable that you name, here once by sex and once by stage:
 
 ```python
 efficacy.table(subgroups=["SEX", "STAGE"]).add_count(**response)
@@ -45,10 +45,14 @@ efficacy.table(subgroups=["SEX", "STAGE"]).add_count(**response)
 
 The row with the name of a subgroup shows its N.
 
-A subgroup is a column of the subject data. For "65 or older", make the column before you call `ts.subject_data()`:
+A subgroup comes from a variable of the subject data. For a number such as the age, write the categories in `levels`:
 
 ```python
-adsl["AGE65"] = (adsl["AGE"] >= 65).map({True: "65 or older", False: "Below 65"})
+efficacy.table(
+    subgroups="AGE",
+    levels={"AGE": {"Below 65": "<65", "65 or older": ">=65"}},
+    labels={"AGE": "Age (years)"},
+).add_count(**response)
 ```
 
 ## Compare the treatments in each subgroup
@@ -61,8 +65,8 @@ efficacy.table(subgroups=["SEX", "STAGE"]).add_count(**response).add_comparison(
 )
 ```
 
-A subgroup has fewer patients than the study, so its interval is wider. A difference between two subgroups can be due to
-chance. The interaction p-value tests whether the effect differs between them. It has one value for each column.
+A subgroup has fewer subjects than the study, so its interval is wider. A difference between two subgroups can be due to
+chance. The interaction p-value tests whether the effect differs between them. It has one value for each variable.
 
 | Result | Test of the interaction |
 |---|---|
@@ -96,17 +100,17 @@ The same steps work for times to an event, and `stats="events/n"` keeps each sub
 efficacy.table(sections="SEX").add_count(**response)
 ```
 
-Two columns make sections within sections, for every combination of stage and sex:
+Two variables make sections within sections, for every combination of stage and sex:
 
 ```python
 efficacy.table(sections=["STAGE", "SEX"]).add_count(**response)
 ```
 
-Combinations quickly become small. In the table above, the smallest group has 13 patients.
+Combinations quickly become small. In the table above, the smallest group has 13 subjects.
 
 ## Place the subgroups side by side
 
-`columns` takes a list. The first column stands on top:
+`columns` takes a list. The first variable stands on top:
 
 ```python
 efficacy.table(columns=["TRT01P", "SEX"]).add_count(**response)
@@ -122,7 +126,7 @@ efficacy.table(columns=["SEX", "TRT01P"]).add_count(**response).add_comparison(
 
 ## Make a table for each subgroup
 
-In a study report, each subgroup often has its own page. `pages` divides the table, and N in the column headings is that
+In a study report, each subgroup often has its own page. `pages` divides the table, and N in the column labels is that
 of the subgroup:
 
 ```python
@@ -163,7 +167,7 @@ women = ts.subject_data(
 women.table().add_count(**response)
 ```
 
-`where` in `.table()` filters records, such as adverse events, and leaves N as it is. So it refuses a column of the
+`where` in `.table()` filters records, such as adverse events, and leaves N as it is. So it refuses a variable of the
 subject data:
 
 ```{.python .error}

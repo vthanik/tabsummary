@@ -18,6 +18,7 @@ from .._data import Data, is_frame
 from .._errors import InputError, one_of
 from .._groups import Group, levels_of, not_shown
 from .._order import least_note
+from .._package_words import ALPHABET, N
 from ..stat._answer import Answer
 from . import _levels, _read
 from ._base import Draft
@@ -45,7 +46,7 @@ class Terms:
     levels: list[str]
     """The levels of ``stack=``."""
     title: str = ""
-    """What stands above the names. The bare name of a column tells a reader nothing."""
+    """What stands above the names. The bare name of a variable says nothing."""
 
     @property
     def asked(self) -> Ask:
@@ -89,7 +90,7 @@ def read_terms(
     name: str, data: Any, column: Any, words: Mapping[str, Any], *,
     heading: str | None = None, stack: str | None = None, at_least: Any = None,
     sort: Any = None, ascending: Any = None, at_risk: Any = None,
-    percent_of: str = GROUP, confidence: float = 0.95, line: str = "line",
+    percent_of: Any = N, confidence: float = 0.95, line: str = "line",
     known_order: bool = False,
 ) -> tuple[Terms, Draft]:  # fmt: skip
     """Count the subjects.
@@ -101,7 +102,7 @@ def read_terms(
     from ..stat._input import confidence_level
 
     data, column = _read.split_first(data, column)
-    if percent_of != GROUP:
+    if percent_of is not N:
         words = _with_people(data, words)
     asked = _read.question(name, data, words, events=True)
     asked.confidence = confidence_level(confidence)
@@ -113,7 +114,7 @@ def read_terms(
             "100% is not known." + _ONLY_ROWS * (name == "bars")
         )
     columns = [c for c in (heading, column, stack) if c is not None]
-    for one, word in ((heading, "heading="), (stack, "stack=")):
+    for one, word in ((heading, "sections="), (stack, "stack=")):
         if one is not None:
             asked.data.need(one, word)
     if stack is not None and stack not in asked.levels:
@@ -159,7 +160,7 @@ def _check_order_words(asked: Ask, path: Sequence[str]) -> None:
         if name in asked.levels and not (isinstance(sort, Mapping) and name in sort):
             raise InputError(
                 f"ascending=: levels= gives the order of {name}. To sort it, name it "
-                f'in sort= too: sort={{{name!r}: "alphabet"}}.'
+                f"in sort= too: sort={{{name!r}: {ALPHABET}}}."
             )
     said = asked.levels.get(path[-1])
     if len(path) < 2 or path[-1] in asked.below or not isinstance(said, Mapping):
@@ -312,8 +313,8 @@ def _several(asked: Ask, column: str, stack: str) -> bool:
 
 
 _ONLY_ROWS = (
-    ' If only subjects with a row count, write percent_of="with a record", or the '
-    'column that tells 100% apart, such as percent_of="visit".'
+    " If only subjects with a row count, write percent_of=ts.WITH_RECORD, or the "
+    'variable that tells 100% apart, such as percent_of="visit".'
 )
 
 

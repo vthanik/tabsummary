@@ -226,8 +226,8 @@ def test_few_rows_and_missing_values():
 @pytest.mark.parametrize(
     ("more", "says"),
     [
-        ({"x": None}, "name the column with the time"),
-        ({"id": None}, "name the column with the subject"),
+        ({"x": None}, "name the variable with the time"),
+        ({"id": None}, "name the variable with the subject"),
         ({"x": "r"}, "must be numeric"),
         ({"x": "date"}, "Calculate the days first"),
         ({"marks": {"M": {"day": "date"}}}, "Use dates everywhere"),

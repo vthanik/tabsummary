@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 from ._errors import InputError
-from ._print import Places
+from ._print import Places, is_precision
 from ._words import (
     CENTRE,
     MEASURED,
@@ -15,6 +16,8 @@ from ._words import (
     SPREAD,
     WHOLE,
     Slot,
+    by_keyword,
+    is_statistic,
     kind_of,
 )
 
@@ -38,9 +41,9 @@ ERRORS = {SHARE: ".2f", "ratio": ".3f"}
 decimal more than the estimate has."""
 
 
-def _without_sign(precision: str) -> str:
+def _without_sign(precision: Any) -> Any:
     """``".1%"`` and ``"xx.x%"`` without the sign."""
-    if not precision.endswith("%"):
+    if precision is None or not precision.endswith("%"):
         return precision
     return precision[:-1] + "f" * precision.startswith(".")
 
@@ -49,10 +52,13 @@ def _without_sign(precision: str) -> str:
 class Step:
     """One ``.precision()``."""
 
-    what: str | Mapping[str, str]
-    """The format of all measured numbers, or of each statistic by its name."""
+    what: str | Mapping[str, str | None]
+    """The format of all measured numbers, or of each statistic by its name. A name
+    with None: a function of the theme, which `tabreport` prints."""
     of_rows: bool = False
     """Does it name its rows, ``.precision(rows=)``? Then it wins over the others."""
+    of_theme: bool = False
+    """Is it of a theme? Then every step of the table wins over it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,8 +78,14 @@ class Look:
         a percent, and a difference of means as a mean. ``measure``: its name,
         ``"risk ratio"``.
         """
+        return self.chosen(slot, kind, measure)[0]
+
+    def chosen(
+        self, slot: Slot, kind: str | None = None, measure: str | None = None
+    ) -> tuple[str, bool]:
+        """The same, and whether the table says it, so that a theme leaves it."""
         if slot.precision is not None:
-            return slot.precision
+            return slot.precision, True
         effect = kind_of(slot.name) == "effect"
         if slot.name == "se" and kind in ERRORS:
             return self._error(kind)
@@ -90,11 +102,14 @@ class Look:
             words = ["difference", name]
         elif kind == SHARE:
             words = ["percent", name]
-        words += [slot.base] + (["ci"] if slot.name != slot.base else [])
+        words += [slot.base]
+        if slot.name != slot.base:  # a theme can name "mean ci" alone
+            words += ["ci", f"{slot.base} ci", slot.name]
         out = DEFAULTS.get(kind, CENTRE)
-        best = (False, 0)
+        best, own = (False, False, 0), False
         for i, step in enumerate(self.steps):
-            said = []  # how exactly the step names this number, and its decimals
+            # How exactly the step names this number, and its decimals.
+            said: list[tuple[int, str | None]] = []
             if isinstance(step.what, str):
                 said = [(0, step.what)] if kind in MEASURED else []
             else:
@@ -107,18 +122,44 @@ class Look:
                 ]  # fmt: skip
             self.used.update([i] if said else [])
             for at, text in said:
-                if (step.of_rows, at) >= best:
-                    best, out = (step.of_rows, at), text
-        return out
+                if (key := (not step.of_theme, step.of_rows, at)) >= best:
+                    best, own = key, text is not None
+                    out = DEFAULTS.get(kind, CENTRE) if text is None else text
+        return out, own
 
-    def _error(self, kind: str) -> str:
+    def _error(self, kind: str) -> tuple[str, bool]:
         """The precision of the standard error of a percent, or of a ratio."""
-        out = ERRORS[kind]
+        out, own = ERRORS[kind], False
         for i, step in enumerate(self.steps):
-            if not isinstance(step.what, str) and "se" in step.what:
+            if not isinstance(step.what, str) and step.what.get("se"):
                 self.used.add(i)
-                out = step.what["se"]
-        return _without_sign(out)
+                out, own = str(step.what["se"]), True
+        return _without_sign(out), own
+
+
+def of_theme(said: Iterable[Mapping[str, Any]]) -> list[Step]:
+    """The steps ``.precision()`` of a theme, which serves many tables.
+
+    What only `tabreport` can print, such as a function, is left to it.
+    """
+    out = []
+    for words in said:
+        every = words.get("format")
+        if isinstance(every, str) and is_precision(every):
+            out.append(Step(every, of_theme=True))
+        named = {by_keyword(k): v for k, v in words.items() if k != "format"}
+        known = {k: v if _fits(k, v) else None for k, v in named.items()
+                 if is_statistic(Slot(k).base)}  # fmt: skip
+        out += [Step(known, of_theme=True)] if known else []
+    return out
+
+
+def _fits(name: str, text: Any) -> bool:
+    try:
+        check_fits(Slot(name).base, text if is_precision(text) else "")
+    except InputError:
+        return False
+    return is_precision(text)
 
 
 def check_fits(name: str, text: str) -> None:

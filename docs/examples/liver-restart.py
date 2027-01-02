@@ -19,7 +19,7 @@ safety = ts.subject_data(
     safety.table(
         adliver,
         where={"RESTART": "Yes"},
-        percent_of="non-missing",
+        percent_of=ts.NON_MISSING,
         levels={
             "RESTDOSE": ["Same dose", "Reduced dose"],
             "PEAK": {
@@ -36,8 +36,9 @@ safety = ts.subject_data(
             "PEAKBILI": "Highest bilirubin before the restart",
             "RESULT": "After the restart",
         },
+        count_stats="n/N (%)",
     )
-    .add_count(label="Subjects who started again", percent_of="N")
+    .add_count(rows="Subjects who started again", percent_of=ts.N)
     .add_count("RESTDOSE", "PEAK", "PEAKBILI", "RESULT")
     .add_footnote({"ALT": "alanine aminotransferase", "ULN": "upper limit of normal"})
     .title(

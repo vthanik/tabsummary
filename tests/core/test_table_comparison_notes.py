@@ -82,7 +82,7 @@ def test_subjects_that_are_excluded_from_most_rows() -> None:
 
 @pytest.mark.parametrize("to", [{}, {"to": "Placebo"}])
 def test_a_note_names_exactly_the_rows_without_a_p_value(to: dict[str, str]) -> None:
-    table = STUDY.table(events("t2")).add_count(label="Any").add_count("term")
+    table = STUDY.table(events("t2")).add_count(rows="Any").add_count("term")
     assert p_notes(table.add_comparison("p-value", **to)) == [
         "p-value: chi-square test.",
         "p-value: not estimable for Any and term, t2.",
@@ -127,7 +127,7 @@ def test_a_correction_needs_several_treatments() -> None:
 
 
 def test_no_correction_is_claimed_if_nothing_was_tested() -> None:
-    table = STUDY.table().add_count(label="All")
+    table = STUDY.table().add_count(rows="All")
     table = table.add_comparison("p-value", to="Placebo", correct_for="holm")
     assert only_page(table).notes[0] == "p-value: not estimable for All."
     assert not any("adjusted" in note for note in only_page(table).notes)

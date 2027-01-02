@@ -32,8 +32,8 @@ values = (
 hours = [name for name in values.columns if name not in ("TRT01A", "USUBJID")]
 listing = (
     tr.Report(values, row_labels="USUBJID", sections="TRT01A")
-    .row_labels(heading="Subject")
-    .column_headings({"Hours after the dose": {hour: hour for hour in hours}})
+    .column_labels(row_labels="Subject")
+    .column_labels({"Hours after the dose": {hour: hour for hour in hours}})
     .add_footnote(
         "Sample taken 25 minutes late", rows={"USUBJID": "01-701-1111"}, columns="4"
     )

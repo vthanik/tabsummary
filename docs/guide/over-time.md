@@ -28,6 +28,9 @@ safety = ts.subject_data(
 )
 ```
 
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
 ## Summarize one test at each visit
 
 Choose the test in `where`, and put the visit into `sections`. Then summarize the value:
@@ -45,7 +48,7 @@ Choose the test in `where`, and put the visit into `sections`. Then summarize th
 ```
 
 `levels={"AVISIT": "AVISITN"}` sorts the visits by their number. `n` decreases from visit to visit because
-subjects leave the study. N in the heading is the number of subjects in the treatment and does not change.
+subjects leave the study. N in the column label is the number of subjects in the treatment and does not change.
 
 If you forget to choose a test, a subject has several rows at a visit, and the table stops:
 
@@ -55,7 +58,7 @@ safety.table(advs, sections="AVISIT").add_summary("AVAL")
 
 ## Summarize every test at each visit
 
-Name two columns in `sections`, the test first. Each test gets a block, with its visits inside:
+Name two variables in `sections`, the test first. Each test gets a block, with its visits inside:
 
 ```python
 (
@@ -116,7 +119,7 @@ test](files.md#one-file-for-each-page-value).
 
 ## Show the value and the change from baseline
 
-Name both columns, one below the other:
+Name both variables, one below the other:
 
 ```python
 (
@@ -130,17 +133,18 @@ Name both columns, one below the other:
 )
 ```
 
-The change from baseline must be a column of your data. The package does not calculate it, because the
+The change from baseline must be a variable of your data. The package does not calculate it, because the
 definition of baseline is part of the analysis plan.
 
-To show the two side by side, add `"variables"` to `columns`:
+To show the two side by side, add `ts.VARIABLES` to `columns`. The example
+[Change beside the value](../examples/lab-change-beside.md) prints a whole laboratory table in this way:
 
 ```python
 (
     safety.table(
         advs,
         where={"PARAMCD": ["SYSBP", "DIABP"]},
-        columns=["TRT01A", "variables"],
+        columns=["TRT01A", ts.VARIABLES],
         sections=["PARAM", "AVISIT"],
         levels={"AVISIT": "AVISITN"},
         labels={"CHG": "Change"},
@@ -152,29 +156,29 @@ To show the two side by side, add `"variables"` to `columns`:
 | `columns` | Shown in columns |
 |---|---|
 | Left out | The treatments |
-| `["TRT01A", "variables"]` | The value and the change, within each treatment |
-| `["TRT01A", "statistics"]` | The statistics, within each treatment |
-| `"statistics"` | The statistics only |
+| `["TRT01A", ts.VARIABLES]` | The value and the change, within each treatment |
+| `["TRT01A", ts.STATS]` | The statistics, within each treatment |
+| `ts.STATS` | The statistics only |
 
 ## Show the statistics in columns
 
-With `columns="statistics"`, the treatments stand in the rows. Name them in `sections`:
+With `columns=ts.STATS`, the treatments stand in the rows. Name them in `sections`:
 
 ```python
 (
     safety.table(
         advs,
         where={"PARAMCD": ["SYSBP", "DIABP"], "AVISIT": ["Baseline", "Week 24"]},
-        columns="statistics",
+        columns=ts.STATS,
         sections=["PARAM", "TRT01A", "AVISIT"],
     )
     .add_summary("AVAL", stats=["n", "mean", "sd", "median", "min", "max"])
-    .section_headings("column")
-    .row_labels("Visit")
+    .section_labels(own_column=True)
+    .column_labels(row_labels="Visit")
 )
 ```
 
-`.section_headings("column")` gives each section a column of its own. To add a block for all treatments
+`.section_labels(own_column=True)` gives each section a column of its own. To add a block for all treatments
 together, give it a name in `levels`: [the complete example](../examples/vital-statistics.md).
 
 ## Compare with placebo at each visit
@@ -209,7 +213,7 @@ see [Models](models.md).
 
 ## Count categories at each visit
 
-For a column with text, use `add_count`. `percent_of="non-missing"` takes the subjects with a result at
+For a variable with text, use `add_count`. `percent_of=ts.NON_MISSING` takes the subjects with a result at
 the visit as 100%. Here each subject has an ECG finding, and its change from baseline:
 
 ```python
@@ -219,7 +223,7 @@ adegint = pd.read_csv("data/adegint.csv")
         adegint,
         where={"AVISIT": ["Baseline", "Week 24"]},
         sections="AVISIT",
-        percent_of="non-missing",
+        percent_of=ts.NON_MISSING,
         levels={
             "AVALC": [
                 "Normal",
@@ -260,13 +264,24 @@ chicks = pd.read_csv("data/chicks.csv")
 If a subject has two rows for the same visit, the package does not choose one of them. It stops with a
 message:
 
+=== "pandas"
+
+    ```python
+    twice = pd.concat([chicks, chicks.query("chick == 1 and day == 6")])
+    ```
+
+=== "Polars"
+
+    ```python
+    twice = pl.concat([chicks, chicks.filter(chick=1, day=6)])
+    ```
+
 ```{.python .error}
-twice = pd.concat([chicks, chicks.query("chick == 1 and day == 6")])
 ts.table(twice, id="chick", columns="diet", sections="day").add_summary("weight")
 ```
 
-- The rows are different tests: choose one in `where`, or name the column in `sections` or `pages`.
-- The rows are time points within the visit: name both columns, for example `sections=["AVISIT", "ATPT"]`.
+- The rows are different tests: choose one in `where`, or name the variable in `sections` or `pages`.
+- The rows are time points within the visit: name both variables, for example `sections=["AVISIT", "ATPT"]`.
 - One of the rows is for the analysis: choose it with `where`, for example `where={"ANL01FL": "Y"}`.
 
 ## All arguments

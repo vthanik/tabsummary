@@ -16,7 +16,7 @@
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject. `by` names the column with the groups. A subject
+:   Data frame with one row for each subject. `by` names the variable with the groups. A subject
     without a group was not randomized and counts as excluded. After
     [`ts.subject_data`](../subject_data.md), leave out `data`, `id` and `by`.
 
@@ -29,7 +29,7 @@
 
     - If the data contain only randomized subjects: a dictionary with your own reasons and their
       numbers, for example `excluded={"Declined": 16, "Too ill": 5}`.
-    - If the data contain the others too: a column with the reason, for example
+    - If the data contain the others too: a variable with the reason, for example
       `excluded="why_excluded"`, or any other form of `stopped`.
 
     If you leave out `assessed` and `excluded`, and every subject has a group, the figure starts
@@ -42,24 +42,24 @@
 
 `not_received`
 :   Why subjects did not receive the treatment, written in the forms of `stopped`, for example
-    `not_received="why_not"`, a column with the reason. Without `received`, all other subjects count
+    `not_received="why_not"`, a variable with the reason. Without `received`, all other subjects count
     as treated. With both, the two must agree.
 
 `stopped`
 :   Subjects who discontinued, and why. `excluded`, `not_received`, `lost` and `left_out` accept the
     same forms.
 
-    - A column with the reason, empty for all others, for example `stopped="DCSREAS"`, where
-      `DCSREAS` is the reason for discontinuation. If the column also has a value such as
+    - A variable with the reason, empty for all others, for example `stopped="DCSREAS"`, where
+      `DCSREAS` is the reason for discontinuation. If the variable also has a value such as
       `Completed`, select the rows with a condition, as below. Otherwise these subjects count too.
     - A condition, without a reason, for example `stopped={"EOSSTT": "DISCONTINUED"}`, where `EOSSTT` is
       the status at the end of the study.
     - Your own text for each reason, with its condition, for example `stopped={"Withdrew consent":
       {"DCSREAS": "Withdrawal by subject"}}`.
-    - A column and a condition that selects rows, for example `stopped={"value": "DCSREAS", "where":
+    - A variable and a condition that selects rows, for example `stopped={"value": "DCSREAS", "where":
       {"EOSSTT": "DISCONTINUED"}}`. An empty reason is shown as `Reason not recorded`.
-    - A column of another data frame, for example `stopped={"data": ends, "value": "reason"}`. `"where"`
-      selects its rows, and `"id"` names its subject column if it differs.
+    - A variable of another data frame, for example `stopped={"data": ends, "value": "reason"}`. `"where"`
+      selects its rows, and `"id"` names its subject variable if it differs.
 
     The most frequent reason comes first, `Other` last. Two reasons for one subject raise an error.
 
@@ -109,7 +109,7 @@ Without further parameters, the figure shows how many subjects each group has:
 trial.plot.flow()
 ```
 
-Without `ts.subject_data`, pass the data frame and its columns. `liver` has the patients of a trial
+Without `ts.subject_data`, pass the data frame and its variables. `liver` has the patients of a trial
 in liver disease:
 
 ```python
@@ -138,23 +138,25 @@ complete = trial.plot.flow(
 complete
 ```
 
-### `assessed=` and `excluded=`: before the randomization
+### `assessed=`: how many were assessed
 
-`adsl` contains only randomized subjects. State how many were assessed, and why the others were
-excluded:
-
-```python
-trial.plot.flow(assessed=306, excluded={"Did not pass the screening": 52})
-```
-
-The number assessed is enough. The reasons are optional:
+`adsl` contains only randomized subjects, 254 of them. State how many were assessed for eligibility. The others
+were excluded:
 
 ```python
 trial.plot.flow(assessed=306)
 ```
 
+### `excluded=`: why subjects were not randomized
+
+Give each reason with its number. Together with the randomized subjects, they must add up to `assessed`:
+
+```python
+trial.plot.flow(assessed=306, excluded={"Did not pass the screening": 52})
+```
+
 If the data also contain the subjects who were not randomized, you need no numbers. They are
-the ones without a group. `excluded` then names the column with the reason:
+the ones without a group. `excluded` then names the variable with the reason:
 
 ```python
 small = pd.DataFrame(
@@ -172,17 +174,25 @@ simulated = ts.subject_data(
 simulated.plot.flow(excluded="why_excluded")
 ```
 
-### `received=` and `not_received=`: who received the treatment
+### `received=`: who received the treatment
 
-`received` is a condition, and `not_received` the column with the reason of the others:
+`received` is a condition. The box of each group then counts who received the treatment and who did not:
 
 ```python
-simulated.plot.flow(received={"treated": "yes"}, not_received="why_not")
+simulated.plot.flow(received={"treated": "yes"})
+```
+
+### `not_received=`: why subjects did not receive it
+
+`not_received` names the variable with the reason. All subjects without a reason count as treated:
+
+```python
+simulated.plot.flow(not_received="why_not")
 ```
 
 ### `stopped=`: who discontinued, and why
 
-A column with the reason. It is empty for subjects who did not stop:
+A variable with the reason. It is empty for subjects who did not stop:
 
 ```python
 trial.plot.flow(stopped="DCSREAS")
@@ -230,7 +240,7 @@ ts.plot.flow(
 )
 ```
 
-A column of another data frame. `adds` has a row for each subject and period, and `"where"` selects the
+A variable of another data frame. `adds` has a row for each subject and period, and `"where"` selects the
 subjects who withdrew in the first period:
 
 ```python
@@ -252,22 +262,27 @@ These subjects have their own line and are not counted again under `Stopped trea
 trial.plot.flow(lost={"DCSREAS": "Lost to follow-up"}, stopped="DCSREAS")
 ```
 
-### `analyzed=` and `left_out=`: the analysis
+### `analyzed=`: who is in the analysis
 
-`left_out` shows the reasons why subjects are missing from the analysis. Here, they are in a data frame of
-their own:
+`EFFFL` is `Y` for the subjects in the efficacy analysis. The box also counts those who were left out:
 
 ```python
-adexcl = pd.read_csv("data/adexcl.csv")
-trial.plot.flow(
-    analyzed={"EFFFL": "Y"}, left_out={"data": adexcl, "value": "REASON"}
-)
+trial.plot.flow(analyzed={"EFFFL": "Y"})
 ```
 
 Several analyses, each with its name:
 
 ```python
 trial.plot.flow(analyzed={"Efficacy": {"EFFFL": "Y"}, "Safety": {"SAFFL": "Y"}})
+```
+
+### `left_out=`: why subjects are not in the analysis
+
+Here, the reasons are in a data frame of their own. All subjects without a reason count as analyzed:
+
+```python
+adexcl = pd.read_csv("data/adexcl.csv")
+trial.plot.flow(left_out={"data": adexcl, "value": "REASON"})
 ```
 
 ### Change the texts

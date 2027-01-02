@@ -67,12 +67,8 @@ def test_the_ranks_test_the_numbers_of_the_table_on_every_page(
 ) -> None:
     data = trial()
     table = of(data).table(pages="sex")
-    steps = [
-        lambda t: t.add_part("One").add_count("grade"),
-        lambda t: t.add_part("Two").add_summary("chg", stats="median"),
-    ]
-    for step in steps if counts_first else steps[::-1]:
-        table = step(table)
+    steps = [table.add_count("grade"), table.add_summary("chg", stats="median")]
+    table = ts.concat(steps if counts_first else steps[::-1])
     found = values(table.add_comparison("p-value", tests="wilcoxon"))
     for sex in "FM":
         own = data[data["sex"] == sex]
@@ -169,7 +165,7 @@ def test_one_name_in_a_list_is_the_name() -> None:
 @pytest.mark.parametrize(
     ("said", "word"),
     [
-        ({"to": ["Placebo", "Low"]}, "to="),
+        ({"to": ["Placebo", 3]}, "to="),
         ({"to": []}, "to="),
         ({"to": {"arm": "Placebo"}}, "to="),
         ({"to": 3}, "to="),
@@ -397,6 +393,13 @@ def test_a_row_without_any_comparison_is_named() -> None:
     assert not any("not compared" in note for note in notes(both))
 
 
+def test_a_row_with_only_a_number_has_no_note_on_percentages() -> None:
+    table = of(two_arms()).table().add_summary("chg", stats="mean")
+    table = table.add_count("resp", where={"resp": "Y"}, stats="n")
+    found = table.add_comparison("difference (ci)", to="Placebo", covariates="base")
+    assert not any("not compared" in note for note in notes(found))
+
+
 def test_only_percentages_with_a_difference_and_covariates_stop() -> None:
     table = of(two_arms()).table().add_count("resp", where={"resp": "Y"})
     for what in ("difference (ci)", "risk ratio (ci)"):
@@ -460,7 +463,7 @@ def test_a_standardized_difference_with_covariates_says_what_to_write() -> None:
 def test_a_confidence_interval_below_a_percentage_is_not_compared_again() -> None:
     table = of(two_arms()).table()
     table = table.add_count("sex", stats=["n (%)", "percent ci"])
-    table = table.add_count(label="Yes", where={"resp": "Y"}, stats=["n (%)", "ci"])
+    table = table.add_count(rows="Yes", where={"resp": "Y"}, stats=["n (%)", "ci"])
     table = table.add_summary("chg", stats=["mean", "ci"])
     page = only_page(
         table.add_comparison("difference (ci)", "p-value", to="Placebo", each="row")
@@ -511,8 +514,8 @@ def test_the_note_of_a_cox_model_with_covariates_names_ties_and_interval() -> No
     data = two_arms().assign(
         time=lambda d: d["base"].rank(), event=lambda d: d["resp"].eq("Y").astype(int)
     )
-    table = of(data).table().add_survival(
-        time="time", event={"event": 1}, time_unit="days"
+    table = (
+        of(data).table().add_survival(time="time", event={"event": 1}, time_unit="days")
     )
     said = {"to": "Placebo", "covariates": "chg"}
     text = "Hazard ratio: Cox model with chg, Efron method for ties, "
@@ -527,7 +530,7 @@ def test_the_note_of_a_cox_model_with_covariates_names_ties_and_interval() -> No
 
 def test_explain_names_the_row_of_a_comparison() -> None:
     table = of(two_arms()).table().add_count("grade").add_summary("chg", stats="mean")
-    table = table.add_count(label="Yes", where={"resp": "Y"})
+    table = table.add_count(rows="Yes", where={"resp": "Y"})
     table = table.add_comparison("difference (ci)", to="Placebo")
     for name, said in {"2": "grade: 2", "chg": "chg", "Yes": "Yes"}.items():
         text = table.explain(name, "High minus Placebo").text
@@ -773,8 +776,10 @@ def test_a_p_value_alone_names_who_is_not_in_the_model() -> None:
 def test_a_subgroup_without_an_answer_is_named_without_advice() -> None:
     data = trial().assign(time=lambda d: d["base"].rank(), event=1)
     data.loc[data["site"].eq("B") & data["arm"].eq("Placebo"), "event"] = 0
-    table = of(data).table(subgroups="site").add_survival(
-        time="time", event={"event": 1}, time_unit="days", stats="events"
+    table = (
+        of(data)
+        .table(subgroups="site")
+        .add_survival(time="time", event={"event": 1}, time_unit="days", stats="events")
     )
     said = {"to": "Placebo"}
     found = " ".join(notes(table.add_comparison("hazard ratio (ci)", **said)))
@@ -812,7 +817,7 @@ def test_a_change_is_recognized_as_before() -> None:
         other = r.random(size) < r.choice([0, 0.18, 0.25, 1])
         value = np.where(other, r.normal(80, 9, size), start + change).round(1)
         value[0] = np.nan
-        said.append(is_change(value, change, subject))
+        said += is_change(value[None], change, subject).tolist()
         assert said[-1] == baseline_known(value, change, subject), size
     assert 10 < sum(said) < 50
 

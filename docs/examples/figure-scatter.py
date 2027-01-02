@@ -27,7 +27,7 @@ figure = ts.plot.scatter(
 )
 
 (
-    tr.Report(figure)
+    tr.Report(figure.theme("journal"))
     .title("Figure 2", "Mother's weight and birth weight")
     .save(
         "figure-scatter.pdf",

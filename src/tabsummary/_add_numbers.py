@@ -16,11 +16,12 @@ import numpy as np
 from . import _print
 from ._arrange import Arranged, Body, Leaf, Line, Pairs, RowStep
 from ._board import P_NAME, Have
-from ._cells import MISSING
-from ._data import Data, Mask, plain, text_of
+from ._cells import MISSING, Records
+from ._data import Codes, Data, Mask, plain, text_of
 from ._errors import InputError, nearest
 from ._explain import Behind
-from ._groups import many
+from ._groups import People, many
+from ._patterns import spread
 from ._precision import Look
 from ._print import is_precision
 from ._words import NAMES, Pattern, Slot
@@ -83,11 +84,46 @@ class Numbers(RowStep):
         return ", ".join(f"{n} {v!r}" for n, v in said.items())
 
 
+class Places(Records):
+    """The sections that only the finished numbers know. Nobody stands behind a row."""
+
+    def __init__(self, people: People, data: Data, **words: Any) -> None:
+        said = {**(words.get("usual") or {}), **(words.get("levels") or {})}
+        said = spread(said, data.names, "levels=")
+        mine = {n: data.codes(n)[1] for n in data.names if n not in said}
+        words["levels"] = {**mine, **(words.get("levels") or {})}
+        super().__init__(people, data, **words)
+
+    def _find(self) -> Codes:
+        return np.zeros(self.data.count, np.int64)
+
+    def of_subject(self, name: str) -> bool:
+        return name not in self.data.names and super().of_subject(name)
+
+    def _from_subjects(self, name: str) -> bool:
+        return name not in self.data.names and super()._from_subjects(name)
+
+
+def read_places(data: Data, sections: Sequence[str], records: Records | None) -> Any:
+    """The variables of ``sections=`` that the table does not know, as their own data.
+
+    ``records``: those of the table, or None for a table of finished numbers.
+    """
+    own = [n for n in sections if records is None or not records.has(n)]
+    for name in own:
+        data.need(name, "add_numbers(): sections=")
+    if not own:
+        return None
+    places = Data(data.frame.select(own).to_native())
+    places.finished = True
+    return places
+
+
 # ---- what the user writes
 
 
 def read_columns(data: Data, said: Any, dims: Sequence[str]) -> tuple[str, ...]:
-    """The columns that say in which column of the table a number stands."""
+    """The variables that say in which column of the table a number stands."""
     names = [] if said is None else [said] if isinstance(said, str) else [*said]
     if said is None and all(name in data.names for name in dims):
         return tuple(dims)
@@ -115,8 +151,8 @@ def check_places(data: Data, places: Mapping[str, Sequence[str]]) -> None:
             if name not in data.names:
                 raise InputError(
                     f"add_numbers(): the table has {word}={name!r}, and your numbers "
-                    f"have no column {name}, so nobody knows where they stand. Add it "
-                    "to your numbers."
+                    f"have no variable {name}, so nobody knows where they stand. Add "
+                    "it to your numbers."
                 )
 
 
@@ -124,8 +160,8 @@ def read_stats(stats: Any, data: Data) -> tuple[Pattern, ...]:
     """``"{mean:.1f} ({sd:.2f})"``: a text, a list, or a dictionary with your labels."""
     if stats is None:
         raise InputError(
-            "add_numbers(): write what stands in a cell, with your columns in braces: "
-            f'stats="{{{_example(data)}}}".'
+            "add_numbers(): write what stands in a cell, with your variables in "
+            f'braces: stats="{{{_example(data)}}}".'
         )
     if isinstance(stats, Mapping):
         out = [_read(text, data, str(label)) for label, text in stats.items()]
@@ -154,7 +190,7 @@ def _read(text: Any, data: Data, label: str | None = None) -> Pattern:
         raise InputError(f"{word}: a brace has no partner in {text!r}.")
     if len(pieces) == 1:
         raise InputError(
-            f"{word}: {text!r} names no column. Write the names of your columns in "
+            f"{word}: {text!r} names no variable. Write the names of your variables in "
             f'braces, "{{{_example(data)}}}". '
             + nearest(text, data.names, "They are")
         )
@@ -178,7 +214,7 @@ def _read(text: Any, data: Data, label: str | None = None) -> Pattern:
 
 
 def _title(slot: Slot, data: Data) -> str:
-    """``SD`` for a column ``sd``, if the frame has no label for it."""
+    """``SD`` for a variable ``sd``, if the frame has no label for it."""
     own = data.label(slot.name)
     return NAMES[own][0] if own in NAMES else own
 
@@ -204,7 +240,7 @@ class _Given:
         return self._lines(here)
 
     def _lines(self, here: Mask, above: Pairs = ()) -> list[Line]:
-        """The rows of a column of ``rows=``, with those of the next one below them."""
+        """The rows of a variable of ``rows=``, with those of the next one below."""
         depth = len(above)
         name, last = self.step.rows[depth], depth == len(self.step.rows) - 1
         codes, values = self.data.codes(name)
@@ -248,7 +284,7 @@ class _Given:
 
         def cell(p: Pattern, leaf: Leaf) -> str:
             found = place(leaf)
-            if leaf.whole or not len(found):
+            if leaf.is_whole or not len(found):
                 return ""
             if len(found) > 1:
                 self._two_rows(found, [name, *leaf.path])
@@ -280,15 +316,15 @@ class _Given:
         values = [v for v in self.data.values(slot.name) if isinstance(v, int | float)]
         own, said = _print.places(values).same, None
         name = slot.name.replace("_", " ")
-        best = (False, False)  # the more exact step wins, as in Look.precision()
+        best = (False, False, False)  # the more exact step wins, as in Look.precision()
         for i, step in enumerate(look.steps):
             named = not isinstance(step.what, str)
             text = step.what.get(name) if isinstance(step.what, Mapping) else step.what
             if text is None or (not named and not own):
                 continue
             look.used.add(i)
-            if (step.of_rows, named) >= best:
-                best, said = (step.of_rows, named), text
+            if (key := (not step.of_theme, step.of_rows, named)) >= best:
+                best, said = key, text
         if said is not None:
             self.data.no_text(slot.name, word)
         is_p = P_NAME.fullmatch(slot.name)
@@ -310,7 +346,8 @@ class _Given:
     def _places_of(self, own: str, name: str) -> tuple[Any, list[str]]:
         """What the table calls each value of the frame. The last one is "no value"."""
         table, (codes, values) = self.table, self.data.codes(own)
-        records = next(p.records for p in table.parts if p.records.has(name))
+        every = (self.body.records, *(p.records for p in table.parts))
+        records = next(one for one in every if one.has(name))
         known = [*records.cuts(name, "columns=")]
         if name == table.asked.whose_total and table.asked.total is not None:
             known.append(table.asked.total)

@@ -20,11 +20,9 @@ def check_where(words: Mapping[str, Any]) -> list[str]:
     from .._subject_data import SubjectData
 
     study: Any = words.get("out_of")
-    options: Mapping[str, Any] = {}
     if isinstance(study, SubjectData):
-        study, options = study._data, study._options
-    said = {**(options.get("levels") or {}), **_mapping(words.get("levels"))}
-    levels = {name: _named(one) for name, one in said.items()}
+        study = study._data
+    levels = {name: _named(one) for name, one in levels_said(words).items()}
     native = [one for one in (words.get("data"), study) if is_frame(one)]
     known: list[Data] = []
     known_well: list[str] = []
@@ -50,6 +48,31 @@ def check_where(words: Mapping[str, Any]) -> list[str]:
     return known_well
 
 
+def levels_said(words: Mapping[str, Any]) -> dict[str, Any]:
+    """``levels=`` of a call, and those of its ``ts.subject_data``."""
+    options = getattr(words.get("out_of"), "_options", {})
+    return {**(options.get("levels") or {}), **_mapping(words.get("levels"))}
+
+
+def total_said(words: Mapping[str, Any]) -> dict[str, str]:
+    """The variable of the groups, and the name of all of them: ``{"arm": "Total"}``.
+
+    On ``pages=`` with the groups, all together have a page and are no group.
+    """
+    total, by, pages = (words.get(k) for k in ("total", "by", "pages"))
+    by = by or getattr(words.get("out_of"), "_options", {}).get("by") or ()
+    by, pages = ([v] if isinstance(v, str) else [*(v or ())] for v in (by, pages))
+    if not total or not by or {*by} & {*pages}:
+        return {}
+    return {by[0]: "Total" if total is True else str(total)}
+
+
+def id_said(words: Mapping[str, Any]) -> str | None:
+    """The variable that identifies the subject, of a call or its study."""
+    known = getattr(words.get("out_of"), "_options", {}).get("id")
+    return None if (id := words.get("id") or known) is None else str(id)
+
+
 def _conditions(
     words: Mapping[str, Any], above: str = ""
 ) -> Iterator[tuple[str, Any, Mapping[str, Any]]]:
@@ -67,10 +90,13 @@ def _mapping(value: Any) -> Mapping[str, Any]:
 
 
 def _named(levels: Any) -> set[str]:
-    """The values that ``levels=`` names for a column. Nobody needs to have them."""
+    """The values that ``levels=`` names for a variable. Nobody needs to have them."""
     many = [*levels.values()] if isinstance(levels, Mapping) else levels
     out: set[str] = set()
     for one in many if isinstance(many, Sequence) and not isinstance(many, str) else ():
+        if isinstance(one, Mapping):  # a class behind the values of a list
+            out |= _named(one)
+            continue
         own = one if isinstance(one, list | tuple | set | frozenset) else [one]
         out |= {text_of(plain(v)) for v in own}
     return out

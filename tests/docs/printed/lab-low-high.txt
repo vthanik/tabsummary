@@ -29,5 +29,6 @@ Liver function
     Low         0/73        0/60        0/56         0/189
     High        3/73 (4.1)  2/60 (3.3)  4/56 (7.1)   9/189 (4.8)
 ────────────────────────────────────────────────────────────────
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record of the same Group of
+tests and Test.
 Only values after baseline are used.

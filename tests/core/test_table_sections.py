@@ -92,9 +92,9 @@ def test_the_visits_of_the_only_test_have_the_same_decimals() -> None:
 def test_a_value_that_is_never_measured_at_a_visit_has_no_row() -> None:
     classes = {"Up": ">0", "Not up": "<=0"}
     page = (
-        labs(levels={"visit": "week", "change": classes}, percent_of="non-missing")
+        labs(levels={"visit": "week", "change": classes}, percent_of=ts.NON_MISSING)
         .add_count("value", stats="n")
-        .add_count("change")
+        .add_count("change", stats="n/N (%)")
         .pages[0]
     )
     # 2 tests with 2 visits after baseline, and nothing at baseline
@@ -103,7 +103,7 @@ def test_a_value_that_is_never_measured_at_a_visit_has_no_row() -> None:
 
 
 def test_a_value_that_is_never_measured_at_a_visit_has_an_empty_cell() -> None:
-    table = labs(columns=["arm", "variables"]).add_summary(
+    table = labs(columns=["arm", ts.VARIABLES]).add_summary(
         "value", "change", stats=["n", "mean"]
     )
     page = table.pages[0]
@@ -115,8 +115,8 @@ def test_a_value_that_is_never_measured_at_a_visit_has_an_empty_cell() -> None:
 def test_a_named_row_for_missing_values_always_prints() -> None:
     classes = {"Up": ">0", "Not up": "<=0", "Missing": None}
     page = (
-        labs(levels={"visit": "week", "change": classes}, percent_of="with a record")
-        .add_count("change")
+        labs(levels={"visit": "week", "change": classes}, percent_of=ts.WITH_RECORD)
+        .add_count("change", stats="n/N (%)")
         .pages[0]
     )
     assert rows(page, "Missing")[0] == ["2/2 (100)", "2/2 (100)"]
@@ -171,7 +171,7 @@ def test_cumulative_numbers_add_the_rows_above() -> None:
         }
     )
     table = ts.table(
-        people, id="row", columns=["arm", "statistics"], percent_of="non-missing",
+        people, id=ts.ROW, columns=["arm", ts.STATS], percent_of=ts.NON_MISSING,
         levels={"month": ["Jan", "Feb", "Mar"]},
     )  # fmt: skip
     counted = table.add_count("month", stats=["n", "cumulative n", "cumulative %"])
@@ -196,6 +196,6 @@ def test_a_subject_in_two_rows_counts_once_in_a_cumulative_number() -> None:
 def test_cumulative_numbers_need_all_rows_and_one_100_percent() -> None:
     table = safety().table(EVENTS)
     stats = "cumulative %"
-    stops(lambda: table.add_count(label="Any event", stats=stats), "name one")
+    stops(lambda: table.add_count(rows="Any event", stats=stats), "name one")
     stops(lambda: table.add_count("term", stats=stats, at_least=2), "at_least=")
-    stops(lambda: table.add_count("term", stats=stats, percent_of="row"), "same 100 %")
+    stops(lambda: table.add_count("term", stats=stats, percent_of=ts.ROW), "same 100 %")

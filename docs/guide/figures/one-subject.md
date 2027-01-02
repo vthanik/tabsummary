@@ -1,7 +1,7 @@
-# Individual patients
+# Individual subjects
 
-These figures show the course of a single patient, for example for a safety narrative. `subject` selects
-the patient. A list of ids creates one page per patient.
+These figures show the course of a single subject, for example for a safety narrative. `subject` selects
+the subject. A list of ids creates one page per subject.
 
 ```python
 import pandas as pd
@@ -70,7 +70,7 @@ safety.plot.profile(
 )
 ```
 
-Each entry of `panels` names its columns. `"value"` and `"day"` draw a line, `"start"` and `"end"` draw
+Each entry of `panels` names its variables. `"value"` and `"day"` draw a line, `"start"` and `"end"` draw
 bars, and `"day"` alone draws symbols. `"high"` is the upper limit of the normal range, which is shaded.
 Values above it are triangles.
 

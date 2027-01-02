@@ -14,22 +14,20 @@ adae = pd.read_csv("data/cancer_adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
 blood = adae["AEBODSYS"].str.startswith("Blood")
 adae["CATEGORY"] = adae["AESI"].mask(blood, "Low blood count")
-stats = ["n (%)", "exact ci"]
 (
     safety.table(
         adae,
-        columns=["TRT01P", "statistics"],
+        columns=["TRT01P", ts.STATS],
         where={"CATEGORY": ["Immune-mediated", "Low blood count"]},
         labels={
             "CATEGORY": "Category",
             "AEBODSYS": "System organ class",
             "AEDECOD": "Preferred term",
         },
+        count_stats=["n (%)", "exact ci"],
     )
-    .add_count(label="Any event of special interest", stats=stats)
-    .add_count(
-        "AEDECOD", inside=["CATEGORY", "AEBODSYS"], stats=stats, sort="frequency"
-    )
+    .add_count(rows="Any event of special interest")
+    .add_count("AEDECOD", inside=["CATEGORY", "AEBODSYS"], sort=ts.FREQUENCY)
     .title("Table 14.3.1.16", "Adverse events of special interest", "Safety population")
     .save(
         "adverse-events-special-interest.pdf",

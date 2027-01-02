@@ -9,6 +9,8 @@ import pytest
 import tabreport as tr
 from table_data import EVENTS, SUBJECTS, labels, only_page, safety
 
+import tabsummary as ts
+
 WORDS = "No subject had an event."
 WOMEN = EVENTS[EVENTS["id"].isin([*SUBJECTS.loc[SUBJECTS["sex"] == "F", "id"]])]
 
@@ -47,7 +49,7 @@ def test_no_data_sets_the_words_of_an_empty_page() -> None:
     women, men = finished(by_sex().no_data(WORDS, valign="middle"))
     assert said(men) == [[WORDS]] and men.body[0].height > 100
     assert women == finished(by_sex())[0]
-    bare = finished(by_sex().no_data(column_headings=False))[1]
+    bare = finished(by_sex().no_data(column_labels=False))[1]
     assert [row.kind for row in bare.header] == ["section"]
 
 
@@ -58,12 +60,12 @@ def test_every_empty_page_has_the_words_and_its_label() -> None:
 
 
 @pytest.mark.parametrize("sections", [None, "serious"])
-def test_a_part_without_records_has_the_words_below_its_heading(sections: Any) -> None:
-    table = safety().table().add_summary("age", stats="mean")
-    table = table.add_part("Events", data=EVENTS.iloc[:0], sections=sections)
-    table = table.add_count("term")
+def test_a_block_without_records_has_the_words_below_its_text(sections: Any) -> None:
+    nobody = safety().table(EVENTS.iloc[:0], sections=sections)
+    age = safety().table().add_summary("age", stats="mean")
+    table = ts.concat({"": age, "Events": nobody.add_count("term")})
     assert said(finished(table)[0])[-2:] == [["Events"], ["No data", "", ""]]
-    table = table.no_data(WORDS, valign="middle", column_headings=False)
+    table = table.no_data(WORDS, valign="middle", column_labels=False)
     (made,) = finished(table)
     assert said(made)[-2:] == [["Events"], [WORDS, "", ""]] and len(made.header) == 1
     assert labels(only_page(table))[-1] == "No data"  # of the table, before its look
@@ -97,4 +99,4 @@ def test_the_repr_and_the_frame() -> None:
 def test_great_tables_keep_the_words() -> None:
     pytest.importorskip("great_tables")
     with pytest.warns(tr.ReportWarning, match="differ between the pages"):
-        assert WORDS in by_sex().no_data(WORDS).to_great_tables().as_raw_html()
+        assert WORDS in by_sex().no_data(WORDS).to_gt().as_raw_html()

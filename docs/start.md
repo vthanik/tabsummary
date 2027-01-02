@@ -5,13 +5,53 @@ and six side effects, so you can check every number by counting.
 
 ## Terms on this page
 
-| Term | Meaning |
-|---|---|
-| Data frame | A table in Python, from pandas or Polars |
-| Subject | One person who is counted, here a patient |
-| Record | One row of a data frame. A patient can have several records, for example several headaches |
-| N | The number of subjects in a column of the table. It stands below the heading and is the 100% |
-| Mean (SD) | The average and the standard deviation, which measures the spread around it |
+| Term | Meaning | In the example below |
+|---|---|---|
+| Data frame | A table of data in Python, from pandas or Polars | The first table below |
+| Variable | A column of your data | `pulse` |
+| Subject | One person who is counted | Patient 1 |
+| Record | One row of your data. A subject can have several | Patient 1 has two, one for each visit |
+| Column | A column of the printed table | `Placebo` |
+| Row | A row of the printed table | `Mean` in `Week 1`, with 75.0 and 66.0 |
+| Statistic | A number that describes several values | `n` is how many values there are, `Mean` is their average |
+| Section | Rows of the printed table below a label of their own | `Week 1` |
+| Page | A part of the printed table with its own title and column labels. A short table has one | The whole second table |
+| N | The number of subjects in a column. It stands below the label and is the 100% | 2 |
+
+These are the data, with one row for each patient and visit:
+
+```{.python .quiet}
+import pandas as pd
+import tabsummary as ts
+
+visits = pd.DataFrame({
+    "patient": [1, 1, 2, 3, 4, 4],
+    "treatment": ["Placebo", "Placebo", "Placebo", "Drug", "Drug", "Drug"],
+    "visit": ["Week 1", "Week 2", "Week 1", "Week 1", "Week 1", "Week 2"],
+    "pulse": [70, 72, 80, 64, 68, 66],
+})
+visits
+```
+
+And this is the table made from them:
+
+```{.python .quiet}
+(
+    ts.table(
+        visits,
+        id="patient",
+        columns="treatment",
+        sections="visit",
+        levels={"treatment": ["Placebo", "Drug"]},
+    )
+    .add_summary("pulse", stats=["n", "mean"], label=False)
+    .column_labels(row_labels="Pulse")
+    .title("Pulse at each visit")
+)
+```
+
+`Placebo` is a value of the variable `treatment` in the data, and a column in the table. Patients 1 and 2 had a pulse of
+70 and 80 in week 1, so the mean is 75.0. [All parts of a table](guide/parts.md)
 
 ## 1. Install the package
 
@@ -56,16 +96,16 @@ treated = ts.subject_data(
 treated
 ```
 
-- `id` names the column with the subject.
-- `by` names the column with the groups to compare.
-- `where` chooses the subjects. Write the column, then its value. Patient 10 is not counted, so N is 4 and 5.
+- `id` names the variable with the subject.
+- `by` names the variable with the groups to compare. Each group gets a column.
+- `where` chooses the subjects. Write the variable, then its value. Patient 10 is not counted, so N is 4 and 5.
 
 Write this once. Every table that you make from `treated` counts the same patients.
 
 ## 4. Make a table: `table`, `add_summary` and `add_count`
 
-Start with `.table()`, then add the rows. `add_summary` describes a column of numbers. `add_count` counts the
-subjects with each value of a column:
+Start with `.table()`, then add the rows. `add_summary` describes a variable with numbers.
+`add_count` counts the subjects with each value of a variable:
 
 ```python
 treated.table().add_summary("age").add_count("sex")
@@ -81,7 +121,8 @@ Write a cell as it should look. A list gives one row for each text:
 treated.table().add_summary("age", stats=["n", "mean (sd)"]).add_count("sex")
 ```
 
-Other texts are `"median (q1, q3)"` and `"min, max"`. [All statistics](guide/stats.md)
+Mean (SD) is the average with the standard deviation, which measures the spread around it. Other texts are
+`"median (q1, q3)"` and `"min, max"`. [All statistics](guide/stats.md)
 
 ## 6. Set the order and the names: `levels`
 
@@ -121,15 +162,15 @@ The end of each name chooses the kind of file: Word, PDF, RTF or Excel. [More ab
 
 ## 8. Count side effects
 
-Give the second data frame to `.table()`. A row that counts everybody with a record needs a text of its own, the
-`label`:
+Give the second data frame to `.table()`. `rows` adds a row that counts everybody with a record, and is the
+text of this row:
 
 ```python
 (
     treated.table(effects)
-    .add_count(label="Any side effect")
+    .add_count(rows="Any side effect")
     .add_count("effect")
-    .add_count(label="Serious side effect", where={"serious": "yes"})
+    .add_count(rows="Serious side effect", where={"serious": "yes"})
 )
 ```
 
@@ -139,7 +180,7 @@ Check it by hand:
 - Patient 8 had no side effect and has no row in `effects`, but still counts in N.
 - `effects` does not say who got which treatment. The package finds it through `id`.
 
-The heading "effect" at the left is the name of the column. The step `.row_labels(heading="Side effect")` prints
+The label "effect" at the left is the name of the variable. The step `.column_labels(row_labels="Side effect")` prints
 another text there.
 
 ## Three rules
@@ -156,8 +197,8 @@ Rule 2 in one table: women with a side effect, out of all patients.
 ```python
 (
     treated.table(effects)
-    .add_count(label="Any side effect")
-    .add_count(label="Any side effect, women", where={"sex": "F"})
+    .add_count(rows="Any side effect")
+    .add_count(rows="Any side effect, women", where={"sex": "F"})
 )
 ```
 
@@ -172,7 +213,7 @@ To make N count only women, write `where={"treated": "yes", "sex": "F"}` in `sub
 | `where` | Chooses subjects or records |
 | `levels` | Sets the order and the names of values |
 | `add_summary` | Adds rows with means, medians and other statistics |
-| `add_count` | Adds rows with numbers of subjects. `label` is the text of a single row |
+| `add_count` | Adds rows with numbers of subjects. `rows` adds one row for everybody with a record |
 | `stats` | Chooses the numbers in the cells |
 | `title` | Sets the lines above the table |
 | `add_footnote` | Adds a note below the table |
@@ -190,8 +231,8 @@ treated.table().add_count("effect")
 
 ## Use your own data
 
-Copy this block and replace the parts in `<angle brackets>`. If your data have no column that identifies the person
-and each row is one person, write `id="row"`:
+Copy this block and replace the parts in `<angle brackets>`. If your data have no variable that identifies the person
+and each row is one person, write `id=ts.ROW`:
 
 ```{.python .skip}
 import pandas as pd
@@ -199,12 +240,12 @@ import tabsummary as ts
 
 data = pd.read_csv("<your file>.csv")
 people = ts.subject_data(
-    data, id="<the column with the person>", by="<the column with the groups>"
+    data, id="<the variable with the person>", by="<the variable with the groups>"
 )
 (
     people.table()
-    .add_summary("<a column of numbers>")
-    .add_count("<a column of texts>")
+    .add_summary("<a variable with numbers>")
+    .add_count("<a variable with texts>")
     .title("<your title>")
     .save("<your table>.docx")
 )
@@ -219,6 +260,7 @@ people = ts.subject_data(
 | An article with a baseline table | [Table 1 in Python](guide/table-1.md) |
 | Groups that you want to compare | [Compare groups](guide/compare.md) |
 | A clinical trial with several populations | [Subject data and N](guide/subjects.md) |
+| A scale, a loop or a condition to write in Python | [Do this in Python](guide/python.md) |
 | Data in the ADaM or SDTM standard | [ADaM and SDTM data](guide/cdisc.md) |
 | Adverse events, medications or injuries | [Adverse events and other events](guide/events.md) |
 | Measurements at several visits | [Values over time](guide/over-time.md) |

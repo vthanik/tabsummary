@@ -22,12 +22,13 @@ from typing import Any
 ROOT = Path(__file__).parents[1]
 NAMES = {"tabsummary", "tabreport"}
 OTHERS = {"attrs", "drop_duplicates", "dtype", "keep_default_na", "size", "validate"}
-"""Words of pandas that the pages name."""
+OTHERS |= {"dt", "infer_schema"}
+"""Words of pandas and Polars that the pages name."""
 OTHERS |= {"correct", "type", "geometric_mean", "args", "words"}
 """Words of R, statistics in `.precision()`, and names of a program."""
 ENDINGS = {
     "csv", "docx", "html", "jpg", "json", "md", "otf", "parquet", "pdf", "png", "py",
-    "rtf", "svg", "ttc", "ttf", "xlsx", "xpt",
+    "rtf", "svg", "tex", "ttc", "ttf", "xlsx", "xpt",
 }  # fmt: skip
 
 
@@ -80,7 +81,7 @@ def wrong_in(code: str, known: dict[str, set[str]]) -> Iterator[str]:
     for name in re.findall(r"(?:^|(?<=[\s)]))\.([a-z]\w*)", texts.sub("''", code)):
         if name not in {*known, *OTHERS, *ENDINGS} and not name.endswith("_"):
             yield f".{name}"
-    part = re.match(r"[a-z]\w*=(?!=)", code)  # a part of a call, such as `id="row"`
+    part = re.match(r"[a-z]\w*=(?!=)", code)  # a part of a call, such as `id=ts.ROW`
     try:
         tree = ast.parse(f"x({code})" if part else "x" * (code[0] == ".") + code)
     except SyntaxError:

@@ -16,6 +16,7 @@ from . import _read
 from ._axes import signed
 from ._cells import Visited, read_cells
 from ._colors import Style, styles
+from ._limits import limits_of
 from ._parts import Say, parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Spec, no_values
 from ._visits import Show, Visits, check_logarithms, read_show
@@ -36,8 +37,12 @@ def lines(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
+    low: str | float | None = None,
+    high: str | float | None = None,
     highlight: str | float | Sequence[str | float] | None = None,
     stats: str | None = None,
     apart: str | Sequence[str] | Mapping[str, str] | None = None,
@@ -53,17 +58,26 @@ def lines(
 
     Args:
         data: Data frame with one row for each value, for example the laboratory data.
-        y: Column with the values, for example ``"AVAL"``.
-        x: Column with the times, for example ``"AVISIT"``, or with the conditions, for
-            example ``"before"`` and ``"after"``. Numbers, dates and names with a time,
-            such as ``"Week 8"``, are drawn to scale. The actual day is possible too.
-        by: Column with the groups, for example ``"TRT01A"``. Each has its own color.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
+        y: Variable with the values, for example ``"AVAL"``.
+        x: Variable with the times, for example ``"AVISIT"``, or with the conditions,
+            for example ``"before"`` and ``"after"``. Numbers, dates and names with a
+            time, such as ``"Week 8"``, are drawn to scale. The actual day is possible
+            too.
+        by: Variable with the groups, for example ``"TRT01A"``. Each has its own color.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
-        panels: Column that splits the figure, one plot for each value. With the column
-            of ``id``, each subject gets its own plot.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value. With the
+            variable of ``id``, each subject gets its own plot.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
+        low: Lower limit of normal, a number or a variable, for example ``low="lower"``.
+            Each panel gets a dashed line at its own limit. A panel whose values have
+            different limits is an error, because one line would be wrong.
+        high: Upper limit of normal, for example ``high=40``.
         highlight: Subjects whose lines stand out, for example ``highlight=[24, 35]``.
             They are thicker and have their name, all others are gray.
         stats: Adds a thick line for each group: ``"mean"``, ``"median"`` or
@@ -74,14 +88,14 @@ def lines(
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, places and panels, for example
             ``{"AVISIT": ["Baseline", "Week 8"]}``.
-        labels: Labels for your columns, for example ``{"AVAL": "ALT (U/L)"}``.
+        labels: Labels for your variables, for example ``{"AVAL": "ALT (U/L)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a subject does not exist, or a subject has two
-            values at one time.
+        InputError: A variable, a group or a subject does not exist, or a subject has
+            two values at one time.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -103,14 +117,18 @@ def lines(
         "labels": labels,
     }  # fmt: skip
     if x is None:
-        raise InputError('lines(): name the column with the times, such as x="week".')
+        raise InputError('lines(): name the variable with the times, such as x="week".')
     seen, notes = read_cells(
         "lines", data, y, x, panels, words, apart=apart,
         most=60 if show else None,
     )  # fmt: skip
     if seen.asked.people.id is None:
-        raise InputError('lines(): name the column with the subject, such as id="id".')
-    return _Lines(seen, notes, x, show, highlight).figure()
+        raise InputError(
+            'lines(): name the variable with the subject, such as id="id".'
+        )
+    chart = _Lines(seen, notes, x, show, highlight)
+    chart.normal = limits_of(seen, chart.note, low=low, high=high)
+    return chart.figure()
 
 
 @dataclass(frozen=True)
@@ -214,9 +232,12 @@ class _Lines(Visited):
             alt += ", by group: " + ", ".join(self.names)
         says = [Say("y_axis", {"shared": False})] if self._own_scales() else []
         spec = Spec(
-            self.figure_name, parts, tuple(out), groups=tuple(self._groups()),
+            self.figure_name, parts | self.normal.parts, tuple(out),
+            groups=tuple(self._groups()),
             entries=tuple(self._entries()), below=None if crowd else self._below(),
-            notes=tuple(self.notes), part_notes=tuple(self._part_notes()), alt=alt,
+            notes=tuple(self.notes),
+            part_notes=(*self._part_notes(), *self.normal.notes), alt=alt,
+            of_panels=self.normal.of_panels,
             numbers=tuple(self._numbers()),
             statistics=() if crowd else tuple(self._statistics()),
             needs={} if self.strong else {
@@ -224,7 +245,7 @@ class _Lines(Visited):
                                f"Write highlight= in {self.figure_name}()."},
             data=seen.asked.data,
             dates=frozenset(["x"] if self.bare and self._kind() == "date" else []),
-            refs=self._before_apart(), named=self._thick or "lines",
+            refs=self.normal.refs + self._before_apart(), named=self._thick or "lines",
         )  # fmt: skip
         return Figure._of(spec, says)._with(_own=self._source(seen.asked.data))
 

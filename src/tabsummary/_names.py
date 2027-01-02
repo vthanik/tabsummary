@@ -1,4 +1,4 @@
-"""The labels of columns inside the sentence of a note."""
+"""The labels of variables inside the sentence of a note."""
 
 from __future__ import annotations
 
@@ -23,5 +23,5 @@ def in_text(label: str) -> str:
 
 
 def is_code(data: Data, name: str) -> bool:
-    """Has the column a name such as ``TRT01A``, and no label?"""
+    """Has the variable a name such as ``TRT01A``, and no label?"""
     return name.isupper() and data.label(name) == name

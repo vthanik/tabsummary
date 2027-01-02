@@ -34,7 +34,7 @@ def test_several_variables_stand_below_each_other() -> None:
 
 
 def test_the_other_words_act_on_each_variable() -> None:
-    words = {"stats": "n", "sort": "frequency", "where": {"region": "Asia"}}
+    words = {"stats": "n", "sort": ts.FREQUENCY, "where": {"region": "Asia"}}
     one_by_one = people().add_count("sex", **words).add_count("race", **words)
     assert rows(people().add_count("sex", "race", **words)) == rows(one_by_one)
     frequent = people().add_count("sex", "race", at_least=4)
@@ -63,9 +63,9 @@ def test_a_race_can_stand_inside_a_sex_if_the_call_says_so() -> None:
 def test_several_rows_in_one_call() -> None:
     table = safety().table(EVENTS)
     one_by_one = (
-        table.add_count(label="Any event")
-        .add_count(label="Severe", where={"sev": "SEVERE"})
-        .add_count(label="Severe headache", where={"sev": "SEVERE", "term": "Headache"})
+        table.add_count(rows="Any event")
+        .add_count(rows="Severe", where={"sev": "SEVERE"})
+        .add_count(rows="Severe headache", where={"sev": "SEVERE", "term": "Headache"})
     )
     at_once = table.add_count(
         rows={
@@ -122,9 +122,8 @@ def test_what_does_not_fit_together_stops() -> None:
     stops(lambda: table.add_count("sex", "race", inside="region"), "one variable")
     stops(lambda: table.add_count(inside="region"), "one variable")
     stops(lambda: table.add_count("sex", inside="sex"), "twice")
-    stops(lambda: table.add_count("sex", "race", label="Who"), "labels=")
+    stops(lambda: table.add_count("sex", "race", rows="Who"), "step of its own")
     stops(lambda: table.add_count("sex", rows={"Women": {"sex": "F"}}), "rows=")
-    stops(lambda: table.add_count(label="x", rows={"Women": {"sex": "F"}}), "rows=")
     stops(lambda: table.add_count(rows={}), "rows=")
     stops(lambda: table.add_count(rows={"Women": "F"}), "rows=")
     stops(lambda: table.add_count(rows={"Women": {"sex": "X"}}), "X")
@@ -138,8 +137,10 @@ def test_what_does_not_fit_together_stops() -> None:
 
 def test_rows_that_only_some_subjects_can_have() -> None:
     wanted = {"Women": {"sex": "F"}, "In Asia": {"region": "Asia"}}
-    table = people().add_count(rows=wanted, at_risk={"In Asia": {"sex": "F"}})
-    assert rows(table) == [("Women", ["3 (50.0)"]), ("In Asia", ["2/3 (66.7)"])]
+    table = people().add_count(
+        rows=wanted, at_risk={"In Asia": {"sex": "F"}}, stats="n/N (%)"
+    )
+    assert rows(table) == [("Women", ["3/6 (50.0)"]), ("In Asia", ["2/3 (66.7)"])]
     stops(
         lambda: people().add_count(rows=wanted, at_risk={"Asia": {"sex": "F"}}), "Asia"
     )
@@ -160,8 +161,8 @@ def test_rates_have_the_same_words() -> None:
     assert rows(
         table.add_rate(rows={"All": {}, "Women": {"sex": "F"}}, **words)
     ) == rows(
-        table.add_rate(label="All", **words).add_rate(
-            label="Women", **{**words, "where": {"race": "White", "sex": "F"}}
+        table.add_rate(rows="All", **words).add_rate(
+            rows="Women", **{**words, "where": {"race": "White", "sex": "F"}}
         )
     )
 

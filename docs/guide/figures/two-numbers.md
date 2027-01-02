@@ -7,12 +7,26 @@ import pandas as pd
 import tabsummary as ts
 ```
 
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
 ## Scatter plot
 
-```python
-births = pd.read_csv("data/births.csv")
-births["mother_kg"] = births["mother_weight"] * 0.4536
+=== "pandas"
 
+    ```python
+    births = pd.read_csv("data/births.csv")
+    births["mother_kg"] = births["mother_weight"] * 0.4536
+    ```
+
+=== "Polars"
+
+    ```python
+    births = pl.read_csv("data/births.csv")
+    births = births.with_columns(mother_kg=pl.col("mother_weight") * 0.4536)
+    ```
+
+```python
 ts.plot.scatter(
     births,
     "mother_kg",
@@ -74,7 +88,7 @@ The large symbols are the means with their 95% confidence intervals. `.add_point
 With three doses or more, `fit="emax"` fits an Emax model, a curve that levels off at high doses. If the
 data do not show a plateau, no curve is drawn and a footnote says so. `.x_axis(scale="log")` spreads out low
 doses. For percentages, use
-`event` instead of a column with values, for example `event={"AVALC": "Y"}`.
+`event` instead of a variable with values, for example `event={"AVALC": "Y"}`.
 
 ## Diagnostic accuracy: ROC curve
 

@@ -43,9 +43,9 @@ table.numbers[["row", "group", "versus", "statistic", "value", "method"]]
 |---|---|
 | `page`, `within` | The page and the section |
 | `kind` | The kind of number, such as `summary`, `count`, `rate` or `comparison` |
-| `row` | The printed row with the headings above it, such as `Sex, n (%) > F` |
-| `column`, `level` | Your column and its value, such as `SEX` and `F` |
-| `group`, `versus` | The column of the table, such as `Placebo`, and the group that it is compared with. Two headings stand in one text, `Placebo \| F` |
+| `row` | The printed row with the labels above it, such as `Sex, n (%) > F` |
+| `column`, `level` | Your variable and its value, such as `SEX` and `F` |
+| `group`, `versus` | The column of the table, such as `Placebo`, and the group that it is compared with. Two labels stand in one text, `Placebo \| F` |
 | `statistic` | The name of the number, such as `mean` or `mean ci low` |
 | `value`, `text` | The number without rounding, and as it is printed |
 | `count`, `out_of` | For a percent, the two numbers behind it |

@@ -60,7 +60,7 @@ def test_areas_are_the_percent_of_those_followed():
         assert own["percent"].sum() == pytest.approx(100)
     # The highest edge of each area is the sum of the states below it.
     page = plot._layout_of()
-    assert texts(page, "panel_headings") == ["A (N = 40)", "B (N = 40)"]
+    assert texts(page, "panel_labels") == ["A (N = 40)", "B (N = 40)"]
     for i, (_, own) in enumerate(rows.groupby("panel")):
         table = own.pivot(index="time", columns="state", values="percent")[ORDER]
         edges = table.cumsum(axis=1)
@@ -189,8 +189,8 @@ def test_a_method_changes_a_state(tmp_path):
 @pytest.mark.parametrize(
     ("table", "more", "said"),
     [
-        (DATA, {"end": None}, "name three columns"),
-        (DATA, {"id": None}, "name the column with the subject"),
+        (DATA, {"end": None}, "name three variables"),
+        (DATA, {"id": None}, "name the variable with the subject"),
         (DATA.assign(**{"from": 0.0}), {}, "is in two states at 0"),
         (DATA, {"start": "to", "end": "from"}, "a period of subject .* ends before"),
         (DATA, {"show_in": "months"}, "needs time_unit="),

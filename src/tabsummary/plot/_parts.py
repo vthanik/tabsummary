@@ -6,6 +6,7 @@ drawing, the picture of the parts and the pages of the website.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -43,6 +44,8 @@ class Part:
         return tuple(w for w in all_ if w not in self.less)
 
 
+SHIFT = {"left": 0.0, "center": 0.5, "right": 1.0}
+"""``align=``: how much of the free room stands at the left of a text."""
 NO_EDGE = ("hatch", "linewidth", "edgecolor")
 """A light ground has no line around it."""
 PARTS: Mapping[str, Part] = {
@@ -62,8 +65,8 @@ PARTS: Mapping[str, Part] = {
         {"color": INK, "linewidth": 0.7, "linestyle": "solid"}, True),
     "axis_labels": Part("text", {}, True),
     "tick_labels": Part("text", {}, True),
-    "panel_headings": Part("text",
-        {"bold": True}, True),
+    "panel_labels": Part("text",
+        {"bold": True}, True, more=("align",)),
     "stripes": Part("fill",
         {"color": "#F3F4F6"}, True, less=NO_EDGE),
     "color_bar": Part("text", {}, True),
@@ -113,15 +116,15 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     "survival": {
         "lines": True, "bands": False, "censored": True, "medians": True,
         "intervals": False, "add_stats": True, "axis_table": True,
-        "legend": True, "panel_headings": True, "reflines": True,
+        "legend": True, "panel_labels": True, "reflines": True,
     },
     "cumulative_incidence": {
         "lines": True, "bands": False, "censored": False, "intervals": False,
-        "add_stats": True, "axis_table": True, "legend": True, "panel_headings": True,
+        "add_stats": True, "axis_table": True, "legend": True, "panel_labels": True,
     },
     "forest": {
         "points": True, "intervals": True, "text_columns": True, "stripes": True,
-        "legend": True, "panel_headings": True, "reflines": True,
+        "legend": True, "panel_labels": True, "reflines": True,
     },
     "dots": {
         "points": True, "intervals": True, "text_columns": True, "data_labels": False,
@@ -129,105 +132,105 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     },
     "volcano": {
         "points": True, "reflines": True, "data_labels": True, "legend": True,
-        "panel_headings": True,
+        "panel_labels": True,
     },
     "hazard": {
         "lines": True, "bands": False, "intervals": False, "axis_table": True,
         "legend": True,
-        "panel_headings": True,
+        "panel_labels": True,
     },
     "boxplot": {
         "boxes": True, "whiskers": True, "medians": True, "outliers": True,
         "means": False, "points": False, "data_labels": True, "axis_table": True,
-        "legend": True, "panel_headings": True,
+        "legend": True, "panel_labels": True,
     },
     "means": {
         "lines": True, "points": True, "bands": False, "intervals": True,
-        "axis_table": True, "legend": True, "panel_headings": True,
+        "axis_table": True, "legend": True, "panel_labels": True,
     },
     "concentration": {
         "lines": True, "points": True, "bands": False, "intervals": True,
-        "axis_table": True, "legend": True, "panel_headings": True, "reflines": True,
+        "axis_table": True, "legend": True, "panel_labels": True, "reflines": True,
     },
     "hys_law": {
         "points": True, "reflines": True, "data_labels": True, "add_stats": True,
-        "legend": True, "panel_headings": True,
+        "legend": True, "panel_labels": True,
     },
     "lines": {
         "lines": True, "points": True, "means": True, "medians": True,
         "data_labels": True, "axis_table": False, "legend": True,
-        "panel_headings": True,
+        "panel_labels": True,
     },
     "spider": {
         "lines": True, "points": True, "marks": True, "reflines": True,
         "data_labels": True, "axis_table": False, "legend": True,
-        "panel_headings": True,
+        "panel_labels": True,
     },
     "ecdf": {
-        "lines": True, "add_stats": True, "legend": True, "panel_headings": True,
+        "lines": True, "add_stats": True, "legend": True, "panel_labels": True,
         "reflines": True,
     },
     "histogram": {
-        "bars": True, "lines": True, "legend": True, "panel_headings": True,
+        "bars": True, "lines": True, "legend": True, "panel_labels": True,
     },
     "bars": {
         "bars": True, "data_labels": True, "intervals": False, "axis_table": False,
-        "legend": True, "panel_headings": True,
+        "legend": True, "panel_labels": True,
     },
     "butterfly": {
         "bars": True, "data_labels": True, "text_columns": True, "legend": True,
-        "panel_headings": True, "stripes": False,
+        "panel_labels": True, "stripes": False,
     },
     "profile": {
         "lines": True, "points": True, "bars": True, "arrows": True, "marks": True,
-        "shading": True, "data_labels": True, "legend": True, "panel_headings": True,
+        "shading": True, "data_labels": True, "legend": True, "panel_labels": True,
         "stripes": False,
     },
     "swimmer": {
         "bars": True, "inner_bars": True, "marks": True, "arrows": True,
         "data_labels": True, "text_columns": True, "legend": True,
-        "panel_headings": True, "stripes": False,
+        "panel_labels": True, "stripes": False,
     },
     "timeline": {
         "bars": True, "marks": True, "arrows": True, "data_labels": True,
-        "text_columns": True, "legend": True, "panel_headings": True,
+        "text_columns": True, "legend": True, "panel_labels": True,
         "stripes": False,
     },
     "states": {
-        "areas": True, "axis_table": True, "legend": True, "panel_headings": True,
+        "areas": True, "axis_table": True, "legend": True, "panel_labels": True,
     },
     "flow": {
         "axes": False, "boxes": True, "arrows": True, "data_labels": True,
-        "panel_headings": True, "stripes": True,
+        "panel_labels": True, "stripes": True,
     },
     "sankey": {
         "axes": False, "bars": True, "bands": True, "data_labels": True,
-        "tick_labels": True, "panel_headings": True, "legend": True,
+        "tick_labels": True, "panel_labels": True, "legend": True,
     },
     "scatter": {
         "points": True, "fit_lines": True, "bands": True, "add_stats": True,
-        "data_labels": True, "legend": True, "panel_headings": True,
+        "data_labels": True, "legend": True, "panel_labels": True,
     },
     "bland_altman": {
         "points": True, "lines": True, "bands": True, "reflines": True,
-        "add_stats": True, "legend": True, "panel_headings": True,
+        "add_stats": True, "legend": True, "panel_labels": True,
     },
     "qq": {
         "points": True, "fit_lines": True, "bands": False, "add_stats": True,
-        "legend": True, "panel_headings": True,
+        "legend": True, "panel_labels": True,
     },
     "dose_response": {
         "lines": True, "points": True, "intervals": True, "fit_lines": True,
         "bands": True, "reflines": True, "add_stats": True, "axis_table": True,
-        "legend": True, "panel_headings": True,
+        "legend": True, "panel_labels": True,
     },
     "roc": {
         "lines": True, "points": True, "reflines": True, "add_stats": True,
-        "legend": True, "panel_headings": True,
+        "legend": True, "panel_labels": True,
     },
     "sunburst": {
         "axes": False, "areas": True, "lines": True, "data_labels": True,
-        "panel_headings": True, "legend": True,
+        "panel_labels": True, "legend": True,
     },
     "upset": {
         "axes": False, "bars": True, "points": True, "lines": True, "stripes": True,
@@ -235,18 +238,18 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     },
     "venn": {
         "axes": False, "areas": True, "data_labels": True, "tick_labels": True,
-        "panel_headings": True,
+        "panel_labels": True,
     },
     "waterfall": {
         "bars": True, "data_labels": False, "marks": True, "reflines": True,
-        "legend": True, "panel_headings": True,
+        "legend": True, "panel_labels": True,
     },
     "shift": {
         "points": True, "reflines": True, "shading": True, "add_stats": True,
-        "data_labels": True, "legend": True, "panel_headings": True,
+        "data_labels": True, "legend": True, "panel_labels": True,
     },
     "heatmap": {
-        "cells": True, "data_labels": True, "color_bar": True, "panel_headings": True,
+        "cells": True, "data_labels": True, "color_bar": True, "panel_labels": True,
         "grid": False, "axis_lines": False,
     },
     "missing": {
@@ -258,12 +261,12 @@ FIGURES: Mapping[str, Mapping[str, bool]] = {
     },
     "radar": {
         "lines": True, "points": True, "bands": True, "legend": True,
-        "panel_headings": True, "axis_lines": False, "axis_labels": False,
+        "panel_labels": True, "axis_lines": False, "axis_labels": False,
     },
     "figure": {
         "lines": True, "points": True, "bars": True, "bands": True,
         "intervals": True, "axis_table": True, "legend": True,
-        "panel_headings": True,
+        "panel_labels": True,
     },
 }  # fmt: skip
 """For each figure its parts beside those that all have, and: shown at first?"""
@@ -461,6 +464,9 @@ def checked(where: str, word: str, value: Any) -> Any:
             raise InputError(
                 f"{where}: hatch= is a pattern such as '//' or '..', not {value!r}."
             )
+    elif word == "align":
+        if value not in SHIFT:
+            raise InputError(f"{where}: align= is 'left', 'center' or 'right'.")
     elif word in ("visible", "border", *LETTERS) and not isinstance(value, bool):
         raise InputError(f"{where}: {word}= is True or False, not {value!r}.")
     return value
@@ -603,10 +609,30 @@ class Looks:
         says = [s for s in self.says if s.part == "add_footnote"]
         return [one for s in says for one in s.words.get("lines", ())]
 
+    def last_notes(self, without: Any = None) -> list[str]:
+        """The notes of the themes. They stand below all others, each once.
+
+        ``without``: the theme of the study, if the page of a report prints its notes.
+        """
+        from tabreport._bands import program
+
+        says = [s for s in self.says if s.part == "add_footnote"]
+        found = dict.fromkeys(one for s in says for one in s.words.get("last", ()))
+        skip = [*self.notes()]
+        if without is not None:
+            steps = [one for one in without.steps if one.name == "add_footnote"]
+            skip += [text for one in steps for text in one.args]
+        out = [one for one in found if one not in skip]
+        known = {"{{": "{", "}}": "}", **{f"{{{k}}}": v for k, v in program().items()}}
+        return [
+            re.sub(r"{{|}}|{\w+}", lambda x: known.get(x[0], x[0]), one) for one in out
+        ]
+
     def without_notes(self) -> Looks:
         """The same look for the notes, but none of the user's."""
+        mine = ("lines", "last")
         says = (
-            replace(s, words={k: v for k, v in s.words.items() if k != "lines"})
+            replace(s, words={k: v for k, v in s.words.items() if k not in mine})
             if s.part == "add_footnote" else s
             for s in self.says
         )  # fmt: skip

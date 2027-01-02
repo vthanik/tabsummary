@@ -466,7 +466,7 @@ def test_points_of_the_user_get_a_name_in_the_legend():
 @pytest.mark.parametrize(
     ("call", "says"),
     [
-        (lambda s: s(BODY, "height"), "name a column with y"),
+        (lambda s: s(BODY, "height"), "name a variable with y"),
         (lambda s: s("height", BODY, "weight"), "Write the table first"),
         (lambda s: s(BODY, "heigth", "weight"), "Did you mean 'height'"),
         (lambda s: s(BODY, "sex", "weight"), "x"),
@@ -475,7 +475,7 @@ def test_points_of_the_user_get_a_name_in_the_legend():
         (lambda s: s(BODY, "height", "weight", log="z"), "'xy'"),
         (lambda s: s(BODY, "height", "weight", correlation="rho"), "'spearman'"),
         (lambda s: s(BODY, "height", "weight", confidence=95), "confidence"),
-        (lambda s: s(BODY, "height", "weight", panels=["sex"]), "one column"),
+        (lambda s: s(BODY, "height", "weight", panels=["sex"]), "one variable"),
         (lambda s: s(BODY, "height", "weight", panels="sax"), "Did you mean 'sex'"),
         (lambda s: s(BODY, "height", "weight").add_stats("tau"), "is not known here"),
     ],

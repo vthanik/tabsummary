@@ -43,8 +43,8 @@ table_1 = (
         labels=labels,
     )
     .add_count("DAY")
-    .add_count(label="All 7 days", where={"ALLDAYS": True})
-    .section_headings("column")  # the reactions in a column of their own
+    .add_count(rows="All 7 days", where={"ALLDAYS": True})
+    .section_labels(own_column=True)  # the reactions in a column of their own
     .page_breaks(keep_together="REACTION")
     .title("Table 14.3.1.28", "Diary entries after dose 1", "Vaccinated subjects")
 )
@@ -66,8 +66,8 @@ table_2 = (
         labels=labels,
     )
     .add_count("DAY")
-    .add_count(label="All 7 days", where={"ALLDAYS": True})
-    .section_headings("column")  # the reactions in a column of their own
+    .add_count(rows="All 7 days", where={"ALLDAYS": True})
+    .section_labels(own_column=True)  # the reactions in a column of their own
     .page_breaks(keep_together="REACTION")
     .title("Table 14.3.1.29", "Diary entries after dose 2", "Vaccinated subjects")
 )

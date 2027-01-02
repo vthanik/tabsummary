@@ -18,10 +18,10 @@ It answers the question of a reviewer: who is counted here, and out of how many?
     error message lists the rows you can choose from.
 
 `column`
-:   The heading, for example `"Placebo"`. With headings in two levels, write both: `"F > Placebo"`. A comparison is
-    `"High Dose minus Placebo"`, or the heading that prints, `"Risk ratio High Dose / Placebo"`. After
-    [`.column_headings()`](look.md#column_headings) or `.texts()`, write what prints, or the heading from before. Not needed
-    in a table with one column.
+:   The label, for example `"Placebo"`. With labels in two levels, write both: `"F > Placebo"`. A comparison is
+    `"High Dose minus Placebo"`, or the label that prints, `"Risk ratio High Dose / Placebo"`. After
+    [`.column_labels()`](look.md#column_labels) or `.texts()`, write what prints, or the label from before. Not
+    needed in a table with one column.
 
 ## Examples
 
@@ -57,11 +57,15 @@ table.explain("F", "Placebo")
 
 ### A mean
 
+For a statistic, the answer gives the number of values:
+
 ```python
 table.explain("Mean (SD)", "High Dose")
 ```
 
 ### `column=`: a comparison or a p-value
+
+`column` is the label above the cell. For a comparison, the answer names the method:
 
 ```python
 table.explain("Mean (SD)", column="High Dose minus Placebo")
@@ -73,7 +77,7 @@ table.explain("Sex, n (%)", column="p-value")
 
 ### `.records`: the rows of your data
 
-They hold all columns of the data. Use them to look up the subjects behind an unexpected number:
+They hold all variables of the data. Use them to look up the subjects behind an unexpected number:
 
 ```python
 events = safety.table(adae, labels={"AEDECOD": "Preferred term"}).add_count(
@@ -91,15 +95,19 @@ answer
 
 ### `.text`: the answer as a text
 
+The same answer as a string, for example to write it into a file:
+
 ```python
 answer.text
 ```
 
 ### `row=`: a row that occurs on several pages
 
+Each page has a row "Age (years)", so the page stands first in `row`:
+
 ```python
 by_sex = safety.table(pages="SEX").add_summary("AGE", stats="mean (sd)")
-by_sex.explain("Sex: F > Age (years)", "Placebo")
+by_sex.explain(row="Sex: F > Age (years)", column="Placebo")
 ```
 
 ### Errors
@@ -116,7 +124,7 @@ The same row on two pages:
 by_sex.explain("Age (years)", "Placebo")
 ```
 
-A table with several columns needs the heading:
+A table with several columns needs the label:
 
 ```{.python .error}
 table.explain("F")

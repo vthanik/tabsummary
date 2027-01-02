@@ -13,11 +13,12 @@ from .._ask import Ask
 from .._data import Floats, Mask, text_of
 from .._errors import InputError, nearest
 from .._groups import many
+from .._package_words import SubjectRule
 from . import _events, _marks, _one_subject, _read, _rows
 from ._base import even_pages
 from ._colors import EDGE, Style, styles
 from ._parts import parts_of
-from ._spec import Axis, Entry, Mark, Panel, Spec, TextColumn, no_values
+from ._spec import SHORTEST, Axis, Entry, Mark, Panel, Spec, TextColumn, no_values
 from .figure import Figure, of_study
 
 KEYS = ("data", "start", "end", "color", "where", "id")
@@ -54,6 +55,8 @@ class _Bars:
     """Does the color say something about the subject, and not about a piece?"""
     name: str = ""
     """What the legend calls bars without a color."""
+    lengths: bool = False
+    """Only their lengths are known. A length of 0 is no bar."""
 
     @property
     def word(self) -> str:
@@ -74,11 +77,12 @@ def swimmer(
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     per_page: int | None = None,
-    sort: str | Sequence[str] | None = None,
+    sort: SubjectRule | None = None,
     ascending: bool | Sequence[bool] | None = None,
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
     out_of: Any = None,
@@ -95,59 +99,62 @@ def swimmer(
     Args:
         data: Data frame with one row for each subject. After ``ts.subject_data`` you
             can leave it out: ``patients.plot.swimmer("months")``.
-        bars: The lanes: a column with their length, for example ``bars="months"``. For
-            several bars in a lane, such as doses, a dictionary with the columns:
+        bars: The lanes: a variable with their length, for example ``bars="months"``.
+            For several bars in a lane, such as doses, a dictionary with the variables:
             ``bars={"data": doses, "start": "first_day", "end": "last_day", "color":
             "dose"}``. ``"where"`` and ``"id"`` choose the rows. With dates, the axis is
             a calendar.
-        color: Column with the color of the lanes, for example ``color="response"``. Or
-            a dictionary for a value in another data frame, ``{"data": scans, "value":
-            "best"}``. Default: the groups of ``by``.
+        color: Variable with the color of the lanes, for example ``color="response"``.
+            Or a dictionary for a value in another data frame, ``{"data": scans,
+            "value": "best"}``. Default: the groups of ``by``.
         inner_bars: Thinner bars on the lanes, such as the time in response, for example
             ``inner_bars={"data": responses, "start": "first", "end": "last"}``. A
-            column or a dictionary, as in ``bars``.
-        marks: Events as symbols in the lanes: for each its name and the column with its
-            time, for example ``marks={"Death": "month_of_death"}``. A dictionary has
-            the words ``"data"``, ``"day"``, ``"where"``, ``"keep"``, ``"split"``,
+            variable or a dictionary, as in ``bars``.
+        marks: Events as symbols in the lanes: for each its name and the variable with
+            its time, for example ``marks={"Death": "month_of_death"}``. A dictionary
+            has the words ``"data"``, ``"day"``, ``"where"``, ``"keep"``, ``"split"``,
             ``"text"`` and ``"id"``.
         ongoing: Which subjects are still on treatment, for example ``ongoing={"status":
             "ONGOING"}``. An arrow stands at the end of their lanes.
-        columns: Further columns of text beside the lanes, for example ``columns=["age",
-            "sex"]``, or with a heading ``{"age": "Age"}``. ``.text_columns()`` moves
-            them.
-        panels: Column that splits the figure, one plot for each value, for example
+        columns: Further variables of text beside the lanes, for example
+            ``columns=["age", "sex"]``, or with a label ``{"age": "Age"}``.
+            ``.text_columns()`` moves them.
+        panels: Variable that splits the figure, one plot for each value, for example
             ``panels="arm"``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         per_page: Number of lanes in one picture. Default: up to 20, divided evenly. A
             report gets a page for each picture.
-        sort: Order of the lanes: a column of the subjects, for example
-            ``sort="response"``, a list, or ``"alphabet"`` for the ids. Default: the
-            longest lane first, and this also decides between equal values.
+        sort: Order of the lanes: a variable of the subjects, for example
+            ``sort="response"``, a list, or ``ts.ALPHABET`` for the ids. Default:
+            the longest lane first, and this also decides between equal values.
         ascending: Direction of ``sort``. ``True``: smallest value first, or the first
-            level. A list has a value for each column. Without ``sort``,
+            level. A list has a value for each variable. Without ``sort``,
             ``ascending=True`` puts the shortest lane first.
-        id: Column that identifies the subject, for example ``id="patient"``.
-        by: Column with the group of the subject, for example ``by="arm"``. It sets the
-            color, unless there is ``color``.
+        id: Variable that identifies the subject, for example ``id="patient"``.
+        by: Variable with the group of the subject, for example ``by="arm"``. It sets
+            the color, unless there is ``color``.
         where: Selects rows, for example ``where={"arm": "Drug"}``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
         time_unit: Unit of the time in the data, for example ``time_unit="months"``. It
             stands in the label of the axis. With days and a start, a bar includes its
             last day.
         show_in: Unit to convert the times to, for example ``show_in="months"``. A month
             has 30.4375 days.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
-        levels: Order and names of the values of a column, for example
-            ``levels={"dose": ["Low", "High"]}``. A list for the column in ``id``
+        levels: Order and names of the values of a variable, for example
+            ``levels={"dose": ["Low", "High"]}``. A list for the variable in ``id``
             chooses the subjects and their order.
-        labels: Labels for your columns, for example ``labels={"patient": "Patient"}``.
+        labels: Labels for your variables, for example
+            ``labels={"patient": "Patient"}``.
 
     Returns:
         A `Figure`. ``.numbers`` has a row for each bar, symbol and arrow.
 
     Raises:
-        InputError: A column or a value does not exist, a bar ends before it starts, or
-            a subject has two lengths.
+        InputError: A variable or a value does not exist, a bar ends before it starts,
+            or a subject has two lengths.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -194,7 +201,7 @@ def _read_bars(
     if isinstance(said, str):
         out = _lengths(asked, said, color, part, time, clock)
     elif not isinstance(said, Mapping):
-        raise InputError(f'{word} write a column, or {{"start": ..., "end": ...}}.')
+        raise InputError(f'{word} write a variable, or {{"start": ..., "end": ...}}.')
     elif color is not None:
         raise InputError('color=: with a dictionary in bars=, write "color" in it.')
     else:
@@ -204,7 +211,7 @@ def _read_bars(
                     f"{word}: {key!r} is not known. {nearest(key, KEYS, 'Words are')}"
                 )
         if said.get("end") is None:
-            raise InputError(f'{word}: name the column with the "end".')
+            raise InputError(f'{word}: name the variable with the "end".')
         out = periods(asked, said, part, time, clock)
     if hidden := _hidden(out.pieces):
         clock.note(f"Not visible: {many(hidden, 'bar')} behind another bar ({word}).")
@@ -235,7 +242,7 @@ def _lengths(
         Piece(int(i), 0.0, float(length[i]), split.of(int(i)) if split else None)
         for i in np.flatnonzero(~np.isnan(length) & _read.in_groups(asked))
     ]
-    return _Bars(part, pieces, split, part == "bars", table.label(name))
+    return _Bars(part, pieces, split, part == "bars", table.label(name), True)
 
 
 def periods(
@@ -534,10 +541,11 @@ class _Swimmer:
         for level, own in _in_layers(here):
             group = level or plain
             a, b, y = np.array([(p.start, p.end, row[p.subject]) for p in own]).T
+            least = SHORTEST * ((b > a) | (not kind.lengths))
             tips = [self._length(p, group if kind.split else "") for p in own]
             out.append(Mark(kind.part, "bars", a, y - half, b, y + half, group,
                             {**look[group], **({"linewidth": 0.0} if thin else {})},
-                            texts=tips, open=True))  # fmt: skip
+                            texts=tips, open=True, least=least))  # fmt: skip
         return out
 
     def _length(self, p: Piece, level: str) -> str:

@@ -62,24 +62,19 @@ def test_a_page_has_its_whole_name_and_the_one_that_prints() -> None:
 
 
 def test_a_heading_between_two_others_can_be_left_out() -> None:
-    table = (
-        safety()
-        .table()
-        .add_part("Safety", data=EVENTS)
-        .add_count("term", inside="class")
-    )
-    whole = table.explain("Safety > class / term > Allergy > Rash", "Drug")
+    events = safety().table(EVENTS).add_count("term", inside="class")
+    table = ts.concat({"Safety": events})
+    whole = table.explain("Safety > Allergy > Rash", "Drug")
     assert table.explain("Safety > Rash", "Drug").text == whole.text
-    assert table.explain("Safety > Allergy > Rash", "Drug").text == whole.text
     stops(lambda: table.explain("Allergy > Safety > Rash", "Drug"), "no row")
     stops(lambda: table.explain("Safety > Nothing > Rash", "Drug"), "no row")
 
 
 def test_a_name_with_a_gap_must_mean_one_row() -> None:
-    table = safety().table().add_part("Safety", data=EVENTS, sections="sex")
-    table = table.add_count("term", inside="class")
+    events = safety().table(EVENTS, sections="sex")
+    table = ts.concat({"Safety": events.add_count("term", inside="class")})
     stops(lambda: table.explain("Safety > Rash", "Drug"), "2 rows 'Safety > Rash'",
-          "Safety > F > class / term > Allergy > Rash")  # fmt: skip
+          "Safety > F > Allergy > Rash")  # fmt: skip
     assert "Counts 1 subject" in table.explain("Safety > M > Rash", "Drug").text
 
 
@@ -87,7 +82,7 @@ def test_a_name_with_a_gap_must_mean_one_row() -> None:
 
 
 def two_steps() -> Any:
-    table = safety().table(EVENTS).add_count(label="Any event")
+    table = safety().table(EVENTS).add_count(rows="Any event")
     return table.add_count("term", stats="n")
 
 
@@ -139,7 +134,8 @@ def test_decimals_know_the_names_of_explain() -> None:
     assert means[0] == ["62.5", "67.0"]
     page = only_page(table.precision(mean=".3f", rows="Mean"))
     assert next(own for label, own in page.rows if label == "Mean")[0] == "62.500"
-    one = safety().table(EVENTS).add_part("Safety").add_count("term", inside="class")
+    terms = safety().table(EVENTS).add_count("term", inside="class")
+    one = ts.concat({"Safety": terms})
     page = only_page(one.precision(percent=".0f", rows="Safety > Rash"))
     assert row(page, "Rash") == ["1 (25)", "2 (40)"]
     assert row(page, "Headache") == ["2 (50.0)", "3 (60.0)"]
@@ -156,7 +152,7 @@ def test_a_word_of_ours_may_be_missing_from_a_table() -> None:
         table.texts({"NE": "NA", "Missing": "Unknown", "Any event, n (%)":
                      "Any adverse event"})
     )  # fmt: skip
-    with pytest.raises(ValueError, match="no cell, heading or note is 'NX'"):
+    with pytest.raises(ValueError, match="no cell, label or note is 'NX'"):
         repr(table.texts({"NX": "NA", "NE": "NA"}))
 
 
@@ -166,5 +162,5 @@ def test_a_word_of_ours_still_changes_where_it_stands() -> None:
     assert "NE" in repr(table)
     changed = repr(table.texts({"NE": "NA"})).splitlines()
     assert any("NA" in line and "age" in line for line in changed)
-    headed = two_steps().column_headings({"Drug": "Missing"})
+    headed = two_steps().column_labels({"Drug": "Missing"})
     assert "Unknown" in repr(headed.texts({"Missing": "Unknown"}))

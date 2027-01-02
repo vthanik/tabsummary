@@ -1,8 +1,8 @@
 """Overview of adverse events, with serious events in their own block
 
-Two blocks: all adverse events, and the serious ones. Each `add_part` starts a block with a heading, and
-the `where` of a block holds for all of its rows. 100% is N, also in the block of the serious events.
-The data are simulated.
+Two blocks: all adverse events, and the serious ones. Each block is one step, and its `label` is the line
+above the rows. `where` in the second step keeps only the serious events, for this step alone. So the row
+"Fatal" counts the events that are serious and fatal. 100% is N, also in this block. The data are simulated.
 """
 
 import pandas as pd
@@ -14,8 +14,8 @@ adae = pd.read_csv("data/cancer_adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
 (
     safety.table(adae, total=True)
-    .add_part("Adverse events")
     .add_count(
+        label="Adverse events",
         rows={
             "Any adverse event": {},
             "Related to study treatment": {"AEREL": "Y"},
@@ -23,16 +23,17 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
             "Leading to dose reduction": {"AEACN": "Dose reduced"},
             "Leading to dose interruption": {"AEACN": "Drug interrupted"},
             "Medically attended": {"MEDATT": "Y"},
-        }
+        },
     )
-    .add_part("Serious adverse events", where={"AESER": "Y"})
     .add_count(
+        label="Serious adverse events",
         rows={
             "Any serious adverse event": {},
             "Related to study treatment": {"AEREL": "Y"},
             "Fatal": {"AEOUT": "Fatal"},
             "Fatal and related to study treatment": {"AEOUT": "Fatal", "AEREL": "Y"},
-        }
+        },
+        where={"AESER": "Y"},
     )
     .title("Table 14.3.1.1", "Overview of adverse events", "Safety population")
     .save(

@@ -27,4 +27,4 @@ Any dose  38.0 °C or higher    20/59 (33.9)  (22.1, 47.4)  4/60 (6.7)  (1.8, 16
 ──────────────────────────────────────────────────────────────────────────────────
 95% CI for percentages: Clopper-Pearson.
 Each subject is counted at the highest level.
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record of the same Dose.

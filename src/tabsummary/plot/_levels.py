@@ -1,4 +1,4 @@
-"""The order of the levels of a column, and their colors.
+"""The order of the levels of a variable, and their colors.
 
 The same value has the same color in each figure that asks here. Severity and amounts
 go from light to dark.

@@ -19,58 +19,93 @@ To compare the treatments of a table, with or without covariates, you need no mo
 Say in this order:
 
 1. The kind of model, `"logistic"`.
-2. The outcome. `event={"low_weight": "yes"}` names the column and the value that means "it happened".
+2. The outcome. `event={"low_weight": "yes"}` names the variable and the value that means "it happened".
 3. The `predictors`, all of them.
-4. In `classes`, the predictors that have categories.
-5. In `reference`, the category to compare with, for each class.
+4. In `reference`, the category to compare with, for each predictor with categories.
+
+Text, such as the race, is used as categories by itself.
 
 ```python
 import pandas as pd
 import tabsummary as ts
 
 births = pd.read_csv("data/births.csv")
-births["age"] = births["age"] / 5
 mothers = ts.table(
     births,
     id="mother",
-    labels={"age": "Age, per 5 years", "smokes": "Smokes", "race": "Race"},
+    labels={"age": "Age (years)", "smokes": "Smokes", "race": "Race"},
 )
 mothers.add_model(
     "logistic",
     event={"low_weight": "yes"},
     predictors=["age", "smokes", "race"],
-    classes=["smokes", "race"],
     reference={"smokes": "no", "race": "White"},
+    per={"age": 5},
 )
 ```
 
-The odds ratio of a number belongs to an increase of 1. The effect of a single year is small, so the program divides the
-age by 5 first and says so in the label. The odds ratio is then that of 5 years.
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
+The odds ratio of a number belongs to an increase of 1. The effect of a single year is small, so `per={"age": 5}` asks
+for the odds ratio of 5 years, and the row says "per 5".
 
 A table with a model holds models only, because its columns are estimates and not treatments.
 
 ## Each predictor alone, and all together
 
-Many articles show the unadjusted results, each predictor in a model of its own, and the results of the model with all
-predictors. `.add_part()` starts a part of the table with its own heading:
+Many articles show two results beside each other. A crude estimate comes from a model with this predictor only, and an
+adjusted one from the model with all predictors:
 
 ```python
-low_weight = {
-    "event": {"low_weight": "yes"},
-    "predictors": ["age", "smokes", "race"],
-    "classes": ["smokes", "race"],
-    "reference": {"smokes": "no", "race": "White"},
-}
-(
-    mothers.add_part("Unadjusted")
-    .add_model("logistic", separate=True, **low_weight)
-    .add_part("Adjusted")
-    .add_model("logistic", **low_weight)
+mothers.add_model(
+    "logistic",
+    event={"low_weight": "yes"},
+    predictors=["age", "smokes", "race"],
+    reference={"smokes": "no", "race": "White"},
+    per={"age": 5},
+    estimates=["crude", "adjusted"],
+    stats=["estimate (ci)", "p-value"],
 )
 ```
 
-`separate=True` makes one model for each predictor. `low_weight` is a dictionary with the words that both steps share, and
-`**` puts them into the call.
+A subject with a missing value is left out only of the models that need this value. If the models then have different
+subjects, their results do not compare directly, and a note gives the numbers.
+
+`predictors` also takes a dictionary with your own models, `{"Model 1": ["smokes"], "Model 2": ["smokes", "age"]}`. They
+stand beside each other too, each below its name.
+
+## Several outcomes
+
+`event` also takes a list of variables with yes and no, and `value` a list of variables with numbers. Each outcome has
+its own model and its own label:
+
+=== "pandas"
+
+    ```python
+    births["light"] = births["birth_weight"] < 3000
+    ```
+
+=== "Polars"
+
+    ```python
+    births = births.with_columns(light=pl.col("birth_weight") < 3000)
+    ```
+
+```python
+outcomes = ts.table(
+    births,
+    id="mother",
+    labels={"low_weight": "Below 2,500 g", "light": "Below 3,000 g", "smokes": "Smokes"},
+)
+outcomes.add_model(
+    "logistic",
+    event=["low_weight", "light"],
+    predictors=["smokes", "age"],
+    reference={"smokes": "no"},
+    show=["smokes"],
+)
+```
 
 ## Time to event: Cox model
 
@@ -78,36 +113,36 @@ low_weight = {
 
 ```python
 lung = pd.read_csv("data/lung.csv")
-lung["age"] = lung["age"] / 10
 patients = ts.table(
-    lung, id="patient", labels={"age": "Age, per 10 years", "sex": "Sex", "ecog": "ECOG score"}
+    lung, id="patient", labels={"age": "Age (years)", "sex": "Sex", "ecog": "ECOG score"}
 )
 patients.add_model(
     "cox",
     time="days",
     event={"died": 1},
     predictors=["age", "sex", "ecog"],
-    classes=["sex"],
+    classes=[],
     reference={"sex": "Men"},
+    per={"age": 10},
 )
 ```
 
-One patient has no ECOG score. The model leaves this patient out, and a note gives the number.
+One subject has no ECOG score. The model leaves this subject out, and a note gives the number.
 
-The ECOG score is a number here, so its hazard ratio belongs to one step on the scale. To get a hazard ratio for each
-score, write `ecog` in `classes` too, with a `reference`.
+The ECOG score has only four different values, so you have to say what it is. `classes=[]` says that it is a number, and
+its hazard ratio belongs to one step on the scale. To get a hazard ratio for each score, write `classes=["ecog"]`, with a
+`reference`.
 
 ## Continuous outcome: linear model
 
-`"linear"` needs the column with the outcome in `value`. `show` names the predictors that print. The others stay in the
-model, and a note names them:
+`"linear"` needs the variable with the outcome in `value`. `show` names the predictors that print. The others stay in
+the model, and a note names them:
 
 ```python
 mothers.add_model(
     "linear",
     value="birth_weight",
     predictors=["smokes", "race", "age"],
-    classes=["smokes", "race"],
     reference={"smokes": "no"},
     show=["smokes"],
     stats=["n", "mean (ci)", "estimate (ci)", "p-value"],
@@ -131,7 +166,7 @@ ts.table(
     "linear",
     value="AUC",
     predictors=["SUBJECT", "PERIOD", "TREATMENT"],
-    classes=["SUBJECT", "PERIOD", "TREATMENT"],
+    classes=["PERIOD"],
     reference={"TREATMENT": "Reference"},
     show=["TREATMENT"],
     log=True,
@@ -141,9 +176,9 @@ ts.table(
 
 ## All visits in one model: MMRM
 
-A mixed model for repeated measures uses all visits of a subject. It needs `value`, the column with the visit in `time`,
-and an `id` in the table. `"TRT01P*AVISIT"` adds the treatment, the visit and their interaction, so each visit has its own
-difference. Use the visits after baseline only:
+A mixed model for repeated measures uses all visits of a subject. It needs `value`, the variable with the visit in
+`time`, and an `id` in the table. `"TRT01P*AVISIT"` adds the treatment, the visit and their interaction, so each visit
+has its own difference. Use the visits after baseline only:
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
@@ -166,7 +201,6 @@ efficacy.table(
     value="CHG",
     time="AVISIT",
     predictors=["TRT01P*AVISIT", "BASE*AVISIT"],
-    classes=["TRT01P", "AVISIT"],
     reference={"TRT01P": "Placebo"},
     show=["TRT01P"],
     stats=["n", "mean (se)", "estimate (ci)", "p-value"],
@@ -197,9 +231,9 @@ An asterisk between two predictors tests whether the effect of one depends on th
 | logistic, ordinal, cox | `ci` | `"wald"`, `"profile"` |
 | all except linear and mmrm | `test` | `"wald"`, `"likelihood ratio"` |
 | cox | `ties` | `"efron"`, `"breslow"`, `"exact"`, `"discrete"` |
-| cox | `strata` | A list of columns, `["hospital"]` |
+| cox | `strata` | A list of variables, `["hospital"]` |
 | cox | `robust` | `False`, `True` for robust standard errors |
-| poisson, negative binomial | `exposure` | The column with the time at risk |
+| poisson, negative binomial | `exposure` | The variable with the time at risk |
 | poisson | `scale` | None, `"pearson"`, `"deviance"` for counts that vary more than a Poisson model expects |
 | mmrm | `covariance` | `"unstructured"`, `"toeplitz"`, `"ar(1)"`, `"compound symmetry"`, and the last three with `heterogeneous` in front |
 | mmrm | `df` | `"kenward-roger"`, `"satterthwaite"`, `"between-within"` |
@@ -215,7 +249,6 @@ table = patients.add_model(
     time="days",
     event={"died": 1},
     predictors=["age", "sex"],
-    classes=["sex"],
     reference={"sex": "Men"},
 )
 table.numbers[["column", "level", "versus", "statistic", "value"]]
@@ -231,15 +264,16 @@ table.explain("Women", "Hazard ratio (95% CI)")
 
 | Problem | Result |
 |---|---|
-| A text column is not in `classes` | An error that says what to write |
-| A column has only a few different whole numbers, and `classes` is missing | An error: say whether it is a class. `classes=[]` means that all predictors are numbers |
+| A predictor with categories has no `reference` | An error that says what to write |
+| A text variable holds nearly only numbers, and for example `12,5` or `<0.5` | An error that names these values |
+| A variable has only a few different whole numbers, and `classes` is missing | An error: say whether it is a class. `classes=[]` means that it is a number |
 | The reference category is not in the data | An error that lists the valid categories |
-| The event column contains only one value, for example `yes`, and empty cells | An error. If empty means "no event", fill the column first |
+| The event variable contains only one value, for example `yes`, and empty cells | An error. If empty means "no event", fill the variable first |
 | A subject has several records | An error, except for `"mmrm"`, or if the subject is a predictor |
 | A predictor is missing for some subjects | These subjects are excluded, and a note gives their number |
 | No subject in a category had the event | The row shows `NE`, "not estimable", with a warning. `options={"method": "firth"}` gives an estimate |
 
-For example, `race` holds text, and the call does not say that it is a class:
+For example, `race` holds text, and the call does not say which race the others are compared with:
 
 ```{.python .error}
 mothers.add_model("logistic", event={"low_weight": "yes"}, predictors=["age", "race"])

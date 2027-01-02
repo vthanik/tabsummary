@@ -1,4 +1,4 @@
-"""The shape of one column, and a smooth line through two."""
+"""The shape of one variable, and a smooth line through two."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ class Cumulative(Shown):
 
 
 def cumulative(x: ArrayLike) -> Cumulative:
-    """Calculate the cumulative distribution of a column (ECDF).
+    """Calculate the cumulative distribution of a variable (ECDF).
 
     How many values are at or below each value?
 
@@ -126,10 +126,10 @@ def smooth(
 
     Gives the places, and the height at each.
 
-    ``span`` is the share of the points that each place uses, above 0 and up to 1:
-    ``0.3`` follows the points closely, ``1`` is the smoothest line. ``degree`` 1 fits a
-    line around each place, 2 a curve. Cleveland and Devlin (1988), JASA 83:596. As
-    ``loess(y ~ x, surface = "direct")`` in R.
+    ``span`` is the proportion of the points that each place uses, above 0 and up to
+    1: ``0.3`` follows the points closely, ``1`` is the smoothest line. ``degree`` 1
+    fits a line around each place, 2 a curve. Cleveland and Devlin (1988), JASA 83:596.
+    As ``loess(y ~ x, surface = "direct")`` in R.
 
     Without ``at``: 100 places from the smallest to the largest x. A place outside the
     data continues the line, without a message.

@@ -17,6 +17,7 @@ data = pd.read_csv("data/crossover.csv")
         labels={
             "SUBJECT": "subject",
             "PERIOD": "period",
+            "TREATMENT": "Treatment",
             "AUC": "AUC (h*ng/mL)",
             "CMAX": "Cmax (ng/mL)",
         },
@@ -25,7 +26,7 @@ data = pd.read_csv("data/crossover.csv")
         "linear",
         value=["AUC", "CMAX"],
         predictors=["SUBJECT", "PERIOD", "TREATMENT"],
-        classes=["SUBJECT", "PERIOD", "TREATMENT"],
+        classes=["PERIOD"],
         reference={"TREATMENT": "Reference"},
         show=["TREATMENT"],
         log=True,

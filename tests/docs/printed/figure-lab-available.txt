@@ -1,0 +1,26 @@
+<Report: 1 figure>
+  Figure 14.3.4.3
+  ALT results at each visit
+  Safety population
+
+Percent of subjects by Visit, 3 categories, by group: Placebo, Low Dose, High Dose, in parts: Yes, No, 254 subjects, 7.2 x 3.03 inches
+3 segments are too small to be labeled.
+panel | name | group | part | n | N | percent
+Placebo | Week 8 | Placebo | Yes | 70 | 86 | 81.395
+Placebo | Week 8 | Placebo | No | 2 | 86 | 2.3256
+Placebo | Week 16 | Placebo | Yes | 67 | 86 | 77.907
+Placebo | Week 16 | Placebo | No | 0 | 86 | 0
+Placebo | Week 24 | Placebo | Yes | 56 | 86 | 65.116
+Placebo | Week 24 | Placebo | No | 3 | 86 | 3.4884
+Low Dose | Week 8 | Low Dose | Yes | 55 | 96 | 57.292
+Low Dose | Week 8 | Low Dose | No | 0 | 96 | 0
+Low Dose | Week 16 | Low Dose | Yes | 33 | 96 | 34.375
+Low Dose | Week 16 | Low Dose | No | 0 | 96 | 0
+Low Dose | Week 24 | Low Dose | Yes | 24 | 96 | 25
+Low Dose | Week 24 | Low Dose | No | 1 | 96 | 1.0417
+High Dose | Week 8 | High Dose | Yes | 52 | 72 | 72.222
+High Dose | Week 8 | High Dose | No | 0 | 72 | 0
+High Dose | Week 16 | High Dose | Yes | 34 | 72 | 47.222
+High Dose | Week 16 | High Dose | No | 0 | 72 | 0
+High Dose | Week 24 | High Dose | Yes | 28 | 72 | 38.889
+High Dose | Week 24 | High Dose | No | 0 | 72 | 0

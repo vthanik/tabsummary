@@ -147,8 +147,8 @@ def test_each_panel_has_its_own_counts():
 
 def test_a_class_counts_a_subject_once():
     """Somebody with a rash and an itch is one subject of the class Skin."""
-    figure = ts.plot.dots(EVENTS, "term", **SAID, heading="class")
-    assert drawn(figure, "heading", "name") == counted(WITH, ["class", "term"])
+    figure = ts.plot.dots(EVENTS, "term", **SAID, sections="class")
+    assert drawn(figure, "section", "name") == counted(WITH, ["class", "term"])
     lines = ts.plot._terms.read_terms("dots", EVENTS, "term", SAID, heading="class")
     found = {
         (line.name, arm): (count.n, count.out_of)
@@ -161,7 +161,7 @@ def test_a_class_counts_a_subject_once():
     shown = {
         key: both for key, both in in_table(table, "within", "level").items() if key[0]
     }
-    assert drawn(figure, "heading", "name") == shown
+    assert drawn(figure, "section", "name") == shown
 
 
 def test_stack_counts_each_subject_at_the_highest_level():
@@ -199,7 +199,7 @@ def test_a_class_without_a_frequent_event_has_no_heading():
         "Skin",
         "Gut",
     }
-    figure = ts.plot.dots(EVENTS, "term", **SAID, heading="class", at_least="57%")
+    figure = ts.plot.dots(EVENTS, "term", **SAID, sections="class", at_least="57%")
     assert figure._spec.panels[0].columns[0].texts == ["Skin", "Rash"]
     table = study().table(EVENTS).add_count("term", inside="class", at_least="57%")
     assert {*table.numbers["level"]} == {"Skin", "Rash"}
@@ -216,8 +216,8 @@ def test_sort_by_subjects_by_events_and_by_a_group():
     subjects = WITH.groupby("term")["id"].nunique()
     low = WITH[WITH["arm"] == "Low"].groupby("term")["id"].nunique()
     for sort, size in {
-        "subjects": subjects,
-        "events": WITH["term"].value_counts(),
+        ts.FREQUENCY: subjects,
+        ts.EVENTS: WITH["term"].value_counts(),
         "Low": low,
     }.items():
         for up in (False, True):
@@ -258,7 +258,7 @@ def test_an_event_that_nobody_at_risk_has_keeps_its_line():
 
 def test_percent_of_any_event_and_of_a_column():
     """The ten subjects without an event do not count then."""
-    figure = ts.plot.bars(EVENTS, "term", **SAID, percent_of="with a record")
+    figure = ts.plot.bars(EVENTS, "term", **SAID, percent_of=ts.WITH_RECORD)
     active = WITH.drop_duplicates("id")["arm"].value_counts()
     assert drawn(figure, "name") == counted(WITH, ["term"], active)
     assert active.sum() < len(PEOPLE)
@@ -362,3 +362,12 @@ def test_stack_says_which_word_is_wrong():
             InputError, match=r"^stack=: the order of visit is not known"
         ):
             getattr(ts.plot, name)(EVENTS, "term", **two, stack="visit")
+
+
+def test_a_subject_with_a_missing_value_is_not_at_risk_with_a_word() -> None:
+    people = pd.DataFrame({"id": [1, 2, 3], "arm": "A", "sex": ["M", "F", None]})
+    events = pd.DataFrame({"id": [1, 2], "term": ["Prostatitis", "Rash"]})
+    study = ts.subject_data(people, id="id", by="arm", labels={"sex": "Sex"})
+    with pytest.warns(UserWarning, match="Sex: 1 subject with a missing value counts"):
+        plot = study.plot.dots(events, "term", at_risk={"Prostatitis": {"sex": "M"}})
+        assert len(plot.results)

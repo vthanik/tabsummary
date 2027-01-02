@@ -68,7 +68,7 @@ def test_the_texts_are_those_of_the_table(engine, confidence):
     at = [0, 6, 12, 40]
     times = {"time": "days", "time_unit": "days", "show_in": "months"}
     table = ts.table(
-        data, id="row", columns="arm", levels=SAID["levels"]
+        data, id=ts.ROW, columns="arm", levels=SAID["levels"]
     ).add_survival(**times, event={"died": 1}, at=at,
                    stats=f"event-free ({100 * confidence:g}% ci)")  # fmt: skip
     here = shown(draw(data, show_in="months", at=at, confidence=confidence))
@@ -180,8 +180,7 @@ def test_panels_and_a_group_that_is_missing_in_one():
 @pytest.mark.parametrize(
     ("at", "says"),
     [(-3, "negative"), ([], "at= is empty"), ("soon", "is not clear"),
-     (True, "must be numbers"), ([float("inf")], "must be numbers"),
-     (400, "at= counts in months")],
+     (True, "must be numbers"), ([float("inf")], "must be numbers")],
 )  # fmt: skip
 def test_a_wrong_time_says_what_to_write(at, says):
     with pytest.raises(InputError, match=says):

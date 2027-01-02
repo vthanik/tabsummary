@@ -1,6 +1,6 @@
 {{signature}}
 
-A subject counts once in each row, however many records it has. The same step counts the values of a column of
+A subject counts once in each row, however many records it has. The same step counts the values of a variable of
 the subjects, such as the sex, and the terms of records, such as adverse events.
 
 ## See also
@@ -8,28 +8,33 @@ the subjects, such as the sex, and the terms of records, such as adverse events.
 | | |
 |---|---|
 | [`table`](../table.md) | What stands beside each other, and what 100 % is |
-| [`Table.add_summary`](add_summary.md) | Statistics of a numeric column |
+| [`Table.add_summary`](add_summary.md) | Statistics of a numeric variable |
 | [`Table.add_rate`](add_rate.md) | Events for the time at risk |
-| [`Table.add_part`](add_part.md) | Rows from another data frame, or below a heading of their own |
+| [`concat`](../concat.md) | One line above several steps |
 | [`Table.add_comparison`](add_comparison.md) | Differences, ratios and p-values |
 | [Adverse events and other events](../../guide/events.md) | User guide |
 
 ## Parameters
 
 `variables`
-:   Column to count, with a row for each of its values.
+:   Variable to count, with a row for each of its values.
 
-    - One column, for example `add_count("SEX")`.
-    - Several columns, for example `add_count("SEX", "RACE")`: one below the other. All other words of the call
+    - One variable, for example `add_count("SEX")`.
+    - Several variables, for example `add_count("SEX", "RACE")`: one below the other. All other words of the call
       then act on each of them.
-    - No column, only a `label`: one row with all subjects who have a record that meets `where`.
+    - A pattern, for example `add_count("*IND")`: every variable that ends with `IND`, in the order of the data. A star
+      stands for any letters. Upper and lower case count, and a pattern that no variable fits stops. It also works in a
+      list of yes/no variables, `rows=["*FL"]`, and in `stats`, as in
+      [`add_summary`](add_summary.md#a-pattern-for-many-variables).
+    - No variable, only `rows`: one row for each text that you write, for example `add_count(rows="Any adverse event")`.
 
     A value that nobody has is not shown, unless you name it in `levels` of the [table](../table.md). Missing
-    values get their own row "Missing" at the end, because 100% is N. With `percent_of="non-missing"` they are not
-    in the 100%, and this row is not printed.
+    values get their own row "Missing" at the end, because 100% is N. With `percent_of=ts.NON_MISSING` they are not
+    in the 100%, and this row is not printed. [`.add_missing()`](add_missing.md) prints the number in a column in
+    place of this row.
 
 `inside`
-:   The column in which this one stands, for example `add_count("AEDECOD", inside="AEBODSYS")` for the terms
+:   The variable in which this one stands, for example `add_count("AEDECOD", inside="AEBODSYS")` for the terms
     within their class. A list has the outermost one first: `inside=["REGION", "COUNTRY"]`. Each row counts a
     subject once, so a class is not the sum of its terms. A class where nobody has a term has no row below it,
     unless `levels=` names the empty value too, for example `"Not coded": None`.
@@ -38,15 +43,41 @@ the subjects, such as the sex, and the terms of records, such as adverse events.
     lists below each other are seldom meant. If you want them, write two steps.
 
 `rows`
-:   Several rows in one call. Each has its text and its condition, for example
-    `rows={"Any event": {}, "Serious": {"AESER": "Y"}}`. `{}` counts all records of the table. `where` in the same
-    call acts on all of these rows.
+:   Rows with numbers that you write yourself. A text has no influence on the numbers: it is only what prints.
+
+    - One text, for example `rows="Any adverse event"`: one row. It counts each subject with at least one record.
+    - A dictionary, for example `rows={"Any event": {}, "Serious": {"AESER": "Y"}}`: one row for each text. Behind the
+      text stands its condition, written as in `where`. `{}` is no condition.
+    - A list of yes/no variables, for example `rows=["EFFFL", "DTHFL"]`: one row for each, which counts the subjects
+      with yes. The text comes from `labels` of the [table](../table.md).
+
+    With a variable, one such row stands above the values, and with `inside` above the first class. `at_least`, `top`
+    and `sort` never change this row, and it also counts the records of the values that are not shown. Without a
+    variable, they choose and sort the rows of a list or a dictionary. A row with `{}` always prints, in its place.
+
+    A condition in `rows` only chooses who is counted in this row. 100 % stays N. Only with `percent_of=ts.NON_MISSING`,
+    it is the subjects with a value in each variable of the condition.
+
+`yes`
+:   The value that counts, if `rows` is a list. Default: `Y`, `1` or `True`.
+
+    Without `yes`, a variable may hold only `Y` and `N`, `1` and `0`, or `True` and `False`. Any other value stops the
+    table, so a row never prints a wrong 0. If your data hold `Yes` and `No`, write `yes="Yes"`. It is one value for all
+    variables of the list.
+
+    A missing value is not yes. 100 % stays N, and a note gives the number of subjects with a missing value. To leave
+    them out of the 100 %, write `percent_of=ts.NON_MISSING`.
 
 `label`
-:   Text of the row, for example `label="Any adverse event"`. Needed if you name no column.
+:   The line without numbers above the rows of this step.
 
-    With a column, it replaces the heading above the values. `label=""` leaves that heading out. Default: the
-    label of the column.
+    - A text, for example `label="Highest severity"`. It prints in place of the name of the variable.
+    - `False` prints no line.
+
+    Without `label`, the text comes from `labels` of the [table](../table.md), then from the labels of a SAS file, and
+    last it is the name of the variable. Use `labels` if you have many variables. A call with two variables takes no
+    text in `label`, because one text cannot name both. With `inside`, the line stands above the classes, and by default
+    there is none.
 
 `stats`
 :   What stands in a cell, written as it should read.
@@ -64,23 +95,37 @@ the subjects, such as the sex, and the terms of records, such as adverse events.
 
     With braces you also set the decimals: `"{n} ({percent:.2f}%)"`.
 
+    With `ts.STATS` in `columns`, each statistic has a column. A statistic that only one step has gets a column that
+    is empty in the rows of the other steps: [an example](#stats-what-stands-in-a-cell).
+
+    `stats` replaces `count_stats` of the [table](../table.md) in this step. It is not added to it. Default:
+    `count_stats`, or `"n (%)"` if the table has none.
+
 `where`
-:   Counts only these records in this row, for example `where={"AESER": "Y"}` for serious events. The conditions
-    are written as in [`table`](../table.md). With several columns, the same record must meet all of them. N
-    stays the same. Default: all records of the table.
+:   Uses only these records in this step, for example `where={"AESER": "Y"}` for serious events. The conditions are
+    written as in [`table`](../table.md), and the `where` of the table applies too. With several variables, the same
+    record must meet all of them. The steps before and after this one do not change. Default: all records of the table.
+
+    - **100 %** is still N, all subjects of the treatment. With `percent_of=ts.WITH_RECORD` or a variable of the
+      records, such as `"AEBODSYS"`, it is the subjects with a record that meets `where`. If `percent_of` names the
+      variable of the rows itself, all subjects with this value are 100 %, and `where` chooses who of them is counted.
+    - **With `per_subject`**, `where` comes first. Then one value of each subject is chosen from the records that are
+      left.
 
 `percent_of`
-:   What 100 % is in these rows, if it differs from the table: `"N"`, `"non-missing"`, `"with a record"`,
-    `"row"`, or a column. [What each of them means](../table.md#percent_of-what-100-is).
+:   What 100 % is in these rows, if it differs from the table: `ts.N`, `ts.NON_MISSING`, `ts.WITH_RECORD`,
+    `ts.ROW`, or a variable. [What each of them means](../table.md#percent_of-what-100-is).
 
 `at_risk`
-:   Rows for an event that only some subjects can have. The key is the text of the row, and the value says who can
-    have the event, for example `at_risk={"Prostatitis": {"SEX": "M"}}`. The percentage is then based on the men
-    of each treatment, and a note says so.
+:   Who can have the event at all. The percentages are then based on these subjects, and a note says so.
 
-    Use columns of the subjects in the condition. Somebody else with the event is not counted, and a note gives the
-    number, because the data or the condition may be wrong. The condition also holds for the rows below this one,
-    for example the terms of a class or the grades of a term. All other rows stay as they are.
+    - For all rows of the step: `at_risk={"SEX": "M"}`, written as in `where`.
+    - For some rows: the text of the row, and who can have it, for example `at_risk={"Prostatitis": {"SEX": "M"}}`. The
+      condition also holds for the rows below this one, for example the terms of a class or the grades of a term. All
+      other rows stay as they are.
+
+    Use variables of the subjects in the condition. Somebody else with the event is not counted, and a note gives the
+    number, because the data or the condition may be wrong.
 
 `at_least`
 :   Prints only rows that reach this limit in at least one treatment.
@@ -91,20 +136,60 @@ the subjects, such as the sex, and the terms of records, such as adverse events.
       `at_least=lambda row: row.percent["High Dose"] >= 10`. A row has `row.label`, `row.n["High Dose"]` and
       `row.percent["High Dose"]`.
 
-    With several columns the limit applies to the terms. A class prints if one of its terms does, and still counts
+    With several variables the limit applies to the terms. A class prints if one of its terms does, and still counts
     all of its subjects. **A class above the limit is missing if each of its terms is below it.** A total takes
     no part. A note names the limit. Default: all rows.
+
+`top`
+:   Prints only the most frequent values of the variable, or of the rows in `rows`, for example `top=5` for five of them.
+    Default: all rows.
+
+    The values are counted over all treatments together, and a total takes no part. Values as frequent as the last
+    one are shown too. With `inside`, these are the most frequent ones within each class, and the class still counts
+    all of its subjects. Each page, section and subgroup has its own.
+
+    Percentages do not change, and the row "Missing" stays. A p-value for the whole variable uses all values, and a
+    note says so. The rows keep their order, so add `sort=ts.FREQUENCY` for the most frequent first. A note names
+    the number of values if some are not shown. With `at_least`, both must hold.
 
 `sort`
 :   Order of the rows.
 
-    - `"frequency"`: the most frequent first, over all treatments. Within a class, the terms are sorted too.
-    - The heading of one treatment, for example `sort="High Dose"`: the most frequent there first.
+    - `ts.FREQUENCY`: the most frequent first, over all treatments. Within a class, the terms are sorted too.
+    - `ts.EVENTS`: the most events first, over all treatments.
+    - `ts.ALPHABET`: from A to Z.
+    - The label of one treatment, for example `sort="High Dose"`: the most frequent there first.
 
-    Classes that `levels` puts in order keep this order, and only the terms inside them are sorted.
+    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events. If the cells show only events, both count events.
+
+    With `inside`, a variable with an order keeps it, such as the grades below each term. The order comes from `levels`,
+    from `per_subject`, or from the data: dates, an ordered category, or a variable with the numbers of the texts, such
+    as `AESEVN`. `sort` then sorts the variables without an order. If all have one, it sorts the innermost.
 
     Default: the order of `levels`, or the order [from the data](../../guide/order.md#set-the-order-of-the-values),
     which is alphabetical for most texts.
+
+`data`
+:   Another data frame for this step, for example `data=adae`. It is joined with the subjects, as in
+    [`table`](../table.md), so N and the treatments stay the same.
+
+    The step then starts without the `where` of the table. If the table has a filter and `data` has this variable too,
+    the step stops and asks: write the condition again, or `where={}` for all records. The next step uses the data of
+    the table again. Default: the data of the table.
+
+`per_subject`
+:   Chooses one value for each subject in this step, for example
+    `per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]}`. It is written as in [`table`](../table.md), and replaces
+    the rule of the table for this variable. Default: as in the table.
+
+`sections`
+:   Variables with a label for each value inside this step, for example `sections="AVISIT"`. `[]` is a step without the
+    sections of the table. Default: the sections of the table.
+
+`id`
+:   What this step counts, if it counts events and not subjects: the variable with the number of the event, for example
+    `id="AESEQ"`, or `id=ts.ROW` if each record is one event. 100 % is then all events that meet `where`, and the number
+    of these events stands beside `label`. Default: the subjects.
 
 ## Examples
 
@@ -117,51 +202,326 @@ adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
 ```
 
-### Count the values of a column
+### Count the values of a variable
+
+Each value of the variable gets a row. Two variables stand below each other:
 
 ```python
 safety.table(labels={"SEX": "Sex", "RACE": "Race"}).add_count("SEX", "RACE")
 ```
 
-### `label=`: one row for all subjects with a record
+### `rows=`: rows that you write
+
+The text is what prints. The row counts each subject with at least one adverse event:
 
 ```python
-safety.table(adae).add_count(label="Any adverse event")
+after_dose = safety.table(
+    adae,
+    where={"TRTEMFL": "Y"},
+    labels={
+        "AEBODSYS": "System organ class",
+        "AEDECOD": "Preferred term",
+        "AESEV": "Severity",
+    },
+)
+after_dose.add_count(rows="Any adverse event")
 ```
 
-### `where=`: a row for some records
+The same numbers in pandas, where the treatment comes from `adsl`:
+
+```python
+by_hand = adae[adae["TRTEMFL"] == "Y"].merge(adsl[["USUBJID", "TRT01A"]], on="USUBJID")
+by_hand.groupby("TRT01A")["USUBJID"].nunique()
+```
+
+For several rows, write a dictionary. Behind each text stands its condition, and `{}` counts all records:
+
+```python
+after_dose.add_count(
+    rows={
+        "Any adverse event": {},
+        "Any severe adverse event": {"AESEV": "SEVERE"},
+        "Any possibly related adverse event": {"AEREL": ["POSSIBLE", "PROBABLE"]},
+    }
+)
+```
+
+With a variable, the row stands above the values. So you see first who had any event, and then how severe:
+
+```python
+after_dose.add_count("AESEV", rows="Any adverse event")
+```
+
+With `inside`, it is the first row, and the classes follow. To hide the empty lines, write
+[`.blank_lines(visible=False)`](look.md#blank_lines):
+
+```python
+after_dose.add_count(
+    "AEDECOD", inside="AEBODSYS", rows="Any adverse event", at_least="15%"
+)
+```
+
+### `rows=` and `yes=`: a list of yes/no variables
+
+Write the names in a list. Each variable gets one row, with its text from `labels`:
+
+```python
+flags = safety.table(labels={"EFFFL": "Efficacy population", "DTHFL": "Died"})
+flags.add_count(rows=["EFFFL", "DTHFL"])
+```
+
+`DTHFL` holds `Y` for the subjects who died, and nothing for all others. The note says how many have no value.
+
+In this file, the variables hold `yes` and `no`:
+
+```python
+births = pd.read_csv("data/births.csv")
+mothers = ts.table(
+    births, id=ts.ROW, columns="race", labels={"low_weight": "Low birth weight"}
+)
+mothers.add_count(rows=["low_weight", "smokes"], yes="yes")
+```
+
+Without `yes=`, the table stops and names the values:
+
+```{.python .error}
+mothers.add_count(rows=["low_weight", "smokes"])
+```
+
+### `label=`: the line above the rows
+
+`label` is the text above the rows of a step. This line has no numbers:
+
+```python
+after_dose.add_count("AESEV", label="Severity of the events")
+```
+
+The table also has a text for this variable, `"Severity"` in `labels`. The text in the step wins:
+
+| The text stands in | It prints |
+|---|---|
+| `label=` of the step | Always |
+| `labels={...}` of the table | If the step has no `label` |
+| The labels of a SAS file | If neither of them is there |
+| Nowhere | The name of the variable, `AESEV` |
+
+`label=False` prints no line. Use it if the title already says what the rows are. If the table has only this step, the
+name of the variable still stands at the top left:
+
+```python
+safety.table().add_count("EOSSTT", label=False).title("Status at the end of the study")
+```
+
+Two steps, each with its own line. For this you need no [`ts.concat`](../concat.md):
 
 ```python
 (
-    safety.table(adae).add_count(
-        rows={
-            "Any adverse event": {},
-            "Severe": {"AESEV": "SEVERE"},
-            "Possibly related": {"AEREL": ["POSSIBLE", "PROBABLE"]},
-        }
+    after_dose
+    .add_count(rows={"Any": {}, "Severe": {"AESEV": "SEVERE"}}, label="Adverse events")
+    .add_count("AEREL", label="Related to the treatment")
+)
+```
+
+A label has no numbers. For a row with numbers write `rows=`:
+
+```{.python .error}
+after_dose.add_count(label="Any adverse event")
+```
+
+### `where=`: use only some records
+
+`where` names a variable and the value that it must have. This row counts the subjects with a severe event:
+
+```python
+safety.table(adae).add_count(rows="Severe adverse event", where={"AESEV": "SEVERE"})
+```
+
+N stays the same: 7 of all 86 subjects on placebo had a severe event, not 7 of those with an event.
+
+`where` holds for this step only. The next step uses all records of the table again:
+
+```python
+(
+    safety.table(adae)
+    .add_count(rows="Severe adverse event", where={"AESEV": "SEVERE"})
+    .add_count(rows="Any adverse event")
+)
+```
+
+With a variable, each of its rows counts only these records. A list means one of these values. Two variables mean that
+both must be true for the same event, so these are severe events that are also possibly or probably related:
+
+```python
+(
+    safety.table(adae, labels={"AEDECOD": "Severe and related"}).add_count(
+        "AEDECOD",
+        where={"AESEV": "SEVERE", "AEREL": ["POSSIBLE", "PROBABLE"]},
+        at_least=2,
     )
 )
 ```
 
-### Two columns, `sort=` and `at_least=`
+For a number, write the sign into the text:
 
-The terms stand inside their class. Only terms that at least 12% of a treatment had are shown, the most frequent
-first:
+```python
+safety.table().add_count(rows="65 years or older", where={"AGE": ">=65"})
+```
+
+The limit can stand in the data too, a number times a variable of the same data frame. A note says how many values have
+no limit:
+
+```python
+adlb = pd.read_csv("data/adlb.csv")
+safety.table(adlb, where={"PARAMCD": "ALT"}).add_count(
+    rows={"ALT above ULN": {"AVAL": ">1*ANRHI"}, "ALT above 3 x ULN": {"AVAL": ">3*ANRHI"}}
+)
+```
+
+| You want | Write |
+|---|---|
+| one value | `where={"AESER": "Y"}` |
+| one of several values | `where={"AEREL": ["POSSIBLE", "PROBABLE"]}` |
+| two conditions, both true | `where={"AESEV": "SEVERE", "AESER": "Y"}` |
+| a limit | `where={"AGE": ">=65"}` |
+| a limit that stands in the data | `where={"AVAL": ">3*ANRHI"}` |
+| every value but one; missing values are counted too, and a note says how many | `where={"AEREL": "!=NONE"}` |
+| a missing value | `where={"AENDY": None}` |
+| any value that is not missing | `where={"AENDY": "not missing"}` |
+
+To leave records out of the whole table, write `where=` in [`table`](../table.md). To choose the subjects, and so to
+change N, write it in [`ts.subject_data`](../subject_data.md).
+
+### `where=` or a condition in `rows=`
+
+Often both give the same numbers. In two cases they do not.
+
+**With `percent_of=ts.WITH_RECORD`** or a variable of the records, the records that `where` leaves decide who is 100 %.
+If `percent_of` names the variable of the rows itself, all subjects with this value are 100 %, and `where` chooses who
+of them is counted. A condition in `rows` only chooses who is counted. Here 100 % is all subjects with an event, and the
+row counts those with a severe one:
+
+```python
+with_event = safety.table(adae, percent_of=ts.WITH_RECORD)
+with_event.add_count(rows={"Severe": {"AESEV": "SEVERE"}}, stats="n/N (%)")
+```
+
+With `where`, 100 % would be the subjects with a severe event, and the row would always say 100 %. So the program stops:
+
+```{.python .error}
+with_event.add_count(rows="Severe", where={"AESEV": "SEVERE"}, stats="n/N (%)")
+```
+
+**With `per_subject`**, `where` acts before the choice, and a condition on the chosen variable in `rows` acts after it:
+
+```python
+worst = safety.table(adae, per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]})
+(
+    worst
+    .add_count(rows={"The worst event is mild": {"AESEV": "MILD"}})
+    .add_count(rows="Has a mild event", where={"AESEV": "MILD"})
+)
+```
+
+- The first row chooses the worst event of each subject. Then it counts those whose worst event is mild.
+- The second row keeps only the mild events. Then it counts everybody who has one, also subjects who had a severe event
+  too.
+
+### `inside=`: preferred terms within their class
+
+`inside` names the variable of the outer rows. Each term stands below its class:
 
 ```python
 events = safety.table(
-    adae, labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"}
+    adae,
+    labels={
+        "AEBODSYS": "System organ class",
+        "AEDECOD": "Preferred term",
+        "AESEV": "Severity",
+    },
 )
-events.add_count("AEDECOD", inside="AEBODSYS", at_least="12%", sort="frequency")
+events.add_count("AEDECOD", inside="AEBODSYS", at_least="12%")
 ```
 
-A limit in one treatment, and its order:
+A subject with two terms of one class counts once in the row of the class. So the class is not the sum of its terms.
+
+For three levels, write the outermost variable first. Here the severity stands below each term of each
+class, and the limit acts on the innermost rows, the severities:
+
+```python
+events.add_count("AESEV", inside=["AEBODSYS", "AEDECOD"], at_least="12%")
+```
+
+### `at_least=`: only the frequent values
+
+At least 12% of the subjects in one of the treatments had the term:
+
+```python
+events.add_count("AEDECOD", at_least="12%")
+```
+
+For another rule, write a function. It gets one row and says if the row stays. This one looks at one treatment only:
+
+```python
+events.add_count("AEDECOD", at_least=lambda row: row.percent["High Dose"] >= 15)
+```
+
+### `sort=`: the order of the rows
+
+`ts.FREQUENCY` puts the value first that the most subjects have, all treatments together. With `inside`, it sorts the
+classes, and the terms within each class:
+
+```python
+events.add_count("AEDECOD", inside="AEBODSYS", at_least="12%", sort=ts.FREQUENCY)
+```
+
+`ts.EVENTS` counts all events, so a term that few subjects had many times moves up:
 
 ```python
 events.add_count(
-    "AEDECOD",
-    at_least=lambda row: row.percent["High Dose"] >= 15,
-    sort="High Dose",
+    "AEDECOD", at_least="12%", stats="n (%) [events]", sort=ts.EVENTS
+)
+```
+
+`ts.ALPHABET` sorts from A to Z, also if the values have another order:
+
+```python
+events.add_count("AEDECOD", inside="AEBODSYS", at_least="12%", sort=ts.ALPHABET)
+```
+
+The name of a treatment sorts by this treatment alone:
+
+```python
+events.add_count("AEDECOD", at_least="12%", sort="High Dose")
+```
+
+### `top=`: the most frequent values
+
+The five terms that the most subjects have, all treatments together, the most frequent first:
+
+```python
+events.add_count("AEDECOD", top=5, sort=ts.FREQUENCY)
+```
+
+`top`, `sort` and `at_least` also work for rows that you write in `rows`. These are the three most frequent of five yes/no
+variables, one record for each dose of a vaccine:
+
+```python
+doses = ts.table(
+    pd.read_csv("data/vax_doses.csv"),
+    id=ts.ROW,
+    columns="DOSE",
+    labels={
+        "SITEFL": "Reaction at the injection site",
+        "SYSTFL": "Systemic reaction",
+        "FEVERMED": "Medicine for fever",
+        "PREVENT": "Medicine before the dose",
+        "ANTIBIO": "Antibiotic",
+    },
+)
+doses.add_count(
+    rows=["SITEFL", "SYSTFL", "FEVERMED", "PREVENT", "ANTIBIO"],
+    top=3,
+    sort=ts.FREQUENCY,
 )
 ```
 
@@ -185,9 +545,31 @@ Cumulative numbers add up the rows from the top:
 
 ```python
 (
-    safety.table(columns=["TRT01A", "statistics"]).add_count(
+    safety.table(columns=["TRT01A", ts.STATS]).add_count(
         "AGEGR1", stats=["n", "%", "cumulative %"]
     )
+)
+```
+
+With `ts.STATS`, two steps share a column if they have the same statistic. Here only the first step counts events. So the
+column `Events` is empty in the rows of the second step:
+
+```python
+(
+    safety.table(adae, columns=["TRT01A", ts.STATS])
+    .add_count(rows="Any adverse event", stats=["n (%)", "events"])
+    .add_count("AESEV", label="Severity", stats="n (%)")
+)
+```
+
+If many steps have the same statistics, write them once as `count_stats` in the table. `stats` in a step replaces them,
+here in the second step:
+
+```python
+(
+    safety.table(adae, count_stats="n (%) [events]")
+    .add_count(rows="Any adverse event")
+    .add_count("AESEV", stats="n (%)")
 )
 ```
 
@@ -224,23 +606,109 @@ A reason exists only for subjects who stopped early, so 100 % of the reasons are
 (
     safety.table(labels={"EOSSTT": "Status", "DCSREAS": "Reason"})
     .add_count("EOSSTT")
-    .add_count("DCSREAS", percent_of="non-missing", sort="frequency")
+    .add_count("DCSREAS", percent_of=ts.NON_MISSING, sort=ts.FREQUENCY)
+)
+```
+
+### `data=`: rows from another data frame
+
+The table is about the subjects. The second step counts records of `adae`. The treatments and N are the same:
+
+```python
+(
+    safety.table()
+    .add_count("SEX")
+    .add_count(
+        rows={"Any": {}, "Severe": {"AESEV": "SEVERE"}}, data=adae, label="Adverse events"
+    )
+)
+```
+
+For several steps with these data below one line, use [`ts.concat`](../concat.md#different-data).
+
+### `per_subject=`: one value for each subject
+
+In the first step, each subject counts once, with the most severe event. The second step counts all events:
+
+```python
+(
+    safety.table(adae)
+    .add_count(
+        "AESEV",
+        label="Subjects by highest severity",
+        per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]},
+    )
+    .add_count("AESEV", label="Number of events", stats="events")
+)
+```
+
+### `sections=`: a label for each value
+
+Only the second step has a label for each visit:
+
+```python
+adlb = pd.read_csv("data/adlb.csv")
+(
+    safety.table()
+    .add_count("SEX")
+    .add_count(
+        "ANRIND",
+        data=adlb,
+        where={"PARAMCD": "ALT", "AVISIT": ["Baseline", "Week 24"]},
+        sections="AVISIT",
+        label="Alanine aminotransferase",
+    )
+)
+```
+
+If the table has sections and one step needs none, write `sections=[]`:
+
+```python
+(
+    safety.table(adlb, sections="AVISIT", where={"PARAMCD": "ALT"})
+    .add_count("ANRIND")
+    .add_count(rows="Any adverse event", data=adae, sections=[])
+)
+```
+
+### `id`: percentages of the events
+
+The first step counts subjects. With `id=ts.ROW`, each record of `adae` is one event, so the second step counts events.
+100 % is then all events of the treatment, and their number stands beside the label:
+
+```python
+related = {"Severe": {"AESEV": "SEVERE"}, "Related": {"AEREL": ["POSSIBLE", "PROBABLE"]}}
+(
+    safety.table(adae)
+    .add_count(rows=related, label="Subjects")
+    .add_count(rows=related, label="Adverse events", id=ts.ROW)
 )
 ```
 
 ### `at_risk=`: events that only some subjects can have
 
+Only men can have these conditions, so only the men are the 100 % of all rows:
+
 ```python
 admh = pd.read_csv("data/admh.csv")
+of_men = ["Benign prostatic hyperplasia", "Prostatic operation"]
+safety.table(admh, where={"MHDECOD": of_men}).add_count("MHDECOD", at_risk={"SEX": "M"})
+```
+
+If only some rows are about men, write the text of each of these rows:
+
+```python
 (
     safety.table(admh, where={"MHDECOD": ["Hypertension", "Benign prostatic hyperplasia"]})
     .add_count("MHDECOD", at_risk={"Benign prostatic hyperplasia": {"SEX": "M"}})
 )
 ```
 
+A subject whose sex is missing counts as not at risk, and a note below the table says how many there are.
+
 ### Errors
 
-A column with a typing mistake:
+A variable with a typing mistake:
 
 ```{.python .error}
 safety.table(adae).add_count("AEDECODE")
@@ -252,10 +720,29 @@ safety.table(adae).add_count("AEDECODE")
 safety.table().add_count("SEX", stats="N (%)")
 ```
 
+One text for two variables:
+
+```{.python .error}
+safety.table().add_count("SEX", "RACE", label="Sex")
+```
+
+The table has a filter, and `data` has this variable too. Nobody says whether the filter is meant for these records:
+
+```{.python .error}
+week_8 = safety.table(pd.read_csv("data/advs.csv"), where={"AVISIT": "Week 8"})
+week_8.add_count("ANRIND", data=adlb)
+```
+
 A limit without a percent sign:
 
 ```{.python .error}
 safety.table(adae).add_count("AEDECOD", at_least=0.05)
+```
+
+A limit in percent is no number of values:
+
+```{.python .error}
+safety.table(adae).add_count("AEDECOD", top="5%")
 ```
 
 Grades are ordered, so a subject belongs in one row. Say which grade counts:

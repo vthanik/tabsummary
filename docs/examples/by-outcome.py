@@ -1,6 +1,6 @@
 """With and without the outcome
 
-How often the outcome occurred, by characteristic. With `percent_of="row"`, 100% is the total of the
+How often the outcome occurred, by characteristic. With `percent_of=ts.ROW`, 100% is the total of the
 row: 40.5% of the mothers who smoked had a baby with a low birth weight. The p-values compare the
 mothers with and without the outcome.
 """
@@ -16,7 +16,7 @@ births = pd.read_csv("data/births.csv")
         id="mother",
         columns="low_weight",
         total="All mothers",
-        percent_of="row",
+        percent_of=ts.ROW,
         levels={
             "low_weight": {"Below 2,500 g": "yes", "2,500 g or more": "no"},
             "smokes": {"Yes": "yes", "No": "no"},
@@ -27,10 +27,12 @@ births = pd.read_csv("data/births.csv")
             "race": "Race",
             "age": "Age (years)",
         },
+        count_stats="n/N (%)",
     )
     .add_count("smokes", "race")
     .add_summary("age", stats="mean (sd)")
     .add_comparison("p-value")
+    .theme("journal")
     .title("Table 5", "Characteristics of mothers by birth weight")
     .save("by-outcome.pdf", "by-outcome.docx", "by-outcome.rtf", "by-outcome.xlsx")
 )

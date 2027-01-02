@@ -18,27 +18,46 @@ patients = ts.subject_data(
 patients.table().add_summary("age").add_count("ecog")
 ```
 
-- `add_summary` describes a numeric column, and `add_count` counts the subjects with each value. You choose the one
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
+- `add_summary` describes a numeric variable, and `add_count` counts the subjects with each value. You choose the one
   that fits: the ECOG score is a grade, so it is counted although it is stored as a number.
 - For a single table you can also write `ts.table(lung, id="patient", columns="sex")`. With `ts.subject_data`, all
   tables of a study count the [same subjects](subjects.md).
 
 ## Count a condition
 
-A row can count a condition. Give it a text in `label` and the condition in `where`:
+A row can count a condition. In `rows`, write the text of the row and then its condition. Several rows stand in one
+step:
 
 ```python
 (
     patients.table()
     .add_summary("age", stats="mean (sd)")
-    .add_count(label="65 or older", where={"age": ">=65"})
     .add_count(
-        label="65 or older, ECOG 2 or more", where={"age": ">=65", "ecog": ">=2"}
+        rows={
+            "65 or older": {"age": ">=65"},
+            "65 or older, ECOG 2 or more": {"age": ">=65", "ecog": ">=2"},
+        }
     )
 )
 ```
 
-[Select rows with `where`](order.md#select-rows-with-where) shows every type of condition.
+Variables of yes and no, such as a medical history, stand in a list. Each gets one row that counts the yes, and
+`sort=ts.FREQUENCY` puts the most frequent one first:
+
+```python
+mothers = ts.table(
+    pd.read_csv("data/births.csv"),
+    id="mother",
+    columns="race",
+    labels={"low_weight": "Low birth weight", "smokes": "Smoker"},
+)
+mothers.add_count(rows=["low_weight", "smokes"], yes="yes", sort=ts.FREQUENCY)
+```
+
+`Y`, `1` and `True` need no `yes=`. The conditions are written as in `where`. [Select rows with `where`](order.md#select-rows-with-where) shows every type.
 
 ## Choose what 100% is
 
@@ -47,13 +66,13 @@ A row can count a condition. Give it a text in `label` and the condition in `whe
 | Value | 100% is |
 |---|---|
 | Nothing | N, all subjects in the column. The row "Missing" has a percent too |
-| `percent_of="non-missing"` | The subjects with a value |
-| `percent_of="row"` | The total of the row over all columns |
-| `percent_of="with a record"` | The subjects with a record, for example those who came to the visit |
-| `percent_of="stage"`, a column | The subjects with the same value of this column |
+| `percent_of=ts.NON_MISSING` | The subjects with a value |
+| `percent_of=ts.ROW` | The total of the row over all columns |
+| `percent_of=ts.WITH_RECORD` | The subjects with a record, for example those who came to the visit |
+| `percent_of="stage"`, a variable | The subjects with the same value of this variable |
 
 ```python
-patients.table().add_count("ecog", percent_of="non-missing")
+patients.table().add_count("ecog", percent_of=ts.NON_MISSING)
 ```
 
 Write it in `.table()` for all rows, or in one step for its rows only. The cells print the 100% if it is not N, and a
@@ -72,7 +91,7 @@ patients.table().add_summary("weight_loss", stats=["mean (sd)", "missing"])
 
 ## Repeat the rows for each category
 
-`sections` makes a block for each value of a column. N is counted again in each block:
+`sections` makes a block for each value of a variable. N is counted again in each block:
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -92,15 +111,15 @@ value](subjects.md#one-page-for-each-value). `subgroups="race"` prints all subje
 
 ## Show the statistics in columns
 
-The word `"statistics"` in `columns` puts them beside each other:
+The word `ts.STATS` in `columns` puts them beside each other:
 
 ```python
-mothers.table(sections="race", columns="statistics").add_summary(
+mothers.table(sections="race", columns=ts.STATS).add_summary(
     "birth_weight", stats=["n", "mean", "sd", "median", "min", "max"]
 )
 ```
 
-`columns=["smokes", "statistics"]` prints them below each group.
+`columns=["smokes", ts.STATS]` prints them below each group.
 
 ## Questions with the same answers
 
@@ -113,7 +132,21 @@ answers = pd.DataFrame({
     "The leaflet was clear": ["Agree", "Agree", "Neutral", "Agree", "Disagree", "Agree"],
     "I would come again": ["Agree", "Neutral", "Neutral", "Agree", "Agree", "Disagree"],
 })
-long = answers.melt(id_vars="person", var_name="question", value_name="answer")
+```
+
+=== "pandas"
+
+    ```python
+    long = answers.melt(id_vars="person", var_name="question", value_name="answer")
+    ```
+
+=== "Polars"
+
+    ```python
+    long = answers.unpivot(index="person", variable_name="question", value_name="answer")
+    ```
+
+```python
 ts.table(
     long,
     id="person",
@@ -136,14 +169,14 @@ A frequency table shows how often each value occurs. It has up to four statistic
 
 ```python
 frequency = ["n", "%", "cumulative n", "cumulative %"]
-patients.table(columns="statistics", percent_of="non-missing").add_count(
+patients.table(columns=ts.STATS, percent_of=ts.NON_MISSING).add_count(
     "ecog", stats=frequency
 )
 ```
 
 The third row shows that 99.6% of the patients have a score of 2 or less.
 
-Categories such as race or a reason have no natural order. `sort="frequency"` starts with the most frequent one, so
+Categories such as race or a reason have no natural order. `sort=ts.FREQUENCY` starts with the most frequent one, so
 the cumulative percent shows how much the first rows cover:
 
 ```python
@@ -151,8 +184,8 @@ adsl = pd.read_csv("data/adsl.csv")
 trial = ts.subject_data(
     adsl, id="USUBJID", labels={"DCSREAS": "Reason for discontinuation"}
 )
-trial.table(columns="statistics", percent_of="non-missing").add_count(
-    "DCSREAS", stats=frequency, sort="frequency"
+trial.table(columns=ts.STATS, percent_of=ts.NON_MISSING).add_count(
+    "DCSREAS", stats=frequency, sort=ts.FREQUENCY
 )
 ```
 
@@ -161,8 +194,8 @@ To put rare values in one row, name them in `levels`, for example
 
 ## Correlations between measurements
 
-`ts.correlations` shows how strongly each pair of numeric columns is related, from -1 to 1. 0 means no relation. Name
-the columns in a list. The headings are the numbers of the rows:
+`ts.correlations` shows how strongly each pair of numeric variables is related, from -1 to 1. 0 means no relation. Name
+the variables in a list. The labels are the numbers of the rows:
 
 ```python
 names = {

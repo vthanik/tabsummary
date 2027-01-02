@@ -21,16 +21,16 @@
     event several times is counted once.
 
 `column`
-:   Column to count, for example `column="AEDECOD"`, the name of the event. Each value has a spoke,
+:   Variable to count, for example `column="AEDECOD"`, the name of the event. Each value has a spoke,
     clockwise from the top. At least 3 are needed. `levels` sets the order and the names. Empty
     cells have the spoke [`Missing`](bars.md#missing-values).
 
 `by`
-:   Column with the groups, for example `by="TRT01A"`. Each group has its own line. Default: one line
+:   Variable with the groups, for example `by="TRT01A"`. Each group has its own line. Default: one line
     for all subjects.
 
 `panels`
-:   Column that splits the figure, for example `panels="SEX"`. Each value has a plot of its own, and
+:   Variable that splits the figure, for example `panels="SEX"`. Each value has a plot of its own, and
     all plots have the same rings.
 
 `at_least`
@@ -42,13 +42,15 @@
 `sort`
 :   Order of the spokes, as in [`plot.bars`](bars.md).
 
-    - `"subjects"`: from the most to the least frequent. The default.
-    - `"events"`: by the number of events.
-    - `"alphabet"`: by name.
+    - `ts.FREQUENCY`: from the most to the least frequent. The default.
+    - `ts.EVENTS`: by the number of events.
+    - `ts.ALPHABET`: by name.
     - The name of one of your groups, for example `"High Dose"`: by the percent in this group.
-    - The name of a numeric column of your data: the smallest value first.
+    - The name of a numeric variable of your data: the smallest value first.
 
-    If you list the values of the column in `levels`, that order is used.
+    If you list the values of the variable in `levels`, that order is used.
+
+    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events.
 
 `ascending`
 :   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
@@ -63,15 +65,15 @@
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
     percent of this event is then calculated only for the men. If another subject has the event, it is
-    not counted, and a warning says so. Write the condition as in `where`, with a column of the
+    not counted, and a warning says so. Write the condition as in `where`, with a variable of the
     subjects. All other events do not change.
 
 `percent_of`
 :   Denominator of the percentages.
 
-    - `"N"`: the subjects of the group. The default.
-    - `"with a record"`: the subjects of the group with at least one event.
-    - A column of the subjects: the subjects of the group with the same value in it. All subjects of a
+    - `ts.N`: the subjects of the group. The default.
+    - `ts.WITH_RECORD`: the subjects of the group with at least one event.
+    - A variable of the subjects: the subjects of the group with the same value in it. All subjects of a
       spoke must have the same value, for example `percent_of="STAGE"` if each spoke is a stage. For
       men and women separately, use `panels="SEX"`.
 
@@ -98,18 +100,26 @@ safety = ts.subject_data(
 )
 ```
 
-### `column` and `at_least`: one spoke for each event
+### `column=`: one spoke for each event
 
-The further out the line, the higher the percent of subjects with the event:
+The further out the line, the higher the percent of subjects with the event. `column` is the second parameter,
+so its name can be left out, as in the next examples:
 
 ```python
 safety.plot.radar(adae, column="AEDECOD", at_least="10%")
 ```
 
-### `by` and `levels`: the lines
+### `at_least=`: frequent events only
 
-The groups are already in `safety`. `levels` selects two of the three. Without `ts.subject_data`, give
-`id`, `by` and `out_of` in the call:
+A percent, as above, or a number of subjects. Here, at least 15 subjects of a group had the event:
+
+```python
+safety.plot.radar(adae, "AEDECOD", at_least=15)
+```
+
+### `by=`: one line for each group
+
+The groups are already in `safety`. Without `ts.subject_data`, give `id`, `by` and `out_of` in the call:
 
 ```python
 ts.plot.radar(
@@ -119,59 +129,23 @@ ts.plot.radar(
     by="TRT01A",
     out_of=adsl,
     at_least="10%",
-    levels={"TRT01A": ["Placebo", "High Dose"]},
 )
 ```
 
-### Lines without areas
+### `levels=`: select and order the lines
 
-Each line has a light area within it. `.bands(visible=False)` leaves only the lines:
-
-```python
-plot = safety.plot.radar(adae, "AEDECOD", at_least="10%")
-plot.bands(visible=False)
-```
-
-### `sort` and `ascending`: order of the spokes
-
-By the percent in one group:
-
-```python
-safety.plot.radar(adae, "AEDECOD", at_least="10%", sort="High Dose")
-```
-
-`ascending=True` starts with the smallest percent:
+Two of the three groups, with the high dose first:
 
 ```python
 safety.plot.radar(
-    adae, "AEDECOD", at_least="10%", sort="High Dose", ascending=True
+    adae,
+    "AEDECOD",
+    at_least="10%",
+    levels={"TRT01A": ["High Dose", "Placebo"]},
 )
 ```
 
-### The rings
-
-The rings are the y axis. `limits` ends with the percent at the outer ring, and `ticks` sets the rings:
-
-```python
-plot.y_axis(limits=(0, 40), ticks=[20, 40])
-```
-
-The center is always 0. The outer ring cannot be lower than the highest percent, because a line cannot
-leave the plot.
-
-### `where`: selected events
-
-Only the events that began under treatment:
-
-```python
-safety.plot.radar(
-    adae, "AEDECOD", where={"TRTEMFL": "Y"}, at_least="10%"
-)
-```
-
-### `levels` and `total`: combined groups
-
-The two doses together and all subjects, each as one more line:
+A group can contain others. Here, the two doses together are one more line:
 
 ```python
 safety.plot.radar(
@@ -186,11 +160,62 @@ safety.plot.radar(
             "Any dose": ["Low Dose", "High Dose"],
         }
     },
-    total="All subjects",
 )
 ```
 
-### `panels`: one plot for each value
+### `total=`: a line for all subjects
+
+```python
+safety.plot.radar(adae, "AEDECOD", at_least="15%", total="All subjects")
+```
+
+### Lines without areas
+
+Each line has a light area within it. `.bands(visible=False)` leaves only the lines:
+
+```python
+plot = safety.plot.radar(adae, "AEDECOD", at_least="10%")
+plot.bands(visible=False)
+```
+
+### `sort=`: the order of the spokes
+
+By the percent in one group:
+
+```python
+safety.plot.radar(adae, "AEDECOD", at_least="10%", sort="High Dose")
+```
+
+### `ascending=`: turn the order around
+
+`ascending=True` puts the smallest first:
+
+```python
+safety.plot.radar(adae, "AEDECOD", at_least="10%", ascending=True)
+```
+
+### The rings
+
+The rings are the y axis. `limits` ends with the percent at the outer ring, and `ticks` sets the rings:
+
+```python
+plot.y_axis(limits=(0, 40), ticks=[20, 40])
+```
+
+The center is always 0. The outer ring cannot be lower than the highest percent, because a line cannot
+leave the plot.
+
+### `where=`: selected events
+
+Only the events that began under treatment:
+
+```python
+safety.plot.radar(
+    adae, "AEDECOD", where={"TRTEMFL": "Y"}, at_least="10%"
+)
+```
+
+### `panels=`: one plot for each value
 
 The 100% is the group in the panel, for example all women on the high dose. With `at_least`, an
 event that is frequent in one panel has a spoke in all of them:
@@ -199,15 +224,15 @@ event that is frequent in one panel has a spoke in all of them:
 safety.plot.radar(adae, "AEDECOD", at_least="15%", panels="SEX")
 ```
 
-### `percent_of`: another denominator
+### `percent_of=`: another denominator
 
 The percent of the subjects who had any adverse event:
 
 ```python
-safety.plot.radar(adae, "AEDECOD", at_least="10%", percent_of="with a record")
+safety.plot.radar(adae, "AEDECOD", at_least="10%", percent_of=ts.WITH_RECORD)
 ```
 
-### `at_risk` and `labels`: events that only some subjects can have
+### `at_risk=`: events that only some subjects can have
 
 Only men have a prostate, and only women have a vagina. The percent of these two events is calculated
 for the men and for the women:
@@ -225,6 +250,19 @@ safety.plot.radar(
         "Benign prostatic hyperplasia": {"SEX": "M"},
         "Vaginal mycosis": {"SEX": "F"},
     },
+)
+```
+
+### `labels=`: label the variables
+
+The notes below the figure contain the label instead of the name of the variable:
+
+```python
+safety.plot.radar(
+    adae,
+    "AEDECOD",
+    at_least="15%",
+    panels="SEX",
     labels={"AEDECOD": "Adverse event"},
 )
 ```

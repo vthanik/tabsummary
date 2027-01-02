@@ -23,8 +23,8 @@ adscreen["RANDFL"] = adscreen["RANDDT"].notna().map({True: "Y", False: "N"})
         },
         labels={"RANDFL": "Status", "EOSSTT": "End of study", "DCSREAS": "Reason"},
     )
-    .add_count("DCSREAS", inside=["RANDFL", "EOSSTT"], sort="frequency")
-    .column_headings({"All subjects": "Screened"})
+    .add_count("DCSREAS", inside=["RANDFL", "EOSSTT"], sort=ts.FREQUENCY)
+    .column_labels({"All subjects": "Screened"})
     .title("Table 14.1.1", "Screening and randomization", "All screened patients")
     .save("screening.pdf", "screening.docx", "screening.rtf", "screening.xlsx")
 )

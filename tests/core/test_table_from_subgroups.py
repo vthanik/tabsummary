@@ -35,7 +35,7 @@ def curves(data: pd.DataFrame = SHARES) -> Any:
 
 
 def good(data: pd.DataFrame = SHARES, subgroup: str = "old") -> Any:
-    return lung(data, subgroup).add_count(label="Good", where={"good": 1})
+    return lung(data, subgroup).add_count(rows="Good", where={"good": 1})
 
 
 def times(data: pd.DataFrame = SHARES, stats: str = "mean (sd)") -> Any:

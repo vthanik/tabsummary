@@ -1,4 +1,4 @@
-"""Shares: how many of how many. One group, two groups, whole tables, pairs.
+"""Proportions: how many of how many. One group, two groups, whole tables, pairs.
 
 Two groups are given as ``f([28, 12], out_of=[75, 75])``: 28 of 75 in the first
 group, 12 of 75 in the second. A result is always the first against the second.
@@ -183,7 +183,7 @@ def _mid_p(x: float, n: float, z: float) -> Limits:
 
 
 def _blaker_low(x: float, n: float, z: float) -> float:
-    """The smallest share that the test of Blaker accepts.
+    """The smallest proportion that the test of Blaker accepts.
 
     Between two jumps of the other tail the acceptability falls first and rises
     then, and at each jump it is above alpha. So the limit is in the piece that
@@ -623,7 +623,13 @@ def fisher(
     base = Answer("association", p_value=nan, method="Fisher exact test", n=n)
     if t.size == 0 or 1 in t.shape:
         return base.with_(note="Not estimable: only one group or one category.")
-    p, at = _exact_table(t, limit)
+    stopped = ""
+    try:
+        p, at = _exact_table(t, limit)
+    except InputError as error:
+        stopped = str(error)
+    if stopped:  # a new error: the first one holds all the tables made so far
+        raise InputError(stopped)
     more: dict[str, Any] = {"table_probability": at}
     if full.shape == (2, 2):
         law = stats.hypergeom(n, t[0].sum(), t[:, 0].sum())
@@ -787,7 +793,7 @@ def _merge(at: Any, value: Floats, often: Floats) -> tuple[Any, Floats, Floats]:
 def _difference_fit(
     p1: Floats, n1: Floats, p2: Floats, n2: Floats, d: float
 ) -> tuple[Floats, Floats]:
-    """The most likely shares if their difference is ``d``.
+    """The most likely proportions if their difference is ``d``.
 
     Farrington and Manning 1990, Stat Med 9:1447.
     """
@@ -833,7 +839,7 @@ def _difference_score(
 
 @dataclass(frozen=True, slots=True)
 class _Difference:
-    """A difference of two shares, by one method."""
+    """A difference of two proportions, by one method."""
 
     x1: float
     n1: float
@@ -946,8 +952,8 @@ def risk_difference(
 ) -> Answer:
     """Calculate the difference of two proportions, first minus second.
 
-    ``risk_difference([28, 12], out_of=[75, 75])`` is 28/75 minus 12/75. Shares,
-    not percents: 0.213 is 21.3 percentage points.
+    ``risk_difference([28, 12], out_of=[75, 75])`` is 28/75 minus 12/75. The
+    result is no percent: 0.213 is 21.3 percentage points.
 
     ``method``, with the option of SAS ``RISKDIFF`` that gives the same:
 
@@ -1136,7 +1142,7 @@ def _z_of_limit(interval: Callable[[float], Limits], d: float) -> float:
 
 
 def _largest(f: Callable[[Floats], Floats], low: float, high: float, n: float) -> float:
-    """The maximum of a sum of binomial chances over the unknown share.
+    """The maximum of a sum of binomial chances over the unknown proportion.
 
     A dense grid, closer at the ends, then the best places looked at closer.
     """
@@ -1162,7 +1168,7 @@ def _largest(f: Callable[[Floats], Floats], low: float, high: float, n: float) -
 def _region_chance(
     region: NDArray[np.bool_], n1: float, n2: float, d: float
 ) -> Callable[[Floats], Floats]:
-    """Chance of a set of tables, as a function of the second share."""
+    """Chance of a set of tables, as a function of the second proportion."""
     k1, k2 = np.arange(n1 + 1), np.arange(n2 + 1)
     kept = region.astype(float)
 
@@ -1210,7 +1216,7 @@ def barnard(events: ArrayLike, out_of: ArrayLike) -> Answer:
 
     Only the group sizes are fixed. The statistic is the difference divided by
     its pooled standard error; the p-value is the largest one over the unknown
-    common share. SAS: ``EXACT BARNARD`` (two-sided). R: ``Exact::exact.test``
+    common proportion. SAS: ``EXACT BARNARD`` (two-sided). R: ``Exact::exact.test``
     with ``method = "z-pooled"``. Suissa and Shuster 1985, JRSS A 148:317.
     """
     x1, n1, x2, n2 = _two(events, out_of)
@@ -1662,7 +1668,7 @@ def cochran_armitage(
 
     ``cochran_armitage([6, 7, 9, 14, 23], [32, 33, 32, 32, 32])``. ``scores`` are
     the doses; without them 1, 2, 3 and so on. The statistic is above 0 if the
-    share rises. The p-value is two-sided. SAS: ``TABLES / TREND``; there the
+    proportion rises. The p-value is two-sided. SAS: ``TABLES / TREND``; there the
     sign follows the first column. R: ``prop.trend.test`` gives the square.
     """
     x, n = counts(events, out_of)
@@ -1706,8 +1712,8 @@ def mcnemar(
     """Compare a yes-or-no answer at two times in the same subjects (McNemar).
 
     ``mcnemar([[30, 12], [5, 40]])``: rows are the first time (yes, no), columns
-    the second time (yes, no). The estimate is the share of yes the first time
-    minus the second time. SAS: ``TABLES / AGREE``, ``EXACT MCNEM``.
+    the second time (yes, no). The estimate is the proportion of yes the first
+    time minus the second time. SAS: ``TABLES / AGREE``, ``EXACT MCNEM``.
 
     ``method`` is the test. It uses only the subjects whose answer changed:
 
@@ -1841,15 +1847,15 @@ def cochran_q(*conditions: ArrayLike) -> Answer:
 
     Is the proportion of yes the same under all conditions?
 
-    ``cochran_q(week_4, week_8, week_12)``: a column of 0 and 1 for each, one row
+    ``cochran_q(week_4, week_8, week_12)``: a variable of 0 and 1 for each, one row
     for each subject. A subject with a missing value is excluded. With two
     conditions it is McNemar's test. SAS: ``TABLES a*b*c / AGREE``.
     """
     if len(conditions) < 2:
-        raise InputError("cochran_q() needs two or more columns of 0 and 1.")
-    read = [numbers(c, f"column {i}", True) for i, c in enumerate(conditions, 1)]
+        raise InputError("cochran_q() needs two or more variables of 0 and 1.")
+    read = [numbers(c, f"variable {i}", True) for i, c in enumerate(conditions, 1)]
     if len({len(c) for c in read}) != 1:
-        raise InputError("Every column needs one row for each subject.")
+        raise InputError("Every variable needs one row for each subject.")
     x = np.column_stack(read)
     x = x[~np.isnan(x).any(1)]
     if not np.isin(x, (0, 1)).all():

@@ -31,9 +31,10 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
             "AVAL": "QTcF (ms)",
             "CHG": "Change (ms)",
         },
+        count_stats="n/N (%)",
     )
     .add_summary("AVAL", "CHG", stats=["n", "mean (sd)", "median", "min, max"])
-    .add_count("AVAL", label="QTcF in classes", percent_of="non-missing")
+    .add_count("AVAL", percent_of=ts.NON_MISSING)
     .add_footnote(
         "QTcF = QT interval corrected for heart rate by Fridericia's formula."
     )

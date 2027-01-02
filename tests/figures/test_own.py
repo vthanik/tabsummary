@@ -12,6 +12,7 @@ from looking import faults, texts
 
 import tabsummary as ts
 from tabsummary import InputError
+from tabsummary.plot._measure import plain
 
 WEEKS = [0, 4, 8, 12]
 ROWS = [
@@ -142,7 +143,7 @@ def test_a_log_axis():
         (lambda: start().add_line([1, 2], y="y"), "the first is a data frame"),
         (lambda: start().add_line(y=[1, 2], x=[1]), "Each y needs its x"),
         (lambda: ts.plot.Figure().add_line(y="y"), "give a data frame"),
-        (lambda: ts.plot.Figure(ONE).add_line(y="y"), "name the column with the"),
+        (lambda: ts.plot.Figure(ONE).add_line(y="y"), "name the variable with the"),
         (lambda: start(levels={"arm": ["Drug"]}), "also holds 'Placebo'"),
         (lambda: start().add_table(text="N"), "N"),
         (lambda: start().add_line(y="y", panel="Men"), "has no panels"),
@@ -193,3 +194,41 @@ def test_a_list_of_numbers_gives_the_axis_no_name() -> None:
     assert texts(plot._layout_of(), "axis_labels") == []
     named = ts.plot.Figure().x_axis(label="Week").add_line(x=[0, 1], y=[1, 2])
     assert texts(named._layout_of(), "axis_labels") == ["Week"]
+
+
+def rows_below(plot):
+    """The rows below the axis, from the top: [name, number, number, ...]."""
+    found = {}
+    for t in plot._layout_of().texts:
+        if t.part == "axis_table":
+            found.setdefault(round(t.y), []).append((t.x, plain(t.line)))
+    return [[s for _, s in sorted(found[y])] for y in sorted(found, reverse=True)]
+
+
+AGES = pd.DataFrame(
+    {"id": range(12), "arm": ["A", "B", "B"] * 4, "age": range(30, 42),
+     "visit": ["V1", "V2"] * 6}
+)  # fmt: skip
+
+
+def test_a_table_with_its_own_rows_leaves_the_others_as_they_are():
+    plot = ts.plot.boxplot(AGES, "age", by="arm", id="id")
+    assert rows_below(plot) == [["n", "4", "8"]]
+    mine = pd.DataFrame({"arm": ["A", "B"] * 2, "row": ["u", "u", "v", "v"],
+                         "t": ["1", "2", "3", "4"]})  # fmt: skip
+    new = plot.add_table(mine, text="t", x="arm", by="row")
+    want = [["n", "4", "8"], ["t"], ["u", "1", "2"], ["v", "3", "4"]]
+    assert rows_below(new) == want
+
+
+def test_no_row_gets_the_names_of_another_table():
+    plot = ts.plot.boxplot(AGES, "age", x="visit", by="arm", id="id")
+    before = rows_below(plot)
+    assert [r[0] for r in before] == ["Number of subjects", "A", "B"]
+    mine = pd.DataFrame({"visit": ["V1", "V2"] * 2, "row": ["u", "u", "v", "v"],
+                         "t": ["1", "2", "3", "4"]})  # fmt: skip
+    new = plot.add_table(mine, text="t", x="visit", by="row")
+    added = [["t"], ["u", "1", "2"], ["v", "3", "4"]]
+    assert rows_below(new) == [*before, *added]
+    more = new.axis_table("n", "mean", "t")
+    assert [r[0] for r in rows_below(more)].count("u") == 1

@@ -66,10 +66,10 @@ Base = Callable[[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame], int]
 BASES: dict[str, Base] = {
     # the subjects of the column, their events in this section, those of the same
     # class, and the events of the row in all treatments
-    "N": lambda people, events, near, every: who(people),
-    "non-missing": lambda people, events, near, every: who(near),
-    "with a record": lambda people, events, near, every: who(events),
-    "row": lambda people, events, near, every: who(every),
+    ts.N: lambda people, events, near, every: who(people),
+    ts.NON_MISSING: lambda people, events, near, every: who(near),
+    ts.WITH_RECORD: lambda people, events, near, every: who(events),
+    ts.ROW: lambda people, events, near, every: who(every),
     "body": lambda people, events, near, every: who(near),
 }
 
@@ -98,9 +98,9 @@ def test_terms_within_their_class(seed: int, base: str, by_visit: bool) -> None:
         if "body" in places:  # a term in its class
             known = every["term"]
             every = every[known.isna() if level == "Missing" else known == level]
-            if base == "non-missing":
+            if base == ts.NON_MISSING:
                 near = near[near["term"].notna()]
-        elif base == "non-missing":
+        elif base == ts.NON_MISSING:
             near = events_of  # each event has a class
         n = who(every[every["id"].isin(own["id"])])
         assert ours == (n, BASES[base](own, events_of, near, every)), (within, level)
@@ -116,7 +116,7 @@ def of_age(level: str, age: pd.Series) -> pd.Series:
 
 
 @pytest.mark.parametrize("seed", range(6))
-@pytest.mark.parametrize("base", ["N", "row", "sex", "age"])
+@pytest.mark.parametrize("base", [ts.N, ts.ROW, "sex", "age"])
 def test_events_within_classes_of_the_subjects(seed: int, base: str) -> None:
     """An age class has all its subjects in its 100 %, also those without events."""
     people, events = trial(seed)
@@ -138,7 +138,7 @@ def test_events_within_classes_of_the_subjects(seed: int, base: str) -> None:
             rows = rows[known.isna() if level == "Missing" else known == level]
         mine = rows[rows["id"].isin(own["id"])]
         whole = {
-            "N": own, "sex": own, "age": own[of_age(name, own["age"])], "row": rows,
+            ts.N: own, "sex": own, "age": own[of_age(name, own["age"])], ts.ROW: rows,
         }[base]  # fmt: skip
         assert ours == (who(mine), who(whole)), (arm, within, level)
         seen += who(mine) > 0
@@ -147,7 +147,7 @@ def test_events_within_classes_of_the_subjects(seed: int, base: str) -> None:
 
 @pytest.mark.parametrize("seed", range(6))
 @pytest.mark.parametrize("pick", ["highest", "lowest"])
-@pytest.mark.parametrize("base", ["N", "with a record", "row"])
+@pytest.mark.parametrize("base", [ts.N, ts.WITH_RECORD, ts.ROW])
 def test_the_highest_grade_in_columns(seed: int, pick: str, base: str) -> None:
     """Each subject stands in one column of a row: the highest grade of that row."""
     people, events = trial(seed)
@@ -163,9 +163,9 @@ def test_the_highest_grade_in_columns(seed: int, pick: str, base: str) -> None:
         rows = full[(full["arm"] == arm) & (full["body"] == one.level)]
         top = rows.groupby("id")["grade"].agg("max" if pick == "highest" else "min")
         whole = {
-            "N": int((people["arm"] == arm).sum()),
-            "with a record": who(full[full["arm"] == arm]),
-            "row": who(rows),
+            ts.N: int((people["arm"] == arm).sum()),
+            ts.WITH_RECORD: who(full[full["arm"] == arm]),
+            ts.ROW: who(rows),
         }[base]
         want = (int((top == int(grade)).sum()), whole)
         assert (one.count, one.out_of) == want, (arm, grade, one.level)
@@ -195,8 +195,12 @@ def test_subjects_without_events_are_in_100_percent_of_their_sex() -> None:
     people = pd.DataFrame({"id": range(6), "sex": list("FFFFMM")})
     events = pd.DataFrame({"id": [0, 1, 4], "term": "Rash"})
     data = ts.subject_data(people, id="id")
-    above = data.table(events, sections="sex", percent_of="sex").add_count("term")
-    inside = data.table(events, percent_of="sex").add_count("term", inside="sex")
+    above = data.table(
+        events, sections="sex", percent_of="sex", count_stats="n/N (%)"
+    ).add_count("term")
+    inside = data.table(events, percent_of="sex", count_stats="n/N (%)").add_count(
+        "term", inside="sex"
+    )
     for table in (above, inside):
         cells = [c[0] for label, c in only_page(table).rows if "Rash" in label]
         assert cells == ["2/4 (50.0)", "1/2 (50.0)"]
@@ -215,7 +219,7 @@ def pilot_events(**words: Any) -> Any:
 def test_adverse_events_as_in_the_printed_report() -> None:
     table = pilot_events(where={"TRTEMFL": "Y"})
     words: dict[str, Any] = {"stats": "n (%) [events]"}
-    table = table.add_count(label="ANY BODY SYSTEM", **words)
+    table = table.add_count(rows="ANY BODY SYSTEM", **words)
     page = only_page(table.add_count("AEDECOD", inside="AEBODSYS", **words))
     assert [c[0].split("\n")[0] for c in page.columns] == [*ARMS]
     for label, want in {

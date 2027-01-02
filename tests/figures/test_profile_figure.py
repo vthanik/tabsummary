@@ -256,7 +256,7 @@ def test_units_start_and_levels() -> None:
     said = {"is": {"Partial": "PR", "Stable": "SD", "Open": "Unclear"}}
     named = draw(levels=said)._spec.panels[3].y.names
     assert named == ("Partial", "Stable", "Open")
-    with pytest.raises(InputError, match="no column 'iss'"):
+    with pytest.raises(InputError, match="no variable 'iss'"):
         draw(levels={"iss": ["PR"]})
 
 
@@ -527,7 +527,7 @@ def test_eight_panels_and_eight_lines() -> None:
                          "test": np.repeat(names, 23), "value": values})  # fmt: skip
     own = {"data": data, "value": "value", "day": "day"}
     page = draw(panels={n: {**own, "where": {"test": n}} for n in names})._layout_of()
-    assert texts(page, "panel_headings")[1:] == names and faults(page) == []
+    assert texts(page, "panel_labels")[1:] == names and faults(page) == []
     one = draw(panels={"All tests": {**own, "color": "test"}})._layout_of()
     assert faults(one) == []
     assert sum(len(m.x) for m in marks(one.plots[0], "points")) == 184

@@ -22,10 +22,10 @@
     choose the rows with `where={"PARAMCD": "OS"}`.
 
 `time`
-:   Column with the time to the event, or to the last contact for subjects without the event. A
+:   Variable with the time to the event, or to the last contact for subjects without the event. A
     subject without a time is excluded, and a note counts them.
 
-    - One column, for example `time="days"`. The axis shows the label of the column.
+    - One variable, for example `time="days"`. The axis shows the label of the variable.
     - A dictionary with your own label, for example `time={"days": "Days since randomization"}`.
 
 `event`
@@ -35,10 +35,12 @@
 
     - If several values are the event, use a list, for example `{"DCSREAS": ["Death", "Lack of
       efficacy"]}`.
-    - In ADaM data, the column `CNSR` is 0 for an event, so write `{"CNSR": 0}`.
+    - If you name several variables, all conditions must be true, and a note says so: "An event needs
+      death = 1 and stroke = 1."
+    - In ADaM data, the variable `CNSR` is 0 for an event, so write `{"CNSR": 0}`.
 
 `empty`
-:   Meaning of an empty cell in the column of `event`. `"no"`: the event did not occur, for example
+:   Meaning of an empty cell in the variable of `event`. `"no"`: the event did not occur, for example
     an empty reason for discontinuation. Left out: unknown. The subject is excluded, and a note
     counts them.
 
@@ -47,7 +49,8 @@
     example `at=[12, 24]`. The times are in the unit of the axis, so in months with `show_in="months"`. The
     texts are those of a table with [`.add_survival(at=)`](../table/add_survival.md). Where no subject was
     followed for that long, it prints `NE`. If everybody had the event before, it prints 0. `at` needs
-    `time_unit`, so that no one takes 12 days for 12 months.
+    `time_unit`, so that no one takes 12 days for 12 months. With `show_in`, a time after the last one in
+    the data is an error, because it is often in the wrong unit.
 
     With `one_minus=True`, it is the percent with the event. More than four times have no room beside the
     names: a warning says how to choose some of them.
@@ -60,7 +63,7 @@
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
     and sets suitable ticks, such as every 6 months. Default: the axis shows the label of the
-    column. `at` needs it.
+    variable. `at` needs it.
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
@@ -96,7 +99,7 @@ adtte = pd.read_csv("data/cancer_adtte.csv")
 
 ### `time=` and `event=`: one curve
 
-`time` is the column with the time. `event` states which value means that the event occurred.
+`time` is the variable with the time. `event` states which value means that the event occurred.
 All other subjects were alive when last seen. They are censored and marked on the curve:
 
 ```python
@@ -148,8 +151,8 @@ status.add_comparison("p-value")
 
 ### `strata=`: a comparison within strata
 
-`strata` names a column, or a list of columns, for example the factors that a trial was randomized by. The groups
-are then compared only within each value of this column. Here, women are compared with men who have the same ECOG
+`strata` names a variable, or a list of variables, for example the factors that a trial was randomized by. The groups
+are then compared only within each value of this variable. Here, women are compared with men who have the same ECOG
 score. The notes say that the Cox model and the log-rank test are stratified, and the curves do not change:
 
 ```python
@@ -174,9 +177,11 @@ ts.plot.survival(
 ).y_axis(label="Alive (%)")
 ```
 
-[`.add_stats()`](#add_stats-which-results-are-printed) chooses among the times and writes other headings.
+[`.add_stats()`](#add_stats-which-results-are-printed) chooses among the times and writes other labels.
 
-### `time_unit=` and `show_in=`: convert days to months
+### `time_unit=` and `show_in=`: another unit of time
+
+`time_unit` is the unit in the data, and `show_in` the one in the figure:
 
 ```python
 ts.plot.survival(
@@ -241,7 +246,7 @@ ts.plot.survival(five, time="time", event={"died": 1}).axis_table(
 ```
 
 `"at risk (events)"` puts both numbers in one row for each group, so the table stays small. The events in
-brackets are all events up to and including this time, and the heading says so:
+brackets are all events up to and including this time, and the label says so:
 
 ```python
 curves = overall.x_axis(ticks="every 6")
@@ -249,7 +254,7 @@ curves.axis_table("at risk (events)")
 ```
 
 `"at risk (censored)"` does the same with the censored subjects. In journals, a bracket can also mean the events
-between two times, so keep the word "cumulative" if you write your own heading:
+between two times, so keep the word "cumulative" if you write your own label:
 
 ```python
 curves.axis_table({"at risk (events)": "No. at risk (cumulative deaths)"})
@@ -262,13 +267,14 @@ By default, only the number at risk stands below the curve, as most journals ask
 Without a comparison, the figure prints the number of events and the median, the time at which
 half of the subjects have had the event. A curve that stays above 50% has no median. Possible names are
 `"events"`, `"median"`, `"hazard ratio"` and `"p-value"`, in the order that you want. A time of `at=[12, 24]` is
-called `"at 12"` or `"at 24"`:
+called `"at 12"` or `"at 24"`. What `.add_comparison()` added stays in any case, so the p-value is printed here
+too:
 
 ```python
 compared.add_stats("median", "hazard ratio")
 ```
 
-A dictionary writes your own heading:
+A dictionary writes your own label:
 
 ```python
 ts.plot.survival(
@@ -292,7 +298,8 @@ curves.censored(marker="open circle", markersize=4).texts(
 )
 ```
 
-Without a setting, each mark is a plus. What it means stands beside 0, 0. If a curve or a line lies there, it stands in the legend.
+Without a setting, each mark is a plus. Its meaning is explained in the lower left corner of the plot, or in the
+legend if a curve or a line lies there.
 
 Without the marks and without the lines to the medians:
 
@@ -406,7 +413,7 @@ A percent at a certain time requires the time:
 overall.add_stats("median", "at 12")
 ```
 
-The column of the groups cannot be a stratum as well:
+The variable of the groups cannot be a stratum as well:
 
 ```{.python .error}
 overall.add_comparison("p-value", to="Chemotherapy", strata="TRT01P")

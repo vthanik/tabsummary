@@ -140,7 +140,7 @@ class Notes:
 def _short(
     own: Sequence[tuple[str, str]], rows: Sequence[tuple[str, str]]
 ) -> list[str]:
-    """A column by its name if all its rows are there, else row by row.
+    """A variable by its name if all its rows are there, else row by row.
 
     Almost all rows are named by the others. No row is left out without a word.
     """
@@ -153,6 +153,45 @@ def _short(
     if len(out) > FEW >= len(others) > 0:
         return [f"all rows except {listed(_short(others, rows))}"]
     return [*out]
+
+
+def of_counts(found: Mapping[Spot, bool], what: str, rest: str) -> str:
+    """Which rows got the test of Fisher, for ``tests="chi-square or fisher"``.
+
+    ``found``: has the cell an expected count below 5? ``what``: ``" for RACE"`` if
+    other rows have another test. ``rest``: what the rows are.
+    """
+    fisher, usual = "Fisher exact test", "chi-square test"
+    why = "because an expected count is below 5"
+    small = [spot for spot, is_small in found.items() if is_small]
+    large = [spot for spot, is_small in found.items() if not is_small]
+    if not small:
+        return f"{usual}{what}, because no expected count is below 5"
+    if not large:
+        return f"{fisher}{what}, {why}"
+    if min(len(small), len(large)) > 2 * FEW:
+        where = f"where an expected count is below 5 ({len(small)} of {len(found)})"
+        return f"{fisher} {where}; {usual} for {rest}"
+    if len(small) <= len(large):
+        return f"{fisher} for {_cells(small, found)}, {why}; {usual} for {rest}"
+    return f"{usual} for {_cells(large, found)}; {fisher} for {rest}, {why}"
+
+
+def _cells(own: Sequence[Spot], every: Iterable[Spot]) -> str:
+    """``"Rash"``, or ``"Rash (High with Placebo)"`` if not the whole row is meant."""
+    others = [spot for spot in every if spot not in own]
+    levels = [level for _, level in {spot.row for spot in every}]
+    out: dict[str, None] = {}
+    for spot in own:
+        level = spot.row[1]
+        text = level if level and levels.count(level) == 1 else ", ".join(
+            filter(None, spot.row))  # fmt: skip
+        beside = [one for one in others if one.row == spot.row]
+        elsewhere = any(x.where != spot.where for x in beside)
+        here = any(x.where == spot.where for x in beside)
+        place = [spot.where or EVERYBODY] * elsewhere + [spot.pair] * here
+        out[f"{text} ({', '.join(place)})" if place else text] = None
+    return listed(out)
 
 
 def without_p(found: Mapping[Spot, bool]) -> str:

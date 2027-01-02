@@ -33,7 +33,8 @@ from ._comparison import (
     not_tested,
     p_notes,
 )
-from ._own import Source
+from ._limits import Limits
+from ._own import Source, both_names
 from ._p_value import p_printed
 from ._spec import Axis, Below, Ref
 from ._times import NE
@@ -70,7 +71,9 @@ def read_cells(
     asked.confidence = confidence_level(confidence)
     word = "x=" if on_x else "y="
     if y is None:
-        raise InputError(f'{name}(): name the column with the values, {word}"weight".')
+        raise InputError(
+            f'{name}(): name the variable with the values, {word}"weight".'
+        )
     y = asked.data.need(y, word)
     if x is not None:
         asked.data.need(x, "x=")
@@ -96,7 +99,7 @@ def read_cells(
     if most and len(seen.visits) > most:
         raise InputError(
             f"x=: {x} has {len(seen.visits)} different values, too many to show "
-            "each of them. Name a column with fewer, such as the planned visit."
+            "each of them. Name a variable with fewer, such as the planned visit."
         )
     notes = [*draft.notes, *asked.lost]
     if x is not None and asked.people.id is None:
@@ -115,6 +118,8 @@ class Cells:
     """Do numbers and dates stand to scale?"""
     grouped: bool
     """Are there several groups at a place?"""
+    normal = Limits()
+    """The lines of ``low=`` and ``high=``."""
     horizontal = False
     """Do the values go from left to right?"""
 
@@ -155,10 +160,11 @@ class Cells:
 
     def _source(self, known: Data) -> Source:
         """Where ``add_points`` finds the place and the group of a row."""
-        of = self.seen.asked.people.by
-        by = of[0] if len(of) == 1 else None
+        groups = tuple(self.seen.asked.people.by)
+        by = both_names(groups) or None
         by, x = (by, self.x) if self.x else (None, by)
-        return Source(known, x, by, self.seen.asked.panels)
+        return Source(known, x, by, self.seen.asked.panels, y=self.seen.value,
+                      groups=groups)  # fmt: skip
 
     def _kind(self) -> Literal["number", "date", "names"]:
         if not self.scaled:

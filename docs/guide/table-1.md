@@ -11,7 +11,7 @@ Your data need one row for each person. The example has 228 patients with lung c
 
 ## Start with the groups and the rows
 
-`ts.table` starts a table from one data frame. `id` names the column with the person, and `columns` the column with
+`ts.table` starts a table from one data frame. `id` names the variable with the person, and `columns` the variable with
 the groups. Then add the rows:
 
 ```python
@@ -34,8 +34,17 @@ patients.add_summary("age", "weight_loss").add_count("ecog")
 
 - `add_summary` describes numbers. `add_count` counts the persons with each value. The ECOG score is a grade that is
   stored as a number, so it is counted here.
-- `labels` holds the text to print for each column name.
-- If no column names the person, write `id="row"`: each row is then one person.
+- `labels` holds the text to print for each variable.
+- If no variable names the person, write `id=ts.ROW`: each row is then one person.
+
+To see all variables of the data at once, write one step:
+
+```python
+patients.add_all(categorical=["ecog", "died"], stats="mean (sd)")
+```
+
+It counts the variables of `categorical` and summarizes the other numbers. Without `categorical` it decides itself:
+texts and numbers with two values at most are counted. [How it decides](../reference/table/add_all.md#what-is-printed).
 
 ## Choose the statistics
 
@@ -65,7 +74,24 @@ table
 
 In a count such as the ECOG score, the patients without a value get a row "Missing". For a number, such as the weight
 loss, the table says nothing about them unless you ask: `stats=["median (q1, q3)", "missing"]`. The STROBE guideline for
-observational studies wants the number of missing values for each characteristic.
+observational studies wants the number of missing values for each characteristic. `.add_missing()` prints it in a column
+of its own, for all patients together, and the row "Missing" is then left out:
+
+```python
+table.add_missing()
+```
+
+[What the column counts](../reference/table/add_missing.md#what-is-counted).
+
+Some journals print the values beside the name of the variable, in a second column:
+
+```python
+table.level_labels(own_column=True).column_labels(
+    {"variable": "Variable", "level": "Level"}
+)
+```
+
+[The table of a published article](../examples/table-one-article.md) has both columns.
 
 ## P-values
 
@@ -75,7 +101,7 @@ table.add_comparison("p-value")
 
 The test follows the statistic: means get a t test, medians a Wilcoxon test, and counts a chi-square test. With three
 or more groups, means get an analysis of variance and medians a Kruskal-Wallis test. A note names each test. To choose
-another test for one row, name the column:
+another test for one row, name the variable:
 
 ```python
 table.add_comparison("p-value", tests={"ecog": "fisher"})
@@ -98,7 +124,7 @@ table.add_comparison("standardized difference", to="Women")
 (
     table.add_comparison("p-value")
     .theme("journal")
-    .title("Table 1. Characteristics of the patients")
+    .title("Table 1", "Characteristics of the patients")
     .save("table-1.docx", "table-1.pdf", "table-1.rtf", "table-1.xlsx")
 )
 ```
@@ -107,8 +133,9 @@ The Word file holds a real table that you and the journal can edit.
 
 ## Next steps
 
+- [Tables for an article](article.md): the flow diagram, the outcomes, the harms and the subgroups
 - [Describe groups of subjects](describe.md): conditions such as "65 or older", another 100%, statistics in columns
 - [Compare groups](compare.md): differences with confidence intervals
-- [Change the look](style.md): lines, fonts, headings and pages
+- [Change the look](style.md): lines, fonts, labels and pages
 - [A finished example](../examples/table-one-journal.md) for an article, and [one from a clinical
   trial](../examples/demographics.md)

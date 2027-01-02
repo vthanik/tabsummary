@@ -30,29 +30,28 @@ table = (
 ts.plot.forest(table, favors=("New drug better", "Chemotherapy better"))
 ```
 
-Each square is a hazard ratio, and the line its 95% confidence interval. The diamond is the result of all
-patients. An interval that crosses the line at 1 is also compatible with no effect.
+Each square is a hazard ratio, and a value below 1 is better for the new drug. The diamond is the result of all
+subjects.
 
 The results of a [regression model](../models.md) become a figure the same way:
 
 ```python
 births = pd.read_csv("data/births.csv")
-births["age"] /= 5  # the odds ratio for 5 years
 risks = ts.table(
     births,
     id="mother",
-    labels={"age": "Age (years), per 5", "smokes": "Smokes", "race": "Race"},
+    labels={"age": "Age (years)", "smokes": "Smokes", "race": "Race"},
 ).add_model(
     "logistic",
     event={"low_weight": "yes"},
     predictors=["age", "smokes", "race"],
-    classes=["smokes", "race"],
     reference={"smokes": "no", "race": "White"},
+    per={"age": 5},  # the odds ratio for 5 years
 )
 ts.plot.forest(risks)
 ```
 
-`ts.plot.forest` draws existing results from a data frame. Name the columns with the row name, the
+`ts.plot.forest` draws existing results from a data frame. Name the variables with the row name, the
 estimate and the two limits. `columns` prints more of your data beside the names:
 
 ```python
@@ -87,7 +86,7 @@ trials.text_columns({"estimate": "HR (95% CI)"}, loc="left").x_axis(
 
 ## Adverse events compared with placebo
 
-The left panel shows the percentage of patients in each group, and the right panel the difference from
+The left panel shows the percentage of subjects in each group, and the right panel the difference from
 placebo. The largest difference is at the top:
 
 ```python
@@ -111,8 +110,8 @@ safety.plot.dots(
 ).add_comparison("difference (ci)", to="Placebo")
 ```
 
-`"risk ratio (ci)"` shows the ratio instead of the difference. `heading` groups the events by a
-column, for example the preferred terms by system organ class with `heading="AEBODSYS"`.
+`"risk ratio (ci)"` shows the ratio instead of the difference. `sections` groups the events by a
+variable, for example the preferred terms by system organ class with `sections="AEBODSYS"`.
 
 ## Volcano plot of all adverse events
 
@@ -137,7 +136,7 @@ chance. The figure helps to find events for closer review, and it does not prove
 
 ## Butterfly plot of two groups
 
-Both sides have the same scale. Each patient is counted once per event, at the maximum severity:
+Both sides have the same scale. Each subject is counted once per event, at the maximum severity:
 
 ```python
 safety.plot.butterfly(

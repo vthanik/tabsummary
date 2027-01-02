@@ -40,7 +40,7 @@ def question(
 
     ``out_of=`` can be what ``ts.subject_data`` gave. Without data, its subjects are
     the data. ``parts``: parts of the figure that can have a table of their own, as
-    ``marks=`` has. ``levels=`` can name their columns too. ``events``: the figure
+    ``marks=`` has. ``levels=`` can name their variables too. ``events``: the figure
     counts events, so no row for any of the subjects is a result, and not a mistake.
     """
     asked = _with_parts(name, data, words, parts)
@@ -71,7 +71,8 @@ def _check_overlap(name: str, levels: Sequence[Level], values: Sequence[Any]) ->
 def some_rows(asked: Ask, words: Mapping[str, Any]) -> None:
     if words.get("where") and not asked.data.count:
         raise InputError(
-            "where=: no rows are left. Look at the values of its columns in your data."
+            "where=: no rows are left. Look at the values of its variables in your "
+            "data."
         )
 
 
@@ -118,11 +119,11 @@ def _question(name: str, data: Any, words: Mapping[str, Any]) -> Ask:
 
 
 def split(asked: Ask, panels: Any) -> None:
-    """``panels=``: one plot for each value of this column."""
+    """``panels=``: one plot for each value of this variable."""
     if panels is None:
         return
     if not isinstance(panels, str):
-        raise InputError("panels=: write one column.")
+        raise InputError("panels=: write one variable.")
     if panels not in asked.people.table.names:
         asked.data.need(panels, "panels=")
     asked.panels = panels
@@ -132,16 +133,16 @@ def split_first(data: Any, first: Any) -> tuple[Any, Any]:
     """``safety.plot.waterfall("PCHG")`` has no table: then the subjects are it."""
     if data is not None and not is_frame(data):
         if is_frame(first):
-            raise InputError(f"Write the table first, then the column {data!r}.")
+            raise InputError(f"Write the table first, then the variable {data!r}.")
         if first is None:
             return None, data
     return data, first
 
 
 def column(asked: Ask, name: Any, word: str) -> str:
-    """The column that the figure needs, or an error that helps."""
+    """The variable that the figure needs, or an error that helps."""
     if name is None:
-        raise InputError(f"{asked.name}(): name a column with {word}")
+        raise InputError(f"{asked.name}(): name a variable with {word}")
     return asked.data.need(name, word.partition(",")[0].rstrip("."))
 
 
@@ -154,7 +155,7 @@ def subject_names(asked: Ask) -> list[str]:
 
 
 def subject_text(asked: Ask, name: str, word: str) -> list[str]:
-    """A column of the subjects as text, for example ``SEX``. Empty stays empty."""
+    """A variable of the subjects as text, for example ``SEX``. Empty stays empty."""
     table, subject = _table_with(asked, name, word)
     out = [""] * asked.people.count
     for i, value in zip(subject, table.values(name), strict=True):
@@ -180,7 +181,7 @@ def subject_numbers(asked: Ask, name: str, word: str) -> Floats:
 
 
 def _table_with(asked: Ask, name: str, word: str) -> tuple[Data, Codes]:
-    """The table that has this column: the subjects first, then the data."""
+    """The table that has this variable: the subjects first, then the data."""
     people = asked.people
     if name in people.table.names or name not in asked.data.names:
         people.table.need(name, word)
@@ -193,7 +194,7 @@ def _table_with(asked: Ask, name: str, word: str) -> tuple[Data, Codes]:
 
 @dataclass(frozen=True)
 class Split:
-    """A column that puts each subject in one class, for example its best response."""
+    """A variable that puts each subject in one class, for example its best response."""
 
     name: str
     label: str
@@ -234,7 +235,7 @@ def split_by(asked: Ask, said: Any, word: str) -> Split:
         return _split(asked, table, subject, said, word)
     if not isinstance(said, Mapping):
         raise InputError(
-            f'{word}: write a column, or {{"data": table, "value": "column"}}, '
+            f'{word}: write a variable, or {{"data": table, "value": "variable"}}, '
             f"not {said!r}."
         )
     for key in said:
@@ -244,7 +245,7 @@ def split_by(asked: Ask, said: Any, word: str) -> Split:
                 + nearest(key, COLOR_KEYS, "Words are")
             )
     if "value" not in said:
-        raise InputError(f'{word}: name the column, "value": "...".')
+        raise InputError(f'{word}: name the variable, "value": "...".')
     name = said["value"]
     if said.get("data") is None:
         table, subject = _table_with(asked, name, word)
@@ -262,7 +263,7 @@ def other_table(
     """Another table of the user: only the rows of ``where``, with their subjects."""
     if asked.people.id is None:
         raise InputError(
-            f"{word}: another table needs id=, the column with the subject. "
+            f"{word}: another table needs id=, the variable with the subject. "
             "Both tables must have it."
         )
     table = Data(native, None)
@@ -274,7 +275,7 @@ def other_table(
 
 
 def values_in_order(asked: Ask, table: Data, name: str) -> list[Level]:
-    """The levels of a column. Responses stand in the order CR, PR, SD, PD, NE."""
+    """The levels of a variable. Responses stand in the order CR, PR, SD, PD, NE."""
     return in_order(table, name, asked.levels)
 
 
@@ -372,7 +373,7 @@ def panels_of(
     if name is None:
         return [""], None
     if not isinstance(name, str):
-        raise InputError("panels=: write one column.")
+        raise InputError("panels=: write one variable.")
     for one in known:
         if one is not None and one.name == name:
             return one.levels, one
@@ -422,7 +423,7 @@ _UNIT = re.compile(r"\b(?:minute|hour|day|week|month|year)\b", re.IGNORECASE)
 def time_label(label: str, column: str, unit: str) -> str:
     """What the axis measures and its unit: ``Overall survival (months)``.
 
-    A column without a label is ``Time (months)``. A unit in the label becomes the one
+    A variable without a label is ``Time (months)``. A unit in the label becomes the one
     that is shown.
     """
     if not unit:
@@ -450,6 +451,13 @@ def no_unit(time_unit: str | None, show_in: str | None, own: str | None) -> None
 
 def people_text(count: int) -> str:
     return "1 subject" if count == 1 else f"{count} subjects"
+
+
+def groups_text(names: Sequence[str]) -> str:
+    """``"2 groups: Drug, Placebo"``."""
+    if len(names) == 1:
+        return "1 group"
+    return f"{len(names)} groups: {', '.join(names)}"
 
 
 def not_shown(total: int, reasons: Mapping[str, int]) -> str:

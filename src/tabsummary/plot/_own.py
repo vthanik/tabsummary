@@ -2,21 +2,24 @@
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from importlib.util import find_spec
 from itertools import count
 from typing import Any
 
+import narwhals.stable.v2 as nw
 import numpy as np
+from numpy.typing import NDArray
 
-from .._data import Data, Floats, is_frame, text_of
-from .._errors import InputError
-from .._groups import natural
+from .._data import Data, Floats, Mask, is_frame, text_of
+from .._errors import InputError, warn
+from .._groups import Group, Level, People, levels_of, natural
 from . import _dates
 from ._colors import places_of, styles
 from ._parts import parts_of
-from ._spec import Axis, Below, Entry, Mark, Panel, Spec
+from ._spec import Axis, Below, Entry, Mark, Missed, Panel, Spec
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,162 @@ class Source:
     panels: str | None
     levels: Mapping[str, Sequence[str]] = field(default_factory=dict)
     labels: Mapping[str, str] = field(default_factory=dict)
+    inside: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    """By panel the variables that split the figure, each with its value there. Only if
+    ``panels`` alone does not say it."""
+    named: Mapping[str, Any] = field(default_factory=dict)
+    """``levels=`` of the figure: a panel "Women" can hold the rows with F."""
+    total: Mapping[str, str] = field(default_factory=dict)
+    """``total=`` of the figure: by the variable of the groups, the name of them all."""
+    y: str | None = None
+    """The values, if the figure shows them as they are in the data."""
+    groups: tuple[str, ...] = ()
+    """The variables of the groups of the figure. Of two, `joined` makes one."""
+    id: str | None = None
+    """The variable that identifies the subject."""
+    pages: tuple[Source, ...] = ()
+    """With ``pages=``: the same for the rows of each page."""
+
+    def completed(
+        self, table: Data, used: Sequence[str | None], own: bool
+    ) -> tuple[Data, list[str], Mask]:
+        """The rows with the variables that only the table of their subjects has.
+
+        ``own``: the rows are those of the figure. Their group and their panel are those
+        of the subject then, as in the figure itself. Also returns the names of these
+        variables, and which rows are of a subject of the figure.
+        """
+        everybody: Mask = np.ones(table.count, bool)
+        if self.data is None or self.data.whose is None:
+            return table, [], everybody
+        rows, id = self.data.whose
+        people = rows.people
+        mine = [*self.groups, *self._split_columns()]
+        new = [
+            c for c in dict.fromkeys(filter(None, [*mine, *used]))
+            if c in people.table.names
+            and (c not in table.names or (own and c in mine and people.have_one(c)))
+        ]  # fmt: skip
+        if not own and (not new or id not in table.names):
+            return table, [], everybody
+        subject = rows.subject if own else people.find(table, id)
+        backend = nw.get_native_namespace(table.frame)
+        frame = table.frame
+        for c in new:
+            if not people.have_one(c):
+                raise InputError(
+                    f"Some subjects have more than one {c}, so every row must say "
+                    f"which one. Add the variable {c} to the data."
+                )
+            values = people.values_for(subject, c)
+            frame = frame.with_columns(nw.new_series(c, values, backend=backend))
+        whole = Data(frame.to_native(), table.labels) if new else table
+        return whole, new, subject >= 0
+
+    def joined(self, table: Data) -> Data:
+        """With the groups of two variables as one: ``"Placebo, F"``."""
+        if len(self.groups) < 2 or not all(c in table.names for c in self.groups):
+            return table
+        each = zip(*(table.values(c) for c in self.groups), strict=True)
+        texts = [None if None in v else ", ".join(map(text_of, v)) for v in each]
+        own = nw.get_native_namespace(table.frame)
+        one = nw.new_series(both_names(self.groups), texts, nw.String(), backend=own)
+        return Data(table.frame.with_columns(one).to_native(), table.labels)
+
+    def _split_columns(self) -> list[str]:
+        """The variables that say in which panel a row belongs."""
+        every = {c: None for said in self.inside.values() for c in said}
+        every |= {self.panels: None} if self.panels and not self.inside else {}
+        return [*every]
+
+    def _apart(self) -> set[str]:
+        """The variables whose groups have a panel each, with one for them all."""
+        return {c for said in self.inside.values() for c in said}
+
+    def holds_subjects(self, table: Data) -> bool:
+        """Has each row of these data the id of a subject, as the rows of the figure?"""
+        return self.id in table.names
+
+    def rooms(self, table: Data, panels: Sequence[str]) -> dict[str, Mask]:
+        """By panel, which rows belong there. Without the variable, all of them do."""
+        return {panel: self._room(table, panel) for panel in panels}
+
+    def _room(self, table: Data, panel: str) -> Mask:
+        alone = {self.panels: panel} if self.panels else {}
+        out = np.ones(table.count, bool)
+        for column, value in self.inside.get(panel, alone).items():
+            if column in table.names:
+                out &= _rows_with(table, column, value, self.named)
+        return out
+
+    def as_shown(
+        self, table: Data, columns: Sequence[str | None], every: bool
+    ) -> tuple[Data, NDArray[np.intp], dict[str, Mask]]:
+        """The rows that the figure shows, with its names, and which rows they were.
+
+        ``every``: a row stands once in each group that holds it, such as its treatment
+        and all together. Otherwise only in the smallest one. The last says by variable
+        which rows are there again, beyond the one in their smallest group.
+        """
+        of, again = np.arange(table.count), dict[str, Mask]()
+        beside = {*self.groups} - self._apart() if every else {*()}
+        total = {c: name for c, name in self.total.items() if c in beside}
+        for column in columns:
+            if column not in {*self.named, *total} or column not in table.names:
+                continue
+            codes = table.codes(column)[0]
+            names = [*self._names_of(table, column, total.get(column)), []]
+            names = names if every else [own[:1] for own in names]
+            rows = np.repeat(np.arange(len(codes)), [len(names[i]) for i in codes])
+            new = [name for i in codes for name in names[i]]
+            own = nw.get_native_namespace(table.frame)
+            texts = nw.new_series(column, new, nw.String(), backend=own)
+            named = table.frame[rows].with_columns(texts).to_native()
+            table, of = Data(named, table.labels), of[rows]
+            again = {c: mask[rows] for c, mask in again.items()}
+            again[column] = np.diff(rows, prepend=-1) == 0
+        return table, of, again
+
+    def _names_of(
+        self, table: Data, column: str, total: str | None
+    ) -> list[list[str]]:  # fmt: skip
+        """By value of this variable, the groups that hold it, the smallest first."""
+        codes, values = table.codes(column)
+        known = _levels_here(table, column, self.named)
+        shown = {*map(str, self.named.get(column) or ()), total}
+        out = []
+        for i, name in enumerate(map(text_of, values)):
+            row = int(np.argmax(codes == i))
+            found = [one for one in known if one.mask[row]]
+            found.sort(key=lambda one: (one.label != name, one.hits.sum()))
+            labels = [one.label for one in found]
+            if not labels and name in shown:  # the data have the name of the figure
+                labels = [name]
+            more = labels and total and total not in labels
+            out.append([*labels, str(total)] if more else labels)
+        return out
+
+    def rooms_of_shown(
+        self, plain: Data, table: Data, of: NDArray[np.intp], again: Mapping[str, Mask],
+        panels: Sequence[str],
+    ) -> dict[str, Mask]:  # fmt: skip
+        """By panel, which rows of ``as_shown`` belong there. ``plain``: as they were.
+
+        A panel holds all groups of its rows, such as Placebo and Total. If each group
+        has a panel of its own, it holds this one, and the panel of all each row once.
+        """
+        out = {p: room[of] for p, room in self.rooms(plain, panels).items()}
+        for column in {*self.groups} & self._apart() & {*again}:
+            codes, values = table.codes(column)
+            for panel, room in out.items():
+                name = self.inside.get(panel, {}).get(column)
+                same = np.array([*(text_of(v) == name for v in values), False])[codes]
+                room &= ~again[column] if name is None else same
+        return out
+
+    def splits(self, table: Data) -> list[str]:
+        """The variables of this table that say where a row belongs."""
+        return [c for c in self._split_columns() if c in table.names]
 
     def spec(self) -> Spec:
         groups = self.names(self.data, self.by)
@@ -44,7 +203,7 @@ class Source:
         )  # fmt: skip
 
     def title(self, by: str | None) -> str:
-        """Of the legend: a label. The name of a column alone is none."""
+        """Of the legend: a label. The name of a variable alone is none."""
         label = self.label(by)
         return "" if label == by else label
 
@@ -55,7 +214,7 @@ class Source:
         return self.labels.get(name) or own.get(name) or name
 
     def names(self, data: Data | None, column: str | None) -> tuple[str, ...]:
-        """The values of a column: as in ``levels=``, or in their natural order."""
+        """The values of a variable: as in ``levels=``, or in their natural order."""
         if data is None or column is None:
             return ()
         data.need(column, "by=")
@@ -80,6 +239,43 @@ class Source:
 
 
 DATA = ("lines", "points", "bars", "bands", "intervals", "axis_table")
+
+
+def _rows_with(table: Data, column: str, value: str, levels: Mapping[str, Any]) -> Mask:
+    """The rows with this value, as the data write it or as the figure shows it."""
+    codes, values = table.codes(column)
+    texts = [text_of(v) for v in values]
+    shown: Mask = np.array([*(text == value for text in texts), False])[codes]
+    if isinstance(levels.get(column), str | None):  # an order, and no names
+        return shown
+    found = {one.label: one.mask for one in _levels_here(table, column, levels)}
+    return found.get(value, shown)
+
+
+def _levels_here(table: Data, column: str, levels: Mapping[str, Any]) -> list[Level]:
+    """The groups of this variable. None, if the rows have the names of the figure."""
+    try:
+        return levels_of(table, column, levels)
+    except InputError:
+        texts = {*map(text_of, table.codes(column)[1])}
+        if not texts <= {*map(str, levels.get(column) or ())}:
+            raise
+        return []
+
+
+def both_names(groups: Sequence[str]) -> str:
+    """``"arm"``, or for two variables the name of what `Source.joined` makes."""
+    return ", ".join(groups)
+
+
+def inside(people: People, group: Group) -> dict[str, str]:
+    """By variable of ``by=``, the value of a group. All subjects together have none."""
+    levels = people.by_levels if people.by else ()
+    return {
+        column: name
+        for column, known, name in zip(people.by, levels, group.names, strict=False)
+        if name in {one.label for one in known}
+    }
 
 
 def start(
@@ -126,9 +322,76 @@ def _grown(axis: Axis, *values: Floats) -> Axis:
     )
 
 
+NAMES = {"lines": "add_line", "points": "add_points", "bars": "add_bars"}
+
+
+class _NowhereError(InputError):
+    """No row belongs to a panel. On one page of several that is no mistake."""
+
+
 def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
-    """Lines, points or bars through the user's numbers."""
-    name = {"lines": "add_line", "points": "add_points", "bars": "add_bars"}[part]
+    """Lines, points or bars through the user's numbers, or those of the figure."""
+    own = words.get("data") is None and isinstance(words["y"], str | None)
+    if own and figure._spec.others and figure._own and figure._own.pages:
+        return _on_every_page(figure, part, words)
+    return _add(figure, part, words)
+
+
+def _on_every_page(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
+    """Each page gets those of its own rows. A page without any stays as it is."""
+    pictures = [replace(figure._spec, others=()), *figure._spec.others]
+    if (panel := words.get("panel")) is not None and not any(
+        panel == p.name for s in pictures for p in s.panels
+    ):
+        figure._checked_panel(f"{NAMES[part]}()", panel)
+    key = f"{part}-{sum(len(p.marks) for s in pictures for p in s.panels)}"
+    made, groups = [], tuple[str, ...]()
+    for _ in range(2):  # again, if a page does not know a group of another one
+        made = _each_page(figure, pictures, part, words, key)
+        every = dict.fromkeys(g for one in made for g in one._spec.groups)
+        if groups or all({*every} == {*one._spec.groups} for one in made):
+            break
+        groups = tuple(every)
+        pictures = [replace(s, groups=groups) if s.parts else s for s in pictures]
+    new = next((one for one in made if one._says != figure._says), None)
+    parts = {k: v for one in made for k, v in one._spec.parts.items()}
+    specs = [replace(one._spec, parts={**parts, **one._spec.parts}) for one in made]
+    return figure._with(
+        _spec=replace(specs[0], others=tuple(specs[1:])),
+        _says=(new or figure)._says,
+    )
+
+
+def _each_page(
+    figure: Any, pictures: Sequence[Spec], part: str, words: Mapping[str, Any], key: str
+) -> list[Any]:
+    out, lost, none = [], list[_NowhereError](), list[list[str]]()
+    for spec, source in zip(pictures, figure._own.pages, strict=True):
+        page = figure._with(_spec=spec, _own=source)
+        out.append(page)
+        if spec.data is None or words.get("panel") not in (
+            None, *(p.name for p in spec.panels)
+        ):  # fmt: skip
+            continue
+        with warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter("always")
+            try:
+                out[-1] = _add(page, part, words, key)
+            except _NowhereError as error:
+                lost.append(error)
+        none.append([str(one.message) for one in seen])
+    if lost and len(lost) == len(none):
+        raise lost[0]
+    for text in dict.fromkeys(text for texts in none for text in texts):
+        # That where= fits no row is news only if it fits none on all pages.
+        if "where=" not in text or all(text in texts for texts in none):
+            warn(text)
+    return out
+
+
+def _add(figure: Any, part: str, words: Mapping[str, Any], key: str = "") -> Any:
+    """In one picture. ``key``: the name of the new marks, if it is given."""
+    name = NAMES[part]
     spec: Spec = figure._spec
     _one_picture(name, spec)
     _upright(name, spec)
@@ -138,25 +401,57 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
         figure._checked_panel(f"{name}()", panel)
     else:
         figure._one_panel(f"{name}()")
+        if spec.own:
+            figure._one_x_axis(f"{name}()")
         panel = spec.panels[0].name if spec.stacked else None
     given = words.get("data")
     if given is not None and not is_frame(given):
-        raise InputError(f"{name}(): the first is a data frame, then y=, a column.")
+        raise InputError(f"{name}(): the first is a data frame, then y=, a variable.")
     table = Data(given, source.labels) if given is not None else source.data
-    y, x = words["y"], words.get("x") or source.x
+    y, x, by = words["y"], words.get("x") or source.x, words.get("by")
+    y = source.y if y is None else y
+    if y is None:
+        raise InputError(f"{name}(): name the variable with the values, y=.")
     listed = not isinstance(y, str)
     if listed:  # numbers without a name
         table, by = _of_lists(name, x, y), None
         x, y = "x", "y"
-    else:
-        by = words.get("by") or (source.by if _holds(table, source.by) else None)
     if table is None:
         raise InputError(f"{name}(): give a data frame, or start with Figure(data).")
-    first = spec.panels[0]
+    beyond, where = 0, words.get("where")
+    if listed:
+        chosen, twice = table.where(where), np.zeros(table.count, bool)
+        rooms = {p.name: np.ones(table.count, bool) for p in spec.panels}
+    else:
+        asked = [*where] if isinstance(where, Mapping) else []
+        table, lacked, theirs = source.completed(table, (x, by, *asked), given is None)
+        chosen = table.where(where)
+        if given is None:  # a subject that is not in the figure has no value there
+            chosen = chosen & theirs
+        columns = [*dict.fromkeys((x, by, source.by, *source.groups))]
+        if given is not None:  # numbers of whole groups have the names of the figure
+            mine = source.groups if source.holds_subjects(table) else ()
+            columns = [c for c in columns if c in (*lacked, *mine)]
+        every, wanted = part == "points", chosen
+        plain = table
+        table, of, again = source.as_shown(table, columns, every)
+        chosen = (wanted & theirs)[of]
+        beyond = int(wanted.sum()) - len(np.unique(of[chosen]))
+        panels = [p.name for p in spec.panels]
+        rooms = source.rooms_of_shown(plain, table, of, again, panels)
+        twice = np.logical_or.reduce([np.zeros(table.count, bool), *again.values()])
+        table = source.joined(table)
+        by = by or (source.by if _holds(table, source.by) else None)
+    if not chosen.any() and table.count:
+        warn(f"{name}(): where= fits no row of the figure, so it adds nothing.")
+        return figure
+    table, twice = table.keep(chosen), twice[chosen]
+    rooms = {p: room[chosen] for p, room in rooms.items()}
+    first = next(p for p in spec.panels if not spec.own or p.name == panel)
     axis = first.x
     only = axis.names == ("",)  # one box for all, so there is only one place
     if x is None and not only:
-        raise InputError(f"{name}(): name the column with the places, x=.")
+        raise InputError(f"{name}(): name the variable with the places, x=.")
     if x is not None:
         table.need(x, "x=")
     table.need(y, "y=")
@@ -166,7 +461,11 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
         axis = source.axis(axis, table, str(x))
         named = "" if listed else source.label(x)
         axis = replace(axis, label=axis.label or named)
-    xs = np.zeros(table.count) if only else _numbers(table, str(x), axis, "x=")
+    if not listed and x in source.groups and axis.kind == "number":
+        # A dose that is the group too stays a number.
+        xs = _numbers(plain, x, axis, "x=")[of[chosen]]
+    else:
+        xs = np.zeros(table.count) if only else _numbers(table, str(x), axis, "x=")
     ys = table.finite(y, "y=")
     low, high = (
         table.floats(words[w], f"{w}=") if words.get(w) else None
@@ -174,7 +473,9 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
     )
     if (low is None) != (high is None):
         raise InputError(f"{name}(): low= and high= belong together.")
-    names = source.names(table, by) if by else ()
+    found = source.names(table, by) if by else ()
+    names = tuple(g for g in spec.groups if g in found)  # as in the figure
+    names += tuple(g for g in found if g not in names)
     if by and spec.beside and (lost := [n for n in names if n not in spec.beside]):
         raise InputError(
             f"{name}(): {by} holds {lost[0]!r}, which is no group of this figure. The "
@@ -190,14 +491,31 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
                                   for g in groups})  # fmt: skip
     codes, values = table.codes(by) if by else (np.zeros(len(ys), int), [""])
     texts = [text_of(v) for v in values] if by else [label or ""]
-    split = source.panels if _holds(table, source.panels) else None
-    where, heads = table.codes(split) if split else (np.zeros(len(ys), int), [""])
-    heads = [text_of(v) for v in heads]
-    key = f"{part}-{sum(len(p.marks) for p in spec.panels)}"
+    alone = _not_placed(f"{name}()", source, table, rooms, panel)
+    missed = Missed(PIECES[part], alone, True), Missed(PIECES[part], beyond)
+    key = key or f"{part}-{sum(len(p.marks) for p in spec.panels)}"
     entries, rows, new = list(spec.entries), [dict(r) for r in spec.numbers], []
     shared = part == "points" and bool(label) and bool(by)
     """Have the points of all groups one symbol, and one name in the legend?"""
-    if shared:
+    look_words = {
+        k: words.get(k)
+        for k in (
+            "color",
+            "linewidth",
+            "linestyle",
+            "marker",
+            "markersize",
+            "hatch",
+            "edgecolor",
+            "alpha",
+        )
+        if words.get(k) is not None
+    }
+    said = {say.key: say.words for say in figure._says if say.key}
+    if shared and not any(
+        e.label == label and e.part == part and not e.group
+        and said.get(e.key, {}) == look_words for e in entries
+    ):  # fmt: skip
         dot = {"color": "#1A1A1A", "marker": "o"}
         entries.append(Entry(str(label), part, own=dot, key=key))
     crowd = max(len(names), 1)
@@ -208,14 +526,12 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
     size = 0.8 * step / crowd
     ends = [ys, *((low, high) if low is not None and high is not None else ())]
     for p in spec.panels:
-        if spec.stacked and p.name != panel:
+        if (spec.stacked or spec.own) and p.name != panel:
             new.append(p)
             continue
         marks = list(p.marks)
         for i, g in enumerate(names or ("",)):
-            here = np.isfinite(xs)
-            if split:
-                here &= where == (heads.index(p.name) if p.name in heads else -2)
+            here = np.isfinite(xs) & rooms[p.name]
             if panel not in (None, p.name):
                 here &= False
             if by:
@@ -233,7 +549,7 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
                 if len(np.unique(a)) < len(a):
                     raise InputError(
                         f"{name}(): {g or 'the data'} has two rows at one place of "
-                        f"{x}. Name the column with the groups in by=, or panels= in "
+                        f"{x}. Name the variable with the groups in by=, or panels= in "
                         "Figure()."
                     )
                 marks.append(
@@ -278,11 +594,12 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
                     marks.append(
                         Mark("intervals", "segments", a + aside, limits[0], a + aside,
                              limits[1], group=g, own=own_i, caps=5.0, key=key,
-                             aside=beside)
+                             aside=beside, again=twice[order])
                     )  # fmt: skip
                 if part == "points":
                     marks.append(
                         Mark("points", "points", a, b, group=g, key=key, aside=beside,
+                             again=twice[order],
                              own={**own, "marker": style.marker
                                   if style and not shared else "o"})
                     )  # fmt: skip
@@ -343,15 +660,21 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
         wide = _grown(axis, xs)
         if part == "bars" and axis.kind != "names":
             wide = _grown(wide, xs - 0.5 * step, xs + 0.5 * step)
-            if axis.kind == "number" and (axis.ticks or not _has(spec, "bars")):
+            if (
+                axis.kind == "number"
+                and not isinstance(axis.ticks, Mapping)  # names, as those of visits
+                and (axis.ticks or not _has(spec, "bars"))
+            ):
                 at = sorted({*(axis.ticks or ()), *map(float, xs[np.isfinite(xs)])})
                 wide = replace(wide, ticks=at if len(at) <= axis.most else None)
+        there = rooms[p.name] & np.isfinite(xs)
+        seen = there if p.marks else np.ones(len(xs), bool)
         tall = _grown(
             p.y if p.y.high != 1.0 or p.y.low != 0.0 or p.marks
             else replace(p.y, low=np.inf, high=-np.inf),
-            *ends, *([np.zeros(1)] if part == "bars" else []),
+            *(v[seen] for v in ends), *([np.zeros(1)] if part == "bars" else []),
         )  # fmt: skip
-        shown = tall.label or (source.label(y) if isinstance(words["y"], str) else "")
+        shown = tall.label or ("" if listed or spec.own else source.label(y))
         tall = replace(tall, flat=tall.flat or part == "bars", label=shown)
         new.append(replace(p, marks=tuple(marks), x=wide, y=tall))
     parts = {part: True, **spec.parts}  # a part that was hidden stays so
@@ -365,23 +688,10 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
             entries=tuple(entries), numbers=tuple(rows), data=spec.data or table,
             dates=frozenset({"x"}) if axis.kind == "date" else frozenset(),
             legend_title=spec.legend_title or source.title(by),
+            **_with_missed(spec, missed),
         ),
         _own=source,
     )  # fmt: skip
-    look_words = {
-        k: words.get(k)
-        for k in (
-            "color",
-            "linewidth",
-            "linestyle",
-            "marker",
-            "markersize",
-            "hatch",
-            "edgecolor",
-            "alpha",
-        )
-        if words.get(k) is not None
-    }
     if part == "lines" and isinstance(look_words.get("marker"), bool):
         del look_words["marker"]  # none, or each group has its own
     if part == "lines" and "marker" in look_words:
@@ -394,6 +704,51 @@ def add(figure: Any, part: str, words: Mapping[str, Any]) -> Any:
         if part == "lines" and "color" in look_words and low is not None:
             out = out._say("bands", {"color": look_words["color"]}, key=key)
     return out
+
+
+def _holding(table: Data, column: str) -> str:
+    texts = [text_of(v) for v in table.codes(column)[1][:5]]
+    return f"{column} holds {', '.join(texts)}." if texts else f"{column} is empty."
+
+
+def _not_placed(
+    where: str, source: Source, table: Data, rooms: Mapping[str, Mask],
+    panel: str | None,
+) -> int:  # fmt: skip
+    """How many rows belong to no panel. If all do, it is a mistake."""
+    some = rooms if panel is None else {panel: rooms[panel]}
+    placed = np.any([*some.values()], axis=0)
+    if not table.count or placed.all():
+        return 0
+    if not placed.any():
+        split = source.splits(table)
+        which = "a panel" if panel is None else f"the panel {panel!r}"
+        raise _NowhereError(
+            f"{where}: no row belongs to {which}. "
+            f"{' '.join(_holding(table, c) for c in split)} The panels are: "
+            f"{', '.join(rooms)}. For rows that belong to every panel, leave out the "
+            f"variable {' and the variable '.join(split)}."
+        )
+    return int((~placed).sum()) if panel is None else 0
+
+
+def _with_missed(spec: Spec, lost: Sequence[Missed]) -> dict[str, Any]:
+    """The notes of the figure. Of each kind one note, with the sum of all steps."""
+    known = {(one.piece, one.of_panel): one for one in spec.missed}
+    notes = [*spec.notes]
+    for one in lost:
+        if not one.count:
+            continue
+        kind = one.piece, one.of_panel
+        if (old := known.get(kind)) is not None:
+            notes = [note for note in notes if note != str(old)]
+            one = replace(one, count=one.count + old.count)
+        known[kind] = one
+        notes.append(str(one))
+    return {"notes": tuple(notes), "missed": tuple(known.values())}
+
+
+PIECES = {"lines": "value", "points": "point", "bars": "bar"}
 
 
 def _has(spec: Spec, part: str) -> bool:
@@ -411,6 +766,12 @@ def _upright(name: str, spec: Spec) -> None:
 
 
 def _one_picture(name: str, spec: Spec) -> None:
+    if spec.page and spec.others:
+        raise InputError(
+            f"{name}(): with pages= it takes no data of its own. Add a part of the "
+            'values of the figure, .add_points(where={"variable": "value"}), or make '
+            f"each page alone with where= in place of pages=."
+        )
     if spec.others:
         raise InputError(
             f"{name}(): this figure has {1 + len(spec.others)} pictures. Draw one of "
@@ -419,8 +780,6 @@ def _one_picture(name: str, spec: Spec) -> None:
 
 
 def _of_lists(name: str, x: Any, y: Any) -> Data:
-    import narwhals.stable.v2 as nw
-
     x, y = [*x] if x is not None else [], [*y]
     if len(x) != len(y):
         raise InputError(
@@ -446,7 +805,7 @@ def add_table(
         raise InputError("add_table(): give a data frame with the numbers.")
     x = x or source.x
     if x is None:
-        raise InputError("add_table(): name the column with the places, x=.")
+        raise InputError("add_table(): name the variable with the places, x=.")
     table.need(text, "text=")
     by = by or (source.by if _holds(table, source.by) else None)
     names = source.names(table, by) if by else ("",)
@@ -456,18 +815,21 @@ def add_table(
     if by:
         groups = [text_of(v) if v is not None else "" for v in table.values(by)]
     places = sorted({float(v) for v in xs if v == v})
-    split = source.panels if _holds(table, source.panels) else None
-    where = [text_of(v) for v in table.values(split)] if split else [""] * table.count
+    split = bool(source.splits(table))
+    every = [p.name for p in spec.panels] if split else [""]
+    rooms = source.rooms(table, every)
+    alone = _not_placed("add_table()", source, table, rooms, None)
+    missed = [Missed(PIECES["lines"], alone, True)]
     cells: dict[tuple[str, str, float], str] = {}
     names_of_x = [text_of(v) for v in table.values(x)]
-    for i, (p, g, v, t) in enumerate(
-        zip(where, groups, xs, table.values(text), strict=True)
-    ):
+    shown = table.values(text)
+    for p, i in [(room, n) for room in every for n in np.flatnonzero(rooms[room])]:
+        g, v, t = groups[i], xs[i], shown[i]
         if v != v:
             continue
         if (cell := (p, g, round(float(v), 9))) in cells:
             who = " in ".join(filter(None, [g, p]))
-            what = "Which rows belong to which group? Name that column with by=."
+            what = "Which rows belong to which group? Name that variable with by=."
             raise InputError(
                 f"add_table(): the data have two rows for {x} {names_of_x[i]}"
                 + (f" and {who}. Keep one of them." if who else f". {what}")
@@ -482,15 +844,15 @@ def add_table(
         panel = panel if split else ""
         return [cells.get((panel, group, round(float(v), 9)), "") for v in at]
 
-    order = tuple(
-        dict.fromkeys([*old.groups, *(names if by or not spec.below else ())])
-    )
+    there = [g for g in old.groups if g in names]
+    rows = tuple(dict.fromkeys([*there, *names]))  # the other kinds keep their rows
     below = replace(
-        old, heads={**old.heads, word: word}, count=count, groups=order,
+        old, heads={**old.heads, word: word}, count=count,
+        groups=old.groups if spec.below else rows,
         shown=(*(w for w in old.shown if w != word), word),
         at=() if axis.kind == "names" or spec.below else tuple(places),
         single=frozenset({*old.single} - {word} | ({*()} if by else {word})),
-        only={**old.only, word: names} if by else old.only,
+        only={**old.only, word: rows} if by else old.only,
         needs={k: v for k, v in old.needs.items() if k != word},
         notes={k: v for k, v in old.notes.items() if k != word},
     )  # fmt: skip
@@ -499,8 +861,9 @@ def add_table(
         if p.x.kind == "number" else p for p in spec.panels
     )  # fmt: skip
     new = replace(
-        spec, panels=panels, below=below, parts={**spec.parts, "axis_table": True}
-    )
+        spec, panels=panels, below=below, parts={**spec.parts, "axis_table": True},
+        **_with_missed(spec, missed),
+    )  # fmt: skip
     out = figure._with(_spec=new, _own=source)
     # The rows that the user chose before stay, and these are added to them.
     said = figure._looks().words("axis_table").get("rows")

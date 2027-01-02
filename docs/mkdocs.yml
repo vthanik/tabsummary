@@ -61,16 +61,21 @@ nav:
       - guide/check-data.md
       - guide/which-table.md
       - Basics:
+          - guide/parts.md
           - guide/subjects.md
           - guide/cdisc.md
           - guide/stats.md
           - guide/precision.md
           - guide/order.md
+          - guide/python.md
       - Analyses:
           - guide/table-1.md
+          - guide/article.md
           - guide/describe.md
           - guide/adverse-events-adam.md
           - guide/events.md
+          - guide/fda-tables.md
+          - guide/phuse-displays.md
           - guide/over-time.md
           - guide/survival.md
           - guide/shift.md
@@ -96,6 +101,7 @@ nav:
           - guide/files.md
           - guide/style.md
           - guide/numbers.md
+          - guide/data-cut.md
       - Help:
           - skill.md
           - guide/questions.md

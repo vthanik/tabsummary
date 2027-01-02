@@ -12,10 +12,8 @@ import tabsummary as ts
 adsl = pd.read_csv("data/cancer_adsl.csv")
 efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"})
 (
-    efficacy.table(
-        levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]}, labels={"BOR": "Best response"}
-    )
-    .add_count("BOR")
+    efficacy.table(levels={"BOR": ["CR", "PR", "SD", "PD", "NE"]})
+    .add_count("BOR", label="Best response")
     .add_count(
         rows={
             "Response (CR, PR)": {"BOR": ["CR", "PR"]},

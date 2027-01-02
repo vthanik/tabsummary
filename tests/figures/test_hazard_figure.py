@@ -87,10 +87,12 @@ def test_the_picture_shows_the_numbers():
         assert [*bars.y] == [*known["conf_low"]] and [*bars.y2] == [*known["conf_high"]]
         assert ((bars.x > known["start"]) & (bars.x < known["end"])).all()
     page = plot._layout_of()
-    assert "Hazard (events per subject-day)" in texts(page)
-    said = "Hazard = events per subject and unit of time in intervals of 20 days"
+    assert "Hazard rate (events per subject-day)" in texts(page)
+    said = "Hazard rate = events per subject and unit of time in intervals of 20 days"
     assert any(n.startswith(said) for n in plot.notes)
-    assert "Error bars = 95% CI for the hazard (normal approximation)." in plot.notes
+    assert (
+        "Error bars = 95% CI for the hazard rate (normal approximation)." in plot.notes
+    )
     assert not any("Kaplan" in n or "median" in n.lower() for n in plot.notes)
     assert faults(page) == []
 
@@ -138,7 +140,8 @@ def test_another_confidence_unit_and_panels():
     rate, _ = by_hand(own, 0, 30.4375)
     assert first["hazard"] == pytest.approx(rate * 30.4375)
     assert "in intervals of 1 month (life table)" in " ".join(months.notes)
-    assert "Hazard (events per subject-month)" in texts(months._layout_of())
+    label = "Hazard rate (events per subject-month)"
+    assert months._spec.panels[0].y.label == label
     assert faults(months._layout_of()) == []
 
 
@@ -197,13 +200,13 @@ def test_subjects_of_a_study():
 @pytest.mark.parametrize(
     ("more", "said"),
     [
-        ({"time": None}, 'name the columns, time="months"'),
+        ({"time": None}, 'name the variables, time="months"'),
         ({"width": 0}, "write how long an interval is, such as 7"),
         ({"width": True}, "write how long an interval is, such as 7"),
         ({"width": "7"}, "write how long an interval is, such as 7"),
         ({"width": 0.01}, "that makes .* intervals"),
         ({"by": "arms"}, "Did you mean 'arm'"),
-        ({"panels": "sexx"}, "panels=: there is no column 'sexx'"),
+        ({"panels": "sexx"}, "panels=: there is no variable 'sexx'"),
     ],
 )
 def test_errors_say_what_to_write(more, said):

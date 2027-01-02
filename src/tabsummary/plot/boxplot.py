@@ -16,6 +16,7 @@ from . import _points, _read
 from ._cells import Cells, comparable_cells, read_cells
 from ._colors import INK, styles
 from ._comparison import Comparison
+from ._limits import limits_of
 from ._parts import Say, parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Spec
 from ._visits import Cell, Visits, group_name
@@ -41,14 +42,18 @@ THICK = 24.0
 @of_study
 def boxplot(
     data: IntoDataFrame | None = None,
-    y: str | None = None,
+    y: str | Sequence[str] | None = None,
     *,
     x: str | None = None,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
+    low: str | float | None = None,
+    high: str | float | None = None,
     whiskers: Literal["1.5 iqr", "min, max", "p5, p95"] = "1.5 iqr",
     notches: bool = False,
     horizontal: bool = False,
@@ -58,7 +63,7 @@ def boxplot(
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw a box plot of a column for each group, visit or other category.
+    """Draw a box plot of a variable for each group, visit or other category.
 
     A box shows the quartiles and the median, and the number of values stands below it.
     To change a part, call the method with its name: ``.means()`` adds the means and
@@ -67,44 +72,53 @@ def boxplot(
 
     Args:
         data: Data frame with one row for each value, for example the laboratory data.
-        y: Column with the values, for example ``"AVAL"``. A group with fewer than 5
-            values gets a symbol for each value instead of a box.
-        x: Column with the places on the x axis: visits, categories, numbers or dates,
+        y: Variable with the values, for example ``"AVAL"``. A group with fewer than 5
+            values gets a symbol for each value instead of a box. A list of variables
+            draws a plot for each, ``["ALT", "AST"]``.
+        x: Variable with the places on the x axis: visits, categories, numbers or dates,
             for example ``"AVISIT"``. Numbers and dates are drawn to scale. Default: one
             box for each group.
-        by: Column with the groups, for example ``"TRT01A"``. Each gets a box, side by
+        by: Variable with the groups, for example ``"TRT01A"``. Each gets a box, side by
             side at each place of ``x``.
-        id: Column that identifies the subject, for example ``"USUBJID"``. It is then
+        id: Variable that identifies the subject, for example ``"USUBJID"``. It is then
             checked that a subject has one value at each place. Without it, each row
             counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
-        panels: Column that splits the figure, one plot for each value, for example
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value, for example
             ``"SEX"``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
+        low: Lower limit of normal, a number or a variable, for example ``low="lower"``.
+            Each panel gets a dashed line at its own limit. A panel whose values have
+            different limits is an error, because one line would be wrong.
+        high: Upper limit of normal, for example ``high=40``.
         whiskers: End of the whiskers: ``"1.5 iqr"``, ``"min, max"`` or ``"p5, p95"``.
         notches: If ``True``, the box gets a notch around the median. If the notches of
             two boxes do not overlap, the medians probably differ. This is no test.
         horizontal: If ``True``, the values go from left to right, and the groups or
             visits stand at the y axis, the first one on top. ``y`` and ``x`` name the
-            same columns as before. The numbers stand at the right of the boxes.
+            same variables as before. The numbers stand at the right of the boxes.
         named: Ids beside the points: ``"outliers"``, all values beyond the whiskers, or
             a list of subjects, for example ``named=["1015", "1022"]``. Requires ``id``.
             A value within the whiskers has a point, and so a name, only with
             ``.points()``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, places and panels, for example
-            ``{"AVISIT": ["Baseline", "Week 8"]}``. A column of numbers that stands here
-            becomes names at equal distances.
+            ``{"AVISIT": ["Baseline", "Week 8"]}``. A variable of numbers that stands
+            here becomes names at equal distances.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a box for all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"AVAL": "ALT (U/L)"}``.
+        labels: Labels for your variables, for example ``{"AVAL": "ALT (U/L)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a subject has two
+        InputError: A variable, a group or a value does not exist, or a subject has two
             values at one place.
 
     Examples:
@@ -125,6 +139,7 @@ def boxplot(
 
     def draw(how: Comparison | None) -> Figure:
         chart = _Boxes(seen, [*notes], x, whiskers, notches, horizontal)
+        chart.normal = limits_of(seen, chart.note, low=low, high=high)
         chart.name(named)
         return chart.figure(how)
 
@@ -248,13 +263,16 @@ class _Boxes(Cells):
         named = self.x is not None and self.names != ["All"]
         entries = [Entry(g, "boxes", g, self._fill(g)) for g in self.names if named]
         spec = Spec(
-            "boxplot", parts_of("boxplot"), tuple(out), groups=tuple(self.names),
+            "boxplot", parts_of("boxplot") | self.normal.parts, tuple(out),
+            groups=tuple(self.names),
             entries=tuple(entries), below=self._below(), notes=tuple(self.notes),
-            part_notes=tuple(self._part_notes(few)), alt=alt,
+            part_notes=(*self._part_notes(few), *self.normal.notes), alt=alt,
+            of_panels=self.normal.of_panels,
             numbers=tuple(self._numbers()),
             statistics=(*self._statistics(), *tests), data=known,
             dates=frozenset(["x"] if self._kind() == "date" else []),
-            beside=self.beside if self.grouped else {}, refs=self._zero(),
+            beside=self.beside if self.grouped else {},
+            refs=self._zero() + self.normal.refs,
             needs={} if self.named is not None else {
                 "data_labels": _points.NO_NAMES.format("boxplot")
             },

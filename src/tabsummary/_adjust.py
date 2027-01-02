@@ -34,7 +34,7 @@ class Way:
     adjust: tuple[str, ...] = ()
     confidence: float = 0.95
     classes: tuple[str, ...] = ()
-    """Columns of numbers that are categories in the model."""
+    """Variables of numbers that are categories in the model."""
 
     def text(self, label: Callable[[str], str]) -> str:
         """``"stratified by Sex, adjusted for Baseline"``."""
@@ -57,8 +57,14 @@ def listed(words: Any) -> str:
     return f"{', '.join(first)} and {last}" if first else last
 
 
+def first_ten(names: Iterable[str]) -> str:
+    """``"A, B and C"``, and a number in place of the names after the tenth."""
+    first, more = (names := [*names])[:10], len(names) - 10
+    return listed([*first, many(more, "other")] if more > 0 else first)
+
+
 def columns_of(term: str) -> list[str]:
-    """The columns of ``"BASE*AVISIT"``."""
+    """The variables of ``"BASE*AVISIT"``."""
     return [x.strip() for x in re.split(r"[*:]", term)]
 
 
@@ -92,7 +98,7 @@ class Units:
     rows: Index | None = None
     """Its row of the data, if it is one."""
     known: Index | None = None
-    """For subjects: rows of the data where their other columns are looked up."""
+    """For subjects: rows of the data where their other variables are looked up."""
     any_value: bool = False
     """May a subject have several values? Then the first one is taken."""
 
@@ -103,7 +109,7 @@ class Units:
         )  # fmt: skip
 
     def column(self, name: str, word: str, category: bool = False) -> list[Any]:
-        """The values of a column, one for each unit. Numbers, or names of levels."""
+        """The values of a variable, one for each unit. Numbers, or names of levels."""
         codes, known = self._codes(name, word, category)
         values = [*known, None]  # the code of nothing is -1
         return [values[i] for i in codes.tolist()]
@@ -153,7 +159,7 @@ class Units:
     def not_listed(self, names: Iterable[str]) -> list[tuple[Mask, str]]:
         """Units that ``levels=`` leaves out, and the values that they have.
 
-        Each unit stands once, and never if it has no value in one of the columns.
+        Each unit stands once, and never if it has no value in one of the variables.
         """
         ask, word = self.ask, "covariates="
         plain = replace(self, any_value=True, ask=ask.once(
@@ -208,14 +214,14 @@ class Units:
 def _values(
     data: Data, name: str, ask: Ask, category: bool
 ) -> tuple[Index, list[Any]]:
-    """The column as a model needs it: numbers, or names of levels.
+    """The variable as a model needs it: numbers, or names of levels.
 
     Each value is a place in the list of all different values, and -1 is no value.
     """
 
     def values() -> list[Any]:
         if name not in ask.levels:
-            if data.is_number(name) and not category:
+            if data.is_number(name) and not (category or data.is_category(name)):
                 return [None if v != v else float(v) for v in data.floats(name)]
             return [None if v is None else text_of(v) for v in data.values(name)]
         out: list[Any] = [None] * data.count
@@ -315,14 +321,14 @@ def _of_units(
 
 
 def _check_complete(source: Any, data: Mapping[str, Sequence[Any]]) -> None:
-    """A model needs somebody with a value in all columns."""
+    """A model needs somebody with a value in all variables."""
     others = [*data][1:]
     if any(None not in values for values in zip(*data.values(), strict=True)):
         return
     raise InputError(
         f"covariates=: nobody has a value of {listed(others)} together with one of "
         f"{source.label or source.column}, so there is no model. Look at the missing "
-        "values, or leave the column out."
+        "values, or leave the variable out."
     )
 
 
@@ -349,7 +355,7 @@ def _terms(ask: Ask, way: Way) -> list[str]:
 def model_columns(
     units: Units, way: Way, ref: Group
 ) -> tuple[dict[str, list[Any]], dict[str, Any]]:
-    """The columns of the model, and what each category is compared with."""
+    """The variables of the model, and what each category is compared with."""
     by = units.ask.people.by[0]
     out: dict[str, list[Any]] = {by: [units.groups[i].key for i in units.group]}
     for name in way.strata:

@@ -1,23 +1,20 @@
-                                       Table 2
-                     Baseline characteristics in the liver trial
-─────────────────────────────────────────────────────────────────────────────────────
-                                                              Standardized difference
-                                 Placebo           Drug                Drug
-                                 (N=154)         (N=158)           minus Placebo
-─────────────────────────────────────────────────────────────────────────────────────
-Age (years), mean (SD)         48.6 (10.0)     51.4 (11.0)              0.27
-
+Table 2. Baseline characteristics in the liver trial
+─────────────────────────────────────────────────────────────────────────────────
+                                                          Standardized difference
+                                Placebo         Drug               Drug
+                                (N=154)       (N=158)          minus Placebo
+─────────────────────────────────────────────────────────────────────────────────
+Age (years), mean (SD)        48.6 (10.0)   51.4 (11.0)             0.27
 Sex, n (%)
-  Men                          15 ( 9.7)       21 (13.3)                0.11
-  Women                       139 (90.3)      137 (86.7)               -0.11
-
+  Men                           15 (9.7)      21 (13.3)             0.11
+  Women                        139 (90.3)    137 (86.7)            -0.11
 Disease stage, n (%)
-  1                             4 ( 2.6)       12 ( 7.6)                0.23
-  2                            32 (20.8)       35 (22.2)                0.03
-  3                            64 (41.6)       56 (35.4)               -0.13
-  4                            54 (35.1)       55 (34.8)               -0.01
-
-Albumin (g/dL), mean (SD)       3.52 (0.396)    3.52 (0.443)           -0.02
-Bilirubin (mg/dL), mean (SD)    3.65 (5.28)     2.87 (3.63)            -0.17
-─────────────────────────────────────────────────────────────────────────────────────
-Standardized difference: difference in means or proportions divided by the pooled SD.
+  1                              4 (2.6)      12 (7.6)              0.23
+  2                             32 (20.8)     35 (22.2)             0.03
+  3                             64 (41.6)     56 (35.4)            -0.13
+  4                             54 (35.1)     55 (34.8)            -0.01
+Albumin (g/dL), mean (SD)     3.52 (0.396)  3.52 (0.443)           -0.02
+Bilirubin (mg/dL), mean (SD)  3.65 (5.28)   2.87 (3.63)            -0.17
+─────────────────────────────────────────────────────────────────────────────────
+Standardized difference: difference in means or proportions divided by the pooled
+SD.

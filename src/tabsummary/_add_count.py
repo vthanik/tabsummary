@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import cached_property, partial
 from typing import Any
 
 import numpy as np
 
+from ._adjust import listed
 from ._arrange import (
     ACROSS,
     EVERYBODY,
     JUST_N,
     KNOWN,
+    LIMIT,
+    OF_VALUE,
     RECORD,
     SHARES,
     WHOLE,
@@ -21,21 +25,26 @@ from ._arrange import (
     Body,
     Leaf,
     Line,
+    Lost,
     Pairs,
     RowStep,
     Side,
     level_of,
+    set_apart,
 )  # fmt: skip
 from ._board import Have
-from ._cells import EMPTY, MISSING, Chosen, Records
+from ._cells import EMPTY, MISSING, Chosen, Records, unknown_risk
 from ._compare import Source
 from ._compared import units_from
 from ._data import Codes, Mask, text_of
 from ._errors import InputError, nearest
 from ._explain import Behind, in_words
-from ._groups import JOINED, SINGLE, Level, kinds_of, many, natural
+from ._groups import JOINED, SINGLE, Level, kinds_of, many, natural, spelled_apart
 from ._order import least_of, least_text
-from ._words import CUMULATIVE, Pattern, Slot, ci, joined_name
+from ._package_words import ALPHABET, EVENTS, FREQUENCY, SORT_WORDS, read_word
+from ._rows_words import not_of_subject
+from ._words import CUMULATIVE, Pattern, ci, joined_name, said_elsewhere
+from ._yes_rows import KEY, missing_beside_yes, notes_of_missing
 
 
 @dataclass(frozen=True)
@@ -48,20 +57,44 @@ class Count(RowStep):
     where: Mapping[str, Any] | None = None
     percent_of: str = WHOLE
     at_risk: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    """Who can have the event, by the text of the row. For all rows see ``risk``."""
     at_least: Any = None
+    top: int | None = None
     sort: str | None = None
-    adds_whole: bool = False
-    """Does the table write n/N, because 100 % is not N? The user did not ask for it."""
+    heading: str | bool = True
+    among: Mapping[str, Any] | None = None
+    """``where=`` of the step without the condition of this row: who counts as "with a
+    record" has to meet it too."""
+    above: bool = False
+    """Is it the row above the values of a step, see ``everybody``?"""
+    yes: str | None = None
+    """The yes/no variable of this row, from a list in ``rows=``."""
+    counts_all: bool = False
+    """Has the row no condition of its own? Then it prints always, in its place."""
+    together: Any = None
+    """The `Together` of a call whose rows are chosen and sorted as one."""
+    risk: Mapping[str, Any] | None = None
+    """Who can have the event, for all rows of the call."""
+    has_missing = True
 
-    def printed_in(self, table: Arranged) -> Count:
-        other = self.percent_of != WHOLE or table.differs
-        if not other or table.shows_whole:
-            return self
-        return replace(self, stats=tuple(map(_with_whole, self.stats)), adds_whole=True)
+    @cached_property
+    def everybody(self) -> Count | None:
+        """The row of ``rows=`` above the values, as the step that it could be.
+
+        So its numbers are those of ``.add_count(rows=)`` alone. A limit and an order
+        are about values, and it has none.
+        """
+        if self.label is None or not self.variables:
+            return None
+        return replace(self, variables=(), heading=True, above=True)
 
     @property
-    def tells_size(self) -> bool:
-        return super().tells_size and not self.adds_whole
+    def has_whole(self) -> bool:  # type: ignore[override]
+        return self.has_percent
+
+    @property
+    def own_whole(self) -> bool:  # type: ignore[override]
+        return self.percent_of != WHOLE or bool(self.at_risk or self.risk)
 
     @property
     def by_value(self) -> bool:  # type: ignore[override]
@@ -76,14 +109,50 @@ class Count(RowStep):
         return frozenset({"share", "table"} if self.variables else {"share"})
 
     def lines(self, body: Body, scope: Pairs) -> list[Line]:
-        return _Counted(body, self, scope).lines()
+        return self.within(body, scope).lines()
+
+    def within(self, body: Body, scope: Pairs) -> _Counted:
+        """Its rows in one section."""
+        return _Counted(body, self, scope)
+
+    def in_order(self, steps: Sequence[Any], body: Body, scope: Pairs) -> list[Count]:
+        """The rows of ``rows=`` that print, chosen as the values of a variable are."""
+        made = [one.within(body, scope) for one in steps]
+        free = [x for x in made if not x.step.counts_all]
+        if self.at_least is not None:
+            made[0].note_least(self.together.rows("rows"))
+            free = [x for x in free if x.is_frequent(())]
+        if self.top is not None:
+            free = made[0].most_frequent_rows(free)
+        free.sort(key=lambda x: x.size(()))
+        in_order, left = iter(free), {id(x) for x in free}
+        return [
+            x.step if x.step.counts_all else next(in_order).step
+            for x in made
+            if x.step.counts_all or id(x) in left
+        ]
+
+    def finish(self, table: Arranged) -> None:
+        for page, text in notes_of_missing(table.kept):
+            table.note(text, page=page)
+
+
+@dataclass(frozen=True, eq=False)
+class Together:
+    """One call with several rows, and the text above them."""
+
+    label: str | None
+
+    def rows(self, text: str) -> str:
+        """``text`` at the beginning of a note: "Diseases: rows ..."."""
+        return f"{self.label}: {text}" if self.label else text[0].upper() + text[1:]
 
 
 class _ByColumn(dict[str, float]):
     def __missing__(self, key: str) -> float:
         raise InputError(
-            f"at_least=: there is no column {key!r}. "
-            + nearest(key, self, "The columns are")
+            f"at_least=: there is no variable {key!r}. "
+            + nearest(key, self, "The variables are")
         )
 
 
@@ -125,43 +194,118 @@ class _Counted:
             if all(self.table.cut(self.records, *p).kind == SINGLE for p in pairs)
         ] or [()]
         """The treatments. A total takes no part in ``at_least=`` and ``sort=``."""
+        self.hides = False
+        """Does ``top=`` leave out a value?"""
         self.only_events = {s.base for p in step.stats for s in p.slots} == {"events"}
 
     def lines(self) -> list[Line]:
-        step, name = self.step, self.table.same is None and not self.table.across
-        beside = len(step.stats) == 1 and not step.stats[0].listed
-        said = step.stats[0] if name and beside else None
-
-        def named(label: str) -> str:
-            if said is None or label.lower() == said.label(level_of(said)).lower():
-                return label
-            return joined_name(label, said, level_of(said))
-
+        step = self.step
         if not step.variables:
-            line = self._line(str(step.label), ())
-            line.said, line.label = line.label, named(line.label)
-            return [line]
+            return [self._only_row()]
+        above = step.everybody.lines(self.body, self.scope) if step.everybody else []
         if step.percent_of == KNOWN and self.body.is_absent(
             step.variables[0], self.scope
         ):
-            return []  # a change does not exist at baseline
-        for variable in step.variables:
-            for text in self.records.notes_of(variable):
-                self.table.note(text)
-        self._note_least()
+            return above  # a change does not exist at baseline
+        self._note_levels()
+        if step.at_least is not None:
+            term = self.records.label(step.variables[self._limited])
+            self.note_least(f"{term}: rows" if len(step.variables) > 1 else "Rows")
         found = self._levels((), 0)
-        if not self.body.headed or not found:
+        if above and len(step.variables) == 1:
+            return [self._with_values(above[0], found)]
+        below = self._below_heading(found)
+        if above and below:
+            below[0].gap = True  # each class is a block, and this row is none of them
+        return [*above, *below]
+
+    def _note_levels(self) -> None:
+        """What ``levels=`` leaves out, among the records of this step."""
+        step, records, rows = self.step, self.records, None
+        if ("levels", id(step)) in self.body.kept:
+            return  # each section asks again
+        self.body.kept["levels", id(step)] = True
+        if step.where or step.risk:
+            rows = records.kept & records.meets(step.where, "where=")
+            risk = self._can_have(step.risk or {})
+            rows &= np.append(risk, False)[records.subject]
+        for name in step.variables:
+            for text in records.notes_of(name, rows):
+                self.table.note_about(name, text, self.table.at)
+
+    def _only_row(self) -> Line:
+        """The row of ``rows=``."""
+        line = self._line(str(self.step.label), ())
+        line.said = line.label
+        if self.body.unsaid is None:
+            line.label = self._named(line.label)
+        self._find_missing(line.said)
+        return line
+
+    def _find_missing(self, label: str) -> None:
+        """For the note on a list in ``rows=``: a missing value is not yes."""
+        name, where = self.step.yes, self.step.where
+        if name is None or where is None or self.step.percent_of == KNOWN:
+            return  # with NON_MISSING the note on 100 % says it
+        found = self.table.kept.setdefault(KEY, {}).setdefault(self.body.page, {})
+        if label not in found:
+            at = self.body.chosen(self.body.page, None).at
+            risk = self._risk(())
+            found[label] = missing_beside_yes(self.records, where, name, at, risk)
+
+    def _with_values(self, row: Line, found: list[Line]) -> Line:
+        """The values below the row, which stands in place of their heading."""
+        row.variable = self.step.variables[-1]
+        if found:
+            found[0].unseen = self._heading(found, empty=False)
+        row.below += found
+        return row
+
+    def _below_heading(self, found: list[Line]) -> list[Line]:
+        """The values below the name of their variable, if this table needs it."""
+        variable = self.step.variables[-1]
+        empty = self.table.shows_missing and self._is_empty(variable)
+        named = self.body.headed or isinstance(self.step.heading, str)
+        if not empty and not (named and found):
             return found
-        label, own = step.name(self.records), self._source_of_levels()
-        head = Line(named(label), kind="heading", said=label, below=found)
-        head.source = own
-        if label:
+        head = self._heading(found, empty)
+        alone = not empty and not head.said and not self.table.levels_beside
+        if isinstance(self.step.heading, str) and self.table.sets_apart:
+            set_apart(found)
+        (found[0] if alone else head).variable = variable
+        if not alone:
             return [head]
         found[0].unseen = head
         if self.body.unsaid is None:
             for line in found:
-                line.said, line.label = line.said or line.label, named(line.label)
+                line.said, line.label = line.said or line.label, self._named(line.label)
         return found
+
+    def _heading(self, found: list[Line], empty: bool) -> Line:
+        label = self.step.line(self.records, self.table)
+        if empty:  # its number of empty values needs a name
+            label = self.step.name(self.records)
+        head = Line(self._named(label), kind="heading", said=label, below=found)
+        head.source = replace(self._source_of_levels(), hides=self.hides)
+        return head
+
+    def _named(self, label: str) -> str:
+        """The text with what the cells show, if no other place says it."""
+        stats, table = self.step.stats, self.table
+        if table.across or len(stats) > 1 or stats[0].listed:
+            return label
+        level = level_of(stats[0])
+        if table.same is not None:
+            return said_elsewhere(label, stats[0], level)
+        if label.lower() == stats[0].label(level).lower():
+            return label
+        return joined_name(label, stats[0], level)
+
+    def _is_empty(self, variable: str) -> bool:
+        """Has nobody a value? Then ``add_missing()`` still says how many have none."""
+        here = self.body.chosen(self.scope, self.step.where).at
+        known = self.records.codes(variable)[0][here] >= 0
+        return bool(len(here) and not known.any())
 
     # ---- which rows
 
@@ -177,17 +321,21 @@ class _Counted:
             if not always and not any(self._n(path, g) for g in self._all_groups):
                 self._note_not_at_risk(one.label, path)
                 continue
-            if one.kind == EMPTY and self.step.percent_of == KNOWN:
+            if one.kind == EMPTY and (
+                self.step.percent_of == KNOWN or self.table.shows_missing
+            ):
                 continue
             inner = not last and self._applies(self.step.variables[depth + 1], path)
             below = self._levels(path, depth + 1) if inner else []
             if self.step.at_least is not None and depth <= limited:
                 by_inner = inner and depth < limited
-                if not (below if by_inner else self._is_frequent(path)):
+                if not (below if by_inner else self.is_frequent(path)):
                     continue
             shown.append((one, below))
         self._check_once(name, above, [one for one, _ in shown])
-        if last or name not in self.records.levels:  # levels= is the order of a class
+        if self.step.top is not None and depth == limited:
+            shown = self._most_frequent(shown, above)
+        if name in self._sorted:
             shown.sort(key=lambda pair: self._weight(pair[0], (*above, pair[0])))
         out: list[Line] = []
         before: list[Condition] = []
@@ -202,7 +350,7 @@ class _Counted:
         return out
 
     def _applies(self, name: str, above: tuple[Condition, ...]) -> bool:
-        """Has anybody on the page with the value above a value of this column?
+        """Has anybody on the page with the value above a value of this variable?
 
         The reason why somebody stopped says nothing about those who completed. If the
         page has nobody with the value above, the whole table says it. A row for the
@@ -213,10 +361,20 @@ class _Counted:
             return True
         known = self.records.codes(name)[0] >= 0
         for scope in (self.body.page, ()):
-            at = self._chosen(above, (), scope, filtered=False).at
+            at = self._chosen(above, (), scope, where=None).at
             if len(at):
                 return bool(known[at].any())
         return True
+
+    @cached_property
+    def _sorted(self) -> Sequence[str]:
+        """The variables that ``sort=`` puts in order.
+
+        Grades below a term keep their own order. If all variables have one, the user
+        means the last.
+        """
+        names = self.step.variables
+        return [x for x in names if not self.records.is_ordered(x)] or names[-1:]
 
     @property
     def _limited(self) -> int:
@@ -239,7 +397,7 @@ class _Counted:
         codes = self.records.codes(name, "add_count()")[0]
         at = self._chosen(above).at
         here = np.unique(codes[at])
-        listed = self.records.is_listed(name)
+        listed = self.records.prints_all(name)
         subject = self.records.of_subject(name)
         levels = self.records.levels_of(name)
         split = dict(self.scope).get(name)  # the page of the women has no row of men
@@ -264,18 +422,19 @@ class _Counted:
             for cond in (one, *above):
                 rows = rows[cond.rows[rows]]
             return len(rows) > 0
-        if records.is_listed(name):
+        if records.prints_all(name):
             return True
         return records.of_subject(name) and not self.step.where
 
-    def _is_frequent(self, path: tuple[Condition, ...]) -> bool:
+    def is_frequent(self, path: tuple[Condition, ...]) -> bool:
         least = self.step.at_least
         n = {_name(g): self._n(path, g) for g in self.groups}
         whole = {_name(g): self._base(path, g) for g in self.groups}
         if callable(least):
             share = {k: 100 * v / whole[k] if whole[k] else 0.0 for k, v in n.items()}
             try:
-                facts = Facts(path[-1].label, _ByColumn(n), _ByColumn(share))
+                label = path[-1].label if path else str(self.step.label)
+                facts = Facts(label, _ByColumn(n), _ByColumn(share))
                 return bool(least(facts))
             except (AttributeError, TypeError) as error:
                 raise InputError(
@@ -289,28 +448,76 @@ class _Counted:
             return any(whole[k] and 100 * n[k] >= limit * whole[k] for k in n)
         return any(v >= limit for v in n.values())
 
-    def _note_least(self) -> None:
-        least, names = self.step.at_least, self.step.variables
-        if least is None:
-            return
+    def note_least(self, rows: str) -> None:
+        """``rows``: which rows have the limit, at the beginning of the note."""
+        least = self.step.at_least
         if callable(least):
             self.table.note("Only some of the rows are shown.")
             return
         where = " in any group" if self.groups != [()] else ""
-        term = self.records.label(names[self._limited])
-        rows = f"{term}: rows" if len(names) > 1 else "Rows"
         self.table.note(f"{rows} with at least {least_text(least)}{where} are shown.")
+
+    def _most_frequent(
+        self, shown: list[tuple[Condition, list[Line]]], above: tuple[Condition, ...]
+    ) -> list[tuple[Condition, list[Line]]]:
+        """The first ``top`` values, and those as frequent as the last of them.
+
+        The missing values and a value that joins others are not counted among them.
+        """
+        top = self.step.top
+        assert top is not None
+        often = {
+            id(one): sum(self._often((*above, one), g) for g in self.groups)
+            for one, _ in shown
+            if one.kind == SINGLE
+        }
+        if len(often) <= top:
+            return shown
+        self.hides = True
+        last = _last_of(often.values(), top)
+        kept = [pair for pair in shown if often.get(id(pair[0]), last) >= last]
+        names = self.step.variables[: self._limited + 1]
+        *outer, term = map(self.records.label, names)
+        which = f"{top} most frequent values are" if top > 1 else "most frequent one is"
+        each = f" in each {outer[-1]}" if outer else ""
+        self.table.note(f"{term}: only the {which} shown{each}.")
+        if sum(id(one) in often for one, _ in kept) > top:
+            self.table.note(f"{term}: values as frequent as the last are shown too.")
+        return kept
+
+    def most_frequent_rows(self, rows: list[_Counted]) -> list[_Counted]:
+        """The same for the rows that the user wrote."""
+        top, together = self.step.top, self.step.together
+        assert top is not None
+        if len(rows) <= top:
+            return rows
+        often = [sum(x._often((), g) for g in x.groups) for x in rows]
+        last = _last_of(often, top)
+        which = f"{top} most frequent rows are" if top > 1 else "most frequent row is"
+        self.table.note(f"{together.rows(f'only the {which}')} shown.")
+        kept = [x for x, count in zip(rows, often, strict=True) if count >= last]
+        if len(kept) > top:
+            text = together.rows("rows as frequent as the last are shown too.")
+            self.table.note(text)
+        return kept
 
     def _weight(self, one: Condition, path: tuple[Condition, ...]) -> Any:
         """The place of a row. Python keeps the order of equal ones."""
+        return one.kind == EMPTY, self.size(path)
+
+    def size(self, path: tuple[Condition, ...]) -> Any:
+        """What ``sort=`` orders by: the largest number first, or A to Z."""
         sort = self.step.sort
         if sort is None:
-            return one.kind == EMPTY, 0
-        if sort == "frequency":
-            size = sum(self._often(path, g) for g in self.groups)
-        else:
-            size = self._often(path, self._group_named(sort))
-        return one.kind == EMPTY, -size
+            return 0
+        if sort == str(ALPHABET):
+            return natural(path[-1].label if path else self.step.label)
+        if sort == str(EVENTS):
+            self._check_events(f"sort=: {EVENTS}")
+            return -sum(len(self._rows(path, g)) for g in self.groups)
+        if sort == str(FREQUENCY):
+            return -sum(self._often(path, g) for g in self.groups)
+        return -self._often(path, self._group_named(sort))
 
     def _often(self, path: tuple[Condition, ...], splits: Pairs) -> int:
         """What ``sort=`` compares: what the reader sees, subjects or events."""
@@ -326,31 +533,33 @@ class _Counted:
         if found:
             some = " or ".join(repr(_name(g)) for g in found[:3])
             raise InputError(
-                f"sort=: {label!r} stands below several headings. Write one of them: "
-                f"{some}."
+                f"sort=: {label!r} stands below several column labels. Write one of "
+                f"them: {some}."
             )
+        read_word(label, SORT_WORDS, lambda _: False, "sort=:")  # stops
         raise InputError(
-            f'sort=: write "frequency" or a heading of the table, not {label!r}. '
-            + nearest(label, map(_name, self._all_groups), "The headings are")
+            f"sort=: write {', '.join(map(str, SORT_WORDS))} or a column label, not "
+            f"{label!r}. "
+            + nearest(label, map(_name, self._all_groups), "The column labels are")
         )
 
     # ---- numbers
 
     def _chosen(
         self, path: Sequence[Condition], splits: Pairs = (),
-        scope: Pairs | None = None, filtered: bool = True,
+        scope: Pairs | None = None, *, where: Any = ...,
     ) -> Chosen:  # fmt: skip
-        """``filtered=False``: without the condition of the row, for its 100 %."""
+        """``where``: the filter for the 100 % of the row, without its condition."""
         pairs = (self.scope if scope is None else scope) + splits
-        where = self.step.where if filtered else None
-        key = ("path", id(self.step), pairs, tuple(id(c) for c in path), filtered)
+        where = self.step.where if where is ... else where
+        key = ("path", id(self.step), pairs, tuple(id(c) for c in path), id(where))
         kept = self.body.kept
         if key not in kept:
             found = self.body.chosen(pairs, where)
             ranked = False
             for one in path:  # below the highest grade only its own records count
-                found = found.then(one.rows) if ranked else found.and_(
-                    one.name, one.rows)  # fmt: skip
+                found = found.then(one.rows) if ranked else found.with_class(
+                    one.name).and_(one.name, one.rows)  # fmt: skip
                 ranked |= self.records.ranks.get(one.name) is not None
             kept[key] = found, path  # the path stays, so that its id is not used again
         out: Chosen = kept[key][0]
@@ -411,25 +620,35 @@ class _Counted:
         if of == WHOLE:
             return self._everybody(splits)
         if of == RECORD:
-            return self.body.chosen(self._without_ranked(pairs), None).subjects
+            return self.body.chosen(
+                self._without_ranked(pairs), self.step.among
+            ).subjects
         if of == KNOWN:
-            last = path[-1].name
-            known = self.records.codes(last)[0] >= 0
             scope, own = map(self._without_ranked, (self.scope, splits))
-            return self._chosen(path[:-1], own, scope).and_(last, known).subjects
+            wants = {path[-1].name: None} if path else self.step.where or {}
+            found = self._chosen(
+                path[:-1], own, scope, where=self.step.where if path else None
+            )
+            # those of the condition, if the row counts no column
+            for name, want in wants.items():
+                if name in self.records.ranks:
+                    found = found.without(self.records.without_limit(name, want))
+                found = found.with_class(name)
+                found = found.and_(name, self.records.knows(name, want))
+            return found.subjects
         subjects = table.subjects_only(splits)
         if of == ACROSS:
             return self._chosen(path, table.row_total(splits)).subjects
         names = [one.name for one in path]
-        if of in names:
-            above = path[: names.index(of) + 1]
+        if path and of in self.step.variables:  # a class above it is its own 100 %
+            above = path[: names.index(of) + 1] if of in names else path
             if table.is_subject(of):  # those without a record too
                 return self._everybody(splits, above)
-            return self._chosen(above, subjects, filtered=False).subjects
+            return self._chosen(above, subjects, where=self.step.among).subjects
         if table.is_subject(of):
             who = table.who(table.subjects_only(self._up_to(of, splits)))
             return np.unique(self.records.people.subject[who])
-        return self.body.chosen(self._visit(of, splits), None).subjects
+        return self.body.chosen(self._visit(of, splits), self.step.among).subjects
 
     def _visit(self, of: str, splits: Pairs) -> Pairs:
         """The page, section and column of ``percent_of="AVISIT"``.
@@ -461,7 +680,6 @@ class _Counted:
     ) -> Line:
         """One row. ``before``: the values above it and its own, for "cumulative n"."""
         line = Line(label)
-        risk = self._risk(path)
         self._note_risk(label, path)
         empty = bool(path) and self.step.percent_of == KNOWN
         empty = empty and not path[-1].rows.hits[:-1].any() and path[-1].rows.hits[-1]
@@ -472,9 +690,9 @@ class _Counted:
 
         def cell(p: Pattern, leaf: Leaf) -> str:
             subjects = self._subjects(path, leaf.splits)
-            base = self._base(path, leaf.splits)
-            if leaf.whole:
-                return "" if empty else str(base)
+            base = self._base(path, leaf.whole or leaf.splits)
+            if leaf.is_whole:
+                return str(base) if p.has(("percent",)) and not empty else ""
             cells[leaf] = subjects
             have = _share(len(subjects), base, p)
             rows = self._rows(path, leaf.splits)
@@ -486,8 +704,6 @@ class _Counted:
                 return ""
             if empty:
                 p = JUST_N
-            elif risk is not None:
-                p = _with_whole(p)
             if base == 0 and "N" in p.names and "percent" in p.names:
                 have.values["percent"] = "-"
             self._note_interval(p)
@@ -509,6 +725,8 @@ class _Counted:
         )  # fmt: skip
         self._check_columns(cells)
         self.table.note(self.records.picked)
+        for text in self._not_chosen():
+            self.table.note(text, page=self.body.page)
         self._note_base()
         return out
 
@@ -527,7 +745,7 @@ class _Counted:
         splits: Pairs, base: int,
     ) -> None:  # fmt: skip
         """The subjects of this row and all rows above it, each counted once."""
-        found = [self._chosen((*above, one), splits).subjects for one in rows]
+        found = [self._subjects((*above, one), splits) for one in rows]
         count = len(np.unique(np.concatenate(found)))
         have.values["cumulative n"] = count
         have.values["cumulative percent"] = 100 * count / base if base else None
@@ -539,24 +757,80 @@ class _Counted:
         return rows if risk is None else rows[risk[self.records.subject[rows]]]
 
     def _note_risk(self, label: str, path: Sequence[Condition]) -> None:
-        if self._risk(path[-1:]) is None:  # the row above says it for those below
+        if self.step.risk:
+            self._note_risk_of_step(path)
+        if label not in self.step.at_risk:  # the row above says it for those below
             return
-        said = ", ".join(in_words(self.step.at_risk[label], self.records))
-        what = "is the" if self.step.percent_of == WHOLE else "holds only"
-        self.table.note(f"{label}: 100 % {what} subjects at risk ({said}).")
+        self.table.note(text := self._risk_in_words(label), page=self.body.page)
+        self.table.of_row[text] = self._alike(label, path)
         self._note_not_at_risk(label, path)
+
+    def _risk_in_words(self, label: str) -> str:
+        said = ", ".join(in_words(self.step.at_risk[label], self.records))
+        if not any(p.has(("percent", "N")) for p in self.step.stats):
+            return f"{label}: only the subjects at risk are counted ({said})."
+        what = "is the" if self.step.percent_of == WHOLE else "holds only"
+        return f"{label}: 100 % {what} subjects at risk ({said})."
+
+    def _note_risk_of_step(self, path: Sequence[Condition]) -> None:
+        """What 100 % is, and who has a row without being at risk."""
+        assert self.step.risk is not None
+        said = ", ".join(in_words(self.step.risk, self.records))
+        if not self.step.has_percent:
+            self.table.note(f"Only the subjects at risk are counted ({said}).")
+        else:
+            what = "is" if self.step.percent_of == WHOLE else "holds only"
+            self.table.note(f"{SHARES}100 % {what} the subjects at risk ({said}).")
+        if self.records.own and path:
+            return  # each subject has a sex, and the women are no mistake
+
+        def text(n: int) -> str:
+            who = f"{many(n, 'subject')} with one of these rows"
+            return f"{who} {_is(n)} not at risk ({said}) and {_is(n)} not counted."
+
+        key = id(self.step.risk), self.body.page  # one note for the whole call
+        self._lose(key, text, [], self._can_have(self.step.risk), path)
 
     def _note_not_at_risk(self, label: str, path: Sequence[Condition]) -> None:
         """Name them also if the row does not print, because nobody else has it."""
+        if self.step.risk:
+            self._note_risk_of_step(path)
         risk = self._risk(path[-1:])
-        if risk is None:
+        if risk is None or label not in self.step.at_risk:
             return
-        lost = int((~risk[self._chosen(path).subjects]).sum())
-        if lost:
-            self.table.note(
-                f"{label}: {many(lost, 'subject')} with it {_is(lost)} not at risk and "
-                f"{_is(lost)} not counted."
-            )
+        page, above = self.body.page, self._risk_in_words(label)
+        why = ", ".join(in_words(self.step.at_risk[label], self.records))
+
+        def text(n: int) -> str:
+            says = page in (self.table.on.get(above) or ())  # the row prints
+            rule = "" if says else f" ({why})"
+            who = f"{label}: {many(n, 'subject')} with it"
+            return f"{who} {_is(n)} not at risk{rule} and {_is(n)} not counted."
+
+        key = id(self.step), label, page
+        self._lose(key, text, self._alike(label, path), risk, path)
+
+    def _lose(
+        self, key: Any, text: Callable[[int], str],
+        rows: list[tuple[Any, RowStep]], risk: Mask, path: Sequence[Condition],
+    ) -> None:  # fmt: skip
+        """Who has this row without being at risk."""
+        table, found = self.table, self._chosen(path).subjects
+        lost = Lost(self.body.page, text, [*table.at], rows)
+        who = table.lost.setdefault(key, lost).who
+        who |= {*found[~risk[found]].tolist()}
+
+    def _alike(
+        self, label: str, path: Sequence[Condition]
+    ) -> list[tuple[Any, RowStep]]:
+        """All steps that can have a row of this name, also without its rule."""
+        variable = path[-1].name if path else None
+        return [
+            (part, step)
+            for part in self.table.parts
+            for step in part.steps
+            if variable in step.variables or step.label == label
+        ]
 
     def _risk(self, path: Sequence[Condition]) -> Mask | None:
         """The subjects who can have the event of this row at all.
@@ -573,20 +847,29 @@ class _Counted:
         found: Mask = self.body.kept[key]
         return found
 
-    def _limits(self, path: Sequence[Condition]) -> dict[str, Mapping[str, Any]]:
-        """What ``at_risk=`` says about this row and the rows above it."""
-        labels = [one.label for one in path] or [str(self.step.label)]
-        said = self.step.at_risk
-        return {label: said[label] for label in labels if label in said}
+    def _limits(self, path: Sequence[Condition]) -> dict[str | None, Mapping[str, Any]]:
+        """What ``at_risk=`` says about this row and the rows above it.
+
+        ``None``: about all rows.
+        """
+        step, said = self.step, self.step.at_risk
+        above = [str(step.label)] if len(step.variables) < 2 else []
+        labels = [*above, *(one.label for one in path)]
+        every = {None: step.risk} if step.risk else {}
+        return every | {label: said[label] for label in labels if label in said}
 
     def _can_have(self, rules: Mapping[str, Any]) -> Mask:
         table, people = self.records.table, self.records.people
         for name in rules:
             if not self.records.of_subject(name):
-                raise InputError(
-                    f"at_risk=: {name} is no column of the subject data, so nobody "
-                    "knows who is at risk without an event."
-                )
+                raise InputError(not_of_subject(name))
+            for text in spelled_apart(
+                table.codes(name), table.label(name), np.ones(table.count, bool),
+                "subject", partial(table.where, {name: rules[name]}), people.subject,
+            ):  # fmt: skip
+                self.table.note(text)
+        for text in unknown_risk(people, rules):
+            self.table.note(text)
         out = np.zeros(people.count, bool)
         out[people.subject[table.where(rules, "at_risk=")]] = True
         return out
@@ -595,6 +878,11 @@ class _Counted:
         self, path: tuple[Condition, ...], leaf: Leaf, before: Sequence[Condition]
     ) -> Behind:
         """For ``.explain()``."""
+        if leaf.whole is not None:
+            who = np.isin(self.records.subject, self._whole(path, leaf.whole))
+            leaf = replace(leaf, splits=leaf.whole)
+            said = tuple(self._whole_in_words(path, leaf))
+            return Behind(said, self.records, np.flatnonzero(who & self.records.kept))
         found, count = self._rows(path, leaf.splits), self._n(path, leaf.splits)
         values = [(one.name, one.label) for one in path]
         where = self.body.where_in_words(
@@ -615,6 +903,8 @@ class _Counted:
 
     def _unknown(self, path: tuple[Condition, ...], leaf: Leaf) -> Iterator[str]:
         """Who is in the 100 %, but has no value for the condition of the row."""
+        if self.step.percent_of == KNOWN:
+            return
         who, records = self._everybody(leaf.splits, path), self.records
         for name in (self.step.where or ()) if records.own else ():
             empty = records.people.subject[records.table.codes(name)[0] < 0]
@@ -627,12 +917,14 @@ class _Counted:
     def _whole_in_words(self, path: tuple[Condition, ...], leaf: Leaf) -> list[str]:
         """What the count is divided by."""
         base = many(self._base(path, leaf.splits), "subject")
-        risks = [
-            f"{label} ({'; '.join(in_words(rules, self.records))})"
-            for label, rules in self._limits(path).items()
-        ]
-        only = f", only those at risk of {' and '.join(risks)}" if risks else ""
-        return [f"100 % is {base}: {self._base_in_words()}{only}."]
+        limits = self._limits(path)
+        said = {k: f"({'; '.join(in_words(v, self.records))})" for k, v in
+                limits.items()}  # fmt: skip
+        of = " and ".join(f"{k} {v}" for k, v in said.items() if k is not None)
+        parts = [said.get(None, ""), f"of {of}" if of else ""]
+        only = f", only those at risk {' and '.join(filter(None, parts))}"
+        only = only if limits else ""
+        return [f"100 % is {base}: {self._base_in_words(path=path)}{only}."]
 
     # ---- for a comparison
 
@@ -647,9 +939,11 @@ class _Counted:
 
         def counted(side: Side) -> tuple[Codes, Any, None]:
             who = self._whole(path, side.splits)
-            if self.step.percent_of == ACROSS and side.names[0] not in dict(
-                self.table.row_total(side.splits)
-            ).values():
+            if (
+                self.step.percent_of == ACROSS
+                and side.names[0]
+                not in dict(self.table.row_total(side.splits)).values()
+            ):
                 who = self._everybody(side.splits)  # 100 % holds all treatments there
             return who, np.isin(who, self._subjects(path, side.splits)), None
 
@@ -662,10 +956,11 @@ class _Counted:
             names=tuple(name for p in stats for name in p.names),
             units=lambda sides: units_from(self.body, sides, counted, self._records_of),
             label=self.records.label(path[-1].name) if path else label,
+            above=self.step.above,
         )  # fmt: skip
 
     def _source_of_levels(self) -> Source:
-        """The number of subjects with each value of the first column."""
+        """The number of subjects with each value of the first variable."""
         name = self.step.variables[0]
         every = [*self._conditions(name, ())]
         levels = [one for one in every if one.kind == SINGLE]
@@ -696,17 +991,17 @@ class _Counted:
 
     def _records_of(self, side: Side) -> Any:
         """All records of a group here, also those that are not counted."""
-        return self.body.chosen(self.scope + side.splits, None).rows
+        return self.body.chosen(self.scope + side.splits, self.step.among).rows
 
     # ---- checks and notes
 
-    def _check_events(self) -> None:
+    def _check_events(self, word: str = 'stats=: "events"') -> None:
         for name, rank in self.records.ranks.items():
             if rank is not None:
                 raise InputError(
-                    f'stats=: "events" counts all records, but per_subject= keeps one '
-                    f"value of {name} for each subject. Put the events into a part or "
-                    "a table without per_subject=."
+                    f"{word} counts all records, but per_subject= keeps one "
+                    f"value of {name} for each subject. Write a step for the "
+                    f'events with per_subject={{{name!r}: "each"}}.'
                 )
 
     def _check_columns(self, cells: Mapping[Leaf, Any]) -> None:
@@ -760,43 +1055,157 @@ class _Counted:
             f'{{{name!r}: "each"}}.'
         )
 
+    def _not_chosen(self) -> list[str | None]:
+        """Who has a missing value, or one in a higher class, beside the chosen one."""
+        ranks, rows = self.records.ranks, self.step.variables
+        ranked = (i for i, name in enumerate(rows) if ranks.get(name) is not None)
+        places = (*self.scope, *(p for leaf in self.body.leaves for p in leaf.splits))
+        each = [name for name, _ in self._without_ranked(places)]
+        each += rows[: next(ranked, 0)]  # with inside= it is chosen in each row
+        names = dict.fromkeys(n for n in each if not self.table.is_subject(n))
+        key, kept = ("also empty", id(self.step), *names), self.body.kept
+        if key not in kept:  # each row of the table asks again
+            at = self.body.chosen(self.body.page, self.step.where).at
+            kept[key] = [self.records.also_empty(at, [*names])]
+            used = {*rows, *(name for name, _ in places)}
+            if any(ranks.get(name) is not None for name in used):
+                kept[key].append(self.records.higher_class(at, [*names]))
+        found: list[str | None] = kept[key]
+        return found
+
     def _note_base(self) -> None:
         of = self.step.percent_of
         if of == WHOLE or not self.step.has_percent:
             return
-        self.table.note(f"{SHARES}100 % is {self._base_in_words()}.")
+        text, short = (
+            f"{SHARES}100 % is {self._base_in_words(short)}." for short in (False, True)
+        )
+        self.table.note(text, short)
+        one_row = of == KNOWN and not self.step.variables and text == short
+        if one_row and LIMIT not in text:
+            plain = f"{SHARES}100 % is the subjects with a value{self._same('in')}."
+            self.table.of_value[text] = plain
 
-    def _base_in_words(self) -> str:
+    def _base_in_words(
+        self, short: bool = False, path: Sequence[Condition] = ()
+    ) -> str:
+        """``short``: without the conditions, if the label of the rows says them.
+
+        ``path``: of this row only.
+        """
         of = self.step.percent_of
         if of == WHOLE:
-            return "all subjects of this column and page"
-        if of == RECORD:
-            return "the subjects with a record"
-        if of == KNOWN:
-            rules = "; ".join(in_words(self.step.where, self.records))
-            return f"the subjects with a value{f' ({rules})' if rules else ''}"
+            return self._everybody_in_words()
+        if of == KNOWN and not self.step.variables:
+            wants = self.step.where or {}
+            own = [x for x in wants if x not in self._dividing] or wants
+            said = " and ".join(map(self.records.label, own))
+            rules = self._rules_in_words(None, short)
+            limited = any(self.records.lacks_limit(*one) for one in wants.items())
+            return f"{OF_VALUE} {said}{LIMIT * limited}{self._same('in')}{rules}"
+        if of in (RECORD, KNOWN):
+            where = self.step.among if of == RECORD else self.step.where
+            rules = self._rules_in_words(where, short)
+            if of == RECORD and self.records.counts_records:
+                section = " and section" if self._sections else ""
+                return f"the records of this column{section}{rules}"
+            if of == RECORD:
+                return f"the subjects with a record{self._same('of')}{rules}"
+            limited = any(map(self.records.lacks_limit, self.step.variables))
+            what = f"value{LIMIT * limited}{self._same('in')}"
+            return f"the subjects with a {what}{rules}"
         if of == ACROSS:
             return f"the total of the row {self._total_in_words()}"
-        names = self._names_of_base(of)
-        said = " and ".join(map(self.records.label, names))
+        names = self._names_of_base(of, path)
+        if not names:
+            return self._everybody_in_words()
+        label = {x: self.records.label(x).strip() or x for x in names}
+        rows = " or ".join(label.pop(x) for x in names if x in self.step.variables)
+        said = listed([*label.values(), *([rows] if rows else [])])
         if all(map(self.table.is_subject, names)):
             return f"the subjects with the same {said}"
-        return f"the subjects with a record of the same {said}"
+        rules = self._rules_in_words(self.step.among, short)
+        if rows and self.step.where and self.step.among is None:
+            what = " and ".join(in_words(self.step.where, self.records))
+            what = "the condition in the label above the rows" if short else what
+            rules += f", with or without {what}"
+        return f"the subjects with a record of the same {said}{rules}"
+
+    def _everybody_in_words(self) -> str:
+        within = self.table.subjects_only(self._sections)
+        places = ["column", "page", *(["section"] if within else [])]
+        return f"all subjects of this {listed(places)}"
+
+    @property
+    def _sections(self) -> Pairs:
+        """The sections of these rows, without a subgroup."""
+        start = len(self.body.page)
+        return self.scope[start : start + len(self.body.nested)]
+
+    @property
+    def _dividing(self) -> list[str]:
+        """What divides the 100 % beside the treatments.
+
+        The sections, and a visit that has columns. Each page is a table of its own.
+        """
+        columns = [p for p in self._first_splits if not self.table.is_subject(p[0])]
+        return [x for x, _ in self._without_ranked((*self._sections, *columns))]
+
+    def _same(self, word: str) -> str:
+        names = [self.records.label(x).strip() or x for x in self._dividing]
+        return f" {word} the same {listed(names)}" if names else ""
+
+    def _says_itself(self, name: str) -> bool:
+        """Does a section or a column with this value say what a filter says?"""
+        kinds = (kind for kind, _ in kinds_of(self.records.levels_of(name)))
+        return name in self._dividing and JOINED not in kinds
+
+    def _rules_in_words(self, where: Mapping[str, Any] | None, short: bool) -> str:
+        """Which records can be among the 100 %.
+
+        ``where``: the filter of the step. One that chose the records before the step
+        looked at them is part of every 100 %. That of the table is named only if other
+        rows have none or another one.
+        """
+        part = self.body.part
+        rules = self.table.filter_of(part, self.step)
+        if part.own.data is None:
+            rules |= part.own.where or {}
+        rules |= where or {}
+        rules = {k: v for k, v in rules.items() if not self._says_itself(k)}
+        said = "; ".join(in_words(rules, self.records))
+        if not said:
+            return ""
+        return " for the label above the rows" if short else f" ({said})"
+
+    @property
+    def _first_splits(self) -> Pairs:
+        return next(x.splits for x in self.body.leaves if not x.is_whole)
 
     def _total_in_words(self) -> str:
         """Do the percentages of a row add up in each treatment, or over all?"""
-        table, splits = self.table, self.body.leaves[0].splits
+        table, splits = self.table, self._first_splits
         within = [table.first.label(name) for name, _ in table.row_total(splits)]
         if within:
             return f"within each {' and '.join(within)}"
         over = [self.records.label(name) for name, _ in splits]
         return f"over all values of {' and '.join(over)}" if over else "of the table"
 
-    def _names_of_base(self, of: str) -> list[str]:
-        """The sections too: a visit stays in its test, and women in a treatment."""
-        if of in self.step.variables:
-            return [of]
-        inside, splits = self.scope[len(self.body.page) :], self.body.leaves[0].splits
+    def _names_of_base(self, of: str, path: Sequence[Condition]) -> list[str]:
+        """The sections too: a visit stays in its test, and women in a treatment.
+
+        The rows above ``of`` are their own 100 %. Without a name it is every subject.
+        """
+        inside, splits = self._sections, self._first_splits
+        if of in (rows := self.step.variables):
+            rows, is_subject = rows[: rows.index(of) + 1], self.table.is_subject
+            if path:
+                rows = rows[: len(path)][-1:]
+            if is_subject(of):
+                inside = self.table.subjects_only(inside)
+                rows = tuple(filter(is_subject, rows))
+            around = [p[0] for p in inside if p[0] not in rows]
+            return [*around, *rows] if rows else []
         if self.table.is_subject(of):
             inside, kept = self.table.subjects_only(inside), self._up_to(of, splits)
         else:
@@ -809,6 +1218,11 @@ class _Counted:
 
             method = SHARE_INTERVALS[p.method or "wilson"][0]
             self.table.note(f"{ci(level_of(p))} for percentages: {method}.")
+
+
+def _last_of(often: Iterable[int], top: int) -> int:
+    """How frequent the last of the ``top`` rows is. A row that nobody has is none."""
+    return max(sorted(often, reverse=True)[top - 1], 1)
 
 
 def _is(count: int) -> str:
@@ -836,18 +1250,6 @@ def _order_of(records: Records, name: str) -> str:
         "[...]}, with all values in your order, the lowest first. From A to Z they are "
         + ", ".join(map(repr, shown[:8]))
     )
-
-
-def _with_whole(p: Pattern) -> Pattern:
-    """``n (%)`` as ``n/N (%)``. A cell that names N already stays as it is."""
-    if "N" in p.names or "n" not in p.names or "percent" not in p.names:
-        return p
-    parts: list[Any] = []
-    for one in p.parts:
-        parts.append(one)
-        if one == Slot("n"):
-            parts += ["/", Slot("N")]
-    return replace(p, parts=tuple(parts))
 
 
 def _share(count: int, out_of: int, p: Pattern) -> Have:

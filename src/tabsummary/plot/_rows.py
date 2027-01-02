@@ -13,6 +13,7 @@ from .._errors import InputError, nearest
 from .._groups import many, natural, unnamed
 from .._names import in_text
 from .._order import directions, not_a_direction, turned
+from .._package_words import ALPHABET, Word, read_word
 from . import _levels, _read
 
 Rules = list[tuple[str, bool | None]]
@@ -22,14 +23,18 @@ Rules = list[tuple[str, bool | None]]
 def rules(sort: Any, ascending: Any, usual: str, known: Sequence[str] = ()) -> Rules:
     """``sort=`` with ``ascending=``. ``usual``: the rule if there is no ``sort=``.
 
-    ``known``: the words, for a figure that does not take columns.
+    ``known``: the words, for a figure that does not take variables.
     """
     said = [usual] if sort is None else sort
     said = [*said] if isinstance(said, list | tuple) and said else [said]
     for one in said:
         if not isinstance(one, str):
-            what = " or ".join(map(repr, known)) or 'a column, sort="age", or a list'
-            wrong = repr(sort) if isinstance(sort, int | list) else type(sort).__name__
+            what = " or ".join(map(repr, known)) or 'a variable, sort="age", or a list'
+            wrong = (
+                repr(sort)
+                if isinstance(sort, int | list | Word)
+                else type(sort).__name__
+            )
             raise InputError(f"sort=: write {what}, not {wrong}.")
         not_a_direction(one)
         if known and one not in known:
@@ -39,10 +44,20 @@ def rules(sort: Any, ascending: Any, usual: str, known: Sequence[str] = ()) -> R
     return list(zip(said, directions(ascending, len(said)), strict=True))
 
 
-def ranks(asked: Ask, table: Data, name: str) -> Floats:
-    """The place of each row in the order of this column, ``nan`` without a value.
+def with_words(sort: Any, allowed: tuple[Word, ...], has: Callable[[str], bool]) -> Any:
+    """``sort=`` with the words of the package as `rules` reads them, ``"ts.START"``.
 
-    A column with levels has their order, also CR, PR, SD, PD or mild before severe.
+    ``has``: is this text a variable of the user?
+    """
+    if isinstance(sort, list | tuple):
+        return [read_word(one, allowed, has, "sort=:") for one in sort]
+    return read_word(sort, allowed, has, "sort=:")
+
+
+def ranks(asked: Ask, table: Data, name: str) -> Floats:
+    """The place of each row in the order of this variable, ``nan`` without a value.
+
+    A variable with levels has their order, also CR, PR, SD, PD or mild before severe.
     """
     codes, values = table.codes(table.need(name, "sort="))
     out = np.full(len(values) + 1, np.nan)  # the last one is for no value
@@ -111,6 +126,8 @@ def subjects_in_order(
     usual = sorted(size, key=lambda s: (-size[s], s))
     if sort is None:
         return usual
+    columns = {*asked.people.table.names, *asked.data.names}
+    sort = with_words(sort, (ALPHABET,), columns.__contains__)
     found = [
         _places(asked, name, up is not False, size, note)
         for name, up in rules(sort, ascending, "")
@@ -119,7 +136,7 @@ def subjects_in_order(
 
 
 def _own(asked: Ask) -> list[tuple[str, int]]:
-    """The names and the subjects that ``levels=`` lists for the column of the id."""
+    """The names and the subjects that ``levels=`` lists for the variable of the id."""
     id = asked.people.id
     if id is None or id not in asked.levels:
         return []
@@ -153,7 +170,7 @@ def _places(
     note: Callable[[str], None],
 ) -> dict[int, tuple[bool, Any]]:  # fmt: skip
     """The place of each subject. One without a value stands last in both directions."""
-    if name == "alphabet":
+    if name == str(ALPHABET):
         texts = _read.subject_names(asked)
         return {s: (False, turned(natural(texts[s]), up)) for s in shown}
     table, subject = _read._table_with(asked, name, "sort=")
@@ -167,7 +184,7 @@ def _places(
             who, a, b = names_of(asked)[s], values[first[s]], values[i]
             raise InputError(
                 f"sort=: subject {who} has two values of {name}, {text_of(a)!r} and "
-                f"{text_of(b)!r}. Choose the rows with where=, or sort by a column "
+                f"{text_of(b)!r}. Choose the rows with where=, or sort by a variable "
                 "with one value for each subject."
             )
         out[s] = False, turned(rank[i], up)

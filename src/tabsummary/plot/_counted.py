@@ -1,4 +1,4 @@
-"""How many subjects of each group have a value of a column, and how many could.
+"""How many subjects of each group have a value of a variable, and how many could.
 
 A subject counts once in each line, however many rows it has there.
 """
@@ -8,21 +8,24 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass, field
+from itertools import chain
 from typing import Any
 
 import numpy as np
 
 from .._ask import Ask, Block, block_levels, check_rows_above, condition
+from .._cells import unknown_risk
 from .._data import Codes, Data, Mask, text_of
 from .._errors import InputError, nearest, warn
 from .._groups import NO_VALUE, Level, levels_of, many, natural
 from .._order import check_sort, frequent, least_of, weight, words_of
+from .._package_words import WITH_RECORD, N, read_word
 from . import _levels
 
 NO_ROWS: Codes = np.zeros(0, np.int64)
 Rules = Mapping[str, Any]
-GROUP, ANY = "N", "with a record"
-"""The words of ``percent_of=``. All others are columns."""
+GROUP, ANY = str(N), str(WITH_RECORD)
+"""The words of ``percent_of=``. All others are variables."""
 
 
 @dataclass(frozen=True)
@@ -82,7 +85,12 @@ class Counter:
         """By line: the subjects with an event that they cannot have."""
         self.ranks = None if stack is None else _levels.ranks(asked, stack)
         check_rows_above(asked, [x.label for c in columns for x in self.all_levels(c)])
-        self.base: str = asked.options["percent_of"]
+        names = {*asked.data.names, *asked.people.table.names}
+        self.base: str = read_word(
+            asked.options["percent_of"], (N, WITH_RECORD), names.__contains__,
+            "percent_of=:",
+        )  # fmt: skip
+        asked.options["percent_of"] = self.base
         self.base_rows, self.base_people = self._read_base()
         self.risk = self._read_risk()
         self.least = least_of(asked.options["at_least"])
@@ -92,7 +100,7 @@ class Counter:
     # ---- lines
 
     def levels(self, name: str) -> tuple[list[Level], Level | None]:
-        """The values of a column, and a level for the empty ones if none has them."""
+        """The values of a variable, and a level for the empty ones if none has them."""
 
         def read() -> tuple[list[Level], Level | None]:
             levels = levels_of(self.asked.data, name, self.asked.levels)
@@ -261,14 +269,15 @@ class Counter:
     def _read_base(self) -> tuple[Codes | None, Codes | None]:
         """The value that decides what 100% is: of each row, and of each subject.
 
-        The second one only if it is a column of the subjects.
+        The second one only if it is a variable of the subjects.
         """
         asked, base = self.asked, self.base
-        known = [GROUP, ANY, *asked.data.names, *asked.people.table.names]
-        if base not in known:
+        known = [*asked.data.names, *asked.people.table.names]
+        if base not in (GROUP, ANY, *known):
             raise InputError(
-                f"percent_of=: {base!r} is not known. Write 'group', 'any event', or a "
-                "column of the data. " + nearest(base, known)
+                f"percent_of=: {base!r} is not known. Write {GROUP} for all "
+                f"subjects of the group, {ANY} for those with a row in the data, "
+                "or a variable. " + nearest(base, known, "There are")
             )
         if base in (GROUP, ANY):
             return None, None
@@ -347,7 +356,7 @@ class Counter:
     def _who_can(self, risk: Sequence[Rules]) -> tuple[Mask, Mask | None]:
         """The subjects who meet the conditions.
 
-        If a column is not among the subjects, only the rows say it: then these too.
+        If a variable is not among the subjects, only the rows say it: then these too.
         """
         people, table = self.asked.people, self.asked.people.table
         rows = np.ones(table.count, bool)
@@ -377,6 +386,9 @@ class Counter:
     def warn_at_risk(self) -> None:
         """Somebody has an event that they cannot have: say it, something is wrong."""
         table = self.asked.people.table
+        unknown = (unknown_risk(self.asked.people, one) for one in self.risk.values())
+        for text in dict.fromkeys(chain.from_iterable(unknown)):
+            warn(text)
         for name, lost in self.outside.items():
             if not lost:
                 continue
@@ -402,7 +414,7 @@ def _sizes(block: Block, who: Mask | None = None) -> dict[str, int]:
 
 
 def _by_value(data: Data, name: str, rows: Codes) -> list[Codes]:
-    """These rows for each value of a column. The last ones have none."""
+    """These rows for each value of a variable. The last ones have none."""
     codes, values = data.codes(name)
     order = rows[np.argsort(codes[rows], kind="stable")]
     starts = np.searchsorted(codes[order], np.arange(len(values)))

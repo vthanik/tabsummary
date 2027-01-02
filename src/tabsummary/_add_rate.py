@@ -51,6 +51,7 @@ class Rate(Count):
 
     counted: str
     clock: Clock
+    has_missing = False
 
     @property
     def kinds(self) -> frozenset[str]:  # type: ignore[override]
@@ -59,11 +60,13 @@ class Rate(Count):
             found |= super().kinds
         return frozenset(found)
 
-    def lines(self, body: Body, scope: Pairs) -> list[Line]:
-        return _Rated(body, self, scope).lines()
+    def within(self, body: Body, scope: Pairs) -> _Rated:
+        return _Rated(body, self, scope)
 
     def finish(self, table: Arranged) -> None:
-        _odd(table, self.clock).note(table)
+        key = ("rate", self.clock)
+        for page, odd in table.kept.get(key, {}).items():
+            odd.note(table, page)
 
 
 # ---- what the user writes
@@ -81,7 +84,7 @@ def read_clock(
     one_of(count, (SUBJECTS, EVENTS), "count")
     if time is None:
         raise InputError(
-            "add_rate(): name the column of the subject data with the time of each "
+            "add_rate(): name the variable of the subject data with the time of each "
             'subject: time="days_treated", time_unit="days".'
         )
     _check_time(records, time)
@@ -101,7 +104,7 @@ def _check_time(records: Records, name: Any) -> None:
     if name not in records.table.names:
         raise InputError(
             f"time=: {name} stands in the records only, so nobody knows the time of "
-            "subjects without an event. It must be a column of ts.subject_data()."
+            "subjects without an event. It must be a variable of ts.subject_data()."
         )
     x = records.table.floats(name, "time=")
     records.table.no_text(name, "time=")
@@ -176,7 +179,7 @@ class _Rated(_Counted):
         self.clock = step.clock
         self.names = {s.base for p in step.stats for s in p.slots}
         self.only_events = step.counted == EVENTS
-        self.odd = _odd(self.table, step.clock)
+        self.odd = _odd(self.table, step.clock, body.page)
 
     def lines(self) -> list[Line]:
         if self.step.counted == EVENTS:
@@ -207,9 +210,6 @@ class _Rated(_Counted):
         if any(s.base == "rate" != s.name for s in p.slots):
             name = RATE_INTERVALS[method][1]
             self.table.note(f"{ci(level_of(p))} for rates: {name}.")
-
-    def _way(self, p: Pattern) -> str:
-        return f"rate|{p.text}" if p.has(RATES) else ""
 
     def _whole_in_words(self, path: tuple[Condition, ...], leaf: Leaf) -> list[str]:
         time = self._times(path, leaf.splits)
@@ -336,6 +336,7 @@ class _Rated(_Counted):
             "rate", of, path[-1].name if path else None, label, self._within(path),
             names=tuple(name for p in stats for name in p.names),
             label=self.records.label(path[-1].name) if path else label,
+            above=self.step.above,
         )  # fmt: skip
 
     # ---- notes
@@ -347,6 +348,8 @@ class _Rated(_Counted):
         per = f"{text_of(clock.per)} subject-{unit}"
         if "rate" in self.names and self.step.counted == EVENTS:
             note(f"Rate = all events, including repeated events, per {per} at risk.")
+            if "n" in self.names and EVENTS not in self.names:
+                note("n = subjects with the event.")  # a reader divides what he sees
         elif "rate" in self.names:
             how = "The full time at risk counts, also after the event."
             if ends:
@@ -366,7 +369,7 @@ class _Rated(_Counted):
 
 @dataclass
 class Odd:
-    """Subjects and events that a reader must know of, collected on all pages."""
+    """Subjects and events that a reader must know of, collected on one page."""
 
     name: str
     """What the time is called."""
@@ -383,9 +386,7 @@ class Odd:
     counts: set[str] = field(default_factory=set)
     """What stands beside the rates."""
 
-    def count(
-        self, records: Records, rows: Any, time: Floats, names: set[str]
-    ) -> None:
+    def count(self, records: Records, rows: Any, time: Floats, names: set[str]) -> None:
         """These events stand in a cell, some perhaps not in its rate."""
         if id(records) not in self.events:
             none = np.zeros(records.data.count, bool)
@@ -413,31 +414,33 @@ class Odd:
         whom = "this subject" if len(self.lost) == 1 else "these subjects"
         return f" The counts include {whom}: {'; '.join(said)}."
 
-    def note(self, table: Arranged) -> None:
+    def note(self, table: Arranged, page: Pairs) -> None:
         if self.added:
             table.note(f"{self.name}: the periods of a subject are added up.")
         if self.lost:
             who = many(len(self.lost), "subject")
             table.note(
                 f"Excluded from the rates: {who} with missing {self.name}."
-                + self._counts()
+                + self._counts(),
+                page=page,
             )
         if self.late:
             table.note(
                 f"{many(len(self.late), 'event')} after the end of {self.name}: "
-                "included. They do not shorten the time at risk."
+                "included. They do not shorten the time at risk.",
+                page=page,
             )
         if self.start:
             table.note(
                 f"{many(len(self.start), 'event')} on day 0: included, with no time "
-                "at risk."
+                "at risk.",
+                page=page,
             )
 
 
-def _odd(table: Arranged, clock: Clock) -> Odd:
+def _odd(table: Arranged, clock: Clock, page: Pairs) -> Odd:
     """One for all steps with the same time, so that no event is named twice."""
-    key = ("rate", clock)
-    if key not in table.kept:
-        table.kept[key] = Odd(table.first.table.label(clock.time).strip() or clock.time)
-    out: Odd = table.kept[key]
-    return out
+    own: dict[Pairs, Odd] = table.kept.setdefault(("rate", clock), {})
+    if page not in own:
+        own[page] = Odd(table.first.table.label(clock.time).strip() or clock.time)
+    return own[page]

@@ -223,13 +223,13 @@ def run_heart_tables(d: Any) -> dict[str, float]:
             for level, v in zip(counts.index, found[word], strict=True)
         }
     d = d.dropna(subset=["status"])
-    table = ts.table(d, id="row").add_count("sex", inside="status")
-    for x in table.add_count("sex").add_count(label="all").numbers.itertuples():
+    table = ts.table(d, id=ts.ROW).add_count("sex", inside="status")
+    for x in table.add_count("sex").add_count(rows="all").numbers.itertuples():
         row = (x.level, x.within.removeprefix("status = ") or "all")
         cell = ", ".join(row if x.column == "sex" else ("all", x.level))
         out[f"{cell}: {x.statistic}"] = x.value
-    table = ts.table(d, id="row", columns="status")
-    for word, of in (("row percent", "row"), ("column percent", "N")):
+    table = ts.table(d, id=ts.ROW, columns="status")
+    for word, of in (("row percent", ts.ROW), ("column percent", ts.N)):
         for x in table.add_count("sex", stats="%", percent_of=of).numbers.itertuples():
             out[f"{x.level}, {x.group}: {word}"] = x.value
     return out

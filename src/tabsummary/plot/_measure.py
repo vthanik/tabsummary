@@ -139,6 +139,14 @@ def lines(text: str, font: Font, room: float | None = None) -> list[Line]:
     return out
 
 
+def numbered(number: str, text: str, font: Font, room: float) -> list[Line]:
+    """``Figure 1. Age of the patients``, with the number in bold letters."""
+    first, *rest = _runs(text)
+    runs = (replace(run, bold=True) for run in _runs(number)[0])
+    out = _wrapped(_joined([*runs, Run(" ", bold=True), *first]), font, room)
+    return [*out, *(line for part in rest for line in _wrapped(part, font, room))]
+
+
 def _runs(text: str) -> list[Line]:
     """One entry for each line that the user wrote."""
     if type(text) is str:

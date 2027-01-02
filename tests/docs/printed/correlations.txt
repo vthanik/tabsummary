@@ -1,6 +1,5 @@
-                  Table 7
-    Correlation of body measurements in
-                 penguins
+Table 7. Correlation of body measurements
+in penguins
 ───────────────────────────────────────────
                      1      2     3     4
 ───────────────────────────────────────────

@@ -212,7 +212,7 @@ def test_nobody_in_any_set() -> None:
     [
         ({"sets": None}, "say what the sets are"),
         ({"sets": {"One": {"what": "Pain"}}}, "1 set cannot overlap"),
-        ({"sets": ["what", "id"]}, "needs columns with yes and no"),
+        ({"sets": ["what", "id"]}, "needs variables with yes and no"),
         ({"most": 0}, "from 1 to 60"),
         ({"most": True}, "from 1 to 60"),
         ({"sets": "wat"}, "Did you mean 'what'"),

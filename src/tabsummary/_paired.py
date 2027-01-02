@@ -62,7 +62,7 @@ class Paired:
         return found.with_(note=note or found.note)
 
     def _all_values(self, g: Any, ref: Any) -> Answer:
-        """One test for all values of a column: McNemar for two, Bowker for more."""
+        """One test for all values of a variable: McNemar for two, Bowker for more."""
         from .stat.shares import bowker, mcnemar
 
         x, y, note = self._both(g, ref)

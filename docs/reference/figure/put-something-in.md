@@ -1,8 +1,8 @@
 # Put something in
 
 Every method that starts with `add_` puts in something new: a line at a value, a text, or your own numbers.
-[`ts.plot.Figure`](../figure.md) starts an empty figure for them. The examples use the weight of 50 chicks on
-four diets:
+[`ts.plot.Figure`](../figure.md) starts an empty figure for them. The examples use two figures: `plot`, the
+survival of 228 patients with lung cancer, and `own`, the weight of 50 chicks on four diets:
 
 ```python
 import pandas as pd
@@ -35,7 +35,7 @@ The hazard ratio and the p-value of women against men:
 plot.add_comparison("hazard ratio (ci)", "p-value", to="Men")
 ```
 
-The same comparison within each ECOG score. `strata` is for survival curves. The notes name the columns, and count
+The same comparison within each ECOG score. `strata` is for survival curves. The notes name the variables, and count
 the subjects without a value in them:
 
 ```python
@@ -91,7 +91,7 @@ ts.plot.Figure(two, x="day", by="diet").add_line(
 )
 ```
 
-From another data frame, on top of a figure:
+From another data frame, on top of a figure. It has no variable with groups, so `by=None`:
 
 ```python
 goal = pd.DataFrame({"day": [0, 21], "weight": [40, 250]})
@@ -100,7 +100,7 @@ own.add_line(y="mean").add_line(
 )
 ```
 
-A column that is not there:
+A variable that is not there:
 
 ```{.python .error}
 own.add_line(chicks, y="weigth")
@@ -112,6 +112,8 @@ own.add_line(chicks, y="weigth")
 
 **Examples**
 
+The mean of each diet and day, with one standard deviation below and above it:
+
 ```python
 own.add_points(y="mean", low="low", high="high", markersize=4)
 ```
@@ -122,11 +124,35 @@ Each chick as a symbol, behind the means:
 own.add_points(chicks, y="weight", markersize=2).add_line(y="mean")
 ```
 
+Some values of the figure itself, in another color. `where` chooses them, and no variable needs to be named again:
+
+```python
+liver = pd.read_csv("data/liver.csv")
+box = ts.plot.boxplot(liver, "bilirubin", x="stage", by="treatment")
+box.add_points(where={"bilirubin": ">20"}, color="red", label="Above 20 mg/dL")
+```
+
+In a figure with `panels=`, a point goes to the panel that its row names. Here the heaviest penguin of each species stands in
+the panel of its `species`. The second data frame has no such variable, so its point stands in every panel:
+
+```python
+penguins = pd.read_csv("data/penguins.csv")
+heavy = penguins.dropna().sort_values("body_mass").groupby("species").tail(1)
+mean = pd.DataFrame({"bill_length": [44], "bill_depth": [17]})
+ts.plot.scatter(penguins, "bill_length", "bill_depth", panels="species").add_points(
+    heavy, x="bill_length", y="bill_depth", color="red", label="Heaviest"
+).add_points(
+    mean, x="bill_length", y="bill_depth", marker="diamond", label="Mean of all"
+)
+```
+
 ## `add_bars`
 
 {{method add_bars}}
 
 **Example**
+
+Three of the days as bars, with the same intervals:
 
 ```python
 last = weights.query("day in [0, 10, 21]")
@@ -139,11 +165,13 @@ ts.plot.Figure(last, x="day", by="diet").add_bars(y="mean", low="low", high="hig
 
 **Examples**
 
+How many chicks each mean comes from:
+
 ```python
 own.add_line(y="mean").add_table(text="count", label="Number of chicks")
 ```
 
-From another data frame, whose columns have other names:
+From another data frame, whose variables have other names:
 
 ```python
 heavy = chicks[chicks["weight"] > 100].groupby(["diet", "day"]).size()
@@ -159,6 +187,8 @@ own.add_line(y="mean").add_table(
 
 **Examples**
 
+A line at one year, with a text:
+
 ```python
 plot.add_refline(x=12, label="Year 1")
 ```
@@ -169,7 +199,11 @@ With its own color, style and thickness:
 plot.add_refline(x=12, label="Year 1", color="firebrick", linestyle="dotted", linewidth=2)
 ```
 
-`linestyle` is `"solid"`, `"dashed"`, `"dotted"` or `"dashdot"`, and `linewidth` is in points.
+A line at each of several values. A list needs only one call:
+
+```python
+plot.add_refline(x=[6, 12, 24], color="lightgray")
+```
 
 Two lines, each with its own look:
 
@@ -188,6 +222,8 @@ medians of survival curves have a method of their own: [`.medians()`](lines-symb
 {{method add_shading}}
 
 **Examples**
+
+The first six months, with a text at the top:
 
 ```python
 plot.add_shading(x=(0, 6), label="Treatment")
@@ -258,11 +294,25 @@ plot.add_text("Data of a published trial", loc="bottom")
 
 **Examples**
 
+The p-value of stage 4 above its two boxes:
+
 ```python
 liver = pd.read_csv("data/liver.csv")
 stages = ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
 compared = stages.add_comparison("p-value", to="Placebo")
 compared.add_bracket("Placebo", "Drug", x=4)
+```
+
+Without names, each comparison that was made gets its bracket:
+
+```python
+compared.add_bracket()
+```
+
+The same after a bracket with its own look: the others are added, and none stands twice:
+
+```python
+compared.add_bracket("Placebo", "Drug", x=4, color="firebrick").add_bracket()
 ```
 
 In a horizontal figure the brackets stand at the right, and the place is `y`:

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | [`plot.means`](means.md) | Mean of each group over time |
-| [`plot.histogram`](histogram.md) | Distribution of a numeric column |
+| [`plot.histogram`](histogram.md) | Distribution of a numeric variable |
 | [`Table.add_summary`](../table/add_summary.md) | Statistics at each visit |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Counts and distributions](../../guide/figures/counts.md) | User guide |
@@ -20,14 +20,26 @@
 :   Data frame with one row for each value. Without visits, that is one row for each subject.
 
 `y`
-:   Numeric column with the values, for example `"AGE"`. The box shows the quartiles and the median. A
+:   Numeric variable with the values, for example `"AGE"`. The box shows the quartiles and the median. A
     group with fewer than 5 values gets a symbol for each value instead of a box, and a note says so.
+    A list, `["AGE", "WEIGHTBL"]`, draws a plot for each variable.
 
 `x`
-:   Column with the places on the x axis, for example `x="AVISIT"`. Default: one box for each group.
+:   Variable with the places on the x axis, for example `x="AVISIT"`. Default: one box for each group.
 
     - Names, such as `"Week 8"`: at equal distances, in the order of the data or of `levels`.
-    - Numbers and dates: drawn to scale. For equal distances, put the column in `levels` too.
+    - Numbers and dates: drawn to scale. For equal distances, put the variable in `levels` too.
+
+`low`
+:   Lower limit of normal: a variable of `data`, or a number for all values, for example `low=3.5`. Each panel
+    gets a dashed line at its own limit, and a note explains it. Values that are not shown do not count.
+    If some of the values have no limit, a note says how many.
+
+`high`
+:   Upper limit of normal, written as in `low`, for example `high="ANRHI"`.
+
+    A panel can show only one lower and one upper limit. If its values have several, for example by sex, this
+    is an error: a single line would be wrong for some of them.
 
 `whiskers`
 :   End of the whiskers.
@@ -56,7 +68,7 @@
 `horizontal`
 :   Direction of the boxes. `False`: upright. This is the default. `True`: the values go from left to
     right, and the groups or visits stand at the y axis, the first one on top. `y` and `x` name the same
-    columns as before. `.x_axis()` is then the axis with the values, and `.y_axis()` the one with the
+    variables as before. `.x_axis()` is then the axis with the values, and `.y_axis()` the one with the
     names.
 
 ## Examples
@@ -78,7 +90,7 @@ adeg = pd.read_csv("data/adeg.csv")
 
 ### `y=` and `by=`: one box for each group
 
-`y` is the column with the values. `by` is the column with the groups. Here: the albumin of the patients,
+`y` is the variable with the values. `by` is the variable with the groups. Here: the albumin of the patients,
 one box for each stage of the disease.
 
 ```python
@@ -97,9 +109,23 @@ ts.plot.boxplot(
 )
 ```
 
+### `y=`: a plot for each of several variables
+
+Write the variables in a list. Each plot has its own axis, and its label stands above it. A comparison is made
+in each plot:
+
+```python
+names = {"albumin": "Albumin (g/dL)", "copper": "Urine copper (µg/day)", "platelets": "Platelets"}
+ts.plot.boxplot(
+    liver, y=["albumin", "copper", "platelets"], by="treatment", labels=names
+).add_comparison("p-value", to="Placebo")
+```
+
+If the tests stand below each other in one column, as in `ADLB`, write [`panels`](#panels-a-plot-for-each-value).
+
 ### `x=`: groups side by side
 
-`x` is the column with the places on the axis. At each place, the groups of `by` stand side by side. Here:
+`x` is the variable with the places on the axis. At each place, the groups of `by` stand side by side. Here:
 the stages on the axis, and the two treatments at each stage.
 
 ```python
@@ -108,7 +134,7 @@ ts.plot.boxplot(liver, "albumin", x="stage", by="treatment")
 
 ### Visits, with `ts.subject_data`
 
-`ts.subject_data` contains the subjects and their treatment. `x` is then the column with the visits, and
+`ts.subject_data` contains the subjects and their treatment. `x` is then the variable with the visits, and
 `where` selects one laboratory test:
 
 ```python
@@ -129,7 +155,7 @@ safety.plot.boxplot(
 )
 ```
 
-For a change from baseline, name the column with the change. A line marks the zero:
+For a change from baseline, name the variable with the change. A line marks the zero:
 
 ```python
 safety.plot.boxplot(
@@ -175,10 +201,11 @@ tested
 The default is the Wilcoxon rank-sum test, which compares the ranks, as a box plot does. `tests="t test"`
 compares the means, without equal variances (Welch). The p-values are not adjusted for the number of tests.
 
-`.add_bracket()` prints the p-value above two boxes instead:
+`.add_bracket()` prints each p-value above its boxes instead. `.add_bracket("Placebo", "High Dose")` does so
+for these two only:
 
 ```python
-tested.add_bracket("Placebo", "Low Dose").add_bracket("Placebo", "High Dose")
+tested.add_bracket()
 ```
 
 `"all pairs"` compares every two groups. With three or more groups there is no row below the axis, so use
@@ -218,7 +245,7 @@ ts.plot.boxplot(
 )
 ```
 
-A column of numbers is drawn to scale. In `levels`, its values become names at equal distances:
+A variable of numbers is drawn to scale. In `levels`, its values become names at equal distances:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
@@ -263,7 +290,7 @@ circles outside:
 enzyme.y_axis(limits=(0, 60))
 ```
 
-### `horizontal=True`: the values from left to right
+### `horizontal=`: the values from left to right
 
 Long names have more room at the y axis. The numbers stand in columns at the right. Here: the birth weight
 of babies in a hospital, by the smoking and the race of the mother.
@@ -281,7 +308,7 @@ ts.plot.boxplot(
 ).axis_table("n", "median (q1, q3)")
 ```
 
-`y=` and `x=` still name the columns with the values and the visits. The methods mean the axis that you
+`y=` and `x=` still name the variables with the values and the visits. The methods mean the axis that you
 see: the values are now on the x axis, so a log axis is `.x_axis(scale="log")`, and a limit is
 `.add_refline(x=...)`.
 
@@ -398,21 +425,45 @@ Tests with different units get their own scales. Here: every vital sign at one v
 safety.plot.boxplot(advs, "AVAL", where={"AVISIT": "Week 24"}, panels="PARAM")
 ```
 
-### `total=` and `levels=`: a box for several groups
+### `low=` and `high=`: the limits of normal
+
+Each test gets the upper limit that stands in its rows:
 
 ```python
-safety.plot.boxplot(
-    "AGE",
-    levels={
-        "TRT01A": {
-            "Placebo": "Placebo",
-            "Low Dose": "Low Dose",
-            "High Dose": "High Dose",
-            "Any dose": ["Low Dose", "High Dose"],
-        }
-    },
-    total="All subjects",
-)
+limits = {"where": {"PARAMCD": ["BILI", "CA", "K"]}, "panels": "PARAM"}
+safety.plot.boxplot(adlb, "AVAL", x="AVISIT", high="ANRHI", labels={"AVAL": "Value"}, **limits)
+```
+
+Numbers are limits too, if there is one test:
+
+```python
+potassium = {"where": {"PARAMCD": "K"}, "labels": {"AVAL": "Potassium (mmol/L)"}}
+safety.plot.boxplot(adlb, "AVAL", x="AVISIT", low=3.5, high=5.4, **potassium)
+```
+
+The laboratory has four limits for ALT, by age and sex. One line for all would be wrong, so this is an error. `where`
+chooses subjects with the same limit, and `panels` or `pages` can separate them:
+
+```{.python .error}
+safety.plot.boxplot(adlb, "AVAL", x="AVISIT", where={"PARAMCD": "ALT"}, high="ANRHI")
+```
+
+### `total=`: a box for all subjects
+
+```python
+safety.plot.boxplot("AGE", total="All subjects")
+```
+
+A box for some of the groups together comes from `levels`:
+
+```python
+doses = {
+    "Placebo": "Placebo",
+    "Low Dose": "Low Dose",
+    "High Dose": "High Dose",
+    "Any dose": ["Low Dose", "High Dose"],
+}
+safety.plot.boxplot("AGE", levels={"TRT01A": doses})
 ```
 
 ### `notches=`: notches around the median
@@ -424,7 +475,7 @@ ts.plot.boxplot(liver, "albumin", by="stage", notches=True)
 ### `.add_points()`: mark some values
 
 Give a data frame with the rows to mark. Here: the subjects with more than 60 U/L. The symbols stand at the
-box of their group, so the data need the column with the group.
+box of their group, so the data need the variable with the group.
 
 ```python
 high = adlb[(adlb["PARAMCD"] == "ALT") & (adlb["AVAL"] > 60)]
@@ -449,7 +500,7 @@ plot.y_axis(scale="log").add_shading(x=("Last value", "Last value"))
 
 ### Errors
 
-The data have several visits, so a subject has several values. Name the column with the visits, or select
+The data have several visits, so a subject has several values. Name the variable with the visits, or select
 one visit:
 
 ```{.python .error}
@@ -468,7 +519,7 @@ P-values without a group to compare with:
 safety.plot.boxplot("AGE").axis_table("n", "p-value")
 ```
 
-Names need the column with the ids:
+Names need the variable with the ids:
 
 ```{.python .error}
 ts.plot.boxplot(liver, "albumin", by="stage", named="outliers")

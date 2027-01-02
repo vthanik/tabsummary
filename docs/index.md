@@ -28,7 +28,7 @@ names = {"age": "Age (years)", "weight_loss": "Weight loss (pounds)"}
     ts.table(lung, id="patient", columns="sex", labels=names)
     .add_summary("age", stats="mean (sd)")
     .add_summary("weight_loss", stats="median (q1, q3)")
-    .add_count(label="ECOG 2 or more", where={"ecog": ">=2"})
+    .add_count(rows="ECOG 2 or more", where={"ecog": ">=2"})
     .add_comparison("p-value")
 )
 ```
@@ -56,8 +56,8 @@ adae = pd.read_csv(data + "adae.csv")  # one row for each adverse event
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(adae, where={"TRTEMFL": "Y"}, labels={"AEDECOD": "Preferred term"})
-    .add_count(label="Any adverse event")
-    .add_count("AEDECOD", at_least="15%", sort="frequency")
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", at_least="15%", sort=ts.FREQUENCY)
     .title("Table 1", "Frequent adverse events")
     .add_footnote("Safety population.")
     .save("table-1.docx", "table-1.pdf", "table-1.rtf", "table-1.xlsx")

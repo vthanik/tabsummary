@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from itertools import chain
 from typing import Any
 
 import numpy as np
 
-from ._add_survival import read_event
+from ._add_survival import every_condition, read_event, which_of
 from ._adjust import listed
-from ._arrange import Body, Leaf, Line, Pairs, RowStep, level_of
+from ._arrange import Body, Leaf, Line, Pairs, RowStep, level_of, set_apart
 from ._ask import Ask, ask
-from ._board import Have
+from ._board import NAMES, Have
 from ._cells import Records
 from ._data import Mask, same_value
 from ._errors import InputError, SummaryError, nearest, warn
@@ -23,7 +24,6 @@ from ._groups import People, many
 from ._model import (
     KINDS,
     Known,
-    Read,
     _check_words,
     _counts,
     _effect,
@@ -34,15 +34,18 @@ from ._model import (
     _mean,
     _more_notes,
     _name,
+    _nobody,
     _parts,
     _rows_at,
     _visit_lines,
     _with_subjects,
     about_of,
+    in_digits,
     known,
     read,
 )
 from ._model import Line as Found
+from ._text_classes import check_text, is_text, used_as_classes
 from ._words import Pattern, Slot, read_cells
 
 OPTIONS: dict[str, tuple[str, ...]] = {
@@ -55,11 +58,11 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "mmrm": ("covariance", "df", "weights"),
 }
 OUTCOME = ("strata", "exposure")
-"""Options that name a column."""
+"""Options that name a variable."""
 RATIO_TEST = "likelihood ratio"
 OBSERVED = "Adjusted means: categories are weighted by their observed frequencies."
 FEW = 10
-"""With so many different whole values, a column can hold codes of classes."""
+"""With so many different whole values, a variable can hold codes of classes."""
 
 
 @dataclass(frozen=True, eq=False, kw_only=True)
@@ -70,7 +73,7 @@ class Model(RowStep):
     said: dict[str, Any]
     """The words of the step, as `_model.py` reads them."""
     columns: tuple[str, ...]
-    """All columns of the data that the model needs."""
+    """All variables of the data that the model needs."""
     terms: tuple[tuple[str, ...], ...]
     shown: tuple[tuple[str, ...], ...]
     means: tuple[str, ...]
@@ -79,7 +82,10 @@ class Model(RowStep):
     """Is it a model of logarithms that prints slopes, and no ratios?"""
     stats: tuple[Pattern, ...]
     happened: tuple[Mask, Mask] | None
+    group: str | None = None
+    """The heading above its columns, if models stand beside each other."""
     label: str | None = None
+    """The name of the outcome. Empty: the predictor has no line above its classes."""
     several: bool = False
     """May a subject have several records?"""
     notes: tuple[str, ...] = ()
@@ -87,72 +93,43 @@ class Model(RowStep):
     gives_columns = True
 
     def lines(self, body: Body, scope: Pairs) -> list[Line]:
-        return _Rows(body, self, scope).lines()
+        rows = _Rows(body, self, scope)
+        rows.check()
+        rows.note_subjects()
+        for text, _ in rows.notes():
+            body.board.note(text)
+        made = [(found.indent, line) for found, line in rows.rows()]
+        return nested(made, self.label, rows.by_visit, body.table.sets_apart)
+
+
+def nested(
+    rows: Iterable[tuple[int, Line]], label: str | None, by_visit: bool, apart: bool
+) -> list[Line]:
+    """Each row below its heading, and all of them below the name of the outcome.
+
+    ``apart``: may empty lines stand between the predictors?
+    """
+    out: list[Line] = []
+    above: list[Line] = []
+    for indent, line in rows:
+        above = above[:indent]
+        (above[-1].below if above else out).append(line)
+        above.append(line)
+    if label is None:
+        return out
+    if not label:
+        if len(out) != 1 or by_visit or out[0].kind != "heading":
+            raise InputError(
+                "add_model(): label=False leaves out the name of one predictor above "
+                "its classes, and this model prints something else. Leave label= out."
+            )
+        return out[0].below
+    if apart:
+        set_apart(out)
+    return [Line(label, kind="heading", below=out)]
 
 
 # ---- what was asked
-
-
-def read_models(
-    records: Records, kind: Any, separate: bool, **said: Any
-) -> list[Model]:
-    """One model, or one for each outcome, or one for each predictor."""
-    if separate not in (True, False):
-        raise InputError(f"separate= is True or False, not {separate!r}.")
-    values = said["value"]
-    if isinstance(values, str) or not isinstance(values, Sequence):
-        one = read_model(records, kind, **said)
-        return _each_predictor(records, one, said) if separate else [one]
-    if separate:
-        raise InputError(
-            "add_model(): separate=True and several outcomes in value= would mix two "
-            "lists of models. Write one step for each outcome."
-        )
-    values = _names(values, "value=")
-    if twice := [v for i, v in enumerate(values) if v in values[:i]]:
-        raise InputError(f"value=: {twice[0]} is listed twice.")
-    if said["label"] is not None:
-        names = ", ".join(f"{v!r}: {records.label(v)!r}" for v in values)
-        raise InputError(
-            "add_model(): label= is the heading of one outcome. For several write them "
-            f"in the table: ts.table(..., labels={{{names}}})."
-        )
-    return [
-        read_model(records, kind, **{**said, "value": v, "label": records.label(v)})
-        for v in values
-    ] or [read_model(records, kind, **{**said, "value": None})]
-
-
-def _each_predictor(
-    records: Records, whole: Model, said: Mapping[str, Any]
-) -> list[Model]:
-    """Each predictor in a model of its own. ``whole`` has all words checked."""
-    if whole.kind == "mmrm":
-        raise InputError(
-            'separate=: a model "mmrm" always needs the visit beside the treatment, so '
-            "no predictor can stand alone."
-        )
-    if said["show"] is not None:
-        raise InputError("show=: separate=True prints each predictor. Leave show= out.")
-    if said["label"] is not None:
-        raise InputError(
-            "label=: with separate=True each model has the name of its predictor. For "
-            f"a heading above all of them write .add_part({said['label']!r}) before."
-        )
-    if both := next((t for t in whole.terms if len(t) > 1), None):
-        raise InputError(
-            f"separate=: the interaction {'*'.join(both)} needs its predictors in the "
-            "same model. Leave it out, or write it in a step of its own."
-        )
-    out = []
-    for (name,) in whole.terms:
-        own = {**said, "predictors": [name]}
-        if said["classes"] is not None:
-            own["classes"] = [c for c in whole.said["classes"] if c == name]
-        given = said["reference"] or {}
-        own["reference"] = {k: v for k, v in given.items() if k == name} or None
-        out.append(read_model(records, whole.kind, **own))
-    return out
 
 
 def read_model(records: Records, kind: Any, **said: Any) -> Model:
@@ -173,7 +150,7 @@ def read_model(records: Records, kind: Any, **said: Any) -> Model:
     for word, one in (("value", said["value"]), ("time", said["time"]),
                       ("exposure", exposure)):  # fmt: skip
         if not isinstance(one, str | None):
-            raise InputError(f"{word}=: write the name of one column, not {one!r}.")
+            raise InputError(f"{word}=: write the name of one variable, not {one!r}.")
     predictors = _names(said["predictors"], "predictors=")
     outcome = {k: options.pop(k) for k in OUTCOME if k in options}
     words = {k: said[k] for k in ("value", "time", "event")} | outcome
@@ -181,7 +158,7 @@ def read_model(records: Records, kind: Any, **said: Any) -> Model:
     if kind == "mmrm" and person is None:
         raise InputError(
             'add_model("mmrm"): the visits of a subject belong together, so name the '
-            'column with the subject: ts.table(data, id="subject").'
+            'variable with the subject: ts.table(data, id="subject").'
         )
     words["predictors"] = predictors
     _check_words(kind, words, person)
@@ -192,7 +169,7 @@ def read_model(records: Records, kind: Any, **said: Any) -> Model:
         )
     if options.get("robust") and person is None:
         raise InputError(
-            'options=: "robust" joins the records of a subject. Name the column with '
+            'options=: "robust" joins the records of a subject. Name the variable with '
             'the subject: ts.table(data, id="subject").'
         )
     if said["log"] and kind != "linear":
@@ -237,20 +214,29 @@ def read_model(records: Records, kind: Any, **said: Any) -> Model:
     means: tuple[str, ...] = ()
     if asks_mean or kind == "mmrm":
         means = tuple("*".join(t) for t in shown if {*t} <= {*classes} - {visit})
-    if asks_mean and not means:
+    group = said.get("group")
+    if asks_mean and not means and group is None:
         raise InputError(
             "stats=: an adjusted mean belongs to a class, and no predictor that prints "
             'is one. Name it in classes= and show=, or leave "mean" out.'
         )
     if any(_group_of(p) == "effect" for p in stats):
-        _check_reference(records, shown, classes, said["reference"], visit)
+        by_visit = kind == "mmrm" and _crossed(terms, classes, str(visit))
+        needed = [*shown[0]] if by_visit else _compared(records, terms, classes, shown)
+        _check_reference(records, needed, said["reference"])
+    per = _per(said["per"], own, classes, shown)
     words |= {"reference": dict(said["reference"] or {}), "classes": classes}
+    words["per"] = per
     return Model(
         kind=kind, said=words | {"options": options}, columns=tuple(columns),
         terms=terms, shown=shown, means=means, slopes=slopes, stats=stats,
-        happened=happened, label=said["label"],
+        happened=happened, label=said["label"], group=group,
         several=kind == "mmrm" or person in own or bool(options.get("robust")),
-        notes=_numbers_in_words(records, shown, classes),
+        notes=(
+            *_numbers_in_words(records, shown, classes, per),
+            *_texts_in_words(records, shown, [x for x in classes if x != visit],
+                             _names(said["classes"], "classes=")),
+        ),
     )  # fmt: skip
 
 
@@ -258,12 +244,14 @@ def _names(said: Any, word: str) -> list[str]:
     is_list = said is None or isinstance(said, Sequence)
     names = [said] if isinstance(said, str) else [*(said or ())] if is_list else []
     if not is_list or not all(isinstance(x, str) for x in names):
-        raise InputError(f"{word}: write the name of a column or a list, not {said!r}.")
+        raise InputError(
+            f"{word}: write the name of a variable or a list, not {said!r}."
+        )
     return names
 
 
 def _split(records: Records, term: str) -> tuple[str, ...]:
-    """The columns of ``"ARM*AVISIT"``."""
+    """The variables of ``"ARM*AVISIT"``."""
     names = (term,) if records.has(term) else _parts(term)
     return tuple(records.need(name, "predictors=") for name in names)
 
@@ -285,7 +273,7 @@ def _options(kind: str, said: Any) -> dict[str, Any]:
 def _classes(
     records: Records, own: Sequence[str], said: Any, reference: Any, visit: str | None
 ) -> tuple[str, ...]:
-    """The classes, as in SAS: what is not named is a number."""
+    """A text is a class by itself. Of the numbers ``classes=`` names them."""
     classes = _names(said, "classes=")
     for name in classes:
         if name not in own:
@@ -295,8 +283,8 @@ def _classes(
             )
     if reference is not None and not isinstance(reference, Mapping):
         raise InputError(
-            'reference=: write the column and its value, reference={"ARM": "Placebo"}, '
-            f"not {reference!r}."
+            "reference=: write the variable and its value, "
+            f'reference={{"ARM": "Placebo"}}, not {reference!r}.'
         )
     for name in reference or {}:
         if name not in own:
@@ -312,36 +300,27 @@ def _classes(
                 f"reference=: {name} has no {want!r}. "
                 + nearest(str(want), labels, "It has")
             )
-    more = [
-        name for name in own if name in (reference or {}) or _is_text(records, name)
-    ]
-    if lost := [x for x in more if x not in classes and x != visit]:
-        full = [x for x in own if x in {*classes, *more}]
-        why = "holds no numbers" if _is_text(records, lost[0]) else "has a reference"
+    word = "predictors="
+    texts = [name for name in own if name != visit and is_text(records, name, word)]
+    for name in texts:
+        if name not in classes and name not in records.levels:
+            check_text(records, name, word)
+    named = {*classes, *texts, visit}
+    if lost := [name for name in reference or {} if name not in named]:
+        full = [x for x in own if x in {*classes, *lost}]
         raise InputError(
-            f"classes=: {lost[0]} {why}, so it is a class. Write classes={full!r}."
+            f"classes=: {lost[0]} has a reference, so it is a class. For a number "
+            f"write it there: classes={full!r}."
         )
     if said is None:
-        few = [name for name in own if name != visit and _few(records, name)]
+        few = [name for name in own if name not in named and _few(records, name)]
         if few:
             raise InputError(
                 f"classes=: {few[0]} has only {_few(records, few[0])} different whole "
                 f"numbers. Is it a class or a number? For classes write classes={few!r}"
-                ". If all predictors are numbers write classes=[]."
+                ". For numbers write classes=[]. A text needs no word."
             )
-    return tuple(dict.fromkeys([*classes, *(x for x in own if x == visit)]))
-
-
-def _is_text(records: Records, name: str) -> bool:
-    data = records.origin(name)
-    if data.is_date(name):
-        raise InputError(
-            f"predictors=: {name} is a date. Make a number of it first, for example "
-            "the days since the start."
-        )
-    return bool(data.codes(name)[1]) and (
-        not data.is_number(name) or data.is_yes_no(name)
-    )
+    return tuple(x for x in own if x in named)
 
 
 def _few(records: Records, name: str) -> int:
@@ -376,8 +355,7 @@ def _of_visits(
     classes: Sequence[str], visit: str, said: bool,
 ) -> tuple[tuple[str, ...], ...]:  # fmt: skip
     """The one class that is compared at each visit."""
-    crossed = [c for t in terms if visit in t and len(t) == 2 for c in t
-               if c != visit and c in classes]  # fmt: skip
+    crossed = _crossed(terms, classes, visit)
     if not crossed:
         return shown
     own = [c for c in crossed if not said or any(c in t for t in shown)]
@@ -389,32 +367,108 @@ def _of_visits(
     return ((own[0],),)
 
 
+def _crossed(
+    terms: Iterable[tuple[str, ...]], classes: Sequence[str], visit: str
+) -> list[str]:
+    """The classes that have an effect of their own at each visit."""
+    return [c for t in terms if visit in t and len(t) == 2 for c in t
+            if c != visit and c in classes]  # fmt: skip
+
+
 def _check_reference(
-    records: Records, shown: Iterable[tuple[str, ...]], classes: Sequence[str],
-    reference: Mapping[str, Any] | None, visit: str | None,
-) -> None:  # fmt: skip
-    for name in dict.fromkeys(c for term in shown for c in term):
-        if name in classes and name != visit and name not in (reference or {}):
-            first = next(iter(records.levels_of(name)), None)
-            want = {**(reference or {}), name: first.label if first else "..."}
+    records: Records, needed: Iterable[str], reference: Mapping[str, Any] | None
+) -> None:
+    """Nobody but the user chooses it, and never the order of ``levels=``."""
+    lost = [name for name in needed if name not in (reference or {})]
+    if not lost:
+        return
+    first = {name: next(iter(records.levels_of(name)), None) for name in lost}
+    want = {name: one.label if one else "..." for name, one in first.items()}
+    every = {**(reference or {}), **want}
+    a_class = "a class" if len(lost) == 1 else "classes"
+    raise InputError(
+        f"reference=: the estimates of {listed(lost)} need {a_class} to compare with, "
+        f"for example reference={every!r}. Or name the predictors that print in show=."
+    )
+
+
+def _compared(
+    records: Records, terms: Iterable[tuple[str, ...]], classes: Sequence[str],
+    shown: Collection[tuple[str, ...]],
+) -> list[str]:  # fmt: skip
+    """The classes with a reference that the reader sees.
+
+    Beside an interaction the rows of one class hold for one value of the other. Of yes
+    and no that is no.
+    """
+    here = {c for term in shown for c in term}
+    beside = {c for term in terms if here & {*term} for c in term} - here
+    beside = {c for c in beside if not records.origin(c).is_yes_no(c)}
+    return [name for name in classes if name in here | beside]
+
+
+def _per(
+    said: Any, own: Sequence[str], classes: Collection[str],
+    shown: Iterable[tuple[str, ...]],
+) -> dict[str, float]:  # fmt: skip
+    """The increase that the estimate of a number belongs to."""
+    if said is None:
+        return {}
+    numbers = [name for name in own if name not in classes]
+    if not isinstance(said, Mapping):
+        example = {numbers[0] if numbers else "age": 10}
+        raise InputError(
+            f"per=: write the variable and the increase, per={example!r}, not {said!r}."
+        )
+    printed = {c for term in shown for c in term}
+    for name, amount in said.items():
+        if name not in own:
             raise InputError(
-                f"reference=: the estimates of {name} need a class to compare with, "
-                f"for example reference={want!r}. Or name the predictors that print "
-                "in show=."
+                f"per=: {name!r} is not one of the predictors. "
+                + nearest(str(name), numbers or own, "They are")
             )
+        if name in classes:
+            raise InputError(
+                f"per=: {name} is a class, and only a number has an increase. Leave it "
+                "out."
+            )
+        is_number = isinstance(amount, int | float) and not isinstance(amount, bool)
+        if not is_number or not 0 < amount < math.inf:
+            raise InputError(
+                f"per=: the increase of {name} is a number above 0, not {amount!r}."
+            )
+        if name not in printed:
+            raise InputError(
+                f"per=: {name} does not print, so its increase changes nothing. Leave "
+                "it out, or name it in show=."
+            )
+    return dict(said)
 
 
 def _numbers_in_words(
-    records: Records, shown: Iterable[tuple[str, ...]], classes: Sequence[str]
-) -> tuple[str, ...]:
+    records: Records, shown: Iterable[tuple[str, ...]], classes: Sequence[str],
+    per: Mapping[str, float],
+) -> tuple[str, ...]:  # fmt: skip
     """A reader sees "ECOG score: 1.6" and must know that it is no class."""
     names = dict.fromkeys(c for term in shown for c in term if c not in classes)
     return tuple(
         f"{records.label(name)} is a number in the model: the estimate belongs to an "
-        "increase of 1."
+        f"increase of {in_digits(per.get(name, 1))}."
         for name in names
         if _few(records, name)
     )
+
+
+def _texts_in_words(
+    records: Records, shown: Iterable[tuple[str, ...]], classes: Iterable[str],
+    said: Collection[str],
+) -> Iterator[str]:  # fmt: skip
+    """A text with numbers that became classes, if its classes do not print."""
+    printed = {c for term in shown for c in term}
+    for name in classes:
+        if name not in printed and name not in said:
+            if note := used_as_classes(records, name):
+                yield note
 
 
 def _cells(kind: str, said: Any, slopes: bool, log: bool) -> tuple[Pattern, ...]:
@@ -509,40 +563,48 @@ def _ratio_test(fit: Any, row: Any) -> tuple[float, float]:
 
 
 class _Rows:
-    def __init__(self, body: Body, step: Model, scope: Pairs) -> None:
+    def __init__(
+        self, body: Body, step: Model, scope: Pairs, whole: Any = None
+    ) -> None:
+        """``whole``: the step of the table, if it holds several models."""
         self.body, self.step, self.scope = body, step, scope
+        self.of_table = whole or step
         self.table, self.records = body.table, body.records
         self.at = body.chosen(scope, None).rows
         """The records of this section."""
+        if not step.several:
+            self.at = self.records.one_of_equal(self.at, step.columns, "add_model()")
         self.equal: dict[str, int] = {}
         """Visits that a mixed model leaves out, and how many values each has."""
         if step.kind == "mmrm":
             self._drop_equal_visits()
 
-    def lines(self) -> list[Line]:
+    def check(self) -> None:
         self._check_once()
         if self.step.kind == "mmrm":
             self._warn_of_copies()
-        level = next((level_of(p) for p in self.step.stats if p.level), 0.95)
-        one, asked = self._known(level)
-        labels = read(asked).labels
-        self._notes(one, asked, labels)
-        found = _visit_lines(one, labels) if one.visits else _lines(one, labels)
-        out: list[Line] = []
-        above: list[Line] = []
-        for each in found:
-            line = self._line(each)
-            above = above[: each.indent]
-            (above[-1].below if above else out).append(line)
-            above.append(line)
-        if self.step.label is None:
-            return out
-        if not self.step.label and out and out[0].kind == "heading":
-            return out if len(out) > 1 else out[0].below
-        if len(out) == 1 and not one.visits:
-            out[0].label = self.step.label
-            return out
-        return [Line(self.step.label, kind="heading", below=out)]
+
+    def rows(self) -> Iterator[tuple[Found, Line]]:
+        """The rows from the top down, each with its cells."""
+        for found in self._found(*self._first):
+            yield found, self._line(found)
+
+    @property
+    def by_visit(self) -> bool:
+        return self._first[0].visits is not None
+
+    @property
+    def _first(self) -> tuple[Known, Ask]:
+        """The model with the level of the first interval. The rows come from it."""
+        return self._known(
+            next((level_of(p) for p in self.step.stats if p.level), 0.95)
+        )
+
+    def _found(self, one: Known, asked: Ask) -> list[Found]:
+        said = read(asked)
+        if one.visits:
+            return _visit_lines(one, said.row_labels)
+        return _lines(one, said.row_labels, said.labels)
 
     def _check_once(self) -> None:
         if self.step.several or self.records.people.id is None:
@@ -580,7 +642,7 @@ class _Rows:
         self.equal = {label: len(at) for label, at in gone}
         if gone and sum(len(at) > 0 for _, at in self._visits()) < len(gone) + 2:
             value, time = (self.records.label(said[k]) for k in ("value", "time"))
-            name = self._name()
+            name = self.name()
             raise InputError(
                 f'add_model("mmrm"){f" for {name}" if name else ""}: a model for '
                 f"several visits needs values of {value} that differ at two visits or "
@@ -591,12 +653,13 @@ class _Rows:
             if one.label in self.equal:
                 self.at = self.at[~one[self.at]]
 
-    def _note_equal_visits(self) -> None:
-        time, name = self.records.label(self.step.said["time"]), self._name()
+    def _equal_visits(self) -> Iterator[str]:
+        name = self.name(group=False)
         for label, count in self.equal.items():
             why = f"all its {count} values are equal" if count > 1 else (
                 "it has only one value")  # fmt: skip
-            self.body.board.note(
+            time = self.records.label(self.step.said["time"])
+            yield (
                 f"Model{f' ({name})' if name else ''}: without {time} {label}, because "
                 f"{why}."
             )
@@ -615,7 +678,7 @@ class _Rows:
             if len(own) >= FEW and own <= others:
                 copies.append((len(own), label))
         if copies:
-            at, name = max(copies)[1], self._name()
+            at, name = max(copies)[1], self.name()
             warn(
                 f'add_model("mmrm"){f" for {name}" if name else ""}: every value at '
                 f"{at!r} is also the value of the same subject at another visit, so "
@@ -655,7 +718,9 @@ class _Rows:
         try:
             one = known(question)
         except SummaryError as error:
-            where = self._name()
+            where = self.name()
+            if step.group and len(step.terms) == 1:  # one of the crude models
+                where += f", {', '.join(map(records.label, step.terms[0]))}"
             raise type(error)(
                 f"add_model({step.kind!r}){f' for {where}' if where else ''}: "
                 f"{_in_our_words(str(error))}"
@@ -671,10 +736,10 @@ class _Rows:
     # ---- the cells
 
     def _line(self, found: Found) -> Line:
-        first = next(
-            (p for p in self.step.stats if _is_estimate(p)), None
-        )  # here stands "reference"
-        level = found.level
+        effects = [p for p in self.step.stats if _group_of(p) == "effect"]
+        first = next((p for p in effects if not p.only_p), next(iter(effects), None))
+        """Here stands "reference"."""
+        level, per = found.level, self._increase(found)
 
         def cell(p: Pattern, _: Leaf) -> str:
             one, _asked = self._known(level_of(p))
@@ -683,13 +748,15 @@ class _Rows:
                 is_home = found.is_reference and found.effect is None and p is first
                 return "reference" if is_home else ""
             group = _group_of(p)
-            names = {*filter(None, (found.label, self.step.label, found.column))}
+            above = self.table.above.get(id(self.of_table))
+            called = (found.label, self.step.label, found.column, above)
+            names = {*filter(None, called)}
             self.body.board.look = self.body.look_of(self.step, names, self.scope, p)
             return self.body.board.write(
                 p, have, kind=group if group in ("count", "mean") else "effect",
                 column=found.column, level=level,
-                within=", ".join(filter(None, (self.body.section, found.within))),
-                group=self._name(sections=False),
+                within=", ".join(filter(None, (self.body.section, found.within, per))),
+                group=self.name(sections=False),
                 versus=found.versus if group == "effect" else None,
             )  # fmt: skip
 
@@ -698,6 +765,7 @@ class _Rows:
         self.body.with_statistics(
             out, self.step.stats, cell, lambda _: "model",
             None if no_cells else lambda leaf: self._why(found, leaf),
+            group=self.step.group,
         )  # fmt: skip
         if no_cells:
             out.cells = {}
@@ -712,6 +780,14 @@ class _Rows:
                 out.line = f"model {digits}"
         return out
 
+    def _increase(self, found: Found) -> str:
+        """For ``.numbers``: ``"age per 10"``."""
+        per = self.step.said["per"]
+        return ", ".join(
+            f"{name} per {in_digits(per[name])}"
+            for name in _parts(found.column or "") if name in per
+        )  # fmt: skip
+
     def _have(self, p: Pattern, found: Found, one: Known) -> Have | None:
         group = _group_of(p)
         if group == "count":
@@ -721,7 +797,8 @@ class _Rows:
             return _mean(one, self._same(line, one))
         row = self._same(line, one).effect
         if row is None:
-            return None
+            nobody = _nobody(one, found)
+            return None if nobody is None else _effect(one, nobody)
         have = _effect(one, row)
         if self.step.said["options"].get("test") != RATIO_TEST:
             return have
@@ -733,66 +810,103 @@ class _Rows:
 
     def _same(self, found: Found, one: Known) -> Found:
         """The same row in a model with another level of the interval."""
-        if one is self._first:
+        if one is self._first[0]:
             return found
-        _, asked = self._known(one.confidence)
-        labels = read(asked).labels
-        rows = _visit_lines(one, labels) if one.visits else _lines(one, labels)
+        rows = self._found(*self._known(one.confidence))
         names = (found.block, found.column, found.level, found.at)
         return next(r for r in rows if (r.block, r.column, r.level, r.at) == names)
 
-    @property
-    def _first(self) -> Known:
-        level = next((level_of(p) for p in self.step.stats if p.level), 0.95)
-        return self._known(level)[0]
-
     # ---- for the reader
 
-    def _name(self, sections: bool = True) -> str:
-        """Which model of the table: its part, its section and its label."""
+    def name(self, sections: bool = True, group: bool = True) -> str:
+        """Which model of the table: its part, its section, its label, its group."""
         step, part = self.step, self.body.part
+        text, alike = self._below_same_text()
         names = [part.heading or ""]
         names += [label for _, label in self.scope] * sections
-        if len(part.steps) > 1 or step.label:
-            of = [self.records.label(c) for t in step.shown for c in t]
+        names.append(text or "")
+        if len(alike) > 1 or step.label:
+            of = [self.records.label(c) for t in self.of_table.shown for c in t]
             names.append(step.label or ", ".join(dict.fromkeys(of)))
+        if group and step.group:
+            names.append(step.group)
         return ", ".join(filter(None, names))
 
-    def _notes(self, one: Known, asked: Ask, labels: Mapping[str, str]) -> None:
-        board, step = self.body.board, self.step
-        self._note_subjects(one, read(asked))
-        self._note_equal_visits()
-        for text in (*step.notes, *one.notes):
+    def _below_same_text(self) -> tuple[str | None, list[RowStep]]:
+        """The text of ``label=`` above this step, and all steps that have the same."""
+        above = self.table.above
+        text = above.get(id(self.of_table))
+        return text, [one for one in self.body.steps if above.get(id(one)) == text]
+
+    def _which(self) -> str:
+        """``"Model (age, 2 of 2)"``: two models may have the same rows."""
+        own = self.of_table
+        alike = [
+            one for one in self._below_same_text()[1] if isinstance(one, type(own))
+            and (one.label, one.shown) == (own.label, own.shown)
+        ]  # fmt: skip
+        name = self.name(sections=False, group=False)
+        said = ", ".join(filter(None, [name, which_of(own, alike)]))
+        return f"Model ({said})" if said else ""
+
+    def notes(self) -> Iterator[tuple[str, bool]]:
+        """The notes, and if they hold for this model and not for the one beside it."""
+        (one, asked), step = self._first, self.step
+        labels = read(asked).labels
+        for text in self._equal_visits():
+            yield text, False
+        for text in step.notes:
+            yield text, False
+        for text in one.notes:
             is_method = text == f"{one.fit.method}."
-            board.note(_printed(text, step.stats) if is_method else text)
+            yield _printed(text, step.stats) if is_method else text, not is_method
+        rows = np.isin(np.arange(self.records.data.count), self.at)
+        for column in dict.fromkeys([*chain(*step.terms), *step.said["strata"]]):
+            for text in self.records.spelled_apart(column, rows):
+                yield text, False
+        several = len(self.table.steps) > 1
+        name = self._which() if several else ""
+        for text in every_condition(self.records, step.said["event"], name):
+            yield text, False
         weights = step.said["options"].get("weights")
         if weights == "observed" and any(p.has(["mean"]) for p in step.stats):
-            board.note(OBSERVED)
+            yield OBSERVED, False
         hidden = [t for t in step.terms if t not in step.shown]
         if hidden and not one.visits:
             others = ", ".join(_name(labels, term) for term in hidden)
-            board.note(f"Other terms in the model: {others}.")
-        _more_notes(board, one, labels, numbers_told=bool(step.notes))
+            which = f" ({step.group})" if step.group else ""
+            yield f"Other terms in the model{which}: {others}.", False
+        per = step.said["per"]
+        yield from _more_notes(one, labels, bool(step.notes), per)
         if step.slopes:
-            board.note(
-                "Slope: the change of the logarithm of the value for an increase of 1."
-            )
+            numbers = {c for t in step.shown for c in t}
+            what = "the increase beside the name" if per else "an increase of 1"
+            what += ", and of 1 without one" * bool(per and numbers - {*per})
+            yield f"Slope: the change of the logarithm of the value for {what}.", False
 
-    def _note_subjects(self, one: Known, said: Read) -> None:
+    def subjects(self) -> Any:
+        """Those in the model, each once."""
+        used = self._first[0].fit._design.used
+        return np.unique(self.records.subject[self.at[used]])
+
+    def missing(self) -> list[str]:
+        """``"weight (1)"``: the columns with empty cells."""
+        cells = read(self._first[1]).empty_cells
+        return [f"{name} ({n})" for name, n in cells.items() if n]
+
+    def note_subjects(self, group: bool = True) -> None:
         """Who is in N, and not in the model."""
-        used = one.fit._design.used
-        count = len(np.unique(self.records.subject[self.at[used]]))
-        whole = self._whole()
+        count, whole = len(self.subjects()), self.whole()
         if count == whole:
             return
-        lost = [f"{name} ({n})" for name, n in said.empty_cells.items() if n]
-        name = self._name()
-        self.body.board.note(
-            f"Model{f' ({name})' if name else ''}: {count} of {many(whole, 'subject')}."
-            + (f" Missing values: {', '.join(lost)}." if lost else "")
+        lost, name = self.missing(), self.name(group=group)
+        rest = f" Missing values: {', '.join(lost)}." if lost else ""
+        part = f"{count} of {many(whole, 'subject')}"
+        self.body.board.note_subjects(
+            name, f"Model{NAMES}: {part}.{rest}", f"Models{NAMES}: {part} each.{rest}"
         )
 
-    def _whole(self) -> int:
+    def whole(self) -> int:
         """N of this model: the subjects of its section, also if it is a part."""
         records = self.records
         who = self.table.who(self.table.subjects_only(self.scope))
@@ -812,18 +926,14 @@ class _Rows:
             p.has(["events"]) and leaf.statistic == p.own_label for p in self.step.stats
         ):
             rows = rows[self.step.happened[0][rows]]
-        subjects = len(np.unique(self.records.subject[self.at[used]]))
         terms = ", ".join(_name(read(asked).labels, t) for t in self.step.terms)
         lines = [
-            f"A {self.step.kind} model of {many(subjects, 'subject')} with {terms}."
+            f"A {self.step.kind} model of "
+            f"{many(len(self.subjects()), 'subject')} with {terms}."
         ]
         if where := self.body.where_in_words(self.scope, None):
             lines.append(f"Only {where}.")
         return Behind(tuple(lines), self.records, rows)
-
-
-def _is_estimate(p: Pattern) -> bool:
-    return _group_of(p) == "effect" and not p.only_p
 
 
 def _group_of(p: Pattern) -> str:
@@ -831,4 +941,4 @@ def _group_of(p: Pattern) -> str:
     return "mean" if p.has(["mean"]) else _group(p.slots[0].base)
 
 
-__all__ = ["Model", "read_models"]
+__all__ = ["Model", "nested", "read_model"]

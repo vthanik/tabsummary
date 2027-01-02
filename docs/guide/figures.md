@@ -1,6 +1,6 @@
 # Figures
 
-Figures use the same data, conditions and labels as tables. Name the columns, and the package calculates
+Figures use the same data, conditions and labels as tables. Name the variables, and the package calculates
 the statistics, draws the figure and adds the footnotes.
 
 ```python
@@ -18,7 +18,10 @@ patients = ts.subject_data(
 patients.plot.waterfall("BESTCHG", color="BOR")
 ```
 
-Each bar is one patient. The data of these 160 patients are simulated.
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
+Each bar is one subject. The data of these 160 subjects are simulated.
 
 There are two ways to create a figure:
 
@@ -40,7 +43,7 @@ A table with a comparison in subgroups, or with a model, is a forest plot with o
 | [Counts and distributions](figures/counts.md) | [`bars`](../reference/plot/bars.md), [`radar`](../reference/plot/radar.md), [`histogram`](../reference/plot/histogram.md), [`boxplot`](../reference/plot/boxplot.md), [`ecdf`](../reference/plot/ecdf.md), [`heatmap`](../reference/plot/heatmap.md) |
 | [Relationship between two variables](figures/two-numbers.md) | [`scatter`](../reference/plot/scatter.md), [`pairs`](../reference/plot/pairs.md), [`bland_altman`](../reference/plot/bland_altman.md), [`dose_response`](../reference/plot/dose_response.md), [`roc`](../reference/plot/roc.md), [`qq`](../reference/plot/qq.md) |
 | [Laboratory values](figures/laboratory.md) | [`shift`](../reference/plot/shift.md), [`hys_law`](../reference/plot/hys_law.md) |
-| [Individual patients](figures/one-subject.md) | [`timeline`](../reference/plot/timeline.md), [`profile`](../reference/plot/profile.md) |
+| [Individual subjects](figures/one-subject.md) | [`timeline`](../reference/plot/timeline.md), [`profile`](../reference/plot/profile.md) |
 | [Patient flow, overlap and missing data](figures/flow.md) | [`flow`](../reference/plot/flow.md), [`sankey`](../reference/plot/sankey.md), [`sunburst`](../reference/plot/sunburst.md), [`venn`](../reference/plot/venn.md), [`upset`](../reference/plot/upset.md), [`missing`](../reference/plot/missing.md) |
 
 ## Change the appearance
@@ -100,8 +103,8 @@ For the few things without a method,
 
 ## One look for all figures
 
-`.theme("journal")` gives a figure the look of a journal, with Times New Roman. `.theme("clinical")` is the
-default. For your own rules for letters, colors and lines, write a function once:
+`.theme("journal")` gives a figure the look of an article: Times New Roman, and `.title("Figure 1", "Survival by sex")` on
+one line below the figure, with only the number in bold. `.theme("clinical")` is the default. For your own rules for letters, colors and lines, write a function once:
 
 ```python
 def our_look(plot):
@@ -117,6 +120,7 @@ patients.plot.waterfall("BESTCHG").pipe(our_look)
 ```
 
 For one theme in all figures of a study, write `patients.plot_theme("journal")`.
+For one color for each treatment, add `colors={"Chemotherapy": "gray"}` there.
 [More on themes](../reference/figure/the-whole-figure.md#theme).
 
 A theme changes the look and never the numbers. It cannot add an interval or a mean that the figure does not have.
@@ -174,7 +178,7 @@ growth = ts.plot.means(
 growth.legend("upper left", title="Diet", ncols=2)
 ```
 
-A legend in the plot can cover data. A warning then names the group, and you can choose
+A legend in the plot can cover data. A warning then says so, and you can choose
 another corner.
 
 The two numbers go from left to right and from bottom to top. `(0, 0)` is the lower left corner of the plot
@@ -210,7 +214,7 @@ In the third way, a comma separates the parts. Each part is one number or a rang
 `range` of Python works too: `range(0, 25, 6)`.
 
 In a survival figure, the numbers below the curves stand at the same marks. Here they are closer at the
-start, where most patients are still at risk:
+start, where most subjects are still at risk:
 
 ```python
 overall.x_axis(label="Months", ticks="0, 3, 6 to 24 by 6")
@@ -230,37 +234,50 @@ overall.x_axis(label="Months", ticks="every 3", minor_ticks=2)
 ```
 
 `limits=` sets where the axis starts and ends. This axis ends at 24 months, with a mark every 3. It
-changes the view only. The curves and all statistics still use every patient:
+changes the view only. The curves and all statistics still use every subject:
 
 ```python
 overall.x_axis(label="Months", ticks="every 3", limits=(0, 24))
 ```
 
 If the times are days and you want months, convert them with `time_unit="days", show_in="months"`. Then
-`"every 6"` means 6 months. [Example](../reference/plot/survival.md#time_unit-and-show_in-convert-days-to-months).
+`"every 6"` means 6 months. [Example](../reference/plot/survival.md#time_unit-and-show_in-another-unit-of-time).
 `"every 6 months"` is only for an axis of [dates](#dates-on-an-axis).
 
 ## Dates on an axis
 
-If a column contains dates, the axis is a calendar. This works in
+If a variable contains dates, the axis is a calendar. This works in
 [`scatter`](../reference/plot/scatter.md), [`ecdf`](../reference/plot/ecdf.md),
 [`histogram`](../reference/plot/histogram.md), [`swimmer`](../reference/plot/swimmer.md) and
 [`timeline`](../reference/plot/timeline.md), and for the visits in
 [`means`](../reference/plot/means.md), [`lines`](../reference/plot/lines.md),
 [`boxplot`](../reference/plot/boxplot.md) and [`concentration`](../reference/plot/concentration.md).
 
-Dates in a CSV file are text at first. `parse_dates` converts them:
+Dates in a CSV file are text at first. `parse_dates` converts them, in Polars
+`try_parse_dates`:
+
+=== "pandas"
+
+    ```python
+    screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
+    randomized = screening[screening["RANDDT"].notna()]
+    ```
+
+=== "Polars"
+
+    ```python
+    screening = pl.read_csv("data/adscreen.csv", try_parse_dates=True)
+    randomized = screening.drop_nulls("RANDDT")
+    ```
 
 ```python
-screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
-randomized = screening[screening["RANDDT"].notna()]
 enrolled = ts.plot.ecdf(
     randomized, "RANDDT", id="USUBJID", labels={"RANDDT": "Date of randomization"}
 ).y_axis(label="Randomized subjects (%)")
 enrolled
 ```
 
-In a data frame that you already have, convert the column: `df["RANDDT"] =
+In a data frame that you already have, convert the variable: `df["RANDDT"] =
 pd.to_datetime(df["RANDDT"])`, or in Polars `pl.col("RANDDT").str.to_date()`.
 
 The ticks are at the start of a year, month, week or day, whichever fits the period and the width of the
@@ -297,7 +314,7 @@ footnotes. To add a title and page layout, see [Figures on a page](files.md#figu
 
 ## Use it for an article
 
-Any data frame works without `subject_data`. Name the columns in the call. A journal column is often 89 mm wide.
+Any data frame works without `subject_data`. Name the variables in the call. A journal column is often 89 mm wide.
 The letters keep their size, so here the numbers below the axis have no room and are hidden:
 
 ```python

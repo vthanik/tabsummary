@@ -22,8 +22,8 @@
     that a second row of a subject raises an error. Without `id`, each row counts as one subject.
 
 `x`
-:   Column with the values, for example `"age"`. It contains numbers or dates. A subject without a
-    value is left out, and a note counts them.
+:   Variable with the values, for example `"age"`. It contains numbers or dates. A subject without a
+    value is left out, and a note counts them. A list, `["AGE", "WEIGHTBL"]`, draws a plot for each variable.
 
 `binwidth`
 :   Width of a bar in the unit of the data, for example `binwidth=10`. The ages 60 to 69 are then one
@@ -65,16 +65,16 @@ liver = pd.read_csv("data/liver.csv")
 adsl = pd.read_csv("data/adsl.csv")
 ```
 
-### `x=`: the column with the values
+### `x=`: the variable with the values
 
-`x` is the column that you want to see. Here: the birth weight.
+`x` is the variable that you want to see. Here: the birth weight.
 
 ```python
 ts.plot.histogram(births, x="birth_weight")
 ```
 
 Each bar covers an interval of values, and its height is the percent of the children in this interval.
-`x` is the second parameter, so you can leave out its name. `labels` gives the column a better label:
+`x` is the second parameter, so you can leave out its name. `labels` gives the variable a better label:
 
 ```python
 ts.plot.histogram(
@@ -84,7 +84,7 @@ ts.plot.histogram(
 
 ### `by=`: one plot for each group
 
-`by` is the column with the groups. The plots stand below each other and have the same bars and the same
+`by` is the variable with the groups. The plots stand below each other and have the same bars and the same
 axes, so you see at once which group has the higher values. Here: the flippers of three species of
 penguins.
 
@@ -96,7 +96,7 @@ ts.plot.histogram(
 
 ### With `ts.subject_data`
 
-`ts.subject_data` contains the subjects and their treatment, so only the column is left to name:
+`ts.subject_data` contains the subjects and their treatment, so only the variable is left to name:
 
 ```python
 safety = ts.subject_data(
@@ -110,7 +110,27 @@ safety = ts.subject_data(
 safety.plot.histogram("AGE")
 ```
 
-To see the plots side by side, set the number of columns:
+### `x=`: a plot for each of several variables
+
+Write the variables in a list. Each plot has its own axis and its own bars, and its label stands above it:
+
+```python
+body = {"AGE": "Age (years)", "WEIGHTBL": "Weight (kg)", "HEIGHTBL": "Height (cm)"}
+ts.plot.histogram(adsl, x=["AGE", "WEIGHTBL", "HEIGHTBL"], labels=body)
+```
+
+With groups, each variable is a column of plots, and each group is a row of plots:
+
+```python
+safety.plot.histogram(["AGE", "WEIGHTBL"], labels=body)
+```
+
+A step that changes one axis names its plot with `panel`, for example
+`.x_axis(limits=(40, 100), panel="Weight (kg), Placebo")`.
+
+### `.layout()`: the plots side by side
+
+Set the number of columns:
 
 ```python
 safety.plot.histogram("BMIBL").layout(columns=3)
@@ -137,7 +157,9 @@ mothers = {"age": "Age of the mother (years)"}
 ts.plot.histogram(births, "age", binwidth=1, labels=mothers)
 ```
 
-### `stats="n"`: numbers instead of percent
+### `stats=`: the number of subjects
+
+`stats="n"` shows numbers instead of percents:
 
 ```python
 ts.plot.histogram(births, "age", by="smokes", stats="n", labels=mothers).texts(
@@ -147,7 +169,7 @@ ts.plot.histogram(births, "age", by="smokes", stats="n", labels=mothers).texts(
 
 ### Dates: a bar for each month
 
-Name a column of dates, and say what one bar is, for example `"week"`, `"month"` or `"3 months"`. Here:
+Name a variable of dates, and say what one bar is, for example `"week"`, `"month"` or `"3 months"`. Here:
 how many patients were randomized in each month.
 
 ```python
@@ -239,7 +261,7 @@ ts.plot.histogram(births, "birth_weight", binwidth=1000).numbers
 
 ### Errors
 
-A column that does not exist. The message suggests the closest name:
+A variable that does not exist. The message suggests the closest name:
 
 ```{.python .error}
 ts.plot.histogram(births, "birthweight")

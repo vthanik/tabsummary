@@ -67,7 +67,7 @@ def row_panels(asked: Ask, said: Any, draft: Draft) -> tuple[list[str], Codes]:
     if said is None:
         return [""], np.zeros(asked.data.count, np.int64)
     if not isinstance(said, str):
-        raise InputError("panels=: write one column.")
+        raise InputError("panels=: write one variable.")
     if said not in asked.data.names:
         split = _read.split_by(asked, said, "panels=")
         code = np.append(split.code, -1)[asked.rows.subject]
@@ -96,13 +96,13 @@ def rows_text(count: int) -> str:
 
 
 def split_two(data: Any, one: Any, two: Any) -> tuple[Any, Any, Any]:
-    """``safety.plot.scatter("AGE", "WEIGHT")`` has no table before its columns."""
+    """``safety.plot.scatter("AGE", "WEIGHT")`` has no table before its variables."""
     if data is None or is_frame(data):
         return data, one, two
     if is_frame(one):
-        raise InputError(f"Write the table first, then the column {data!r}.")
+        raise InputError(f"Write the table first, then the variable {data!r}.")
     if two is not None:
-        raise InputError("Write the table first, then two columns.")
+        raise InputError("Write the table first, then two variables.")
     return None, data, one
 
 
@@ -197,7 +197,7 @@ def named_subjects(
         raise InputError(f'named=: write a list of ids, ["1015"], not {said!r}.')
     if asked.people.id is None:
         raise InputError(
-            "named=: the figure needs to know who is who. Write id=, the column that "
+            "named=: the figure needs to know who is who. Write id=, the variable that "
             "identifies the subject."
         )
     names = _read.subject_names(asked)

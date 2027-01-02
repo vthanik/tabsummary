@@ -71,8 +71,8 @@ The numbers at risk stand below the ticks of the axis: `"every 3"` prints them e
 
 ## Forest plot of subgroups
 
-Calculate the hazard ratios in a table with `subgroups`, and draw the table. A subgroup is a column of the subjects.
-For "65 or older", make the column first with pandas.
+Calculate the hazard ratios in a table with `subgroups`, and draw the table. A subgroup is a variable of the subjects.
+For "65 or older", make the variable first with pandas.
 
 ```python
 table = (
@@ -152,11 +152,11 @@ figure = ts.plot.forest(
 )
 ```
 
-To compare two models, take `table.numbers` of both, one row for each result, and add the column for `by`.
+To compare two models, take `table.numbers` of both, one row for each result, and add the variable for `by`.
 
 ## Swimmer plot
 
-`marks` are the events in the lane of a subject: a column of the subjects, or a dictionary for another data set.
+`marks` are the events in the lane of a subject: a variable of the subjects, or a dictionary for another data set.
 `ongoing` is a condition: an arrow stands at the end of these lanes. `columns` stand beside the lanes:
 
 ```python
@@ -174,7 +174,7 @@ figure = trial.plot.swimmer(
 
 With more than 50 subjects in a picture the names have no room: they are left out, and a note says so.
 
-The longest lane is at the top. `sort` takes columns, and `levels` with the ids shows only these subjects, in this
+The longest lane is at the top. `sort` takes variables, and `levels` with the ids shows only these subjects, in this
 order. The waterfall plot has the same words:
 
 ```python
@@ -182,8 +182,10 @@ figure = trial.plot.swimmer("TRTDURM", color="BOR", sort=["BOR", "TRTDURM"], asc
 figure = trial.plot.swimmer("TRTDURM", levels={"USUBJID": ["C-028", "C-010"]})
 ```
 
-Other words for `sort`: `"start"`, `"alphabet"` or a column in `timeline`, `"subjects"` or `"sets"` in `upset`,
-`"subjects"` or `"missing"` in `missing`.
+Other words for `sort`: `ts.FREQUENCY`, `ts.EVENTS` or `ts.ALPHABET` in `bars`, `dots`, `butterfly`,
+`heatmap` and `radar`, `ts.ALPHABET` in `waterfall` and `swimmer`, `ts.START` or `ts.ALPHABET` in `timeline`.
+In all of these, the name of a variable works too. `upset` has `"subjects"` and `"sets"`, and `missing` has
+`"subjects"` and `"missing"`.
 
 ## Waterfall and spider plot
 
@@ -247,15 +249,15 @@ the part. A method returns a new figure, so keep the result: `figure = figure.le
 | Grid and border | `.grid()`, `.grid(visible=False)`, `.borders()` |
 | Note below the figure | `.add_footnote("Source: ADSL.")` |
 
-In the function: `panels="PARAM"` draws a plot for each value, `pages="SEX"` a picture and a page for each value, `labels={"TRT01P": "Treatment"}` gives a column its
-printed name. `figure.show(names=True)` shows the name of each part of this figure. The numbers are in
-`figure.numbers`, the statistics in `figure.results`.
+In the function: `panels="PARAM"` draws a plot for each value, `pages="SEX"` a picture and a page for each value,
+`labels={"TRT01P": "Treatment"}` gives a variable its printed name. `figure.show(names=True)` shows the name of each
+part of this figure. The numbers are in `figure.numbers`, the statistics in `figure.results`.
 
 A part that belongs to the data, such as the line of a fit, needs its argument first: `fit="linear"` in the function,
 then `.fit_lines(color="gray")`. The error says which one is missing.
 
-`horizontal=True` in `.plot.boxplot` and `.plot.bars` turns the figure. `x=` and `y=` still name the same columns, but the
-methods mean the axis that is drawn: the values are at `.x_axis(scale="log")` and `.add_refline(x=30)`, the names at
+`horizontal=True` in `.plot.boxplot` and `.plot.bars` turns the figure. `x=` and `y=` still name the same variables, but
+the methods mean the axis that is drawn: the values are at `.x_axis(scale="log")` and `.add_refline(x=30)`, the names at
 `.y_axis()`, a bracket at `.add_bracket("Placebo", "Drug", y="Week 8")`. `.axis_table("n")` gives columns at the right.
 
 ## One look for all figures
@@ -269,10 +271,11 @@ figure = safety.plot.boxplot("AGE", labels={"AGE": "Age (years)"}).pipe(our_look
 ```
 
 `.theme("journal")` gives a figure Times New Roman, and `safety.plot_theme("journal")` all figures of the study.
+`safety.plot_theme(colors={"Placebo": "gray"})` gives a treatment one color in all of them. A figure without it leaves it out.
 
 ## Several figures in one
 
-Make each figure first, with its changes, then combine them. The result has only `.save()` and `.layout()`:
+Make each figure first, with its changes, then combine them. The result has `.title()`, `.theme()`, `.font()`, `.layout()` and `.save()` for the whole:
 
 ```python
 both = ts.plot.combine([[curves, trial.plot.waterfall("BESTCHG")]], letters=True)

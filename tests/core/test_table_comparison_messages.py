@@ -70,7 +70,7 @@ def timed(**words: Any) -> Any:
 def rates(events: Any = RECORDS, people: Any = PEOPLE, **words: Any) -> Any:
     study = ts.subject_data(people, id="id", by="arm")
     return study.table(events, **words).add_rate(
-        label="Events", time="years", time_unit="years", count="events"
+        rows="Events", time="years", time_unit="years", count="events"
     )
 
 
@@ -103,7 +103,7 @@ EACH = {"each": "variable", "to": None}
 @pytest.mark.parametrize(
     ("made", "words", "said"),
     [
-        (ages, {"strata": 5}, "strata=: write the name of a column or a list, not 5."),
+        (ages, {"strata": 5}, "strata=: write the name of a variable or a list, not 5"),
         (ages, {"strata": "empty"}, "strata=: empty has no values. Leave it out"),
         (ages, {"groups": 5, "to": None}, "groups= names treatments as text, groups="),
         (ages, {"groups": "Drug", "to": None}, "one treatment alone has nobody beside"),
@@ -111,13 +111,13 @@ EACH = {"each": "variable", "to": None}
         (ages, {"each": "x"}, "each= is \"row\" for a p-value in each row, or"),
         (ages, EACH, "this table has no rows of values, as add_count(\"sex\") gives"),
         (
-            lambda: ages(columns=["arm", "variables"]), {},
-            'with columns="variables" the numeric columns stand beside each other',
+            lambda: ages(columns=["arm", ts.VARIABLES]), {},
+            'with columns=ts.VARIABLES the numeric variables stand beside each other',
         ),
         (ages, {"tests": "anovva"}, "there is no test 'anovva'. Did you mean 'anova'?"),
         (ages, {"tests": "pooled t test"}, "for 'pooled t test' write"),
         (ages, {"tests": {}}, 'tests={} is empty. Write {"age": "anova"}.'),
-        (ages, {"tests": {5: "anova"}}, "tests= needs a column, not 5."),
+        (ages, {"tests": {5: "anova"}}, "tests= needs a variable, not 5."),
         (ages, {"tests": False}, "tests=False says nothing. Leave \"p-value\" out"),
         (ages, {"tests": ["anova", "wilcoxon"]}, "tests= has two tests for the same"),
         (ages, {"tests": {"agee": "anova"}}, "tests= names 'agee', and no row of this"),
@@ -168,7 +168,7 @@ def test_a_p_value(made: Any, words: Any, said: str) -> None:
         (ages, "adjusted mean (sd)", {"covariates": "base"}, "has only its se and ci"),
         (sexes, "adjusted mean", {"covariates": "base"}, "this table shows no mean."),
         (
-            lambda: ages(columns=["arm", "statistics"]), "adjusted mean",
+            lambda: ages(columns=["arm", ts.STATS]), "adjusted mean",
             {"covariates": "base"}, 'an "adjusted mean" is a row, and with columns=',
         ),
         (
@@ -186,8 +186,8 @@ def test_a_p_value(made: Any, words: Any, said: str) -> None:
         (ages, "mean ratio (ci)", {}, "stands beside the geometric mean, and this"),
         (sexes, "hazard ratio (ci)", {}, "'hazard ratio (ci)' does not fit this"),
         (
-            lambda: sexes(percent_of="row"), "difference (ci)", {},
-            'with percent_of="row" the percentages of a row add up over the treatments',
+            lambda: sexes(percent_of=ts.ROW), "difference (ci)", {},
+            "with percent_of=ts.ROW the percentages of a row add up over the",
         ),
         (timed, "difference at (ci)", {}, "needs its time. Write \"difference at 12"),
         (
@@ -286,7 +286,7 @@ def test_medians_are_not_compared_with_strata() -> None:
 
 def test_percentages_of_a_row_are_compared_inside_a_treatment() -> None:
     """The treatment divides the total of the row here, so a difference has a sense."""
-    made = grades(columns=["arm", "sex"], percent_of="row")
+    made = grades(columns=["arm", "sex"], percent_of=ts.ROW, count_stats="n/N (%)")
     page = only_page(made.add_comparison("difference", to="Placebo"))
     assert row(page, "A")[:4] == ["1/1 (100)", "0/1", "1/2 (50.0)", "1/2 (50.0)"]
     assert row(page, "A")[4:] == ["50.0", "-50.0"]
@@ -419,7 +419,7 @@ def test_explain_names_the_columns_that_a_difference_is_adjusted_for() -> None:
 
 
 def died_by_sex(data: Any, comparison: str) -> Any:
-    made = table(data, subgroups="sex").add_count(label="Died", where={"died": 1})
+    made = table(data, subgroups="sex").add_count(rows="Died", where={"died": 1})
     return only_page(
         made.add_comparison(comparison, "interaction p-value", to="Placebo")
     )

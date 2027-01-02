@@ -1,6 +1,6 @@
 # Laboratory values
 
-Two figures that identify patients with abnormal laboratory values.
+Two figures that identify subjects with abnormal laboratory values.
 
 ```python
 import pandas as pd
@@ -19,8 +19,8 @@ safety = ts.subject_data(
 
 ## Shift plot: baseline against a later value
 
-Each point is one patient. Points above the diagonal line are patients whose value increased. The legend
-gives the number of patients who were not high at baseline and became high.
+Each point is one subject. Points above the diagonal line are subjects whose value increased. The legend
+gives the number of subjects who were not high at baseline and became high.
 
 ```python
 safety.plot.shift(
@@ -35,15 +35,16 @@ safety.plot.shift(
 
 Both axes are the same, so `.x_axis(scale="log")` changes both.
 
-`high` names the column with the upper limit of normal, here `ANRHI`. This limit differs between men and
+`high` names the variable with the upper limit of normal, here `ANRHI`. This limit differs between men and
 women. A single number also works. `take="lowest"` or `take="last"` selects another value after
 baseline. `"last"` also needs `time`.
 
 ## Hy's law plot: potential liver injury
 
-Each point is one patient: the highest ALT on the horizontal axis and the highest bilirubin on the
-vertical axis, both as multiples of the upper limit of normal. Patients in the upper right area may have
+Each point is one subject: the highest ALT on the horizontal axis and the highest bilirubin on the
+vertical axis, both as multiples of the upper limit of normal. Subjects in the upper right area may have
 severe drug-induced liver injury and need a clinical review. Their names stand beside the points.
+In this study, no subject is in this area.
 
 ```python
 safety.plot.hys_law(

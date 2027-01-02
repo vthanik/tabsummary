@@ -1,0 +1,26 @@
+                             Table 14.3.1.44
+           Immune-mediated adverse events with risk differences
+                            Safety population
+──────────────────────────────────────────────────────────────────────────
+                               New drug   Chemotherapy       New drug
+                                (N=80)       (N=80)     minus Chemotherapy
+                                 n (%)       n (%)           (95% CI)
+──────────────────────────────────────────────────────────────────────────
+Immune-mediated adverse event  14 (17.5)   15 (18.8)    -1.3 (-13.3, 10.8)
+
+Highest grade
+  Grade 1                       7 ( 8.8)    3 ( 3.8)     5.0 ( -3.0, 13.6)
+  Grade 2                       4 ( 5.0)    8 (10.0)    -5.0 (-14.0,  3.6)
+  Grade 3                       0           3 ( 3.8)    -3.8 (-10.5,  1.5)
+  Grade 4                       3 ( 3.8)    0            3.8 ( -1.5, 10.5)
+  Grade 5                       0           1 ( 1.3)    -1.3 ( -6.7,  3.4)
+
+Serious adverse events
+  Any serious event             3 ( 3.8)    2 ( 2.5)     1.3 ( -5.4,  8.2)
+  Fatal                         0           1 ( 1.3)    -1.3 ( -6.7,  3.4)
+
+Effect on the treatment
+  Drug withdrawn                2 ( 2.5)    0            2.5 ( -2.4,  8.7)
+──────────────────────────────────────────────────────────────────────────
+Difference in proportions (percentage points): Newcombe interval.
+Each subject is counted at the highest level.

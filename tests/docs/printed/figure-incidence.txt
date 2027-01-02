@@ -3,7 +3,7 @@
   Time to treatment discontinuation
   Safety population
 
-Cumulative incidence of Discontinued due to an adverse event, 3 groups, 7.2 x 5.57 inches
+Cumulative incidence of Discontinued due to an adverse event, Time (days), 3 groups: Placebo, Low Dose, High Dose, 7.2 x 5.57 inches
 Excluded: 2 subjects with missing time.
 Aalen-Johansen estimates.
 Competing event: Discontinued for another reason.

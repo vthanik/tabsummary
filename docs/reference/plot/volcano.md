@@ -22,7 +22,7 @@
     `out_of`.
 
 `column`
-:   Column with the name of the event, for example `"AEDECOD"`. Each value becomes a point.
+:   Variable with the name of the event, for example `"AEDECOD"`. Each value becomes a point.
 
 `to`
 :   Reference group, for example `to="Placebo"`. Required. Points at the right are events that were
@@ -41,7 +41,7 @@
     then a triangle at the left or right edge.
 
 `panels`
-:   Column whose values each get their own plot, for example `panels="SEX"`. The plots have the same axes.
+:   Variable whose values each get their own plot, for example `panels="SEX"`. The plots have the same axes.
 
 `tests`
 :   Test for the p-values, which are not adjusted for multiple testing.
@@ -74,7 +74,7 @@
 :   For events that only some subjects can have. Give the name of the event first, then the condition
     for the subjects who can have it, for example `at_risk={"Prostate cancer": {"SEX": "M"}}`. The
     percent of this event is then calculated only for the men. If another subject has the event, it is
-    not counted, and a warning says so. Write the condition as in `where`, with a column of the
+    not counted, and a warning says so. Write the condition as in `where`, with a variable of the
     subjects. All other events do not change.
 
 ## Examples
@@ -99,21 +99,22 @@ safety = ts.subject_data(
 )
 ```
 
-### Compare each event with placebo
+### `column=` and `to=`: compare each event with placebo
 
-Give the events, the column with their names, and the reference group. Events on the right are more frequent
-with the high dose, and a higher point has a smaller p-value:
+Give the events, the variable with their names, and the reference group. Events on the right are more frequent
+with the high dose, and a higher point has a smaller p-value. `column` is the second parameter, so its name can
+be left out, as in the next examples:
 
 ```python
 began = {"TRTEMFL": "Y"}
-plot = safety.plot.volcano(adae, "AEDECOD", where=began, to="Placebo")
+plot = safety.plot.volcano(adae, column="AEDECOD", where=began, to="Placebo")
 plot
 ```
 
 The dashed line is at p = 0.05. With this many tests, some p-values are small by chance. The figure shows which
 events to review, and it does not prove a difference.
 
-### Choose the names
+### `named=`: choose the names
 
 A number names the events with the smallest p-values above the line. The default is 10:
 
@@ -174,6 +175,8 @@ safety.plot.volcano(
 ```
 
 ### `p_line=`: the line above which symbols are filled
+
+A line at p = 0.01. Fewer events are above it:
 
 ```python
 safety.plot.volcano(adae, "AEDECOD", where=began, to="Placebo", p_line=0.01)
@@ -252,7 +255,7 @@ safety.plot.volcano(
 )
 ```
 
-### Other columns and other events
+### Other variables and other events
 
 `AEBODSYS` is the system organ class of each event. A subject is counted once in each class:
 

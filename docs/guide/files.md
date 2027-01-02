@@ -1,7 +1,7 @@
 # Save to PDF, Word, RTF and Excel
 
 `.save()` writes a table to files. It lays the table out on pages, with its title, its footnotes and its page
-numbers, and repeats the column headings on every page.
+numbers, and repeats the column labels on every page.
 
 ```python
 import pandas as pd
@@ -46,6 +46,7 @@ The end of the name decides the kind of file:
 | `.docx` | A real Word table that you can edit | Reports and articles |
 | `.rtf` | The same for programs that ask for RTF | Submissions, joining many tables |
 | `.xlsx` | An Excel sheet with the whole table | Working in Excel |
+| `.tex` | A LaTeX table. It needs the package `great_tables`. [How to use it](article.md#latex) | Articles written in LaTeX |
 | `.html` | One long table without pages | Web pages, email |
 | `.md` | The text of the table, without colors and fonts | GitHub, notes |
 | `.png` | One picture of the whole table. It needs the package `pypdfium2` | Slides |
@@ -85,14 +86,16 @@ table.save("table-1.docx", "table-1.xlsx", data=True)
 | `table-1-numbers.csv` | The numbers behind them without rounding, one row for each number |
 
 In the second file `row`, `column` and `statistic` name each number. A row also names the rows above it, for example
-`AGE > Mean (SD)`, so you can merge the file with your own calculation.
+`Age (years) > Mean (SD)`, so you can merge the file with your own calculation.
+
+With the second file you can also see [what changed since the last data cut](data-cut.md).
 
 A name in `data` puts the printed values elsewhere, for example `data="qc/table-1.parquet"`. The name ends in
 `.csv`, `.parquet` or `.json`.
 
 ## One page for each value, in one document
 
-This is known as "page by". Name the column in `pages`, and each of its values starts a new page. `{PARAM}`
+This is known as "page by". Name the variable in `pages`, and each of its values starts a new page. `{PARAM}`
 in the title prints the value of the page:
 
 ```{.python .pages}
@@ -115,16 +118,24 @@ laboratory
 
 If you leave the value out of the title, it is printed above the table. In Excel, each value has a sheet.
 
-With a column of the subjects, such as `pages="SEX"`, N in the headings is the number of women or men in each
+With a variable of the subjects, such as `pages="SEX"`, N in the column labels is the number of women or men in each
 treatment.
 
 The complete examples: [one page for each laboratory test](../examples/one-page-each.md), [one page for each
 line of therapy](../examples/response-dose.md) and [one page for each stage of a
 cancer](../examples/survival-stage.md).
 
+### No `f` in front of the title
+
+Write `"Sex: {SEX}"` and not `f"Sex: {SEX}"`. The package fills the braces, and each page gets its own value. With an
+`f`, Python fills them first, before the package sees the text:
+
+- If your program never gave a value to the name `SEX`, Python stops: `name 'SEX' is not defined`.
+- If it did, for example with `SEX = "F"`, the title of every page says F, also on the page of the men.
+
 ## One file for each page value
 
-Write the column in the name of the file, in braces. Each value gets a file of its own:
+Write the variable in the name of the file, in braces. Each value gets a file of its own:
 
 ```python
 by_sex = (
@@ -147,11 +158,11 @@ both = tr.Report([table, laboratory]).page_header(right="Page {page} of {pages}"
 both.save("tables.pdf", "tables.docx", "tables.rtf", "tables.xlsx")
 ```
 
-[Several parts in one table, several tables in one file](combine.md) has more about lists.
+[Several blocks in one table, several tables in one file](combine.md) has more about lists.
 
 ## Tables that are too long
 
-A long table continues on the next page. The title, the column headings and the footnotes are printed on every
+A long table continues on the next page. The title, the column labels and the footnotes are printed on every
 page. If a page ends inside a class, the next one repeats the name of the class with `(continued)`. You do not
 have to set anything:
 
@@ -159,7 +170,7 @@ have to set anything:
 adae = pd.read_csv("data/adae.csv")
 events = (
     safety.table(adae, where={"TRTEMFL": "Y"})
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="3%", sort="frequency")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="3%", sort=ts.FREQUENCY)
     .title("Table 4", "Adverse events by class and term")
     .page(fontsize=10)
 )
@@ -172,8 +183,8 @@ events
 | Only the name of the class | `.texts({"(continued)": ""})` |
 | No page break inside a class, if the class fits on one page | `.page_breaks(keep_together=True)` |
 
-In Word and RTF files, Word decides where a page ends. It repeats the title and the column headings, but it
-cannot repeat the name of a class. `keep_together=True` helps there.
+This is the same in PDF, Word and RTF files. If you add lines by hand in Word, a page can get too long, and Word
+then starts an extra page.
 
 ## Tables that are too wide
 
@@ -181,7 +192,7 @@ A table that is wider than the paper continues on the next page, with its row la
 never shrink without your order. To get everything on one page, use a smaller font, `.page(fontsize=8)`,
 smaller margins, `.page(margins=0.5)`, or fewer decimals.
 
-To choose the columns of each page, list the headings:
+To choose the columns of each page, list the labels:
 
 ```{.python .pages}
 events.page_breaks(column_groups=[["Placebo", "Low Dose"], ["High Dose"]])
@@ -228,7 +239,7 @@ In `python` or `ipython`, enter the name of the table. It is shown as text:
     >>> import pandas as pd
     >>> import tabsummary as ts
     >>> patients = pd.read_csv("data/lung.csv")
-    >>> table = ts.table(patients, id="row", columns="sex").add_summary("age")
+    >>> table = ts.table(patients, id=ts.ROW, columns="sex").add_summary("age")
     >>> table
     ────────────────────────────────────
                    Men          Women
@@ -250,7 +261,7 @@ In `python` or `ipython`, enter the name of the table. It is shown as text:
 
     In [3]: patients = pd.read_csv("data/lung.csv")
 
-    In [4]: table = ts.table(patients, id="row", columns="sex").add_summary("age")
+    In [4]: table = ts.table(patients, id=ts.ROW, columns="sex").add_summary("age")
 
     In [5]: table
     Out[5]:
@@ -275,14 +286,14 @@ rows, with buttons to turn the pages and a button `Show all`. A saved file alway
 
 ## Go on with `great_tables`
 
-`.to_great_tables()` gives a table of the package `great_tables`, so all methods of that package are available:
+`.to_gt()` gives a table of the package `great_tables`, so all methods of that package are available:
 
 ```python
 (
     safety.table()
     .add_summary("AGE", "WEIGHTBL")
     .add_count("SEX")
-    .to_great_tables()
+    .to_gt()
     .tab_header("Baseline characteristics")
     .tab_options(table_font_size="13px")
 )
@@ -295,4 +306,4 @@ left out.
 
 [`save`](../reference/table/look.md#save), [`page`](../reference/table/look.md#page),
 [`page_breaks`](../reference/table/look.md#page_breaks) and
-[`to_great_tables`](../reference/table/to_great_tables.md).
+[`to_gt`](../reference/table/to_gt.md).

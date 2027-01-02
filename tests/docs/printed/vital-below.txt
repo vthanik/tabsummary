@@ -31,4 +31,4 @@ Diastolic Blood Pressure (mmHg)
       n           59             27             30
       Mean (SD)   73.8 (11.26)   76.2 (9.35)    74.9 (9.61)
 ────────────────────────────────────────────────────────────
-… and 76 more rows. A file from .save() holds all of them.
+… and 57 more rows. A file from .save() holds all of them.

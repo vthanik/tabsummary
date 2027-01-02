@@ -12,18 +12,19 @@ import numpy as np
 
 from . import _print
 from ._add_count import _share
-from ._arrange import Body, Leaf, Line, Pairs, RowStep, level_of
-from ._ask import event_of
+from ._adjust import listed
+from ._arrange import Body, Leaf, Line, Pairs, RowStep, level_of, set_apart
+from ._ask import condition, event_of
 from ._board import Have
 from ._cells import Records
 from ._compare import Source
-from ._data import Mask
+from ._data import Data, Mask
 from ._errors import InputError, one_of
 from ._explain import Behind
 from ._groups import Group, many
 from ._rates import unit_of
 from ._survival import DAYS, Times, _moments, _percent
-from ._words import Pattern, Slot, ci, joined_name, read_cells
+from ._words import Pattern, Slot, StatName, ci, joined_name, read_cells, said_elsewhere
 
 if TYPE_CHECKING:
     from .stat._answer import Answer
@@ -99,6 +100,9 @@ class Survival(RowStep):
     stats: tuple[Pattern, ...]
     note: str | None = None
     """How long a month is."""
+    event: Mapping[str, Any] | None = None
+    heading: str | bool = True
+    text: str | None = None
     blocks = 1
     kinds = frozenset({"survival"})
 
@@ -112,6 +116,7 @@ class Survival(RowStep):
     def goes_on(self, before: RowStep) -> bool:
         return (
             isinstance(before, Survival)
+            and self.heading is before.heading is True
             and before.times.column == self.times.column
             and np.array_equal(before.times.happened, self.times.happened)
         )
@@ -125,12 +130,16 @@ class Survival(RowStep):
 
 def read_survival(
     records: Records, time: Any, time_unit: Any, show_in: Any, event: Any, at: Any,
-    stats: Any,
+    stats: Any, heading: str | bool = True, text: str | None = None,
 ) -> Survival:  # fmt: skip
-    """Check all words of the step."""
+    """Check all words.
+
+    ``heading``: the text above the rows, or if one prints. ``text``: the name of the
+    only row, in place of that of the variable with the time.
+    """
     if time is None or event is None:
         raise InputError(
-            "add_survival(): write the column with the time and what the event is: "
+            "add_survival(): write the variable with the time and what the event is: "
             '.add_survival(time="days", time_unit="days", event={"died": 1}).'
         )
     if time_unit is None:
@@ -147,15 +156,23 @@ def read_survival(
     known &= ~np.isnan(values)
     own = values[known & records.kept]
     moments = _moments(at, float(own.max()) if len(own) else 0.0)
-    label = records.label(time)
-    if unit.casefold() not in label.casefold():
+    cells = _cells(stats, moments, unit)
+    label = heading if isinstance(heading, str) else text or records.label(time)
+    kinds = {_kind(p) for p in cells}
+    # A number of subjects has no unit, and a text of the user gets it for a time.
+    has_unit = kinds != {"count"} and ("time" in kinds or not isinstance(heading, str))
+    if has_unit and unit.casefold() not in label.casefold():
         label = f"{label}, {unit}" if label.strip() else unit[:1].upper() + unit[1:]
     places = _print.places(own)
     times = Times(
         time, label, np.where(known, values, np.nan), happened & known, known, moments,
         unit, _print.Places(places.same, places.same, places.same),
     )  # fmt: skip
-    return Survival(times, _cells(stats, moments, unit), note)
+    if isinstance(heading, str):
+        heading = label
+    if heading is not True:  # each statistic has a row with its name
+        cells = tuple(replace(p, listed=True) for p in cells)
+    return Survival(times, cells, note, event, heading, text)
 
 
 def _units(have: Any, want: Any) -> tuple[str, float, str | None]:
@@ -198,9 +215,28 @@ def read_event(records: Records, event: Any) -> tuple[Mask, Mask]:
         raise InputError(
             f"event=: {many(int(here.sum()), 'record')} with the event, "
             f"{int(gone.sum())} with an empty cell, and none without the event. If "
-            "empty means that it did not happen, fill the column first."
+            "empty means that it did not happen, fill the variable first."
         )
     return happened, known
+
+
+def every_condition(
+    records: Records | Data, event: Any, name: str = ""
+) -> Iterator[str]:
+    """The note for ``{"death": 1, "stroke": 1}``: both must be true, as in ``where=``.
+
+    ``name``: which rows it is about, if the table has others.
+    """
+    if event is not None and len(event) > 1:
+        each = [condition(records.label(one), want) for one, want in event.items()]
+        name = f"{name[0].upper()}{name[1:]}: an" if name else "An"
+        yield f"{name} event needs {listed(each)}."
+
+
+def which_of(step: RowStep, alike: Sequence[RowStep]) -> str:
+    """``"2 of 3"``, if several steps of a table have the same name."""
+    at = next((i for i, one in enumerate(alike, 1) if one is step), 0)
+    return f"{at} of {len(alike)}" if at and len(alike) > 1 else ""
 
 
 def _cells(stats: Any, at: Sequence[float], unit: str) -> tuple[Pattern, ...]:
@@ -283,7 +319,12 @@ class _Rows:
     def lines(self) -> list[Line]:
         self._notes()
         out = self._across() if self.table.across else self._below()
-        several = sum(step.blocks for step in self.body.part.steps) > 1
+        if isinstance(self.step.heading, str):
+            below = [*set_apart(out)] if self.table.sets_apart else out
+            return [Line(self.step.heading, kind="heading", below=below)]
+        if not self.step.heading:
+            return out
+        several = sum(step.blocks for step in self.body.steps) > 1
         if not several or (len(out) == 1 and not self.step.stats[0].listed):
             return out
         name = self.times.label
@@ -303,8 +344,6 @@ class _Rows:
 
     def _below(self) -> list[Line]:
         stats, name = self.step.stats, self.times.label
-        if all(_kind(p) == "count" for p in stats):  # no unit for a number of subjects
-            name = self.records.label(self.times.column)
         if len(stats) == 1 and not stats[0].listed:
             (p,) = stats
             one_name = self.table.same is not None
@@ -312,7 +351,8 @@ class _Rows:
                 head = Line(name if one_name else str(p.own_label), kind="heading")
                 head.below = [self._line(self._at(t), [p], t) for t in self.times.at]
                 return [head]
-            label = name if one_name else joined_name(name, p, level_of(p))
+            named = said_elsewhere if one_name else joined_name
+            label = named(name, p, level_of(p))
             return [self._line(label, [p])]
         out: list[Line] = []
         kind = ""
@@ -320,18 +360,27 @@ class _Rows:
             if p.below:
                 if _kind(p) == "time":  # one with a time stands below its time
                     own = self._line(p.label(level_of(p)), [p])
-                    out[-1].below[-1].below.append(own)
+                    (out[-1].below or out)[-1].below.append(own)
                 continue
             before, kind = kind, _kind(p)
             if kind == "at":
                 inner = [*takewhile(lambda one: one.below, stats[i + 1 :])]
                 out.append(self._at_times(p, inner))
                 continue
+            if self.step.heading is not True:
+                out.append(self._line(self._alone(p), [p]))
+                continue
             if kind == "time" and before != "time":
                 out.append(Line(name, kind="heading"))
             inside = out[-1].below if kind == "time" else out
             inside.append(self._line(p.label(level_of(p)), [p]))
         return out
+
+    def _alone(self, p: Pattern) -> str:
+        """The name of a statistic. If no line above it has the unit, it says it."""
+        text, unit = p.label(level_of(p)), self.times.unit
+        said = self.step.heading or _kind(p) != "time" or unit in text
+        return text if said else StatName(f"{text}, {unit}", "", f"{text}, {unit}")
 
     def _at_times(self, p: Pattern, inner: Sequence[Pattern]) -> Line:
         """A row for each time, with its interval below it if that has a row."""
@@ -352,7 +401,7 @@ class _Rows:
         said = {label, self.times.label, self.times.column}
 
         def cell(p: Pattern, leaf: Leaf) -> str:
-            if leaf.whole:
+            if leaf.is_whole:
                 return ""
             kind = _kind(p)
             have = (
@@ -380,8 +429,8 @@ class _Rows:
     # ---- the numbers
 
     def _rows_of(self, leaf: Leaf) -> Any:
-        """The records of a column with a time: one for each subject."""
-        rows = self.body.chosen(self.scope + leaf.splits, None).rows
+        """The records of a variable with a time: one for each subject."""
+        rows = self._best(leaf.splits)
         rows = rows[self.times.known[rows]]
         if (twice := self.records.several(rows)) is None:
             return rows
@@ -393,6 +442,12 @@ class _Rows:
             f"{self.times.column} in one column{section}. Choose one endpoint: "
             "with where=, or with sections= for each of them."
         )
+
+    def _best(self, splits: Pairs = ()) -> Any:
+        """The records, one for each subject if ``per_subject=`` chooses."""
+        rows = self.body.chosen(self.scope + splits, None).rows
+        names = (self.times.column, *(self.step.event or ()))
+        return self.records.one_of_equal(rows, names, "add_survival()")
 
     def _check_crossover(self, who: Any, rows: Any) -> None:
         """One time for each treatment is right. Only their sum is no curve."""
@@ -531,7 +586,7 @@ class _Rows:
 
     def _source(self, patterns: Sequence[Pattern], level: str | None) -> Source:
         times = self.times
-        rows = self.body.chosen(self.scope, None).rows
+        rows = self._best()
         here = np.zeros(len(times.known), bool)
         here[rows[times.known[rows]]] = True
 
@@ -600,11 +655,20 @@ class _Rows:
         self._note_lost(bool({"percent", "event-free"} & words))
         if self.step.note:
             board.note(self.step.note)
+        heading = self.body.part.heading
+        name = heading or self.times.label if len(self.table.steps) > 1 else ""
+        which = which_of(self.step, [
+            one for one in self.body.steps if isinstance(one, Survival)
+            and (heading or one.times.label == self.times.label)
+        ])  # fmt: skip
+        name += f" ({which})" * bool(which)
+        for text in every_condition(self.records, self.step.event, name):
+            board.note(text)
 
     def _note_lost(self, shares: bool) -> None:
         """Who is in N, and not in the percentages."""
         body, table = self.body, self.table
-        named = self.records.label(self.times.column).strip()
+        named = self.step.called(self.records, self.times.column).strip()
         several = f"{self.times.label}: " if named and len(table.steps) > 1 else ""
         rows = body.chosen(body.page, None).rows
         gone = np.unique(self.records.subject[rows[~self.times.known[rows]]])
@@ -615,7 +679,7 @@ class _Rows:
         lost = [
             f"{few} in {leaf.key}" if leaf.key else str(few)
             for leaf in body.leaves
-            if not leaf.whole and (few := self._lost(leaf))
+            if not leaf.is_whole and (few := self._lost(leaf))
         ]
         if not lost or not shares:
             return
@@ -629,4 +693,4 @@ class _Rows:
         return self.table.size(scope) - len(self._rows_of(leaf))
 
 
-__all__ = ["Survival", "read_event", "read_survival"]
+__all__ = ["Survival", "every_condition", "read_event", "read_survival", "which_of"]

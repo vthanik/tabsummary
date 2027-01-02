@@ -25,3 +25,4 @@ Creatinine (umol/L)
 ───────────────────────────────────────────────────────────────────────────────────────────
 Each subject is counted once for highest value after baseline, at the last value in this
 order: Low, Normal, High.
+3 subjects also have a record with a missing value of Highest value after baseline.

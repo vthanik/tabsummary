@@ -21,6 +21,7 @@ from ._axes import signed
 from ._cells import STATISTICS, Visited, comparable_cells, p_of, read_cells
 from ._colors import INK, styles
 from ._comparison import Comparison
+from ._limits import limits_of
 from ._parts import Say, parts_of
 from ._spec import Axis, Entry, Mark, Panel, PartNote, Ref, Spec, no_values
 from ._visits import (
@@ -47,8 +48,12 @@ def means(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
+    low: str | float | None = None,
+    high: str | float | None = None,
     stats: str = "mean (ci)",
     relative_to: str | bool | None = None,
     intervals: Literal["both", "upper"] = "both",
@@ -67,24 +72,32 @@ def means(
 
     Args:
         data: Data frame with one row for each value, for example the laboratory data.
-        y: Column with the values, for example ``"AVAL"``, or ``"CHG"``, the change from
-            baseline, which is not calculated for you.
-        x: Column with the places on the x axis: visits, categories, numbers or dates,
+        y: Variable with the values, for example ``"AVAL"``, or ``"CHG"``, the change
+            from baseline, which is not calculated for you.
+        x: Variable with the places on the x axis: visits, categories, numbers or dates,
             for example ``"AVISIT"``. Default: one mean for each group.
             - Numbers, dates and names with a time, such as ``"Week 8"``, are drawn to
               scale. If the visits are too close for that, they stand at equal
               distances, and a note says so.
             - Lines join the means if the places have an order: numbers, dates, names
-              with a time, or a column in ``levels``. ``.lines()`` draws them always.
-        by: Column with the groups, for example ``"TRT01A"``.
-        id: Column that identifies the subject, for example ``"USUBJID"``. It is then
+              with a time, or a variable in ``levels``. ``.lines()`` draws them always.
+        by: Variable with the groups, for example ``"TRT01A"``.
+        id: Variable that identifies the subject, for example ``"USUBJID"``. It is then
             checked that a subject has one value at each place. Without it, each row
             counts as one.
         where: Selects rows, for example ``where={"PARAMCD": "ALT"}``.
-        panels: Column that splits the figure, one plot for each value, for example
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value, for example
             ``"PARAM"``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
+        low: Lower limit of normal, a number or a variable, for example ``low="lower"``.
+            Each panel gets a dashed line at its own limit. A panel whose values have
+            different limits is an error, because one line would be wrong.
+        high: Upper limit of normal, for example ``high=40``.
         stats: Estimate and interval: ``"mean (ci)"``, ``"mean (se)"``, ``"mean (sd)"``,
             ``"median (q1, q3)"``, ``"median (ci)"``, ``"geometric mean (ci)"``, or
             without an interval ``"mean"``. A note says what the error bars are. The
@@ -105,13 +118,13 @@ def means(
             ``{"AVISIT": ["Baseline", "Week 8"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group of all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"AVAL": "ALT (U/L)"}``.
+        labels: Labels for your variables, for example ``{"AVAL": "ALT (U/L)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a subject has two
+        InputError: A variable, a group or a value does not exist, or a subject has two
             values at one place.
 
     Examples:
@@ -126,7 +139,7 @@ def means(
     upper = one_of(intervals, ("both", "upper"), "intervals") == "upper"
     show = replace(read_show(stats), up=upper)
     if apart is not None and x is None:
-        raise InputError("apart=: name the column with the visits, x=.")
+        raise InputError("apart=: name the variable with the visits, x=.")
     words = {
         "by": by, "id": id, "where": where, "out_of": out_of, "levels": levels,
         "total": total, "labels": labels,
@@ -141,21 +154,29 @@ def means(
     ref = None
     if relative_to not in (None, False):
         ref = _reference(seen, relative_to)
+        if low is not None or high is not None:
+            raise InputError(
+                "low= and high= are limits of the values, and here the figure shows "
+                "how much the groups differ. Leave them out, or leave out relative_to=."
+            )
     # The first test fits what is drawn.
     tests = (
         ("wilcoxon", "t test") if show.centre == "median" else ("t test", "wilcoxon")
     )
     no = "relative_to= compares with a group already. "
     no += '.axis_table("n", "p-value") prints its p-values.'
-    return comparable_cells(
-        lambda how: _Means(seen, [*notes], x, show, ref).figure(how),
-        seen, x, tests, "" if ref is None else no,
-    )  # fmt: skip
+
+    def draw(how: Comparison | None) -> Figure:
+        chart = _Means(seen, [*notes], x, show, ref)
+        chart.normal = limits_of(seen, chart.note, low=low, high=high)
+        return chart.figure(how)
+
+    return comparable_cells(draw, seen, x, tests, "" if ref is None else no)
 
 
 def _reference(seen: Visits, said: Any) -> Group:
     if seen.names == ["All"]:
-        raise InputError("relative_to=: name the column with the groups, by=.")
+        raise InputError("relative_to=: name the variable with the groups, by=.")
     if said is True:
         return seen.groups[0]
     for group in seen.groups:
@@ -301,11 +322,12 @@ class _Means(Visited):
         dates = self.bare and self._kind() == "date"
         named = self.x is not None and self.names != ["All"]
         spec = Spec(
-            self.name, parts, tuple(out), groups=tuple(self.names),
+            self.name, parts | self.normal.parts, tuple(out), groups=tuple(self.names),
             entries=tuple(Entry(g, "lines", g, self._own(g), "points")
                           for g in self.drawn if named),
             below=self._below(), notes=tuple(self.notes),
-            part_notes=tuple(self._part_notes()), alt=alt,
+            part_notes=(*self._part_notes(), *self.normal.notes), alt=alt,
+            of_panels=self.normal.of_panels,
             numbers=tuple(self._numbers()),
             statistics=(*self._statistics(), *tests),
             data=seen.asked.data, dates=frozenset(["x"] if dates else []),
@@ -321,7 +343,7 @@ class _Means(Visited):
             why += f'stats="{word} (ci)" in {self.name}().'
         elif self.x is None:
             why = "here is one mean for each group, so there is nothing to join. Name "
-            why += "the column with the visits, x=."
+            why += "the variable with the visits, x=."
         elif len({*self.place} - self.apart) < 2:
             why = "here is one visit, so there is nothing to join."
         elif not self._ordered():
@@ -348,6 +370,7 @@ class _Means(Visited):
         look = {"color": INK, "linestyle": "solid"}
         if self.ref is not None:
             out = (Ref("y", (self._null,), key="reflines-null", own=look),)
+        out += self.normal.refs
         return out + (self._before_apart() if self.points else ())
 
     def _own(self, group: str) -> dict[str, Any]:

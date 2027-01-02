@@ -392,7 +392,7 @@ def test_a_percentage_of_nobody_has_no_effect(word: str) -> None:
     levels = {"arm": [*ARMS, "Other"]}
     table = ts.table(known.assign(who=range(len(known))), id="who", columns="arm",
                      levels=levels)  # fmt: skip
-    table = table.add_count(label="Better", where={"better": True})
+    table = table.add_count(rows="Better", where={"better": True})
     made = table.add_comparison(word, "p-value", to="Placebo")
     measure = word.removesuffix(" (ci)")
     assert math.isnan(number(made, measure, group="Other", **ONE))
@@ -402,8 +402,8 @@ def test_a_percentage_of_nobody_has_no_effect(word: str) -> None:
 @pytest.mark.parametrize("value", [0, 1])
 def test_nobody_or_everybody_has_it(value: int) -> None:
     data = pd.DataFrame({"g": list("AAABBB"), "y": [value] * 6})
-    table = ts.table(data, id="row", columns="g", levels={"y": [0, 1]})
-    table = table.add_count(label="Yes", where={"y": 1})
+    table = ts.table(data, id=ts.ROW, columns="g", levels={"y": [0, 1]})
+    table = table.add_count(rows="Yes", where={"y": 1})
     made = table.add_comparison("difference (ci)", "odds ratio (ci)", to="A")
     assert number(made, "difference", **ONE) == 0
     assert math.isnan(number(made, "odds ratio", **ONE))
@@ -412,7 +412,7 @@ def test_nobody_or_everybody_has_it(value: int) -> None:
 
 def small(g: str, y: list[float], stats_: str = "mean (sd)", **words: Any) -> Any:
     data = pd.DataFrame({"g": [*g], "y": y})
-    table = ts.table(data, id="row", columns="g", **words)
+    table = ts.table(data, id=ts.ROW, columns="g", **words)
     return table.add_summary("y", stats=stats_)
 
 
@@ -462,16 +462,16 @@ RECORDS = pd.DataFrame({
 def with_x(base: str) -> Any:
     people = ts.subject_data(PEOPLE, id="id", by="g")
     table = people.table(RECORDS, percent_of=base)
-    return table.add_count(label="X", where={"what": "x"})
+    return table.add_count(rows={"X": {"what": "x"}})
 
 
 @pytest.mark.parametrize(
     ("base", "weights", "effects"),
     [
         # 100 % is who has a record. Site 1: 2/2 and 2/3, site 2: 1/1 and 2/2
-        ("with a record", (2 * 3 / 5, 1 * 2 / 3), (2 / 3 - 1, 0)),
+        (ts.WITH_RECORD, (2 * 3 / 5, 1 * 2 / 3), (2 / 3 - 1, 0)),
         # 100 % is everybody, three subjects in each cell: 2/3 and 2/3, 1/3 and 2/3
-        ("N", (1.5, 1.5), (0, 1 / 3)),
+        (ts.N, (1.5, 1.5), (0, 1 / 3)),
     ],
 )
 def test_strata_hold_the_subjects_that_are_100_percent(
@@ -486,9 +486,9 @@ def test_strata_hold_the_subjects_that_are_100_percent(
 def test_a_model_holds_subjects_without_a_record() -> None:
     """The same as a flag for each of the twelve subjects."""
     said: dict[str, Any] = {"to": "A", "covariates": ["age"]}
-    made = with_x("N").add_comparison("odds ratio (ci)", **said)
+    made = with_x(ts.N).add_comparison("odds ratio (ci)", **said)
     flag = PEOPLE.assign(x=PEOPLE["id"].isin([1, 2, 4, 7, 8, 10, 11]))
-    own = ts.table(flag, id="id", columns="g").add_count(label="X", where={"x": True})
+    own = ts.table(flag, id="id", columns="g").add_count(rows="X", where={"x": True})
     own = own.add_comparison("odds ratio (ci)", **said)
     for ending in PARTS.values():
         name = f"odds ratio{ending}"
@@ -498,7 +498,7 @@ def test_a_model_holds_subjects_without_a_record() -> None:
 
 def test_a_stratum_needs_one_value_for_each_subject() -> None:
     stops(
-        lambda: with_x("N").add_comparison("difference (ci)", to="A", strata=["room"]),
+        lambda: with_x(ts.N).add_comparison("difference (ci)", to="A", strata=["room"]),
         "room",
         "from 1 to 2|1 and 2|1 to 2",
     )
@@ -541,7 +541,7 @@ def test_quartiles_that_are_not_reached_have_no_difference() -> None:
     rows = [(t, 1, "a") for t in range(1, 9)]
     rows += [(t, int(t < 6), "b") for t in range(3, 11)]
     data = pd.DataFrame(rows, columns=["months", "event", "arm"])
-    table = ts.table(data, id="row", columns="arm").add_survival(
+    table = ts.table(data, id=ts.ROW, columns="arm").add_survival(
         time="months", time_unit="months", event={"event": 1}, stats=["events (%)"]
     )
     made = table.add_comparison("q1 difference (ci)", to="a")

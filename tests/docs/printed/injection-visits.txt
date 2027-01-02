@@ -48,4 +48,4 @@ Overall  Subjects with an injection, n  75            75            150
          Grade 3, n/N (%)                6/75 ( 8.0)   2/75 ( 2.7)    8/150 ( 5.3)
 ──────────────────────────────────────────────────────────────────────────────────
 Each subject is counted at the highest level.
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record of the same Visit.

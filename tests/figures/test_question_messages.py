@@ -29,20 +29,20 @@ def curves(data: Any = PEOPLE, **words: Any) -> Any:
 @pytest.mark.parametrize(
     ("words", "said"),
     [
-        ({"by": ["arm", "sex", "died"]}, "by=: at most two columns"),
+        ({"by": ["arm", "sex", "died"]}, "by=: at most two variables"),
         ({"by": ["arm", "arm"]}, "by=: arm is listed twice."),
         ({"data": EMPTY, "by": "none"}, "by=: none is empty for all subjects."),
         ({"data": PEOPLE[:0], "by": "arm"}, "by=: nobody is left to count, so arm"),
         ({"levels": ["Drug"]}, 'levels=: write {"sex": ["female", "male"]}.'),
         ({"levels": {"arm": 5}}, "levels=: write a list for arm, or a dictionary"),
-        ({"levels": {"arm": "armn"}}, "there is no column 'armn'. Did you mean 'arm'?"),
+        ({"levels": {"arm": "armn"}}, "there is no variable 'armn'. Did you mean 'arm"),
         ({"levels": {"arm": "age"}}, "levels=: 'Placebo' of arm has 4 values in age"),
         (
             {"levels": {"arm": {"Placebo": "Plc", "Drug": "Drg"}}},
             "the value of the data: {'arm': {'Plc': 'Placebo', 'Drg': 'Drug'}}.",
         ),
-        ({"total": 1}, "total=: write True, or the heading as text, not 1."),
-        ({"total": ""}, "total=: write True, or the heading as text, not ''."),
+        ({"total": 1}, "total=: write True, or the label as text, not 1."),
+        ({"total": ""}, "total=: write True, or the label as text, not ''."),
         ({"total": "Drug"}, "total=: there is already a group 'Drug'."),
     ],
 )
@@ -54,7 +54,7 @@ def test_the_groups_must_be_clear(words: dict[str, Any], said: str) -> None:
 @pytest.mark.parametrize(
     ("data", "words", "said"),
     [
-        (EVENTS, {"id": None}, "id=: name the column with the subject, because out_of"),
+        (EVENTS, {"id": None}, "id=: name the variable with the subject, because"),
         (
             EVENTS.rename(columns={"id": "who"}), {},
             "the same name: data.rename(columns={\"who\": \"id\"}).",
@@ -147,9 +147,9 @@ def test_a_limit_in_where_also_drops_empty_cells_and_says_so() -> None:
 @pytest.mark.parametrize(
     ("words", "said"),
     [
-        ({"time": ["months", "age"]}, "time=: write the name of one column"),
-        ({"time": {"months": "M", "age": "A"}}, "time=: write the name of one column"),
-        ({"time": "month"}, "time=: there is no column 'month'. Did you mean 'months'"),
+        ({"time": ["months", "age"]}, "time=: write the name of one variable"),
+        ({"time": {"months": "M", "age": "A"}}, "time=: write the name of one var"),
+        ({"time": "month"}, "time=: there is no variable 'month'. Did you mean 'month"),
         ({"event": "died"}, "died holds 0 and 1. Write the value that means"),
         ({"event": {}}, 'the value that mean it happened: {"died": 1}.'),
         ({"event": {"Death": {"died": 1}}}, "event=: one kind of event at a time."),
@@ -209,7 +209,7 @@ def test_rows_of_two_visits_look_like_twice_the_subjects() -> None:
         (EVENTS, "term", {"levels": ["Rash"]}, 'levels=: write {"sex": ["female"'),
         (
             EVENTS.rename(columns={"id": "who"}), "term", {},
-            "id=: this table has no column 'id'. If the subject has another name",
+            "id=: this table has no variable 'id'. If the subject has another name",
         ),
         (EVENTS, "term", {"by": "sev"}, "by=: 'sev' is only in this table."),
         (
@@ -228,8 +228,8 @@ def test_a_word_about_the_other_table(
 
 
 def test_subjects_without_an_id_have_no_records() -> None:
-    study = ts.subject_data(PEOPLE, id="row", by="arm")
-    with pytest.raises(InputError, match=r'bars\(\): the subject data have id="row"'):
+    study = ts.subject_data(PEOPLE, id=ts.ROW, by="arm")
+    with pytest.raises(InputError, match=r"bars\(\): the subject data have id=ts\.ROW"):
         study.plot.bars(EVENTS, "term")
 
 

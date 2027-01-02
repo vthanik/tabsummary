@@ -54,7 +54,7 @@ Swelling  Dose 1    Any grade      16/58 (27.6)  (16.7, 40.9)   3/54 ( 5.6)  ( 1
 ─────────────────────────────────────────────────────────────────────────────────────────
 95% CI for percentages: Clopper-Pearson.
 Each subject is counted at the highest level.
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record of the same Reaction and Dose.
 
                                     Table 14.3.1.22
                             Systemic reactions within 7 days
@@ -112,4 +112,4 @@ Fever     Dose 1    Any grade      15/58 (25.9)  (15.3, 39.0)   1/54 ( 1.9)  (0.
 ────────────────────────────────────────────────────────────────────────────────────────
 95% CI for percentages: Clopper-Pearson.
 Each subject is counted at the highest level.
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record of the same Reaction and Dose.

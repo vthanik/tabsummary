@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 
 from . import _abbreviations, _print
+from ._adjust import first_ten
 from ._data import Mask, text_of
 from ._errors import InputError
 from ._groups import Group
@@ -27,6 +28,8 @@ from ._words import (
 
 NOTHING = "nothing"
 """The kind of a row that only keeps the place of a page or section without records."""
+NAMES = "\0"
+"""The place of the names in a note on several models."""
 NUMBER_COLUMNS = (
     "kind", "row", "column", "level", "within", "group", "versus", "statistic", "value",
     "text", "count", "out_of", "method", "confidence",
@@ -47,6 +50,8 @@ _NUMERIC = (int, float, tuple, np.number)
 
 P_NAME = re.compile(r"p|p[ ._-]?val(ue)?", re.IGNORECASE)
 """How a column with p-values is called in somebody else's numbers."""
+
+
 @dataclass
 class Have:
     """What is known for one cell, before it is text."""
@@ -86,10 +91,26 @@ class Column:
     """What an effect is compared with."""
     about: str = ""
     """Whose p-value it is: the key of a group that is compared with another one."""
+    said: tuple[str, ...] = ()
+    """The words of the step that made it, ``"difference (ci)"``."""
+    whom: str = ""
+    """The lines of its heading that name the two treatments."""
     path: tuple[str, ...] = ()
     """All headings from the top down, without N."""
     size: tuple[int, int] | None = None
     """N, and at which of these headings it stands."""
+
+
+class Size(str):
+    """N in a cell, "(N=53)". The report prints the number in the text of the user."""
+
+    n: int
+
+
+def size(n: int) -> Size:
+    out = Size(f"(N={n})")
+    out.n = n
+    return out
 
 
 @dataclass
@@ -107,16 +128,27 @@ class Row:
     empty: they line up in the whole table. A mean and a range have their own."""
     said: str = ""
     """The name that the user wrote, if ``label`` adds the statistic to it."""
+    old: str = ""
+    """The name before ``.stat_labels()``."""
+    stat: str = ""
+    """With ``.stat_labels(own_column=True)``: what stands beside the label."""
     why: dict[str, Callable[[], Any]] = field(default_factory=dict)
     """What stands behind a cell, for ``.explain()``."""
     numbers: dict[str, tuple[int, int]] = field(default_factory=dict)
     """Where the numbers of a cell stand in ``Board.numbers``."""
     at: dict[str, str] = field(default_factory=dict)
-    """The columns of the data that the row stands for: ``{"VISIT": "Week 8"}``."""
+    """The variables of the data that the row stands for: ``{"VISIT": "Week 8"}``."""
     section: str = ""
-    """The column whose value this heading is."""
+    """The variable whose value this heading is."""
     who: Mask | None = None
     """With ``subgroups=``: the subjects of this subgroup, or all of this section."""
+    gap: bool | None = None
+    """Does an empty line stand above it? None: the report decides."""
+
+    @property
+    def names(self) -> set[str]:
+        """All names by which ``rows=`` and ``.explain()`` find it."""
+        return {self.label, self.said or self.label, self.old or self.label}
 
 
 def paths(rows: Iterable[Row]) -> Iterator[tuple[list[Row], str]]:
@@ -136,7 +168,7 @@ def rows_named(
     for above, path in paths(rows):
         if not any(above[-1] is r for r in among):
             continue
-        both = ({r.label, r.said or r.label} for r in above)
+        both = (r.names for r in above)
         if f" > {path}".endswith(f" > {label}"):
             found.append((path, above[-1]))
         elif any(f" > {' > '.join(p)}".endswith(f" > {label}") for p in product(*both)):
@@ -183,7 +215,7 @@ def rows_called(
         for names, board in pages
         for above, path in paths(board.rows)
         if among(above[-1])
-        and leads_to(name, [names, *({r.label, r.said or r.label} for r in above)])
+        and leads_to(name, [names, *(r.names for r in above)])
     ]
 
 
@@ -213,6 +245,8 @@ class Board:
         self.rows: list[Row] = []
         self.numbers: list[dict[str, Any]] = []
         self.notes: list[str] = []
+        self.of_models: dict[str, tuple[list[str], str]] = {}
+        """The notes on the subjects of models: whose note it is, and its text."""
         self.short: dict[str, str] = {}
         """The abbreviations of this table, and what they mean."""
         self.unknown: set[str] = set()
@@ -221,9 +255,29 @@ class Board:
         self.count_text = COUNT
         self.cell_text = ""
         """What stands in the cells, below the N: ``"n (%) [events]"``."""
+
     def note(self, text: str) -> None:
         if text not in self.notes:
             self.notes.append(text)
+
+    def note_subjects(self, name: str, one: str, several: str) -> None:
+        """One note for all models with the same numbers, beside those of the others.
+
+        ``one`` and ``several``: the note for one name and for more, with ``NAMES``.
+        """
+        names, old = self.of_models.get(one, ([], ""))
+        names = [*dict.fromkeys([*names, *filter(None, [name])])]
+        new = (several if len(names) > 1 else one).replace(
+            NAMES, f" ({first_ten(names)})" if names else ""
+        )
+        texts = [text for _, text in self.of_models.values()]
+        self.of_models[one] = names, new
+        if old:
+            self.notes[self.notes.index(old)] = new
+        elif texts:
+            self.notes.insert(1 + max(map(self.notes.index, texts)), new)
+        else:
+            self.note(new)
 
     @property
     def all_notes(self) -> list[str]:
@@ -292,8 +346,7 @@ class Board:
             value = None if pair is None else pair[slot.name.endswith("high")]
         if isinstance(value, tuple):
             both = [
-                self._one(slot, v, have)
-                + have.marks.get(f"{slot.name} {end}", "")
+                self._one(slot, v, have) + have.marks.get(f"{slot.name} {end}", "")
                 for v, end in zip(value, ("min", "max"), strict=True)
             ]
             if all(b == NO_VALUE for b in both):
@@ -376,6 +429,8 @@ class Board:
     # ---- numbers
 
     def _keep(self, slot: Slot, have: Have, text: str, base: dict[str, Any]) -> None:
+        if self.look.chosen(slot, have.effect, have.measure)[1]:
+            base = base | {"own_decimals": True}
         method = have.methods.get(slot.name) or have.methods.get(slot.base)
         shown = have.measure if have.measure and slot.base == "estimate" else slot.base
         if slot.base != slot.name:
@@ -422,7 +477,8 @@ class Board:
                 text = _print.number(float(value), exact, have.places)
                 text = self._with_mark(text)
             texts[slot] = text
-            self._add(slot.name, value, text, BROUGHT_IN, base, have)
+            own = {"own_decimals": slot.precision is not None}
+            self._add(slot.name, value, text, BROUGHT_IN, base | own, have)
         if all(text == NO_VALUE for text in texts.values()):
             self.unknown.add(NO_VALUE)
             return NO_VALUE
@@ -439,7 +495,7 @@ class Board:
         x = rows() if rows else None
         if x is None:
             raise InputError(
-                f"stats=: your function {pattern.text!r} needs a numeric column, "
+                f"stats=: your function {pattern.text!r} needs a numeric variable, "
                 f"and {base['column']} is none."
             )
         try:

@@ -229,7 +229,7 @@ def test_the_x_axis_counts_the_subjects():
     label = printed(draw().x_axis(label="Patients"), "axis_labels")
     assert "Patients" in label and "Subjects (n = 6)" not in label
     two = draw(panels="arm")
-    assert printed(two, "panel_headings") == ["x (n = 3)", "y (n = 3)"]
+    assert printed(two, "panel_labels") == ["x (n = 3)", "y (n = 3)"]
     assert printed(two, "axis_labels").count("Subjects") == 2
 
 
@@ -469,10 +469,10 @@ def test_help_and_errors_name_no_trial_column():
     with pytest.raises(InputError, match="give your data first"):
         ts.plot.waterfall()
     with pytest.raises(
-        InputError, match=r'waterfall\(\): name the column .* y="change"'
+        InputError, match=r'waterfall\(\): name the variable .* y="change"'
     ):
         ts.plot.waterfall(SIX, id="id")
-    with pytest.raises(InputError, match="table first, then the column 'change'"):
+    with pytest.raises(InputError, match="table first, then the variable 'change'"):
         ts.plot.waterfall("change", SIX, id="id")
     with pytest.raises(InputError, match="it holds dates"):
         draw(SIX.assign(change=pd.Timestamp("2024-01-31")))

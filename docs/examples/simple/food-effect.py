@@ -5,54 +5,56 @@ import pandas as pd
 import tabsummary as ts
 
 pk = pd.read_csv("data/pk_food.csv")
+table = ts.table(
+    pk,
+    id="SUBJECT",
+    labels={
+        "SUBJECT": "Subject",
+        "STATE": "State",
+        "AUC": "AUC (h*ng/mL)",
+        "CMAX": "Cmax (ng/mL)",
+    },
+)
+standard = table.add_model(
+    "linear",
+    value=["AUC"],
+    where={"MEAL": "Standard"},
+    predictors=["SUBJECT", "STATE"],
+    reference={"STATE": "Fasted"},
+    show=["STATE"],
+    log=True,
+    stats=["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
+).add_model(
+    "linear",
+    value=["CMAX"],
+    where={"MEAL": "Standard"},
+    predictors=["SUBJECT", "STATE"],
+    reference={"STATE": "Fasted"},
+    show=["STATE"],
+    log=True,
+    stats=["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
+)
+high_fat = table.add_model(
+    "linear",
+    value=["AUC"],
+    where={"MEAL": "High-fat"},
+    predictors=["SUBJECT", "STATE"],
+    reference={"STATE": "Fasted"},
+    show=["STATE"],
+    log=True,
+    stats=["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
+).add_model(
+    "linear",
+    value=["CMAX"],
+    where={"MEAL": "High-fat"},
+    predictors=["SUBJECT", "STATE"],
+    reference={"STATE": "Fasted"},
+    show=["STATE"],
+    log=True,
+    stats=["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
+)
 (
-    ts.table(pk, id="SUBJECT", labels={"SUBJECT": "Subject"})
-    .add_part("Standard meal", where={"MEAL": "Standard"})
-    .add_model(
-        "linear",
-        value="AUC",
-        label="AUC (h*ng/mL)",
-        predictors=["SUBJECT", "STATE"],
-        classes=["SUBJECT", "STATE"],
-        reference={"STATE": "Fasted"},
-        show=["STATE"],
-        log=True,
-        stats=["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
-    )
-    .add_model(
-        "linear",
-        value="CMAX",
-        label="Cmax (ng/mL)",
-        predictors=["SUBJECT", "STATE"],
-        classes=["SUBJECT", "STATE"],
-        reference={"STATE": "Fasted"},
-        show=["STATE"],
-        log=True,
-        stats=["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
-    )
-    .add_part("High-fat meal", where={"MEAL": "High-fat"})
-    .add_model(
-        "linear",
-        value="AUC",
-        label="AUC (h*ng/mL)",
-        predictors=["SUBJECT", "STATE"],
-        classes=["SUBJECT", "STATE"],
-        reference={"STATE": "Fasted"},
-        show=["STATE"],
-        log=True,
-        stats=["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
-    )
-    .add_model(
-        "linear",
-        value="CMAX",
-        label="Cmax (ng/mL)",
-        predictors=["SUBJECT", "STATE"],
-        classes=["SUBJECT", "STATE"],
-        reference={"STATE": "Fasted"},
-        show=["STATE"],
-        log=True,
-        stats=["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
-    )
+    ts.concat({"Standard meal": standard, "High-fat meal": high_fat})
     .title(
         "Table 14.4.6", "Effect of food on the exposure", "Pharmacokinetic population"
     )

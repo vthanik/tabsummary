@@ -9,11 +9,11 @@ changes a page that nobody wanted to change. After a wanted change:
 from __future__ import annotations
 
 import os
-import runpy
 import warnings
 from pathlib import Path
 from typing import Any
 
+import polars as pl
 import pytest
 
 from tabsummary.plot.figure import Figure
@@ -25,6 +25,8 @@ NAMES = sorted(path.stem for path in EXAMPLES.glob("*.py"))
 
 def text_of(figure: Figure) -> str:
     numbers = figure.numbers
+    if isinstance(numbers, pl.DataFrame):
+        numbers = numbers.to_pandas()
     lines = [" | ".join(map(str, numbers.columns))]
     for row in numbers.head(200).itertuples(index=False):
         lines.append(
@@ -33,10 +35,8 @@ def text_of(figure: Figure) -> str:
     return f"{figure!r}\n" + "\n".join(lines)
 
 
-@pytest.mark.parametrize("name", NAMES)
-def test_an_example_prints_what_it_printed(
-    monkeypatch: pytest.MonkeyPatch, name: str
-) -> None:
+def printed_by(monkeypatch: pytest.MonkeyPatch, code: str, name: str) -> str:
+    """Everything that a program saves, as text."""
     import tabreport as tr
 
     made: list[str] = []
@@ -58,10 +58,18 @@ def test_an_example_prints_what_it_printed(
     monkeypatch.chdir(EXAMPLES)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        runpy.run_path(f"{name}.py")
-    figures = [text_of(one) for one in {id(x): x for x in drawn}.values()]
-    text = "\n\n".join(filter(None, [*made, *figures])) + "\n"
+        exec(compile(code, name, "exec"), {"__name__": "example"})
     assert made, "the program saves nothing"
+    figures = [text_of(one) for one in {id(x): x for x in drawn}.values()]
+    return "\n\n".join(filter(None, [*made, *figures])) + "\n"
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_an_example_prints_what_it_printed(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    file = EXAMPLES / f"{name}.py"
+    text = printed_by(monkeypatch, file.read_text("utf-8"), str(file))
     kept = PRINTED / f"{name}.txt"
     if os.environ.get("PRINTED") == "write":
         kept.parent.mkdir(exist_ok=True)

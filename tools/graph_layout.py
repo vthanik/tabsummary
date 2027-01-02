@@ -13,13 +13,13 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from tabsummary.plot._nouns import NOUNS
+from tabsummary.plot._nouns import COLORS, NOUNS, PURPLE
 
 HERE = Path(__file__).parent
 CODE = {
     "title": 'title("Overall survival")',
     "legend": 'legend("top")',
-    "panel_headings": 'panel_headings(bold=True)',
+    "panel_labels": "panel_labels(bold=True)",
     "axis_labels": "axis_labels(fontsize=9)",
     "tick_labels": "tick_labels(fontsize=8)",
     "axis_lines": "axis_lines(linewidth=1)",
@@ -66,12 +66,16 @@ SAYS = {
 }
 """Shorter than in the package, where it is about one figure."""
 STEPS = (
-    ("soft", "Areas", "From the whole picture down to the data"),
-    ("axis", "Axes", "Lines, ticks and what is written at them"),
-    ("dat", "Data", "What stands for the values"),
-    ("text", "Text", "Words and numbers around the plot"),
+    ("Areas", "From the whole picture down to the data"),
+    ("Axes", "Lines, ticks and what is written at them"),
+    ("Data", "What stands for the values"),
+    ("Text", "Words and numbers around the plot"),
 )
-OTHER_GROUP = ' style="--dat:#6a54ad;--datfill:#cfc5ec;--datink:#40307a"'
+BAR = (
+    "<h2></h2><a></a><p></p>"
+    '<div class="line"><pre tabindex="0"></pre><button type="button">Copy</button></div>'
+)
+"""What the bar above the picture shows of each part. The script fills it."""
 AXES = '<path class="axis0" d="M34 14V186H296"/>'
 
 
@@ -116,9 +120,10 @@ def drawings() -> tuple[list[str], list[str]]:
     out: list[str] = []
     used: dict[str, None] = {}
 
-    def g(key, family, body, more="") -> None:
+    def g(key, family, body, color="") -> None:
         used[key] = None
-        out.append(f'<g class="p {family}" data-k="{key}"{more}>{body}</g>')
+        own = f'style="--own:{color or COLORS[key]}"'
+        out.append(f'<g class="p {family}" data-k="{key}" {own}>{body}</g>')
 
     def wash(x, y, w, h) -> str:
         """Light shading that shows how far a part reaches."""
@@ -246,7 +251,7 @@ def drawings() -> tuple[list[str], list[str]]:
           + ln(f"M{X - 20} 44h20", "l fat drug") + t(X + 6, 44, "Drug", "start")
           + ln(f"M{X + 56} 44h20", "l fat two") + t(X + 82, 44, "Placebo", "start"),
           46, (right, 44))  # fmt: skip
-    named("panel_headings", "text", wash(X, 61, W, 22) + t(mid, 72, "Women"),
+    named("panel_labels", "text", wash(X, 61, W, 22) + t(mid, 72, "Women"),
           76, (right, 72))  # fmt: skip
     rows = "".join(t(mx(m), y, s) for y, row in (
         (260, (80, 71, 59, 48, 40)), (278, (78, 55, 36, 24, 15)))
@@ -264,35 +269,30 @@ def drawings() -> tuple[list[str], list[str]]:
     # Four small plots with parts of their own.
     out.append(AXES)
     for c in (96, 206):
-        look = OTHER_GROUP if c == 206 else ""
         g(
             "whiskers",
             "dat",
             hit(f"M{c} 52V174")
             + ln(f"M{c} 52V84M{c} 142V166M{c - 12} 52h24M{c - 12} 166h24")
             + (t(c + 18, 58, "Whisker", "start") if c == 96 else ""),
-            look,
         )
         g(
             "boxes",
             "dat",
             r(c - 34, 84, 68, 58, 2, "fill edge")
             + (t(c, 97, "Box") if c == 96 else ""),
-            look,
         )
         g(
             "medians",
             "dat",
             ln(f"M{c - 34} 114H{c + 34}", "l fat")
             + (t(c + 40, 114, "Median", "start") if c == 206 else ""),
-            look,
         )
         g(
             "means",
             "dat",
             f'<path class="dot" d="M{c} 122l6 6l-6 6l-6-6z"/>'
             + (t(c + 40, 131, "Mean", "start") if c == 206 else ""),
-            look,
         )
     g(
         "outliers",
@@ -306,7 +306,7 @@ def drawings() -> tuple[list[str], list[str]]:
         hit("M96 32V24H206V32") + ln("M96 32V24H206V32") + t(151, 13, "Bracket"),
     )
     g("group", "dat", t(96, 209, "Group"))
-    g("group", "dat", t(206, 209, "Group"), OTHER_GROUP)
+    g("group", "dat", t(206, 209, "Group"))
     box = svg(out, 310, 240, "Box plot")
     for i in (0, 2):
         g(
@@ -423,15 +423,16 @@ def drawings() -> tuple[list[str], list[str]]:
         shade(62 + 72 * (i % 3), 24 + 34 * (i // 3), 70, 32, one)
         for i, one in enumerate(much)) + t(97, 40, "Cell"))  # fmt: skip
     g("color_bar", "text", r(92, 104, 160, 58) + t(172, 118, "Color bar")
-      + "".join(shade(102 + 14 * i, 130, 14, 12, (i + 1) / 10) for i in range(10))
+      + f'<g style="--own:{COLORS["cells"]}">' + "".join(
+          shade(102 + 14 * i, 130, 14, 12, (i + 1) / 10) for i in range(10)) + "</g>"
       + t(102, 152, "0") + t(242, 152, "20"))  # fmt: skip
     he = svg(out, 310, 172, "Heat map")
     out.append(AXES)
     g("areas", "dat", ln("M34 14H296V74C210 60 130 50 34 14Z", "fill edge")
       + t(240, 44, "Area"))  # fmt: skip
     g("areas", "dat", ln("M34 14C130 50 210 60 296 74V186H34Z", "fill edge"),
-      OTHER_GROUP)  # fmt: skip
-    g("group", "dat", t(60, 150, "Group", "start"), OTHER_GROUP)
+      PURPLE)  # fmt: skip
+    g("group", "dat", t(60, 150, "Group", "start"))
     st = svg(out, 310, 200, "States over time")
     return [*steps, box, fo, sw, sc, he, st], [*used]
 
@@ -444,11 +445,13 @@ def graph_layout(link: Callable[[str], str]) -> str:
     for key in used:
         noun = NOUNS[key]
         code = CODE.get(key, "")
+        method = code.partition("(")[0]
         info[key] = {
             "name": noun.name,
             "says": SAYS.get(key, noun.says).replace("``", ""),
-            "code": code,
-            "link": link(code.partition("(")[0]) if code else "",
+            "line": f"plot = plot.{code}" if code else "",
+            "method": method,
+            "link": link(method) if code else "",
         }
     names = ("Box plot", "Forest plot", "Patients over time", "Scatter plot",
              "Heat map", "States over time")  # fmt: skip
@@ -457,17 +460,15 @@ def graph_layout(link: Callable[[str], str]) -> str:
         for one, name in zip(small, names, strict=True)
     )
     four = "".join(
-        f'<section style="--c:var(--{family})"><h3><i>{i}</i>{name}</h3><p>{says}</p>{one}</section>'
-        for i, ((family, name, says), one) in enumerate(
-            zip(STEPS, steps, strict=True), 1
-        )
+        f"<section><h3><i>{i}</i>{name}</h3><p>{says}</p>{one}</section>"
+        for i, ((name, says), one) in enumerate(zip(STEPS, steps, strict=True), 1)
     )
     css, js = ((HERE / f"graph_layout.{k}").read_text("utf-8") for k in ("css", "js"))
     data = json.dumps(info).replace("<", "\\u003c")
     return (
         f'<div class="graph-layout"><style>{css}</style><div class="room">'
+        f'<aside aria-label="The chosen part"><div class="now" aria-live="polite">{BAR}</div></aside>'
         f'<div class="draw"><div class="card">{four}</div></div>'
-        f'<aside aria-live="polite"></aside>'
         f'<div class="more">{more}</div></div>'
         f"<script>(() => {{const INFO={data};{js}}})()</script></div>"
     )

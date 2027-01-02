@@ -99,11 +99,9 @@ def test_levels_of_the_subject_data_wait_for_the_tables_that_have_the_column() -
     assert labels(page) == ["Week 2", "Week 10"]
 
 
-def test_each_part_uses_the_levels_that_it_has_columns_for() -> None:
-    table = by_visit().table().add_part("Start").add_count("sex")
-    table = table.add_part("Visits", data=LAB, per_subject=EACH).add_count(
-        "visit", stats="n"
-    )
+def test_each_block_uses_the_levels_that_it_has_columns_for() -> None:
+    visits = by_visit().table(LAB, per_subject=EACH).add_count("visit", stats="n")
+    table = ts.concat([by_visit().table().add_count("sex"), visits])
     said = labels(only_page(table))
     assert said.index("Week 2") < said.index("Week 10")
 
@@ -113,12 +111,12 @@ def test_levels_of_the_subject_data_keep_their_checks_where_they_are_used() -> N
     stops(lambda: by_visit().table(data, sections="visit").add_summary("value"),
           "'Week 2' of visit has 2 values in visit_n")  # fmt: skip
     stops(lambda: by_visit().table(data).add_count("visit"), "2 values in visit_n")
-    stops(lambda: by_visit().table(data).add_count(label="A", where={"visit": "x"}),
+    stops(lambda: by_visit().table(data).add_count(rows="A", where={"visit": "x"}),
           "2 values in visit_n")  # fmt: skip
     only = LAB.drop(columns="visit_n")
     stops(lambda: by_visit().table(only).add_count("visit"), "levels=", "visit_n")
     # nobody asks for the visit here
-    page = only_page(by_visit().table(only).add_count(label="Any value"))
+    page = only_page(by_visit().table(only).add_count(rows="Any value"))
     assert page.rows[0][1] == ["2 (50.0)", "1 (20.0)"]
 
 
@@ -130,11 +128,10 @@ def test_levels_of_a_table_stop_at_a_column_that_no_part_has() -> None:
     stops(lambda: alone.add_count("sex"), "levels=", "Did you mean 'sex'")
 
 
-def test_levels_of_a_table_may_belong_to_one_part() -> None:
+def test_levels_of_a_table_may_belong_to_one_step() -> None:
     table = safety().table(levels={"visit": "visit_n"})
-    table = table.add_part("Start").add_count("sex")
-    table = table.add_part("Visits", data=LAB, per_subject=EACH).add_count(
-        "visit", stats="n"
+    table = table.add_count("sex").add_count(
+        "visit", stats="n", data=LAB, per_subject=EACH
     )
     said = labels(only_page(table))
     assert said.index("Week 2") < said.index("Week 10")
@@ -184,5 +181,5 @@ def test_a_wrong_option_of_a_cox_model_stops() -> None:
 
     for wrong in ("zzz", 7, "yes", None):
         stops(lambda w=wrong: cox(robust=w), "robust", "True")  # type: ignore[misc]
-    stops(lambda: cox(strata=7), "strata", "name of a column")
+    stops(lambda: cox(strata=7), "strata", "name of a variable")
     only_page(cox(robust=False))

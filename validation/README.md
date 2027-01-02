@@ -120,7 +120,6 @@ are the ones to know:
   error of a Cox model with several rows per person. SAS and R agree with us on both.
 - Six standard errors in table 14-3.11 of the study differ from ours by up to 0.014%. The report is of
   2006. SAS of today, with the same program and data and stricter limits, gives our numbers.
-
 - In an MMRM, R differs from SAS in seven p-values of tests with several degrees of freedom. Ours are
   those of SAS.
 
@@ -153,8 +152,9 @@ correction for adjusted means. Change of the score at week 24, analysis of covar
   likelihood. For some it uses another formula on purpose. The report lists every one.
 - scipy is not independent of us. We use it for the normal, t, F and chi-square distributions and to
   search for the best fit, so an error there would be in both columns. SAS and R are independent.
-- 1452 of the 4879 Python cells are empty. No Python package here has the model of repeated visits
-  (MMRM), or the exact test of Fisher for more than two groups. Each empty cell gives its reason.
+- 2684 of the 6111 Python cells are empty. For 2196 of them we asked no Python package. For most of the
+  others the Python packages that we used have no method, such as the model of repeated visits (MMRM) or
+  the exact test of Fisher for more than two groups. Each empty cell gives its reason.
 - From the study report we left out the tables of laboratory means (14-6.01), of shifts (14-6.05), of
   vital signs, and the survival figure. For the laboratory ranges we begin with the counts that the
   report prints, not with the data.

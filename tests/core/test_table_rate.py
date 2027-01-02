@@ -69,9 +69,9 @@ def value(made: Any, statistic: str, **where: Any) -> float:
 
 def test_words() -> None:
     names = [*inspect.signature(ts.Table.add_rate).parameters]
-    assert names == ["self", "variables", "inside", "rows", "label", "count",
-                     "time", "time_unit", "until", "per", "stats", "where",
-                     "at_least", "sort"]  # fmt: skip
+    assert names == ["self", "variables", "inside", "rows", "label",
+                     "count", "time", "time_unit", "until", "per", "stats", "where",
+                     "at_least", "sort", "data", "per_subject", "sections"]  # fmt: skip
 
 
 @pytest.mark.parametrize(
@@ -112,7 +112,7 @@ def test_the_example_of_the_help() -> None:
 
 def test_until_acts_for_each_row_alone() -> None:
     page = only_page(
-        table().add_rate(label="Any", **FIRST).add_rate("term", inside="class", **FIRST)
+        table().add_rate(rows="Any", **FIRST).add_rate("term", inside="class", **FIRST)
     )
     # Any: 10 + 20 + 5 + 100 = 135 days, and 5 + 50 + 40 + 100 + 450 = 645
     assert row(page, "Any") == ["29.63", "6.20"]
@@ -163,13 +163,13 @@ def test_an_event_after_the_end_uses_the_whole_time() -> None:
     assert f"{note} They do not shorten the time at risk." in page.notes
     # On the last day itself it is not late: S07 has Headache on day 250
     assert "after the end" not in everything(only_page(table().add_rate(**{
-        **FIRST, "label": "Headache", "where": {"term": "Headache"}
+        **FIRST, "rows": "Headache", "where": {"term": "Headache"}
     })))  # fmt: skip
 
 
 def test_an_event_of_two_steps_is_noted_once() -> None:
     late = DAYS.assign(day=DAYS["day"].where(DAYS.index != 11, 260))
-    made = study().table(late).add_rate(label="Any", **FIRST).add_rate("term", **FIRST)
+    made = study().table(late).add_rate(rows="Any", **FIRST).add_rate("term", **FIRST)
     notes = [n for n in only_page(made).notes if "after the end" in n]
     assert notes == [
         "1 event after the end of days: included. They do not shorten the time at risk."
@@ -230,7 +230,7 @@ def test_the_time_must_be_known_for_all_subjects() -> None:
     stops(
         lambda: table().add_rate("term", **{**FIRST, "time": "day"}),
         "day stands in the records only",
-        "column of ts.subject_data",
+        "variable of ts.subject_data",
     )
 
 
@@ -242,7 +242,7 @@ def test_a_time_that_is_none() -> None:
     stops(lambda: table().add_rate("term", **{**FIRST, "time": "sex"}), "numeric")
     stops(
         lambda: table().add_rate("term", **{**FIRST, "time": "dayz"}),
-        "no column 'dayz'",
+        "no variable 'dayz'",
     )
     other = DAYS.assign(days=1)
     stops(lambda: study().table(other).add_rate("term", **FIRST), "different values")
@@ -358,7 +358,7 @@ def test_the_intervals_of_the_validation(method: str, events: int) -> None:
     )
     made = ts.subject_data(subjects, id="id")
     made = made.table(records, levels={"term": ["Rash", "Cough"]}).add_rate(
-        label="Rash", where={"term": "Rash"}, count="events", time="years",
+        rows="Rash", where={"term": "Rash"}, count="events", time="years",
         time_unit="years",
         stats=[f"rate ({method} ci)", f"rate (90% {method} ci)"],
     )  # fmt: skip
@@ -395,7 +395,7 @@ def test_the_numbers_say_what_a_rate_is_made_of() -> None:
 
 
 def test_subjects_beside_the_rate_are_a_percentage_of_n() -> None:
-    made = table(columns=["arm", "statistics"])
+    made = table(columns=["arm", ts.STATS])
     page = only_page(
         made.add_rate("term", **{**FIRST, "stats": ["n (%)", "events", "{rate:.2f}"]})
     )
@@ -426,7 +426,7 @@ def test_the_other_steps_show_the_way() -> None:
 
 
 def test_one_row_with_a_rule() -> None:
-    page = only_page(table().add_rate(label="Serious", where={"serious": "Y"}, **FIRST))
+    page = only_page(table().add_rate(rows="Serious", where={"serious": "Y"}, **FIRST))
     # S01 day 40: 40 + 200 + 300 + 400 = 940; S06 day 50: 50 + 50 + 250 + 350 + 450
     assert row(page, "Serious") == ["1.06", "0.87"]
 
@@ -442,7 +442,7 @@ def test_sections_pages_and_a_total() -> None:
 
 
 def test_subgroups_start_with_all_subjects() -> None:
-    page = only_page(table(subgroups="sex").add_rate(label="Any", **FIRST))
+    page = only_page(table(subgroups="sex").add_rate(rows="Any", **FIRST))
     # F: 10 + 20 = 30, 5 + 50 + 40 = 95; M: 5 + 100 = 105, 100 + 450 = 550
     found = [cells for label, cells in page.rows if label.strip() == "Any"]
     assert found == [["29.63", "6.20"], ["66.67", "31.58"], ["19.05", "1.82"]]
@@ -498,14 +498,14 @@ def test_periods_of_a_crossover() -> None:
 
 
 def test_a_table_without_events() -> None:
-    stops(lambda: study().table().add_rate(label="Any", **ALL), "has no events")
+    stops(lambda: study().table().add_rate(rows="Any", **ALL), "has no events")
     ill = TIMES.assign(ill=["y", "n"] * 5)
-    made = study(ill).table().add_rate(label="Ill", where={"ill": "y"}, **ALL)
+    made = study(ill).table().add_rate(rows="Ill", where={"ill": "y"}, **ALL)
     assert row(only_page(made), "Ill") == ["2.00", "2.40"]  # S01, S03 | S05, S07, S09
 
 
 def test_no_name_and_no_text() -> None:
-    stops(lambda: table().add_rate(**FIRST), r"add_rate\(label=\"Any adverse event\"")
+    stops(lambda: table().add_rate(**FIRST), r"add_rate\(rows=\"Any adverse event\"")
 
 
 def test_missing_values_have_a_row() -> None:
@@ -531,12 +531,12 @@ def test_many_combinations_count_nobody_twice() -> None:
     for place_, (names, outer), of, pick in product(
         places,
         [((), None), (("term",), "class"), (("sev",), None), (("sex",), None)],
-        ["N", "with a record", "row", "sex", "sev"],
+        [ts.N, ts.WITH_RECORD, ts.ROW, "sex", "sev"],
         [["MILD", "MODERATE", "SEVERE"], "each"],
     ):
         words = {"percent_of": of, "per_subject": {"sev": pick}, **place_}
         for until in ("day", None):
-            step = {**FIRST, "label": "Any", "until": until, "stats": stats}
+            step = {**FIRST, "rows": "Any", "until": until, "stats": stats}
             step["inside"] = outer
             try:
                 data = table(**words).add_rate(*names, **step).numbers
@@ -587,7 +587,7 @@ def test_polars_gives_the_same() -> None:
 def test_a_step_does_not_change_the_table_before_it() -> None:
     first = table().add_rate("term", **FIRST)
     before = content(first)
-    first.add_rate(label="Any", **ALL)
+    first.add_rate(rows="Any", **ALL)
     assert content(first) == before
     assert place(only_page(first), "Drug") == 1
 
@@ -607,9 +607,9 @@ def test_the_limit_and_the_order_are_those_of_a_count(words: dict[str, Any]) -> 
         {"at_least": "40%"},
         {"at_least": 3},
         {"at_least": lambda one: one.percent["Drug"] > one.percent["Placebo"]},
-        {"sort": "frequency"},
+        {"sort": ts.FREQUENCY},
         {"sort": "Placebo"},
-        {"at_least": "55%", "sort": "frequency"},
+        {"at_least": "55%", "sort": ts.FREQUENCY},
     ):
         for outer in (None, "class"):
             shown = {"stats": "events"} if words["count"] == "events" else {}
@@ -630,7 +630,7 @@ def test_a_limit_changes_no_rate_and_a_note_says_it() -> None:
 
 
 def test_a_wrong_limit_stops() -> None:
-    stops(lambda: table().add_rate(label="Any", at_least="5%", **FIRST), "add_rate")
-    stops(lambda: table().add_rate(label="Any", sort="frequency", **FIRST), "add_rate")
+    stops(lambda: table().add_rate(rows="Any", at_least="5%", **FIRST), "add_rate")
+    stops(lambda: table().add_rate(rows="Any", sort=ts.FREQUENCY, **FIRST), "add_rate")
     stops(lambda: table().add_rate("term", at_least="many", **FIRST), "at_least=")
     stops(lambda: order(table().add_rate("term", sort="Drugg", **FIRST)), "Drug")

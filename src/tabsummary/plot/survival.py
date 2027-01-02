@@ -37,8 +37,10 @@ def survival(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     at: float | Sequence[float] | str | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
@@ -62,16 +64,20 @@ def survival(
 
     Args:
         data: Data frame with one row for each subject.
-        time: Column with the time to the event, or to the last contact for subjects
+        time: Variable with the time to the event, or to the last contact for subjects
             without the event.
         event: Condition that defines the event, for example ``event={"died": 1}``. All
             other subjects are censored.
-        by: Column with the groups. Each gets a curve.
-        id: Column that identifies the subject.
+        by: Variable with the groups. Each gets a curve.
+        id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"PARAMCD": "OS"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         at: Time, or list of times, at which the legend shows the percent without the
             event with its interval, in the unit of the axis, for example
             ``at=[12, 24]``.
@@ -79,8 +85,8 @@ def survival(
         show_in: Unit to convert the times to. Requires ``time_unit``. A month has
             30.4375 days.
         one_minus: If ``True``, draws the percent with the event, which rises from 0%.
-        empty: Meaning of an empty cell in the column of ``event``. ``"no"``: the event
-            did not occur.
+        empty: Meaning of an empty cell in the variable of ``event``. ``"no"``: the
+            event did not occur.
         method: Transformation for the confidence intervals of the curve and the median.
         confidence: Confidence level of all intervals, between 0 and 1. Default: 0.95.
             It can also stand in a word: ``.add_stats("median (90% ci)")``.
@@ -88,13 +94,13 @@ def survival(
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects.
-        labels: Labels for your columns.
+        labels: Labels for your variables.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist.
+        InputError: A variable, a group or a value does not exist.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -424,7 +430,6 @@ def _spec(
         )
     about = _about(ask, compared, how, ref, [*at], one_minus)
     censored = any(c.censored.sum() for c in curves.values())
-    many = "1 group" if len(names) == 1 else f"{len(names)} groups"
     both = '"hazard ratio (ci)", "p-value", to="Placebo"'
     need = f"a comparison. Write .add_comparison({both})"
     return Spec(
@@ -449,7 +454,8 @@ def _spec(
         ),
         below=Below(_times.AT_RISK, count, names, ("at risk",)),
         notes=_times.in_order([*notes, *about]),
-        alt=f"Kaplan-Meier curves of {times.label}, {many}" if curves else "No data",
+        alt=f"Kaplan-Meier curves, {x.label}, {_read.groups_text(names)}"
+        if curves else "No data",
         numbers=tuple(
             r for v in lines for r in _rows(v.curve, v.panel, v.name, one_minus)
         ),

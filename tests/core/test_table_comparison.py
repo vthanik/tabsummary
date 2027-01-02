@@ -295,7 +295,7 @@ def test_a_column_that_holds_other_columns_takes_no_part() -> None:
     assert row(page, "age")[3:] == welch(AGE["Drug"], AGE["Placebo"])
     stops(
         lambda: table.add_comparison("p-value", to="Placebo", groups="Anybody"),
-        "groups=", "takes no part",
+        "groups=", "subjects of 'Placebo' too",
     )  # fmt: skip
 
 
@@ -311,7 +311,7 @@ def test_only_some_treatments() -> None:
 
 
 def test_the_level_and_the_method_of_the_interval_stand_in_the_word() -> None:
-    table = safety().table().add_count(label="Women", where={"sex": "F"})
+    table = safety().table().add_count(rows="Women", where={"sex": "F"})
     page = compared(table, "difference (90% wald ci)")
     a, b = 3 / 5, 2 / 4
     half = stats.norm.ppf(0.95) * np.sqrt(a * (1 - a) / 5 + b * (1 - b) / 4)
@@ -322,7 +322,7 @@ def test_the_level_and_the_method_of_the_interval_stand_in_the_word() -> None:
 
 
 def test_the_usual_interval_is_named() -> None:
-    table = safety().table().add_count(label="Women", where={"sex": "F"})
+    table = safety().table().add_count(rows="Women", where={"sex": "F"})
     assert "Newcombe interval" in " ".join(compared(table).notes)
 
 
@@ -387,11 +387,12 @@ def test_a_comparison_may_stand_before_the_rows() -> None:
     assert content(between) == content(last)
 
 
-def test_a_comparison_holds_for_all_parts() -> None:
-    table = safety().table().add_comparison("p-value", to="Placebo")
-    table = table.add_part("People").add_summary("age", stats="mean")
-    table = table.add_part("Events", data=EVENTS).add_count("term")
-    page = only_page(table)
+def test_a_comparison_holds_for_all_blocks() -> None:
+    table = ts.concat({
+        "People": safety().table().add_summary("age", stats="mean"),
+        "Events": safety().table(EVENTS).add_count("term"),
+    })  # fmt: skip
+    page = only_page(table.add_comparison("p-value", to="Placebo"))
     assert row(page, "age")[-1] == welch(AGE["Drug"], AGE["Placebo"])[1]
     assert row(page, "Rash")[-1] != ""
 
@@ -489,7 +490,7 @@ def test_the_adjusted_mean_is_a_row_below_the_mean() -> None:
 
 
 def test_strata_are_named_and_stand_in_the_model() -> None:
-    table = safety().table().add_count(label="Asian", where={"race": "Asian"})
+    table = safety().table().add_count(rows="Asian", where={"race": "Asian"})
     page = compared(table, "p-value", strata="sex")
     # expected and variance of Drug x Asian: (1 of 5, 3 Drug) in F, (2 of 4, 2) in M
     hits, mean = 2, 3 * 1 / 5 + 2 * 2 / 4
@@ -501,14 +502,14 @@ def test_strata_are_named_and_stand_in_the_model() -> None:
 
 def test_a_stratum_with_one_treatment_is_named() -> None:
     """Stage IV has nobody with Placebo, so it says nothing about the treatments."""
-    table = safety().table().add_count(label="Asian", where={"race": "Asian"})
+    table = safety().table().add_count(rows="Asian", where={"race": "Asian"})
     page = compared(table, "p-value", strata="stage")
     assert "Excluded: 1 stratum with only one group (weight 0)." in page.notes
 
 
 def test_a_subject_without_a_stratum_is_named() -> None:
     """S04 has no race."""
-    table = safety().table().add_count(label="Women", where={"sex": "F"})
+    table = safety().table().add_count(rows="Women", where={"sex": "F"})
     page = compared(table, "p-value", strata="race")
     said = "Excluded from the comparison: 1 subject with a missing stratum."
     assert said in page.notes
@@ -529,7 +530,7 @@ def test_words_that_do_not_fit_stop(said: dict[str, Any], says: str) -> None:
 
 
 def test_a_wrong_column_stops_at_the_call() -> None:
-    with pytest.raises(InputError, match="covariates=: there is no column 'bmi'"):
+    with pytest.raises(InputError, match="covariates=: there is no variable 'bmi'"):
         ages().add_comparison("p-value", covariates="bmi")
 
 
@@ -587,7 +588,7 @@ def test_a_comparison_uses_the_subjects_at_risk() -> None:
 
 def test_a_comparison_uses_the_percentages_of_the_cell() -> None:
     """S04 has no race: 1 of 3 against 2 of 5."""
-    table = safety().table().add_count("race", percent_of="non-missing")
+    table = safety().table().add_count("race", percent_of=ts.NON_MISSING)
     page = compared(table, "difference")
     assert row(page, "Asian")[2] == f"{100 * (2 / 5 - 1 / 3):.1f}"
 
@@ -596,9 +597,9 @@ def test_percentages_of_a_row_have_no_difference() -> None:
     """2 of 5 women have Placebo and 3 have Drug: the two add up to 100 %."""
     people = SUBJECTS[SUBJECTS["safe"] == "Y"]
     table = ts.table(people, id="id", columns="arm")
-    table = table.add_count("sex", percent_of="row")
+    table = table.add_count("sex", percent_of=ts.ROW)
     stops(lambda: table.add_comparison("difference (ci)", to="Placebo"),
-          'percent_of="row"', "p-value")  # fmt: skip
+          'percent_of=ts.ROW', "p-value")  # fmt: skip
     p = stats.chi2_contingency([[2, 2], [3, 2]], correction=False).pvalue
     assert row(compared(table, "p-value"), "sex")[-1] == f"{p:.3f}"
 
@@ -751,6 +752,6 @@ def test_explain_names_the_treatments_the_test_and_the_numbers() -> None:
 @pytest.mark.parametrize("word", ["pval", "pvalue", "p_value", "P-value", "p"])
 def test_each_usual_spelling_of_the_p_value_works(word: str) -> None:
     data = pd.DataFrame({"arm": list("aabb"), "x": [1.0, 2.0, 4.0, 6.0]})
-    table = ts.table(data, id="row", columns="arm").add_summary("x")
+    table = ts.table(data, id=ts.ROW, columns="arm").add_summary("x")
     said, usual = (table.add_comparison(w).numbers for w in (word, "p-value"))
     pd.testing.assert_frame_equal(said, usual)

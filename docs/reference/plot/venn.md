@@ -25,10 +25,10 @@
 :   Two or three sets. For more, use [`ts.plot.upset`](upset.md). The first is at the left, the second at the right
     and the third below.
 
-    - A column whose values are the sets, for example `sets="AEDECOD"`, the name of the adverse event.
+    - A variable whose values are the sets, for example `sets="AEDECOD"`, the name of the adverse event.
       Each value of a subject has its own row. Requires `id`. Select two or three values with
       `levels`.
-    - A list of columns, for example `sets=["smokes", "low_weight"]`. They contain yes and no, Y and N,
+    - A list of variables, for example `sets=["smokes", "low_weight"]`. They contain yes and no, Y and N,
       True and False, or 1 and 0. An empty cell counts as no, and a note says so.
     - A dictionary with a name and a condition for each set, for example `sets={"Itching": {"AEDECOD":
       "Pruritus"}, "Rash": {"AEDECOD": "Rash"}}`. A subject belongs to the set if at least one row
@@ -37,7 +37,7 @@
     Conditions are written as in `where`, for example `{"AEDECOD": ["Rash", "Pruritus"]}` or
     `{"AGE": ">=80"}`. They can also refer to another data frame, for example the one with the
     medications: `{"data": adcm, "where": {"CMDECOD": "Acetylsalicylic acid"}}`. Add `"id"` if its
-    subject column has another name.
+    subject variable has another name.
 
 ## Examples
 
@@ -55,9 +55,9 @@ adcm = pd.read_csv("data/adcm.csv")
 births = pd.read_csv("data/births.csv")
 ```
 
-### `sets=`: yes/no columns
+### `sets=`: yes/no variables
 
-One row for each subject, and one column for each set:
+One row for each subject, and one variable for each set:
 
 ```python
 ts.plot.venn(
@@ -68,14 +68,14 @@ ts.plot.venn(
 )
 ```
 
-### `sets=`: a column whose values are the sets
+### `sets=`: a variable whose values are the sets
 
 A subject has one row for each adverse event. `levels` selects two or three of the events:
 
 ```python
 ts.plot.venn(
     adae,
-    "AEDECOD",
+    sets="AEDECOD",
     id="USUBJID",
     where={"TRTEMFL": "Y"},
     levels={"AEDECOD": ["Pruritus", "Erythema"]},
@@ -90,7 +90,7 @@ those without one are counted below the circles:
 everybody = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
 everybody.plot.venn(
     adae,
-    "AEDECOD",
+    sets="AEDECOD",
     where={"TRTEMFL": "Y"},
     levels={"AEDECOD": ["Pruritus", "Erythema", "Rash"]},
     labels={"AEDECOD": "Adverse event"},
@@ -105,7 +105,7 @@ The key is the name of the set, and the value its condition. A list selects any 
 itching = {"AEDECOD": ["Pruritus", "Application site pruritus"]}
 redness = {"AEDECOD": ["Erythema", "Application site erythema"]}
 everybody.plot.venn(
-    adae, {"Itching": itching, "Redness": redness}, where={"TRTEMFL": "Y"}
+    adae, sets={"Itching": itching, "Redness": redness}, where={"TRTEMFL": "Y"}
 )
 ```
 
@@ -114,7 +114,11 @@ A condition can also apply to the subjects themselves, such as their age:
 ```python
 everybody.plot.venn(
     adae,
-    {"Itching": itching, "Redness": redness, "80 years or older": {"AGE": ">=80"}},
+    sets={
+        "Itching": itching,
+        "Redness": redness,
+        "80 years or older": {"AGE": ">=80"},
+    },
     where={"TRTEMFL": "Y"},
 )
 ```
@@ -122,12 +126,13 @@ everybody.plot.venn(
 ### `sets=`: sets from another data frame
 
 `"data"` is the data frame, and `"where"` selects its rows. This figure shows how many subjects
-with dizziness took aspirin:
+with dizziness took aspirin. `sets` is the second parameter, so its name can be left out, as in the next
+examples:
 
 ```python
 everybody.plot.venn(
     adae,
-    {
+    sets={
         "Dizziness": {"AEDECOD": "Dizziness"},
         "Took aspirin": {"data": adcm, "where": {"CMDECOD": "Acetylsalicylic acid"}},
     },
@@ -150,7 +155,9 @@ safety = ts.subject_data(
 safety.plot.venn(adae, {"Itching": itching, "Redness": redness}, where={"TRTEMFL": "Y"})
 ```
 
-`levels` can also combine groups:
+### `levels=`: combine groups
+
+A group of `levels` that contains others has its own circles, beside theirs:
 
 ```python
 safety.plot.venn(
@@ -228,7 +235,7 @@ everybody.plot.venn(
 )
 ```
 
-A list requires columns with yes and no:
+A list requires variables with yes and no:
 
 ```{.python .error}
 ts.plot.venn(births, ["smokes", "race"], id="mother")

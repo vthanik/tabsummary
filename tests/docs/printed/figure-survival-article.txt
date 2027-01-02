@@ -2,7 +2,7 @@
   Figure 4
   Survival with advanced lung cancer
 
-Kaplan-Meier curves of days, months, 2 groups, 7.2 x 5.12 inches
+Kaplan-Meier curves, Time (months), 2 groups: Men, Women, 7.2 x 5.14 inches
 Kaplan-Meier estimates with 95% CI (log-log method).
 Hazard ratio: Cox model, Efron method for ties, Wald interval.
 p-value: log-rank test.

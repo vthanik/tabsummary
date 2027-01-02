@@ -148,7 +148,7 @@ def test_without_columns_all_with_a_gap() -> None:
     assert plot.numbers.query("kind == 'column'")["missing"].unique().tolist() == [
         "y", "a", "b",
     ]  # fmt: skip
-    assert "Not shown: 2 columns with no missing values." in plot.notes
+    assert "Not shown: 2 variables with no missing values." in plot.notes
     assert faults(plot._layout_of()) == []
 
 
@@ -226,9 +226,9 @@ def test_wrong_questions() -> None:
         ts.plot.missing(pd.concat([data, data]), ["a"], id="id")
     with pytest.raises(InputError, match="no value is missing"):
         ts.plot.missing(data[["id", "x"]], id="id")
-    with pytest.raises(InputError, match="one column"):
+    with pytest.raises(InputError, match="one variable"):
         ts.plot.missing(LABS, ["value", "low"], x="week", id="id")
-    with pytest.raises(InputError, match="each column once"):
+    with pytest.raises(InputError, match="each variable once"):
         ts.plot.missing(data, ["a", "a"], id="id")
     with pytest.raises(InputError, match="most="):
         ts.plot.missing(data, ["a"], id="id", most=0)

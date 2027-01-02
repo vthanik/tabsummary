@@ -35,4 +35,4 @@ Blood and lymphatic system disorders
     n (%)
     Number of serious events                   2            1          3
 ───────────────────────────────────────────────────────────────────────────────
-… and 72 more rows. A file from .save() holds all of them.
+… and 48 more rows. A file from .save() holds all of them.

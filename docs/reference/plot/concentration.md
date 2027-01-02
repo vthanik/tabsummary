@@ -22,11 +22,11 @@
     `where`.
 
 `y`
-:   Numeric column with the concentration, for example `"AVAL"`. A text such as `<BLQ` cannot stand
+:   Numeric variable with the concentration, for example `"AVAL"`. A text such as `<BLQ` cannot stand
     there. Leave the cell empty, and name the text in `below_where`.
 
 `x`
-:   Column with the planned time after the dose, for example 0.5, 1 and 2 hours. Do not use the actual
+:   Variable with the planned time after the dose, for example 0.5, 1 and 2 hours. Do not use the actual
     time of the sample: it differs between the subjects, so there would be no means.
 
 `stats`
@@ -78,23 +78,29 @@ adpc = pd.read_csv("data/adpc.csv")
 
 ### `y=`, `x=` and `by=`: the mean over time
 
-`y` is the column with the concentration, `x` the column with the planned time, and `by` the column with
+`y` is the variable with the concentration, `x` the variable with the planned time, and `by` the variable with
 the groups. With `id`, it is checked that a subject has one value at each time:
 
 ```python
-tablets = {
-    "y": "LEVEL",
-    "x": "HOUR",
-    "id": "SUBJECT",
-    "by": "FORM",
-    "labels": {"HOUR": "Hours after the first dose", "LEVEL": "Drug (ng/mL)"},
-}
-first_day = {"where": {"HOUR": "<=12"}}
-ts.plot.concentration(twodoses, **tablets, **first_day)
+names = {"HOUR": "Hours after the first dose", "LEVEL": "Drug (ng/mL)"}
+ts.plot.concentration(
+    twodoses,
+    y="LEVEL",
+    x="HOUR",
+    by="FORM",
+    id="SUBJECT",
+    where={"HOUR": "<=12"},
+    labels=names,
+)
 ```
 
 The error bars are one standard deviation long in each direction. The axis starts at 0. A bar that would
-go below it has an arrow.
+go below it has an arrow. The next examples use the same words, so they stand in a dictionary once:
+
+```python
+tablets = {"y": "LEVEL", "x": "HOUR", "by": "FORM", "id": "SUBJECT", "labels": names}
+first_day = {"where": {"HOUR": "<=12"}}
+```
 
 ### `.y_axis(scale="log")`: a log axis
 
@@ -122,14 +128,16 @@ patients = ts.subject_data(
     levels={"TRT01A": ["Low Dose", "High Dose"]},
     labels={"HOUR": "Hours after the dose", "AVAL": "Concentration (ug/mL)"},
 )
-low = {"y": "AVAL", "x": "HOUR", "limit": 0.2, "where": {"HOUR": "<=16"}}
-half = patients.plot.concentration(adpc, **low, below="half").y_axis(scale="log")
+half = patients.plot.concentration(
+    adpc, "AVAL", x="HOUR", where={"HOUR": "<=16"}, limit=0.2, below="half"
+).y_axis(scale="log")
 half
 ```
 
 `"zero"` uses 0. The mean of the low dose at hour 16 is then 0:
 
 ```python
+low = {"y": "AVAL", "x": "HOUR", "where": {"HOUR": "<=16"}, "limit": 0.2}
 patients.plot.concentration(adpc, **low, below="zero").y_axis(scale="log")
 ```
 
@@ -196,7 +204,7 @@ ts.plot.concentration(twodoses, **tablets, **after, stats="median (q1, q3)")
 ts.plot.concentration(twodoses, **tablets, **after, stats="mean")
 ```
 
-### `intervals="upper"`: only the upper half of the error bars
+### `intervals=`: only the upper half of the error bars
 
 ```python
 ts.plot.concentration(twodoses, **tablets, **first_day, intervals="upper")
@@ -212,7 +220,9 @@ ts.plot.concentration(twodoses, **tablets, **first_day).bands()
 
 On a log axis, an area with a lower limit of 0 or below goes down to the edge of the plot, and a note says so.
 
-### The confidence level
+### `stats=`: the confidence level
+
+Write it before `ci`:
 
 ```python
 ts.plot.concentration(twodoses, **tablets, **after, stats="geometric mean (90% ci)")
@@ -266,7 +276,7 @@ ts.plot.concentration(twodoses, **tablets, **first_day).intervals(visible=False)
 patients.plot.concentration(adpc, **low)
 ```
 
-The column must hold numbers. Leave the cell of a text empty, and use `below_where`:
+The variable must hold numbers. Leave the cell of a text empty, and use `below_where`:
 
 ```{.python .error}
 patients.plot.concentration(adpc, "AVALC", x="HOUR")

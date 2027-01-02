@@ -33,7 +33,7 @@ FAVORS = ("Drug better", "Placebo better")
 def draw(data=ROWS, **more):
     said = {
         "label": "name", "estimate": "hr", "low": "from", "high": "to",
-        "heading": "part", "measure": "Hazard ratio",
+        "sections": "part", "measure": "Hazard ratio",
     }  # fmt: skip
     return ts.plot.forest(data, **{**said, **more})
 
@@ -68,7 +68,7 @@ def test_the_estimates_of_a_frame_are_drawn_as_they_are(engine):
     same(plot.numbers, ROWS.set_axis(["part", "label", "estimate", "low", "high", "n",
                                       "p"], axis=1))  # fmt: skip
     assert [*plot.numbers["label"]] == [*ROWS["name"]]
-    assert [*plot.numbers["heading"]] == ["", "Sex", "Sex", "Region", "Region"]
+    assert [*plot.numbers["section"]] == ["", "Sex", "Sex", "Region", "Region"]
     lines, points = marks(plot, "intervals"), marks(plot, "points")
     assert [float(m.x[0]) for m in points] == [0.71, 0.65, 0.78, 0.7]
     assert [(float(m.x[0]), float(m.x2[0])) for m in lines] == [
@@ -265,7 +265,7 @@ def test_the_level_of_the_limits_stands_in_the_measure():
         draw(measure="Hazard ratio (ci)", confidence=0.9)
     people = pd.DataFrame({"id": range(40), "arm": ["A", "B"] * 20, "x": range(40)})
     table = ts.table(people, id="id", columns="arm").add_count(
-        where={"x": ">9"}, label="Old"
+        where={"x": ">9"}, rows="Old"
     )
     table = table.add_comparison("risk ratio (ci)", to="A")
     same = ts.plot.forest(table, measure="HR (95% ci)")
@@ -285,11 +285,14 @@ def test_a_decimal_comma_leaves_other_texts_alone():
 @pytest.mark.parametrize(
     ("more", "message"),
     [
-        ({"label": None}, "name the column with label="),
+        ({"label": None}, "name the variable with label="),
         ({"estimate": "hrr"}, "'hr'"),
         ({"favors": "Drug"}, "favors=: write two texts"),
         ({"overall": "All"}, "overall=: no row has the name 'All'"),
-        ({"heading": None, "data": pd.concat([ROWS, ROWS])}, "two rows 'All patients'"),
+        (
+            {"sections": None, "data": pd.concat([ROWS, ROWS])},
+            "two rows 'All patients'",
+        ),
         ({"data": ROWS.iloc[[1, 3, 2]]}, "Sort the data by part first"),
         ({"data": ROWS.assign(hr=2)}, "does not lie between its limits"),
         ({"weight": "n", "data": ROWS.assign(n=-1)}, "an amount is negative"),

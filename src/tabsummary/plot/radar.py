@@ -10,6 +10,7 @@ from narwhals.stable.v2.typing import IntoDataFrame
 
 from .._errors import InputError
 from .._groups import many
+from .._package_words import FigurePercentWord, N, SortRule
 from . import _axes
 from ._colors import styles
 from ._layout import EVERYBODY
@@ -32,16 +33,18 @@ def radar(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     at_least: int | str | None = None,
-    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    sort: SortRule | Mapping[str, SortRule] | None = None,
     ascending: bool
     | Sequence[bool]
     | Mapping[str, bool | Sequence[bool]]
     | None = None,
     at_risk: Mapping[str, Mapping[str, Any]] | None = None,
-    percent_of: str = "N",
+    percent_of: str | FigurePercentWord = N,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     total: bool | str = False,
@@ -61,38 +64,43 @@ def radar(
         data: Data frame with one row for each event, or with one row for each subject.
             For events, the figure also needs all subjects, from ``ts.subject_data`` or
             with ``id`` and ``out_of``.
-        column: Column to count, for example ``"AEDECOD"``. Each value has a spoke,
+        column: Variable to count, for example ``"AEDECOD"``. Each value has a spoke,
             clockwise from the top. At least 3 are needed.
-        by: Column with the groups, for example ``"TRT01A"``. Each has its line.
-        id: Column that identifies the subject, for example ``"USUBJID"``. A subject
+        by: Variable with the groups, for example ``"TRT01A"``. Each has its line.
+        id: Variable that identifies the subject, for example ``"USUBJID"``. A subject
             with the same event several times is counted once.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        panels: Column that splits the figure, one plot for each value, for example
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value, for example
             ``"SEX"``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         at_least: Shows only events that reach this frequency in at least one group: a
             percent, ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the spokes, as in ``bars``: ``"subjects"``, ``"events"``,
-            ``"alphabet"``, or the name of a group. Default: the order of ``levels``, or
-            most subjects first.
+        sort: Order of the spokes, as in ``bars``: ``ts.FREQUENCY``, ``ts.EVENTS``,
+            ``ts.ALPHABET``, or the name of a group. Default: the order of ``levels``,
+            or most subjects first. ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS``
+            counts all events.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
-        percent_of: What 100% is: ``"N"``, ``"with a record"``, or a column of the
+        percent_of: What 100% is: ``ts.N``, ``ts.WITH_RECORD``, or a variable of the
             subjects.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the spokes, groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"AEDECOD": "Adverse event"}``.
+        labels: Labels for your variables, for example ``{"AEDECOD": "Adverse event"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or there are fewer than
-            3 spokes.
+        InputError: A variable, a group or a value does not exist, or there are fewer
+            than 3 spokes.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts

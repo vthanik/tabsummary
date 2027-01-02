@@ -71,7 +71,7 @@ NAMES: dict[str, tuple[str, str]] = {
 DECIMAL_NAMES = [name for name, (_, kind) in NAMES.items() if kind != WHOLE]
 """Statistics of a table with decimals, for ``.precision()``."""
 MEASURED = (CENTRE, SPREAD, SAME, "cv")
-"""Kinds of numbers that come from a column of numbers."""
+"""Kinds of numbers that come from a variable of numbers."""
 COUNTED = (
     "n", "N", "percent", "events", "rate", "event rate", "at risk", "years",
     "cumulative n", "cumulative percent",
@@ -137,6 +137,8 @@ class Pattern:
     text: str
     parts: tuple[str | Slot, ...]
     own_label: str | None = None
+    named: bool = False
+    """The user wrote ``own_label``, ``"Average: {mean}"``."""
     call: Callable[..., Any] | None = None
     """A function of the user."""
     below: bool = False
@@ -149,7 +151,7 @@ class Pattern:
     method: str | None = None
     """The interval of a percentage or a rate: ``"% (95% exact ci)"``."""
     given: bool = False
-    """Its names are columns of a data frame with finished numbers."""
+    """Its names are variables of a data frame with finished numbers."""
 
     @property
     def slots(self) -> tuple[Slot, ...]:
@@ -179,6 +181,10 @@ class Pattern:
 
     def label(self, confidence: float = 0.95) -> str:
         """The name of the row: ``"Mean (SD)"``."""
+        text = self._label(confidence)
+        return StatName(text, "", text, self.named)
+
+    def _label(self, confidence: float) -> str:
         if self.own_label is not None:
             return self.own_label
         alone = len(self.slots) > 1 and "percent" not in self.names
@@ -197,9 +203,34 @@ class Pattern:
         return text if re.match(r"[nNr]\b", text) else text[:1].upper() + text[1:]
 
 
+class StatName(str):
+    """A text with the name of a statistic, which knows its two parts."""
+
+    name: str
+    """``"Age"``. Empty if the text is the name of the statistic and nothing else."""
+    stat: str
+    """``"Mean (SD)"``, also if it stands at another place."""
+    own: bool
+    """The user wrote it, so it always prints."""
+
+    def __new__(
+        cls, text: str, name: str = "", stat: str = "", own: bool = False
+    ) -> StatName:
+        out = super().__new__(cls, text)
+        out.name, out.stat, out.own = str(name), str(stat), own
+        return out
+
+
+def said_elsewhere(label: str, pattern: Pattern, confidence: float) -> str:
+    """``"Age"``, if ``Mean (SD)`` stands below the treatments."""
+    if not label:
+        return label
+    return StatName(label, label, pattern.label(confidence), pattern.named)
+
+
 def joined_name(label: str, pattern: Pattern, confidence: float) -> str:
     """``"Age, mean (SD)"``."""
-    text = pattern.label(confidence)
+    whole = text = pattern.label(confidence)
     if not label:
         return text
     if re.search(rf"\b{re.escape(text)}(?!\w)", label, re.IGNORECASE):
@@ -210,7 +241,9 @@ def joined_name(label: str, pattern: Pattern, confidence: float) -> str:
         text = text[0].lower() + text[1:]
     if pattern.own_label is None:
         text = re.sub(r"\bM(in|ax)\b", r"m\1", text)
-    return f"{label}, {text}" if label.strip() else pattern.label(confidence)
+    if not label.strip():
+        return whole
+    return StatName(f"{label}, {text}", label, whole, pattern.named)
 
 
 def ci(confidence: float) -> str:
@@ -262,7 +295,7 @@ def read(pattern: Any, before: str = "mean", word: str = "stats=") -> Pattern:
     if callable(pattern):
         name = getattr(pattern, "__name__", "own").replace("_", " ").strip()
         label = "Own" if name == "<lambda>" else name[:1].upper() + name[1:]
-        return Pattern(name, (), label, pattern)
+        return Pattern(name, (), label, True, pattern)
     if not isinstance(pattern, str) or not pattern.strip():
         raise InputError(
             f"{word}: write a cell as text, for example 'mean (sd)', not {pattern!r}."
@@ -280,7 +313,7 @@ def read(pattern: Any, before: str = "mean", word: str = "stats=") -> Pattern:
     )
     if not any(isinstance(p, Slot) for p in parts):
         raise InputError(f"{word}: {pattern!r} names no statistic.")
-    return Pattern(pattern, tuple(parts), label)
+    return Pattern(pattern, tuple(parts), label, label is not None)
 
 
 def _in_turn(
@@ -314,7 +347,7 @@ def read_cells(stats: Any, word: str = "stats=", before: str = "mean") -> Any:
     if isinstance(stats, Mapping):
         if not stats:
             raise InputError(f"{word}: the dictionary is empty.")
-        own = [replace(read_cell(p, word, before), own_label=str(k))
+        own = [replace(read_cell(p, word, before), own_label=str(k), named=True)
                for k, p in stats.items()]  # fmt: skip
         return tuple(replace(p, listed=len(own) == 1) for p in own)
     many = stats if isinstance(stats, list | tuple) else [stats]
@@ -357,8 +390,8 @@ def read_cell(pattern: Any, word: str, before: str) -> Pattern:
     if "N" in out.names and not {"n", "events", "missing"} & {*out.names}:
         right = pattern.replace("N", "n", 1)
         raise InputError(
-            f'{word}: "N" is the number in the heading. For the number of subjects '
-            f'with a value or an event write "{right}"'
+            f'{word}: "N" is the number in the column label. For the number of '
+            f'subjects with a value or an event write "{right}"'
             + (f', or for both "{pattern.replace("N", "n/N", 1)}".'
                if "percent" in out.names else ".")
         )  # fmt: skip

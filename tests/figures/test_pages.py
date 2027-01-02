@@ -51,7 +51,7 @@ def study(**more):
 
 
 def headings(plot):
-    return [" ".join(texts(p._layout_of(), "panel_headings")) for p in plot._pages()]
+    return [" ".join(texts(p._layout_of(), "panel_labels")) for p in plot._pages()]
 
 
 def sizes(plot):
@@ -348,10 +348,10 @@ def test_a_figure_without_axes_has_pages_too():
 @pytest.mark.parametrize(
     ("more", "says"),
     [
-        ({"pages": "sx"}, "pages=: there is no column 'sx'.*'sex'"),
+        ({"pages": "sx"}, "pages=: there is no variable 'sx'.*'sex'"),
         ({"pages": ["sex", "sex"]}, "sex is listed twice"),
-        ({"pages": 3}, "write a column, or a list of columns"),
-        ({"pages": []}, "write a column, or a list of columns"),
+        ({"pages": 3}, "write a variable, or a list of variables"),
+        ({"pages": []}, "write a variable, or a list of variables"),
     ],
 )
 def test_a_wrong_word_is_an_error(more, says):
@@ -462,3 +462,24 @@ def test_two_names_that_are_one_file_on_macos_and_windows(tmp_path):
     with pytest.raises(InputError, match="same file name"):
         plot.save(tmp_path / "{sex}.png")
     assert [*tmp_path.iterdir()] == []
+
+
+@pytest.mark.parametrize("name", ["means", "boxplot", "lines"])
+def test_panels_with_other_units_have_their_own_axis_on_each_page(name):
+    """``pages=`` put a pressure and a count of cells on one axis, as a flat line."""
+    rows = pd.DataFrame(
+        {
+            "id": [*range(40)] * 2,
+            "sex": ["F", "M"] * 40,
+            "test": ["Pressure"] * 40 + ["Cells"] * 40,
+            "visit": 1,
+            "value": [120 + i % 20 for i in range(40)]
+            + [4000 + 50 * (i % 20) for i in range(40)],
+        }
+    )
+    figure = getattr(ts.plot, name)
+    words = {"id": "id", "x": "visit", "panels": "test"}
+    plot = figure(rows, "value", pages="sex", **words)
+    for one in plot._pages():
+        cells, pressure = (p.y.scale for p in one._layout_of().plots)
+        assert pressure.high < 1000 < cells.low

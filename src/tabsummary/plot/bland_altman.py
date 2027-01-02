@@ -40,8 +40,10 @@ def bland_altman(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -56,38 +58,43 @@ def bland_altman(
     ``.bands(visible=False)``, ``.points(marker="open circle")``.
 
     Args:
-        data: Data frame with one row for each subject and one column for each method.
+        data: Data frame with one row for each subject and one variable for each method.
             If your data have one row for each method, reshape them first, for example
             with ``data.pivot(...)`` in pandas.
-        first: Column of the first method, usually the new one. The figure shows
+        first: Variable of the first method, usually the new one. The figure shows
             ``first`` minus ``second``, so a point above 0 means that the first method
             measured more.
-        second: Column of the second method, usually the reference, in the same unit.
+        second: Variable of the second method, usually the reference, in the same unit.
         percent: If ``True``, shows each difference as a percent of the mean of the
             pair. Use it if the differences grow with the size of the values. The values
             must be positive.
-        by: Column with the groups, for example ``"SEX"``. Each has its color and its
+        by: Variable with the groups, for example ``"SEX"``. Each has its color and its
             symbol. The lines still refer to all subjects. ``panels`` gives separate
             lines.
-        id: Column that identifies the subject. If a subject has several rows, a note
+        id: Variable that identifies the subject. If a subject has several rows, a note
             says that the intervals are too narrow.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
-        panels: Column that splits the figure, one plot with its own lines for each
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot with its own lines for each
             value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         confidence: Confidence level of the bands, between 0 and 1. It does not affect
             the limits of agreement, which are always the mean difference plus and
             minus 1.96 SD.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
-        labels: Labels for your columns, for example ``{"new": "New device (mmHg)"}``.
+        labels: Labels for your variables, for example ``{"new": "New device (mmHg)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a column holds text.
+        InputError: A variable, a group or a value does not exist, or a variable holds
+            text.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts

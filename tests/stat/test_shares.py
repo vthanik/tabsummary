@@ -463,3 +463,23 @@ def test_beta_posterior_edges() -> None:
             shares.beta_posterior(3, 10, above=above)
     with pytest.raises(InputError, match="one group"):
         shares.beta_posterior([3, 4], [10, 10])
+
+
+def size(value: Any) -> int:
+    """The bytes of all arrays in it."""
+    if isinstance(value, list | tuple):
+        return sum(map(size, value))
+    return value.nbytes if isinstance(value, np.ndarray) else 0
+
+
+def test_an_exact_test_that_is_too_large_keeps_nothing_in_memory() -> None:
+    """A notebook keeps the last error, and it kept the half-made tables too."""
+    with pytest.raises(InputError, match="too large") as error:
+        shares.fisher(np.full((5, 5), 160))
+    held = 0
+    for one in (error.value, error.value.__context__, error.value.__cause__):
+        trace = one.__traceback__ if one else None
+        while trace:
+            held += sum(map(size, trace.tb_frame.f_locals.values()))
+            trace = trace.tb_next
+    assert held < 1_000_000

@@ -129,7 +129,7 @@ def test_percent_as_r():
 
 def test_each_panel_has_its_own_lines():
     plot = figure(LABS, "value", "start", panels="group", levels={"group": ARMS})
-    headings = texts(plot._layout_of(), "panel_headings")
+    headings = texts(plot._layout_of(), "panel_labels")
     for i, name in enumerate(ARMS):
         check_lines(plot, f"agree {name}", i, name)
         n = int((BOTH["group"] == name).sum())
@@ -294,7 +294,7 @@ def test_dates_and_text_are_errors():
 
 
 def test_errors_say_what_to_write():
-    with pytest.raises(InputError, match="name a column with second"):
+    with pytest.raises(InputError, match="name a variable with second"):
         figure(made(5), "x")
     below = made(5).assign(x=-3.0, y=-2.0)
     with pytest.raises(InputError, match="percent=True needs values above 0"):

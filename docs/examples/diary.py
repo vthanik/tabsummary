@@ -22,7 +22,11 @@ made = cards.groupby("USUBJID", as_index=False)["ENTRIES"].mean()
 made["PERCENT"] = 100 * made["ENTRIES"] / planned
 (
     vaccinated.table(
-        cards, sections="DOSE", percent_of="with a record", labels={"PERCENT": ""}
+        cards,
+        sections="DOSE",
+        percent_of=ts.WITH_RECORD,
+        labels={"DOSE": "Dose"},
+        count_stats="n/N (%)",
     )
     .add_count(
         rows={
@@ -30,8 +34,12 @@ made["PERCENT"] = 100 * made["ENTRIES"] / planned
             "All entries on all days": {"ENTRIES": planned},
         }
     )
-    .add_part("Planned entries that were made (%)", data=made, sections=[])
-    .add_summary("PERCENT", stats=["n", "mean (sd)", "median", "min, max"])
+    .add_summary(
+        "PERCENT",
+        label="Planned entries that were made (%)",
+        data=made,
+        sections=[],
+    )
     .precision(".1f")
     .title("Table 14.3.1.27", "Completeness of the diary cards", "Vaccinated subjects")
     .save("diary.pdf", "diary.docx", "diary.rtf", "diary.xlsx")

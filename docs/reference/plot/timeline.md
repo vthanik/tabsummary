@@ -23,35 +23,35 @@
 `subject`
 :   Id of the subject, as in the data, for example `subject="01-701-1211"`. A list of ids, for example
     `["01-718-1170", "01-717-1174"]`, makes a picture for each, with the same colors. The group of the
-    subject is shown in the heading. You can leave it out only if the data contain a single subject.
+    subject is shown in the label. You can leave it out only if the data contain a single subject.
 
 `bars`
 :   What to draw. Each row of the data frame is a bar.
 
-    - One type of bar: a dictionary with the columns, for example `bars={"data": adae, "start":
+    - One type of bar: a dictionary with the variables, for example `bars={"data": adae, "start":
       "ASTDY", "end": "AENDY", "text": "AEDECOD"}`.
-    - Several types: a dictionary with a heading for each, for example `bars={"Adverse events": {...},
+    - Several types: a dictionary with a label for each, for example `bars={"Adverse events": {...},
       "Medications": {...}}`.
 
     The keys of the dictionary for one type:
 
-    - `"start"` and `"end"`: columns with the first and the last day. At least one is required. An
+    - `"start"` and `"end"`: variables with the first and the last day. At least one is required. An
       empty end or start is drawn as an arrow.
-    - `"text"`: column with the name beside the bar. Bars with the same name share a row if they do
+    - `"text"`: variable with the name beside the bar. Bars with the same name share a row if they do
       not overlap.
-    - `"color"`: column whose values set the color. Severity is drawn from light to dark. Default:
+    - `"color"`: variable whose values set the color. Severity is drawn from light to dark. Default:
       gray.
     - `"data"`: data frame with the bars. Default: `data`.
     - `"where"`: condition that selects rows, for example `{"AESER": "Y"}`.
-    - `"id"`: the subject column of `"data"`, if it has another name there.
+    - `"id"`: the subject variable of `"data"`, if it has another name there.
 
-    If the columns contain dates, the axis is a [calendar](../../guide/figures.md#dates-on-an-axis) that
+    If the variables contain dates, the axis is a [calendar](../../guide/figures.md#dates-on-an-axis) that
     starts at the first date. The days in `marks` must be dates too.
 
     Duplicate bars are drawn once. A row without start and end is not drawn, and a note counts it.
 
 `marks`
-:   Events of a single day. For each, write a name and the column with the day, for example
+:   Events of a single day. For each, write a name and the variable with the day, for example
     `marks={"Death": "death_day"}`. Each event has its own row at the top. For events in another data
     frame, write a dictionary: [all words of `marks`](swimmer.md#marks-day-an-event-on-its-day). Without
     `"day"`, the symbol is on the last day that the bars of the subject contain.
@@ -59,13 +59,13 @@
 `sort`
 :   Order of the rows. The rows of `marks` stay at the top.
 
-    - `"start"`: the row that begins first is at the top. This is the default.
-    - `"alphabet"`: by the name beside the bar.
-    - A column of the bars, for example `sort="AESEV"`, the severity, from mild to severe. The first bar of a
+    - `ts.START`: the row that begins first is at the top. This is the default.
+    - `ts.ALPHABET`: by the name beside the bar.
+    - A variable of the bars, for example `sort="AESEV"`, the severity, from mild to severe. The first bar of a
       row in this order decides its place. Rows without a value are last, and a note counts them.
-    - A list, for example `sort=["AESEV", "start"]`: by the first one, and then by the next.
-    - A dictionary, if `bars` has several headings, for example `sort={"Medications": "alphabet"}`. The other
-      headings keep the default.
+    - A list, for example `sort=["AESEV", ts.START]`: by the first one, and then by the next.
+    - A dictionary, if `bars` has several labels, for example `sort={"Medications": ts.ALPHABET}`. The other
+      labels keep the default.
 
 `ascending`
 :   Direction of `sort`. `True`, the default: the first day, the letter A or the smallest value is at the top.
@@ -112,15 +112,15 @@ safety = ts.subject_data(
 
 ### `subject=` and `bars=`: the adverse events of one subject
 
-`bars` defines the data frame and its columns. `"text"` is the name beside the bar. An arrow on
+`bars` defines the data frame and its variables. `"text"` is the name beside the bar. An arrow on
 the right means that no end is recorded:
 
 ```python
 events = {"data": adae, "start": "ASTDY", "end": "AENDY", "text": "AEDECOD"}
-safety.plot.timeline("01-701-1211", bars=events)
+safety.plot.timeline(subject="01-701-1211", bars=events)
 ```
 
-Without `ts.subject_data`, set `id` to the column that identifies the subject. If the bars are
+Without `ts.subject_data`, set `id` to the variable that identifies the subject. If the bars are
 in the same data frame, leave out `"data"`:
 
 ```python
@@ -142,7 +142,7 @@ safety.plot.timeline(subject="01-701-1211", bars=events | {"color": "AESEV"})
 
 ### `levels=`: order and names
 
-`levels` renames the values of a column, and sets their order. `group` sets the color of a value:
+`levels` renames the values of a variable, and sets their order. `group` sets the color of a value:
 
 ```python
 plot = safety.plot.timeline(
@@ -156,7 +156,23 @@ plot.group("Severe", color="#1d4e9e")
 
 ### `sort=`: the order of the rows
 
-The most severe events first. `sort="alphabet"` sorts by the names:
+A variable of the bars, here the severity, from mild to severe:
+
+```python
+safety.plot.timeline(
+    subject="01-701-1211", bars=events | {"color": "AESEV"}, sort="AESEV"
+)
+```
+
+`ts.ALPHABET` sorts by the names:
+
+```python
+safety.plot.timeline(subject="01-701-1211", bars=events, sort=ts.ALPHABET)
+```
+
+### `ascending=`: turn the order around
+
+By default, the smallest is first. `ascending=False` puts the largest first, here the most severe events:
 
 ```python
 safety.plot.timeline(
@@ -178,8 +194,8 @@ safety.plot.timeline(
 
 ### `bars=`: several types of bars
 
-Write a heading for each type. The study contains no days for the medications, so these three are
-simulated. `"id"` is the subject column if it has another name:
+Write a label for each type. The study contains no days for the medications, so these three are
+simulated. `"id"` is the subject variable if it has another name:
 
 ```python
 medications = pd.DataFrame({
@@ -215,7 +231,7 @@ safety.plot.timeline(
 
 ### `marks=`: events of a single day
 
-Each event has a row at the top. `"day"` is the column with the day. Without it, the symbol is on the
+Each event has a row at the top. `"day"` is the variable with the day. Without it, the symbol is on the
 last day that the bars of the subject contain:
 
 ```python
@@ -230,7 +246,7 @@ safety.plot.timeline(
 ```
 
 `"where"` selects the rows, and `"keep"` only the `"first"` or `"last"` day. `"split"` shows
-each value of a column with its own symbol. The method [`marks`](../figure.md) changes a symbol:
+each value of a variable with its own symbol. The method [`marks`](../figure.md) changes a symbol:
 
 ```python
 high = {"PARAMCD": "BILI", "ANRIND": "HIGH", "ADY": ">0"}
@@ -310,14 +326,15 @@ ts.plot.timeline(
     id="id",
     bars={"start": "first", "end": "last", "text": "name"},
     marks={"First day": {"day": "first"}},
+    time_unit="days",
 )
 ```
 
 With `time_unit=None`, the same bar goes from 5 to 7.
 
-### `time_unit=` and `show_in=`: weeks instead of days
+### `time_unit=` and `show_in=`: another unit of time
 
-`time_unit` is the unit of your data, by default `"days"`, and `show_in` the unit of the axis.
+`time_unit` is the unit in the data, by default `"days"`, and `show_in` the one in the figure.
 Both can be `"days"`, `"weeks"`, `"months"` or `"years"`:
 
 ```python
@@ -334,13 +351,13 @@ An ID that is not in the data. The message suggests the closest one:
 safety.plot.timeline(subject="01-701-1212", bars=events)
 ```
 
-A column that is not in the data frame of the bars:
+A variable that is not in the data frame of the bars:
 
 ```{.python .error}
 safety.plot.timeline(subject="01-701-1211", bars=events, sort="SEVERITY")
 ```
 
-The columns with the days are required:
+The variables with the days are required:
 
 ```{.python .error}
 safety.plot.timeline(subject="01-701-1211", bars={"data": adae, "text": "AEDECOD"})

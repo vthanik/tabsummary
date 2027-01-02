@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | [Several figures in one](../../guide/figures/combine.md) | User guide |
-| [`panels=`](index.md#panels-one-panel-for-each-value) | The same figure once for each value of a column |
+| [`panels=`](index.md#panels-one-panel-for-each-value) | The same figure once for each value of a variable |
 | [Figures on a page](../../guide/files.md#figures) | Titles and footnotes in PDF, Word, RTF and Excel |
 
 ## Parameters
@@ -22,8 +22,11 @@
     If all figures would show the same legend, there is one for all of them, at the bottom.
 
 `letters`
-:   `True` writes A, B, C at the upper left of the figures. A note that belongs to only some of them then begins
-    with their letters, `A, C:`. Default: `False`.
+:   `True` writes A, B, C at the upper left of the figures, and `letters="a"` writes a, b, c. A note that belongs
+    to only some of them then begins with their letters, `A, C:`. Default: `False`.
+
+    Use letters if the figures leave out different subjects. Otherwise two notes with different numbers stand below
+    each other, and nothing says which figure each one is about.
 
 `widths`
 :   How wide the figures of a row are, compared with each other: `widths=[2, 1]` makes the first one twice as
@@ -43,8 +46,17 @@ A combined figure with these members:
 | | |
 |---|---|
 | `.save("figure.pdf")` | Saves it as PDF, PNG, SVG, TIFF, EPS or HTML. `dpi=600` sets the resolution of a PNG or TIFF |
+| `.title("Figure 1", "Weight")` | Writes a title for the whole, with the words of [`.title()`](../figure/legend-and-texts.md#title) of a figure |
+| `.theme("journal")` | Gives all figures one [theme](../figure/the-whole-figure.md#theme) |
+| `.font("Arial", fontsize=8)` | Sets the [font](../figure/the-whole-figure.md#font) of all texts |
 | `.layout(width="183mm", height="auto")` | Sets the size of the whole figure. Default: 7.2 inches wide, or more if the figures need it |
 | `.notes` | The notes below the figure |
+
+What a single figure says itself lies on top of `.theme()` and `.font()`: a figure with its own `.theme()` keeps it, and so
+does one with its own `.font()`. The title, the letters and the notes of the whole always have the look of the whole.
+
+The title of a single figure stays above it. All other changes, such as an axis, belong to the single figure, before you
+combine them.
 
 The size that one of the figures has from its own `.layout(width=, height=)` is not used here, and a warning says so.
 Write `widths=` and `heights=`, and `.layout()` of the combined figure.
@@ -66,10 +78,13 @@ spread = ts.plot.boxplot(births, "birth_weight", by="smokes")
 points = ts.plot.scatter(births, x="mother_weight", y="birth_weight")
 ```
 
-### `figures`: rows of figures
+### `figures=`: rows of figures
+
+Two figures beside each other, and one below them. `figures` is the first parameter, so its name can be left
+out, as in the next examples:
 
 ```python
-ts.plot.combine([[spread, points], [growth]])
+ts.plot.combine(figures=[[spread, points], [growth]])
 ```
 
 ### `letters=`: A, B, C
@@ -94,6 +109,21 @@ ts.plot.combine([growth, spread], widths=[2, 1])
 
 ```python
 ts.plot.combine([[growth], [spread]], heights=[2, 1]).layout(height=6)
+```
+
+### `.title()`: a title for the whole
+
+```python
+ts.plot.combine([[spread, points]], letters=True).title("Figure 1", "Weight at birth")
+```
+
+### `.theme()` and `.font()`: one look for all figures
+
+With `"journal"`, the title stands below the figures on one line:
+
+```python
+both = ts.plot.combine([[spread, points]], letters=True)
+both.title("Figure 1", "Weight at birth").theme("journal").font(fontsize=8)
 ```
 
 ### The size

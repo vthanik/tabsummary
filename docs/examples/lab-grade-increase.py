@@ -1,7 +1,7 @@
 """Laboratory: increase of the grade
 
-How many patients have a worse grade than at baseline? N is the number of patients with both grades, and 100%
-of the row. One patient can be in several columns: an increase to grade 3 is also an increase to grade 2 or
+How many patients have a worse grade than at baseline? 100% is the patients of the row, those with
+both grades. One patient can be in several columns: an increase to grade 3 is also an increase to grade 2 or
 higher, and any increase.
 """
 
@@ -20,7 +20,7 @@ known["INCREASE"] = known["ATOXGR"].where(known["ATOXGR"] > known["BTOXGR"], 0)
         columns="INCREASE",
         sections="PARAM",
         where={"PARAMCD": ["WBC", "LYMPH", "PLAT", "ALT", "AST", "BILI"]},
-        percent_of="TRT01A",
+        percent_of=ts.ROW,
         levels={
             "TRT01A": ["Placebo", "Low Dose", "High Dose"],
             "INCREASE": {
@@ -35,10 +35,11 @@ known["INCREASE"] = known["ATOXGR"].where(known["ATOXGR"] > known["BTOXGR"], 0)
             "PARAM": "Test",
             "INCREASE": "Increase of the grade",
         },
+        count_stats="n/N (%)",
     )
     .add_count("TRT01A")
-    .section_headings("column")
-    .column_headings(n=False)
+    .section_labels(own_column=True)
+    .column_labels(n=False)
     .title("Table 14.3.4.11", "Laboratory: increase of the grade", "Safety population")
     .save(
         "lab-grade-increase.pdf",

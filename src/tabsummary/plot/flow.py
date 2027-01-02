@@ -14,6 +14,7 @@ from .._ask import Ask
 from .._data import Data, Mask, text_of
 from .._errors import InputError, nearest
 from .._groups import SINGLE, unnamed
+from .._missing import note_on_codes
 from . import _read
 from ._colors import INK
 from ._layout import Box, Layout, Page, Text, TooSmall, middle, readable
@@ -40,6 +41,7 @@ def flow(
     left_out: str | Mapping[str, Any] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -55,9 +57,9 @@ def flow(
     Args:
         data: Data frame with one row for each subject. After ``ts.subject_data``, leave
             out ``data``, ``id`` and ``by``.
-        by: Column with the groups, for example ``by="arm"``. A subject without a group
-            was not randomized and counts as excluded.
-        excluded: The reason why subjects were not randomized: a column, for example
+        by: Variable with the groups, for example ``by="arm"``. A subject without a
+            group was not randomized and counts as excluded.
+        excluded: The reason why subjects were not randomized: a variable, for example
             ``excluded="why_not_included"``, a condition for each reason, or counts that
             you know, for example ``excluded={"Declined": 16, "Too ill": 5}``.
         assessed: Number of subjects assessed for eligibility, for example
@@ -70,11 +72,11 @@ def flow(
         lost: Subjects lost to follow-up, for example
             ``lost={"why_ended": "Lost to follow-up"}``. A subject in both ``lost`` and
             ``stopped`` counts in ``lost``.
-        stopped: Subjects who stopped the treatment, and the reason: a column that is
+        stopped: Subjects who stopped the treatment, and the reason: a variable that is
             empty for all others, for example ``stopped="why_stopped"``, a condition, or
             a condition for each reason, for example
             ``stopped={"Adverse event": {"why": "AE"}, "Death": {"why": "died"}}``. If
-            the column has a value for those who completed, select the rows:
+            the variable has a value for those who completed, select the rows:
             ``stopped={"value": "why", "where": {"completed": "no"}}``.
         analyzed: Condition for the subjects in the analysis, for example
             ``analyzed={"in_analysis": "yes"}``. For several analyses, a name and a
@@ -82,14 +84,16 @@ def flow(
         left_out: The reason why subjects are not in the analysis, in the forms of
             ``stopped``, for example ``left_out="why_not_analyzed"``. Only for one
             analysis.
-        id: Column that identifies the subject, for example ``id="patient"``.
+        id: Variable that identifies the subject, for example ``id="patient"``.
         where: Selects rows, for example ``where={"country": "France"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups, for example
             ``levels={"arm": ["Placebo", "Drug"]}``.
-        labels: Labels for your columns, for example ``labels={"arm": "Treatment"}``.
+        labels: Labels for your variables, for example ``labels={"arm": "Treatment"}``.
 
     Returns:
         A `Figure`. ``.numbers`` has a row for each count.
@@ -112,7 +116,7 @@ def flow(
     }  # fmt: skip
     asked = _read.question("flow", data, words)
     if not asked.people.by:
-        raise InputError('flow(): name the column with the groups, by="group".')
+        raise InputError('flow(): name the variable with the groups, by="group".')
     said = _Said(asked)
     top = said.top(excluded, assessed)
     stages = [
@@ -193,7 +197,7 @@ class _Said:
 
     def __init__(self, asked: Ask) -> None:
         self.asked = asked
-        self.notes: list[str] = []
+        self.notes = note_on_codes(asked.data, asked.people.table)
         self.names = _read.subject_names(asked)
         groups = [g for g in asked.groups if g.kind == SINGLE]
         self.groups = [(", ".join(g.names), g.members) for g in groups]
@@ -226,7 +230,7 @@ class _Said:
             if out:
                 raise InputError(
                     f"excluded=: the data already hold {out} without a group. Write "
-                    "the column with their reason, not counts."
+                    "the variable with their reason, not counts."
                 )
             out = sum(counts.values())
         reasons = [*counts.items()]
@@ -379,7 +383,7 @@ class _Said:
     # ---- reading
 
     def why(self, said: Any, word: str) -> Why | None:
-        """Who, and why: a column, a condition, or a text for each condition."""
+        """Who, and why: a variable, a condition, or a text for each condition."""
         if said is None:
             return None
         if isinstance(said, Mapping) and not said:
@@ -388,7 +392,7 @@ class _Said:
             return self._column(said, word)
         if not isinstance(said, Mapping):
             raise InputError(
-                f'{word}: write a column, or who it was, {{"treated": "yes"}}, '
+                f'{word}: write a variable, or who it was, {{"treated": "yes"}}, '
                 f"not {said!r}."
             )
         if not _by_name(said):
@@ -563,9 +567,9 @@ class _Picture:
         ]  # fmt: skip
         many, stages = max(len(arms), 1), self.stages if arms else ()
         names = ["Enrollment", *(s.name for s in stages)]
-        head = looks.font("panel_headings")
+        head = looks.font("panel_labels")
         lines = [layout.lines(n, head)[0] for n in names]
-        strip = head.line + 4 if looks.visible("panel_headings") else 0.0
+        strip = head.line + 4 if looks.visible("panel_labels") else 0.0
         left, between = strip + (9 if strip else 1), 1.4 * size
         column = (wide - 1 - left - (many - 1) * between) / many
         longest = max((self.word(s.boxes[i], g) for s in stages for i, g in arms),
@@ -734,7 +738,7 @@ class _Picture:
             look = looks.look("stripes")
             self.out.boxes.append(Box(0, low, wide, top - low, look, part="stripes"))
         x, y = wide / 2 + 0.36 * font.size, (top + low - width(line, font)) / 2
-        self.out.texts.append(Text(x, y, line, font, "panel_headings", 90.0))
+        self.out.texts.append(Text(x, y, line, font, "panel_labels", 90.0))
 
 
 PLAIN = {"fontsize": 1.0}

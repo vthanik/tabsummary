@@ -28,5 +28,6 @@ Per dose                        (N=116)                      (N=113)            
   Systemic event             22/116 (19.0)  (12.3, 27.3)  14/113 (12.4)  ( 6.9, 19.9)  36/229 (15.7)  (11.3, 21.1)
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 95% CI for percentages: Clopper-Pearson.
-Where 100 % is not N, it is the subjects with a record.
-Per dose: 100 % is the records of this column and section.
+Each Dose: 100 % is the subjects with a record of the same Dose.
+Per subject: 100 % is the subjects with a record.
+Per dose: 100 % is the records of this column.

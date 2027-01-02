@@ -55,7 +55,7 @@ def test_counts_that_vary_a_little_more_than_poisson_allows() -> None:
     fitted(next(r for r in fit.estimates if r.level == "B"), test,
            "estimate", "std_error")  # fmt: skip
     fitted(fit.fit, test, "log_likelihood")
-    made = ts.table(own, id="row").add_model(
+    made = ts.table(own, id=ts.ROW).add_model(
         "negative binomial", value="n", predictors=["arm"], classes=["arm"],
         reference={"arm": "A"},
     )  # fmt: skip
@@ -74,7 +74,7 @@ def test_a_year_near_2000_in_a_cox_model() -> None:
         same(one.statistic, want[f"{one.column} statistic"], one.column)
     fitted(next(r for r in fit.ratios if r.column == "arm*year"), "cox years",
            "conf_low", "conf_high")  # fmt: skip
-    made = ts.table(own, id="row").add_model(
+    made = ts.table(own, id=ts.ROW).add_model(
         "cox", time="days", event={"died": 1}, predictors=["arm*year"],
         classes=["arm"], reference={"arm": "A"}, stats=["estimate (ci)", "p-value"],
         options={"ci": "profile", "test": "likelihood ratio"},
@@ -107,7 +107,7 @@ def test_a_cox_model_whose_reference_has_no_event() -> None:
     both = next(r for r in fit.differences if (r.level, r.reference) == ("C", "B"))
     fitted(both, "cox silent C against B", *LIMITS)
     fitted(next(r for r in fit.ratios if r.column == "age"), "cox silent age", *LIMITS)
-    table = ts.table(own, id="row").add_model(
+    table = ts.table(own, id=ts.ROW).add_model(
         "cox", time="days", event={"died": 1}, predictors=["arm", "age"],
         classes=["arm"], reference={"arm": "A"},
     )  # fmt: skip
@@ -131,7 +131,7 @@ def test_an_ordered_answer_that_one_level_tells_exactly() -> None:
         for name in ("estimate", "std_error"):
             same(getattr(one, name), want[f"{level} {name}"], f"{level} {name}")
     fitted(fit.fit, test, "log_likelihood")
-    made = ts.table(own, id="row").add_model(
+    made = ts.table(own, id=ts.ROW).add_model(
         "ordinal", value="pain", predictors=["arm", "sex"], classes=["arm", "sex"],
         reference={"arm": "A", "sex": "F"},
     )  # fmt: skip
@@ -152,7 +152,7 @@ def test_the_scale_of_counts_also_holds_with_a_group_without_an_event() -> None:
     one = next(t for t in fit.tests if t.column == "sex")
     want = expected(FILE, "scaled counts")["sex statistic"]
     same(one.statistic, want, "sex")
-    made = ts.table(own, id="row").add_model(
+    made = ts.table(own, id=ts.ROW).add_model(
         "poisson", value="falls", predictors=["arm", "sex"], classes=["arm", "sex"],
         reference={"arm": sorted({*own["arm"]})[0], "sex": "F"},
         options={"scale": "pearson", "test": "likelihood ratio"}, stats=["p-value"],
@@ -176,7 +176,7 @@ def test_rounding_does_not_hide_a_finite_odds_ratio() -> None:
     })  # fmt: skip
 
     def made(rows: pd.DataFrame, column: str, level: str) -> float:
-        table = ts.table(rows, id="row").add_model(
+        table = ts.table(rows, id=ts.ROW).add_model(
             "ordinal", value="pain", predictors=["arm", "sex"],
             classes=["arm", "sex"], reference={"arm": "A", "sex": "F"},
         )  # fmt: skip
@@ -206,7 +206,7 @@ def test_a_cell_where_everybody_has_the_event() -> None:
                            ["arm*part"])  # fmt: skip
     assert all(math.isnan(t.p_value) for t in fit.tests)
     assert [t.df for t in fit.tests] == [1, 2, 2]
-    made = ts.table(own, id="row").add_model(
+    made = ts.table(own, id=ts.ROW).add_model(
         "logistic", event={"hit": 1}, predictors=["arm*part"],
         classes=["arm", "part"], reference={"arm": "a", "part": "x"},
     )  # fmt: skip
@@ -219,7 +219,7 @@ def test_firth_with_one_subject_in_a_class() -> None:
     column Firth adds half an event and half a subject without one to each class."""
     events = {"A": (0, 1), "B": (10, 14), "C": (5, 12), "D": (5, 6)}
     rows = [(k, int(i < e)) for k, (e, n) in events.items() for i in range(n)]
-    made = ts.table(pd.DataFrame(rows, columns=["arm", "hit"]), id="row").add_model(
+    made = ts.table(pd.DataFrame(rows, columns=["arm", "hit"]), id=ts.ROW).add_model(
         "logistic", event={"hit": 1}, predictors=["arm"], classes=["arm"],
         reference={"arm": "A"}, options={"method": "firth"},
     )  # fmt: skip
@@ -236,7 +236,7 @@ def test_events_of_a_count_are_their_sum() -> None:
         "sex": ["f", "f", "m", "f", "m", "m", "f", "m"],
         "falls": [2, 1, 3, 1, 4, 0, 5, 2],
     })  # fmt: skip
-    made = ts.table(own, id="row").add_model(
+    made = ts.table(own, id=ts.ROW).add_model(
         "poisson", value="falls", predictors=["arm*sex"], classes=["arm", "sex"],
         reference={"arm": "a", "sex": "f"},
     )  # fmt: skip
@@ -250,7 +250,7 @@ def test_a_limit_of_a_ratio_without_an_end_prints_short() -> None:
     """It had 40 digits and more. PROC LOGISTIC prints >999.999."""
     own = pd.DataFrame({"dose": [i / 100 for i in range(20)] * 2, "hit": [0, 1] * 20})
     own.loc[own["dose"] > 0.13, "hit"] = 1
-    made = ts.table(own, id="row").add_model(
+    made = ts.table(own, id=ts.ROW).add_model(
         "logistic", event={"hit": 1}, predictors=["dose"]
     )
     assert numbers(made, "odds ratio ci high")[0] > 1e9
@@ -262,7 +262,7 @@ def test_a_column_with_the_sign_of_an_interaction_in_its_name() -> None:
     """The message said that there is no column 'T'."""
     own = pd.DataFrame({"T:C ratio": [1.5, 2.5, 3.0, 4.5], "change": [1, 2, 2, 4]})
     stops(
-        lambda: ts.table(own, id="row").add_model(
+        lambda: ts.table(own, id=ts.ROW).add_model(
             "linear", value="change", predictors=["T:C ratio"]
         ),
         "'T:C ratio'",
@@ -301,7 +301,7 @@ def test_options_reach_the_model(kind: str, options: dict[str, Any]) -> None:
         "negative binomial": (INSURE, {"value": "c"}, ["c"], ["age"]),
     }[kind]  # fmt: skip
     frame = frame.assign(**{c: frame[c] + 0.5 for c in columns})
-    made = ts.table(frame, id="row").add_model(
+    made = ts.table(frame, id=ts.ROW).add_model(
         kind, predictors=columns, options=options, **said
     )
     function = getattr(ts.stat, kind.replace(" ", "_"))
@@ -326,7 +326,7 @@ def test_adjusted_means_weigh_as_in_the_data() -> None:
               own["old"] == "yes"]  # fmt: skip
     b = np.linalg.lstsq(x.astype(float), own["change"], rcond=None)[0]
     for weights, share in (("equal", 0.5), ("observed", (own["old"] == "yes").mean())):
-        made = ts.table(own, id="row").add_model(
+        made = ts.table(own, id=ts.ROW).add_model(
             "linear", value="change", predictors=["arm", "old"],
             classes=["arm", "old"], reference={"arm": "Placebo", "old": "no"},
             show="arm", stats=["mean (ci)"], options={"weights": weights},
@@ -338,7 +338,7 @@ def test_adjusted_means_weigh_as_in_the_data() -> None:
 def test_means_of_an_interaction() -> None:
     """A mean of each cell at the mean of ``base``, from least squares by hand."""
     own = ADAS.assign(old=np.where(ADAS["site"] > 703, "B", "A"))
-    made = ts.table(own, id="row", levels={"arm": ARMS}).add_model(
+    made = ts.table(own, id=ts.ROW, levels={"arm": ARMS}).add_model(
         "linear", value="change", predictors=["arm*old", "base"],
         classes=["arm", "old"], reference={"arm": "Placebo", "old": "A"},
         show=["arm*old"], stats=["mean (ci)"],
@@ -354,7 +354,7 @@ def test_means_of_an_interaction() -> None:
 
 def test_a_cox_model_with_two_strata() -> None:
     """``coxph(... + strata(ecog, part))`` of R."""
-    made = ts.table(LUNG, id="row", levels=SEX).add_model(
+    made = ts.table(LUNG, id=ts.ROW, levels=SEX).add_model(
         "cox", time="time", event={"event": 1}, predictors=["sex", "age"],
         classes=["sex"], reference={"sex": "Men"}, options={"strata": ["ecog", "part"]},
     )  # fmt: skip
@@ -367,7 +367,7 @@ def test_a_cox_model_with_two_strata() -> None:
 
 
 def test_an_event_of_several_values() -> None:
-    made = ts.table(BIRTH, id="row").add_model(
+    made = ts.table(BIRTH, id=ts.ROW).add_model(
         "logistic", event={"race": ["black", "other"]}, predictors=["age"]
     )
     page = only_page(made)
@@ -384,7 +384,7 @@ def low(frame: pd.DataFrame = BIRTH, **more: Any) -> Any:
         "event": {"low": 1}, "predictors": ["age", "race", "smoke"],
         "classes": ["race", "smoke"], "reference": {"race": "white", "smoke": "no"},
     }  # fmt: skip
-    return ts.table(frame, id="row", levels=levels).add_model(
+    return ts.table(frame, id=ts.ROW, levels=levels).add_model(
         "logistic", **{**said, **more}
     )
 
@@ -396,7 +396,7 @@ def cells(table: Any) -> dict[str, list[str]]:
 def test_names_of_columns_do_not_matter() -> None:
     """Not even those that the table uses itself."""
     names = {"race": "n", "smoke": "p", "age": "estimate", "low": "level"}
-    table = ts.table(BIRTH.rename(columns=names), id="row",
+    table = ts.table(BIRTH.rename(columns=names), id=ts.ROW,
                      labels={v: k for k, v in names.items()})  # fmt: skip
     made = table.add_model(
         "logistic", event={"level": 1}, predictors=["estimate", "n", "p"],
@@ -453,7 +453,7 @@ def test_an_empty_event_is_not_a_no() -> None:
 
 
 def test_an_order_is_needed_for_ordered_answers() -> None:
-    table = ts.table(BIRTH, id="row")
+    table = ts.table(BIRTH, id=ts.ROW)
     said: dict[str, Any] = {"value": "race", "predictors": ["age"]}
     stops(lambda: table.add_model("ordinal", **said), "order", "levels=")
 
@@ -488,7 +488,7 @@ def test_subjects_of_the_study_stand_in_a_cox_model() -> None:
 
 def test_a_slope_has_the_decimals_that_it_needs() -> None:
     """Differences between slopes are small: -0.04 is not "0.0"."""
-    made = ts.table(ADAS, id="row", levels={"arm": ARMS}).add_model(
+    made = ts.table(ADAS, id=ts.ROW, levels={"arm": ARMS}).add_model(
         "linear", value="change", predictors=["arm*base"], classes=["arm"],
         reference={"arm": "Placebo"},
     )  # fmt: skip
@@ -501,7 +501,7 @@ def test_a_slope_has_the_decimals_that_it_needs() -> None:
 
 
 def test_adjusted_rates_have_the_decimals_that_they_need() -> None:
-    made = ts.table(INSURE, id="row").add_model(
+    made = ts.table(INSURE, id=ts.ROW).add_model(
         "poisson", value="c", predictors=["car"], classes=["car"],
         reference={"car": "small"}, options={"exposure": "n"}, stats=["mean (ci)"],
     )  # fmt: skip

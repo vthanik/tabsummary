@@ -27,6 +27,7 @@ import tomllib
 import warnings
 import zipfile
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from html import escape
 from pathlib import Path
@@ -37,6 +38,7 @@ import check_names
 import findable
 import matplotlib
 import pypdfium2
+import see_data
 import stat_words
 import tabreport as tr
 from graph_layout import graph_layout, graph_names
@@ -60,13 +62,14 @@ LONG = 40
 EXAMPLES = {
     "Clinical trial": {
         "Disposition": "screening enrolment enrolment-month disposition "
-        "disposition-reasons disposition-periods visits criteria deviations "
+        "disposition-reasons disposition-groups disposition-periods "
+        "disposition-treatment-trial visits criteria deviations "
         "populations populations-treated populations-site populations-reasons "
         "questionnaires figure-flow figure-dates",
         "Demographics and baseline": "demographics frequency medical-history "
-        "medications substance-use",
-        "Exposure": "exposure exposure-dose exposure-cycles exposure-changes "
-        "exposure-vaccine",
+        "medications medications-name substance-use",
+        "Exposure": "exposure exposure-patient-years exposure-dose "
+        "exposure-cycles exposure-changes exposure-vaccine",
         "Efficacy": "response response-subgroups response-dose survival-trial "
         "survival-time-points "
         "survival-stage subgroups ancova ancova-visits intercurrent-events "
@@ -75,41 +78,64 @@ EXAMPLES = {
         "figure-spider figure-ecdf",
         "Adverse events": "adverse-events-overview "
         "adverse-events-overview-severe adverse-events-overview-serious "
+        "adverse-events-overview-difference "
         "serious-adverse-events adverse-events-of-interest "
-        "adverse-events-special-interest adverse-events-class-term "
+        "adverse-events-special-interest adverse-events-interest-difference "
+        "adverse-events-query adverse-events-narrow-broad adverse-events-topics "
+        "adverse-events-class-term "
         "adverse-events-any-event adverse-events-rows "
         "adverse-events-descending "
         "adverse-events-subjects-events adverse-events-columns "
         "adverse-events-sex adverse-events-how-often "
+        "adverse-events-how-often-term "
         "adverse-events-severity adverse-events-severity-class "
         "adverse-events-grade adverse-events-grade-columns adverse-events-related "
-        "adverse-events-difference adverse-events-men adverse-events-exposure "
-        "adverse-events-exposure-grade adverse-events-event-rate "
+        "adverse-events-difference adverse-events-risk-difference "
+        "adverse-events-more-frequent adverse-events-pooled-doses "
+        "adverse-events-strata adverse-events-men adverse-events-exposure "
+        "adverse-events-exposure-grade adverse-events-rate-difference "
+        "adverse-events-event-rate adverse-events-event-rate-difference "
+        "adverse-events-rate-periods "
         "adverse-events-dose dose-limiting-toxicity application-site-events "
-        "adverse-events-time adverse-events-age deaths deaths-subjects "
-        "figure-dots figure-radar figure-incidence figure-heatmap figure-venn "
-        "figure-upset figure-timeline figure-profile",
+        "adverse-events-time adverse-events-time-blocks adverse-events-age "
+        "adverse-events-age-columns adverse-events-demographics "
+        "deaths deaths-compared deaths-subjects "
+        "figure-dots figure-radar figure-incidence figure-onset figure-heatmap "
+        "figure-venn "
+        "figure-upset figure-event-duration figure-timeline figure-profile",
         "Vaccine reactions": "reactions-grade reactions-any reactions-fever "
         "reactions-duration diary diary-days diary-staff",
         "Injection site": "injection-events injection-size injection-subjects "
         "injection-visits",
-        "Laboratory": "lab-by-visit lab-shift lab-shift-visits lab-shift-missing "
+        "Laboratory": "lab-by-visit lab-change-beside lab-shift lab-shift-visits "
+        "lab-shift-missing "
         "lab-shift-grade lab-grade-visit lab-change-range lab-grade-increase "
         "urinalysis "
         "lab-grade lab-grade-columns lab-worsening "
-        "lab-marked lab-low-high lab-liver liver-events liver-biopsy liver-restart "
-        "liver-restart-times figure-shift figure-liver figure-with-table",
+        "lab-marked lab-levels lab-last-value lab-low-high lab-new-abnormal "
+        "lab-highest-lowest lab-one-page "
+        "liver-overview lab-liver liver-shift liver-quadrants "
+        "liver-events liver-biopsy liver-restart "
+        "liver-restart-times figure-boxplot-limits figure-boxplot-endpoint "
+        "figure-shift figure-shift-panels figure-liver figure-profile-liver "
+        "figure-lab-available figure-with-table",
         "Vital signs and ECG": "vital-below vital-beside vital-columns "
-        "vital-statistics vital-change-rows vital-listing "
-        "ecg ecg-by-visit ecg-categories ecg-increase-rows ecg-findings figure-means",
+        "vital-statistics vital-change-rows vital-blood-pressure vital-listing "
+        "ecg ecg-by-visit ecg-limits-visits ecg-categories ecg-increase-rows "
+        "ecg-findings ecg-difference "
+        "figure-means figure-boxplot figure-boxplot-means figure-ecg-difference",
         "Pharmacokinetics": "concentration-time concentration-subjects "
         "concentration-statistics concentration "
-        "pk-parameters pk-cohorts dose-proportionality food-effect crossover "
-        "figure-concentration figure-concentration-subjects",
-        "Listings": "listing",
+        "pk-parameters pk-parameters-subjects pk-cohorts dose-proportionality "
+        "food-effect crossover "
+        "figure-concentration figure-concentration-log "
+        "figure-concentration-subjects figure-concentration-each",
+        "Listings": "listing adverse-events-listing patient-listing deaths-listing "
+        "disposition-listing lab-listing liver-listing ecg-listing",
     },
     "Articles": {
-        "Participants": "table-one table-one-journal table-one-balance every-column "
+        "Participants": "table-one table-one-article table-one-by-group "
+        "table-one-journal table-one-balance every-column first-rows "
         "figure-flow-article",
         "Comparing groups": "means-groups means-by-day by-outcome before-after "
         "correlations growth injuries injury-rates combined figure-scatter "
@@ -132,7 +158,9 @@ MENU = {
     "enrolment-month": "Enrollment by month",
     "disposition": "Overview",
     "disposition-reasons": "Detailed reasons",
+    "disposition-groups": "Reasons in groups",
     "disposition-periods": "By study period",
+    "disposition-treatment-trial": "Treatment and trial",
     "criteria": "Criteria not met",
     "populations": "Populations",
     "populations-treated": "Populations, all treated",
@@ -140,11 +168,13 @@ MENU = {
     "populations-reasons": "Reasons for exclusion",
     "questionnaires": "Questionnaires",
     "figure-flow": "Patient flow (CONSORT)",
-    "figure-dates": "Enrollment curve",
+    "figure-dates": "Histogram of enrollment",
     "demographics": "Overview",
     "frequency": "Cumulative percentages",
+    "medications-name": "Medications by name",
     "substance-use": "Tobacco, alcohol, caffeine",
     "exposure": "Overview",
+    "exposure-patient-years": "Duration and patient-years",
     "exposure-dose": "Dose, duration, patient-years",
     "exposure-cycles": "Cycles and dose intensity",
     "exposure-changes": "Delays, reductions, missed doses",
@@ -167,9 +197,14 @@ MENU = {
     "adverse-events-overview": "Overview",
     "adverse-events-overview-severe": "Overview, all and severe",
     "adverse-events-overview-serious": "Overview, serious in a block",
+    "adverse-events-overview-difference": "Overview, compared",
     "serious-adverse-events": "Serious events",
     "adverse-events-of-interest": "One event of interest",
     "adverse-events-special-interest": "Events of special interest",
+    "adverse-events-interest-difference": "Event of interest, compared",
+    "adverse-events-query": "By query, narrow and broad",
+    "adverse-events-narrow-broad": "Narrow beside broad",
+    "adverse-events-topics": "Groups of similar terms",
     "adverse-events-class-term": "By class and term",
     "adverse-events-any-event": "By class, with any event",
     "adverse-events-rows": "Subjects and events in rows",
@@ -178,24 +213,38 @@ MENU = {
     "adverse-events-columns": "Patients and events in columns",
     "adverse-events-sex": "By sex",
     "adverse-events-how-often": "Events per patient",
+    "adverse-events-how-often-term": "Events per patient and term",
     "adverse-events-severity": "By severity",
     "adverse-events-severity-class": "By severity and class",
     "adverse-events-grade": "By grade group",
     "adverse-events-grade-columns": "By grade, in columns",
     "adverse-events-related": "By relationship to drug",
     "adverse-events-difference": "Compared with placebo",
+    "adverse-events-risk-difference": "By risk difference",
+    "adverse-events-more-frequent": "More frequent than with placebo",
+    "adverse-events-pooled-doses": "Each dose and all doses",
+    "adverse-events-strata": "Stratified by study",
     "adverse-events-men": "In one sex only",
     "adverse-events-exposure": "Exposure-adjusted",
     "adverse-events-exposure-grade": "Exposure-adjusted, by grade",
+    "adverse-events-rate-difference": "Exposure-adjusted, compared",
     "adverse-events-event-rate": "Per 100 patient-years",
+    "adverse-events-event-rate-difference": "Per 100 patient-years, compared",
+    "adverse-events-rate-periods": "Rates in two periods",
     "adverse-events-dose": "After each dose",
     "application-site-events": "Application site events",
     "adverse-events-time": "By time on treatment",
+    "adverse-events-time-blocks": "In blocks of time",
     "adverse-events-age": "By age group",
+    "adverse-events-age-columns": "By age, in columns",
+    "adverse-events-demographics": "By sex, age and race",
     "deaths-subjects": "Deaths, with a list",
+    "deaths-compared": "Deaths, compared",
     "figure-dots": "Dot plot",
     "figure-radar": "Radar plot",
     "figure-incidence": "Time to discontinuation",
+    "figure-onset": "Time to the first event",
+    "figure-event-duration": "Start and length of events",
     "figure-heatmap": "Heat map",
     "figure-venn": "Venn diagram",
     "figure-upset": "UpSet plot",
@@ -212,6 +261,7 @@ MENU = {
     "injection-subjects": "Each subject",
     "injection-visits": "By visit",
     "lab-by-visit": "By visit",
+    "lab-change-beside": "Change beside the value",
     "lab-shift": "Shift from baseline",
     "lab-shift-visits": "Shift at each visit",
     "lab-shift-missing": "Shift with missing values",
@@ -224,42 +274,74 @@ MENU = {
     "lab-grade-columns": "Worst grade in columns",
     "lab-worsening": "Worse than at baseline",
     "lab-marked": "Marked abnormalities",
+    "lab-levels": "Values beyond limits",
+    "lab-last-value": "Last value beyond limits",
     "lab-low-high": "Low or high values",
+    "lab-new-abnormal": "New low or high values",
+    "lab-highest-lowest": "Highest and lowest values",
+    "lab-one-page": "One test on one page",
+    "liver-overview": "Liver findings, overview",
+    "liver-shift": "Liver tests, shift",
+    "liver-quadrants": "Liver tests by quadrant",
     "liver-restart": "Restart after a liver event",
     "liver-restart-times": "Times around a restart",
     "figure-shift": "Baseline and highest value",
+    "figure-shift-panels": "Shift, a panel per treatment",
     "figure-liver": "Hy's law plot",
+    "figure-profile-liver": "Liver tests of one patient",
+    "figure-lab-available": "Results available by visit",
     "figure-with-table": "Figure and table on a page",
     "vital-below": "Change below the value",
     "vital-beside": "Change beside the value",
     "vital-columns": "One column per statistic",
     "vital-statistics": "Treatments below each other",
     "vital-change-rows": "Categories of the change",
+    "vital-blood-pressure": "Blood pressure categories",
     "vital-listing": "Labels in separate columns",
     "ecg": "QTc above the limits",
     "ecg-by-visit": "ECG by visit",
+    "ecg-limits-visits": "New values above limits, by visit",
     "ecg-categories": "ECG categories",
     "ecg-increase-rows": "ECG increase, in rows",
+    "ecg-difference": "Difference from placebo",
     "figure-means": "Mean change by visit",
+    "figure-boxplot": "Box plot by visit",
+    "figure-boxplot-means": "Box plot above the means",
+    "figure-boxplot-limits": "Box plot with normal limits",
+    "figure-boxplot-endpoint": "Baseline, last value, change",
+    "figure-ecg-difference": "Plot of the difference",
     "concentration-time": "Concentration by time",
     "concentration-subjects": "Concentration, each subject",
     "concentration-statistics": "Concentration, all statistics",
     "concentration": "Parameters",
     "pk-parameters": "Parameters, all statistics",
+    "pk-parameters-subjects": "Parameters of each subject",
     "pk-cohorts": "Parameters, groups compared",
     "food-effect": "Food effect",
     "crossover": "Crossover trial",
     "figure-concentration": "Concentration curve",
+    "figure-concentration-log": "Linear and logarithmic",
     "figure-concentration-subjects": "Curve of each subject",
+    "figure-concentration-each": "A page for each subject",
     "listing": "Adverse events",
+    "adverse-events-listing": "Several variables in one column",
+    "patient-listing": "One patient on each page",
+    "deaths-listing": "Deaths",
+    "disposition-listing": "Unclear reasons for stopping",
+    "lab-listing": "High laboratory values",
+    "liver-listing": "Liver tests with flags",
+    "ecg-listing": "ECG with flags",
+    "table-one-article": "Table 1 of an article",
+    "table-one-by-group": "Table 1 by group",
     "table-one-journal": "Table 1, journal layout",
     "table-one-balance": "Balance of the groups",
+    "first-rows": "First rows of the data",
     "figure-flow-article": "Flow of the participants",
     "means-groups": "Means (mean ± SD)",
     "means-by-day": "Means on several days",
     "by-outcome": "With and without the outcome",
     "injury-rates": "Injury rates",
-    "combined": "Several parts in one table",
+    "combined": "Several blocks in one table",
     "figure-scatter": "Scatter plot",
     "figure-pairs": "Scatter plots in a grid",
     "models-beside": "Three linear models",
@@ -284,29 +366,32 @@ REFERENCE = {
         "making": (
             "Start a table",
             "Say who is counted and what stands where. For a study with several data "
-            "frames start with `subject_data`, for one data frame with `table`.",
-            "subject_data table describe correlations",
+            "frames start with `subject_data`, for one data frame with `table`. "
+            "`concat` puts small tables below each other.",
+            "subject_data table concat describe correlations",
         ),
         "table/rows": (
             "Add rows and comparisons",
-            "Steps of a table. Each adds rows, and `add_comparison` adds the "
-            "differences, ratios and p-values. Every step returns a table, so you can "
-            "chain them.",
-            "add_count add_summary add_part add_rate add_survival add_model "
-            "add_numbers add_comparison",
+            "Steps of a table. Most add rows, and `add_all` the rows of all columns. "
+            "`add_comparison` adds the differences, "
+            "ratios and p-values, `add_missing` the number of missing values, and "
+            "`add_denominator` the number that is 100%. "
+            "Every step returns a table, so you can chain them.",
+            "add_count add_summary add_all add_rate add_survival add_model "
+            "add_numbers add_comparison add_missing add_denominator",
         ),
         "table/using": (
             "Decimals and results",
             "Steps and properties that set the decimals, give the numbers behind the "
             "table, or pass it on.",
-            "precision numbers explain to_great_tables pipe",
+            "precision numbers explain to_gt pipe",
         ),
         "table/look": (
             "Titles, borders and files",
             "",
-            "title add_footnote column_headings row_labels section_headings cells "
-            "borders blank_lines texts no_data theme page page_header page_footer "
-            "page_breaks save",
+            "title add_footnote column_labels row_labels level_labels section_labels "
+            "stat_labels cells borders blank_lines texts no_data theme page "
+            "page_header page_footer page_breaks save",
         ),
         "errors": ("Errors and warnings", "", ""),
     },
@@ -373,6 +458,10 @@ AS_PAGES = (
     "figure-with-table",
 )
 """Examples about the paper: a page header and a new page are only in the files."""
+NO_TABS = ("lab-shift-missing",)
+"""Every other example with a version in Polars shows its data before and after the
+data steps. Here a new row is put together from two rows of one file, the patient and
+the visit. Its page would say that the visit of a row had changed."""
 KINDS = {
     "pdf": "PDF", "docx": "Word", "rtf": "RTF", "xlsx": "Excel", "py": "Python"
 }  # fmt: skip
@@ -428,12 +517,9 @@ def _as_text(frame: Any) -> Any:
 
     frame = frame if isinstance(frame, pd.DataFrame) else frame.to_pandas()
 
-    def one(value: Any) -> str:
-        if value is None or value is pd.NA or value != value:
-            return ""
-        return f"{value:.6g}" if isinstance(value, float) else str(value)
-
-    return pd.DataFrame({str(c): [one(v) for v in frame[c]] for c in frame.columns})
+    return pd.DataFrame(
+        {str(c): [see_data.printed(v) for v in frame[c]] for c in frame.columns}
+    )
 
 
 def table(report: tr.Report, room: int = PAGE) -> str:
@@ -579,40 +665,129 @@ def example(name: str) -> tuple[str, list[list[str]], str, Made] | str:
             raise
     told = [str(w.message) for w in seen]
     plot = saved[0]._ready()[0].figure is not None
-    shutil.copy(source, into)
-    links = "".join(
-        f'<a href="{name}.{kind}" download>{label}</a>\n'
-        for kind, label in KINDS.items()
-    )
-    links += "".join(
-        f'<a href="data/{file}" download>{file}</a>\n'
-        for file in dict.fromkeys(re.findall(r"data/([\w.]+)", code))
-    )
-    links = made.put(
-        f'<p class="files">Download it as {links}</p>',
-        f"files-{name}",
-    )
+    links = made.put(_links_of(name, code), f"files-{name}")
     if name in AS_PAGES:
         show = small_pages(name, into)
     elif plot:
         show = shown(all_of_it["figure"])
     else:
         show = table(saved[0], WIDE_PAGE)
+    show = made.put(show, f"examples-{name}")
+    if has_tabs(name):
+        with contextlib.chdir(into):
+            files = _look_on(source, code, saved)
+        show = _seen(name, files, show, "Figure" if plot else "Table", made)
     parts = [
         f"---\nhide: [toc]\nicon: {icon(name, title)}\n---\n\n# {title}",
         words,
-        f"```python\n{code}\n```",
-        made.put(show, f"examples-{name}"),
+        _programs(name, code),
+        show,
         links,
     ]
-    if simple := _simple(name):
-        parts[2] = _tab("Simple", *simple) + "\n\n" + _tab(
-            "Short", "The same tables, with what repeats written once.", parts[2]
-        )
     (into / f"{name}.md").write_text("\n\n".join(parts), "utf-8")
     rows = [_row(name, title, one) for report in saved for one in report._ready()]
     rows = [row for i, row in enumerate(rows) if row[0] not in [r[0] for r in rows[:i]]]
     return title, rows, "; ".join(told), made
+
+
+def _look_on(source: Path, code: str, reports: list[tr.Report]) -> list[see_data.File]:
+    """Run the program once more, and see its data.
+
+    The labels that its rows have now must not change the ``reports``.
+    """
+    again: list[tr.Report] = []
+    keep, watch = (
+        lambda self, *_, **__: again.append(self) or self,
+        see_data.watch(str(source)),
+    )
+    try:
+        with warnings.catch_warnings(), mock.patch.object(tr.Report, "save", keep):
+            warnings.simplefilter("ignore")
+            with watch as seen:
+                runpy.run_path(str(source), run_name=source.stem)
+        looks = [[one._repr_html_() for one in some] for some in (reports, again)]
+        if looks[0] != looks[1]:
+            raise ValueError(
+                "It has another result if the rows of its files have other numbers. "
+                "Write merge to put two files together, not their row numbers"
+            )
+        return see_data.files(seen, code)
+    except Exception as error:
+        raise ValueError(
+            f"{source.stem}: {error}. If its page can not show the data before and "
+            "after the data steps, put its name into NO_TABS in tools/build_site.py"
+        ) from error
+
+
+def has_tabs(name: str) -> bool:
+    """Does the page show the data? Without a version in Polars there are no steps."""
+    return (EXAMPLES_OF / f"polars/{name}.py").exists() and name not in NO_TABS
+
+
+def _links_of(name: str, code: str) -> str:
+    """The files of an example, with its program and its data.
+
+    With a version in Polars there are two links "Python", and the style shows the one
+    of the open tab.
+    """
+    files = [(f"{name}.{kind}", label, "") for kind, label in KINDS.items()]
+    shutil.copy(EXAMPLES_OF / f"{name}.py", OUT / "examples")
+    polars = EXAMPLES_OF / f"polars/{name}.py"
+    if polars.exists():
+        shutil.copy(polars, OUT / f"examples/{name}-polars.py")
+        files[-1] = (f"{name}.py", "Python", ' class="in-pandas"')
+        files.append((f"{name}-polars.py", "Python", ' class="in-polars"'))
+    data = dict.fromkeys(re.findall(r"data/([\w.]+)", code))
+    files += [(f"data/{file}", file, "") for file in data]
+    links = "".join(
+        f'<a{look} href="{file}" download>{label}</a>\n' for file, label, look in files
+    )
+    return f'<p class="files">Download it as {links}</p>'
+
+
+def _programs(name: str, code: str) -> str:
+    """The program of an example, in tabs if it can be written in several ways.
+
+    A program in ``polars/`` is the whole program in Polars. Without one, the program
+    runs with Polars as it is, and one sentence says so.
+    """
+    program = f"```python\n{code}\n```"
+    simple, polars = _simple(name), EXAMPLES_OF / f"polars/{name}.py"
+    if not simple and not polars.exists():
+        return f"{program}\n\n{polars_words(code)}"
+    tabs = [_tab("pandas", program)]
+    if simple:
+        words = "The same tables, with what repeats written once."
+        tabs = [_tab("Simple", *simple), _tab("Short", words, program)]
+    if polars.exists():
+        words = polars.read_text("utf-8").strip()
+        tabs.append(_tab("Polars", f"```python\n{words}\n```"))
+    return "\n\n".join(tabs)
+
+
+def _seen(name: str, files: Any, show: str, what: str, made: Made) -> str:
+    """Tabs with the data, the data after the changes and the result, which is open."""
+    says = see_data.several(files)
+    tabs = [_tab("The data", made.put(says + see_data.before(files), f"data-{name}"))]
+    if changed := see_data.after(files):
+        changed = made.put(says + changed, f"changes-{name}")
+        tabs.append(_tab("After the changes", changed))
+    tabs.append(_tab(what, show).replace("===", "===+", 1))
+    box = 'class="steps" role="group" aria-label="From the data to the result"'
+    return f"<div {box} markdown>\n\n" + "\n\n".join(tabs) + "\n\n</div>"
+
+
+def polars_words(code: str) -> str:
+    """What to write for Polars, if the program only reads files."""
+    calls = dict.fromkeys(re.findall(r"\bpd\.\w+", code))
+    write = " and ".join(f"`{call.replace('pd', 'pl', 1)}`" for call in calls)
+    return f"Polars works the same: write {write}." if write else ""
+
+
+def as_polars(code: str) -> str:
+    """The program with the words of ``polars_words``."""
+    code = code.replace("import pandas as pd", "import polars as pl")
+    return re.sub(r"\bpd\.", "pl.", code)
 
 
 def _simple(name: str) -> list[str]:
@@ -657,7 +832,8 @@ STATISTICS = {
     "kurtosis geometric_mean geometric_sd geometric_se geometric_cv describe "
     "frequencies",
     "Means": "t_test mean_ci median_ci sd_ci geometric_mean_ci geometric_mean_ratio "
-    "anova welch_anova equal_variances effect_size standardized_difference normality",
+    "anova welch_anova equal_variances effect_size standardized_difference normality "
+    "dip",
     "Rank tests": "wilcoxon signed_rank sign_test hodges_lehmann kruskal_wallis "
     "van_der_waerden median_test jonckheere friedman ks_test ansari_bradley mood_test",
     "Percentages": "proportion binomial_test risk_difference risk_ratio odds_ratio "
@@ -709,7 +885,8 @@ def short(name: str, title: str) -> str:
 
 def icon(name: str, title: str) -> str:
     """The letter before that name: T for a table, F for a figure, L for a listing."""
-    letter = "l" if name.startswith("listing") else "t"
+    listing = '"Listing ' in (EXAMPLES_OF / f"{name}.py").read_text("utf-8")
+    letter = "l" if listing else "t"
     return f"lucide/square-letter-{'f' if title.startswith('Figure: ') else letter}"
 
 
@@ -827,6 +1004,9 @@ def page(path: Path) -> tuple[Made, list[str]]:
 
     ``.error`` shows the message of an error, ``.quiet`` only what the code makes,
     ``.pages`` the pages of the file, and ``.skip`` is not run.
+
+    A page with a tab "Polars" runs once more with Polars alone. Every table has to
+    print the same.
     """
     text_ = (DOCS / path).read_text("utf-8")
     stem = str(path.with_suffix("")).replace("/", "-")
@@ -848,10 +1028,20 @@ def page(path: Path) -> tuple[Made, list[str]]:
         return textwrap.indent("\n\n".join(out), space) + "\n"
 
     said: dict[str, object] = {"__name__": path.stem}
+    polars = dict(said)
 
     def run(found: re.Match[str]) -> str:
+        where, tab = f"{path}, block {len(made) + 1}", _tab_of(found)
         try:
-            return write(*run_block(found, said, f"{path}, block {len(made) + 1}"))
+            if tab == "Polars":
+                return write(*run_block(found, polars, where))
+            done = run_block(found, said, where)
+            if '=== "Polars"' in found.string and tab != "pandas":
+                again = run_block(found, polars, f"{where}, with Polars", as_polars)
+                # A data frame prints in the way of its library, all else is the same.
+                if not hasattr(done[3], "head") and str(done[3]) != str(again[3]):
+                    raise RuntimeError(f"{where}: Polars prints something else")
+            return write(*done)
         except Exception as error:
             if not DRAFT:
                 raise
@@ -873,6 +1063,12 @@ def page(path: Path) -> tuple[Made, list[str]]:
     return made, late
 
 
+def _tab_of(found: re.Match[str]) -> str:
+    """The name of the tab in which a block stands, or nothing."""
+    names = re.findall(r'^ *=== "(.*)"$', found.string[: found.start()], re.M)
+    return names[-1] if found[1] and names else ""
+
+
 @contextlib.contextmanager
 def working_folder() -> Any:
     """An empty folder with ``data/`` in it, as a reader has it."""
@@ -883,11 +1079,14 @@ def working_folder() -> Any:
 
 
 def run_block(
-    found: re.Match[str], said: dict[str, object], where: str
+    found: re.Match[str],
+    said: dict[str, object],
+    where: str,
+    change: Callable[[str], str] = str,
 ) -> tuple[str, str, str, Any, str]:
     """Run one block. Gives its code, its place, its marks, its value and its words."""
     space, marks = found[1], found[2] or ""
-    code = textwrap.dedent(found[3])
+    code = change(textwrap.dedent(found[3]))
     if ".skip" in marks:
         return code, space, marks, None, ""
     try:
@@ -1068,6 +1267,16 @@ def signature(path: Path) -> str:
     return out
 
 
+def _unwrapped(words: str) -> str:
+    """Each paragraph in one line, and each item of a list."""
+    parts = []
+    for one in words.split("\n\n"):
+        before, *items = re.split(r"(?:^|\n) *- ", one)
+        listed = "\n".join(f"- {' '.join(item.split())}" for item in items)
+        parts += [" ".join(before.split()), listed]
+    return "\n\n".join(filter(None, parts))
+
+
 def _linked(words: str, path: Path) -> str:
     """Markdown, where the name of a function leads to its page."""
     drawn = path.parent.name == "plot"
@@ -1092,8 +1301,7 @@ def _linked(words: str, path: Path) -> str:
             return found[0]
         return f"[{found[0]}]({some[name]})"
 
-    parts = [" ".join(one.split()) for one in words.replace("``", "`").split("\n\n")]
-    words = "\n\n".join(parts)
+    words = _unwrapped(words.replace("``", "`"))
     if "](" in words:
         return words
     words = re.sub(r"`(ts\.plot\.|ts\.|\.|)(\w+)(?:\(\))?`", link, words)
@@ -1143,7 +1351,7 @@ METHODS = {
     "Axes and grid": "x_axis y_axis x2_axis y2_axis axis_labels tick_labels axis_lines "
     "grid minor_grid borders",
     "Legend and texts": "legend color_bar group groups title add_footnote "
-    "panel_headings add_stats axis_table text_columns data_labels texts",
+    "panel_labels add_stats axis_table text_columns data_labels texts",
     "Lines, symbols and areas": "lines points fit_lines bars inner_bars cells areas "
     "bands boxes whiskers medians means outliers intervals censored marks arrows "
     "reflines shading brackets stripes",
@@ -1227,7 +1435,7 @@ _WHEN = {
     "add_footnote": "shown",
     "reflines": "after `.add_refline()`",
     "legend": "with groups",
-    "panel_headings": "with `panels`",
+    "panel_labels": "with `panels`",
 }
 """Parts that depend on what the figure was given."""
 _WHEN_IN = {
@@ -1631,6 +1839,10 @@ def main() -> None:
     print(f"Open {DONE / '_site/index.html'}")
 
 
+_TAB = re.compile(r'(<label for="__tabbed_[^"]*")>([^<]*)</label>')
+"""The name of a tab. Its class gives it the same color on every page."""
+
+
 def fill(made: Made) -> None:
     """Put the finished HTML in the place of its words."""
     left = dict(made)
@@ -1641,6 +1853,7 @@ def fill(made: Made) -> None:
         old = file.read_text("utf-8")
         new = word.sub(lambda found: left.pop(found[1]), old)
         new = new.replace('style.css">', f'style.css?{look}">')
+        new = _TAB.sub(lambda m: f'{m[1]} class="tab-{slug(m[2])}">{m[2]}</label>', new)
         if file.parent.name == "examples":  # The menu is short, the title is not.
             head = re.search(r"<h1[^>]*>(.*?)<a ", new, re.S)
             title = re.search(r"<title>.* - ", new)

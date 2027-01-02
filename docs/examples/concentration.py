@@ -1,8 +1,8 @@
 """Pharmacokinetic parameters
 
-Drug concentrations are usually summarized by the geometric mean and its coefficient of variation (CV),
+AUC and Cmax are usually summarized by the geometric mean and its coefficient of variation (CV),
 because they are compared as ratios. `.3g` prints three significant figures, for 0.0123 as well as for
-1234. The concentrations of the high dose are partly simulated: 1.5 times those in the public file.
+1234. The AUC and Cmax of the high dose are simulated: 1.5 times those in the public file.
 """
 
 import pandas as pd

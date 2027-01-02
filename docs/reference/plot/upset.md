@@ -24,10 +24,10 @@
 `sets`
 :   The sets, from 2 to 40.
 
-    - A column whose values are the sets, for example `sets="AEDECOD"`, the name of the adverse event.
+    - A variable whose values are the sets, for example `sets="AEDECOD"`, the name of the adverse event.
       Each value of a subject has its own row. Requires `id`. The largest set comes first. Select
       values with `levels`.
-    - A list of columns, for example `sets=["smokes", "low_weight"]`. They contain yes and no, Y and N,
+    - A list of variables, for example `sets=["smokes", "low_weight"]`. They contain yes and no, Y and N,
       True and False, or 1 and 0. An empty cell counts as no, and a note says so.
     - A dictionary with a name and a condition for each set, for example `sets={"Itching": {"AEDECOD":
       "Pruritus"}, "Rash": {"AEDECOD": "Rash"}}`. A subject belongs to the set if at least one row
@@ -36,7 +36,7 @@
     Conditions are written as in `where`, for example `{"AEDECOD": ["Rash", "Pruritus"]}` or
     `{"AGE": ">=80"}`. They can also refer to another data frame, for example the one with the
     medications: `{"data": adcm, "where": {"CMDECOD": "Acetylsalicylic acid"}}`. Add `"id"` if its
-    subject column has another name. With a list, a dictionary or `levels`, the sets keep your
+    subject variable has another name. With a list, a dictionary or `levels`, the sets keep your
     order.
 
 `most`
@@ -72,7 +72,7 @@ births = pd.read_csv("data/births.csv")
 everybody = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
 ```
 
-### `sets=`: a column whose values are the sets
+### `sets=`: a variable whose values are the sets
 
 A subject has one row for each adverse event. `levels` selects some of the events. Each column
 of the figure is a combination, with a dot for each event in it. The bar above is the number of
@@ -94,14 +94,14 @@ everybody.plot.upset(
 The key is the name of the set, and the value its condition. A list selects any of its values:
 
 ```python
-sets = {
+symptoms = {
     "Itching": {"AEDECOD": ["Pruritus", "Application site pruritus"]},
     "Redness": {"AEDECOD": ["Erythema", "Application site erythema"]},
     "Rash": {"AEDECOD": "Rash"},
     "Dizziness": {"AEDECOD": "Dizziness"},
     "Nausea": {"AEDECOD": "Nausea"},
 }
-everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"})
+everybody.plot.upset(adae, sets=symptoms, where={"TRTEMFL": "Y"})
 ```
 
 A condition can also apply to the subjects or to another data frame. `"data"` is the data frame,
@@ -110,7 +110,7 @@ and `"where"` selects its rows:
 ```python
 everybody.plot.upset(
     adae,
-    {
+    sets={
         "Itching": {"AEDECOD": ["Pruritus", "Application site pruritus"]},
         "Dizziness": {"AEDECOD": "Dizziness"},
         "80 years or older": {"AGE": ">=80"},
@@ -132,19 +132,20 @@ risks = {
     "Below 50 kg": {"mother_weight": "<110"},
     "Baby below 2.5 kg": {"low_weight": "yes"},
 }
-ts.plot.upset(births, risks, id="mother")
+ts.plot.upset(births, sets=risks, id="mother")
 ```
 
-### `sets=`: yes/no columns
+### `sets=`: yes/no variables
 
-Columns with true and false work too:
+Variables with true and false work too. `sets` is the second parameter, so its name can be left out, as in the next
+examples:
 
 ```python
 births["young"] = births["age"] < 20
 births["light"] = births["mother_weight"] < 110
 ts.plot.upset(
     births,
-    ["smokes", "young", "light", "low_weight"],
+    sets=["smokes", "young", "light", "low_weight"],
     id="mother",
     labels={
         "smokes": "Smokes",
@@ -160,7 +161,7 @@ ts.plot.upset(
 By default, at most 20 combinations are shown. A note counts the others:
 
 ```python
-everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, most=6)
+everybody.plot.upset(adae, symptoms, where={"TRTEMFL": "Y"}, most=6)
 ```
 
 ### `sort=`: the order of the combinations
@@ -168,13 +169,15 @@ everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, most=6)
 First the subjects in a single set, then those in two sets, and so on:
 
 ```python
-everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, sort="sets")
+everybody.plot.upset(adae, symptoms, where={"TRTEMFL": "Y"}, sort="sets")
 ```
 
-`ascending=True` alone puts the smallest combination first:
+### `ascending=`: turn the order around
+
+`ascending=True` puts the smallest first:
 
 ```python
-everybody.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, ascending=True)
+everybody.plot.upset(adae, symptoms, where={"TRTEMFL": "Y"}, ascending=True)
 ```
 
 ### `by=`: split the bars by group
@@ -189,7 +192,7 @@ safety = ts.subject_data(
     where={"SAFFL": "Y"},
     levels={"TRT01A": ["Placebo", "Low Dose", "High Dose"]},
 )
-groups = safety.plot.upset(adae, sets, where={"TRTEMFL": "Y"}, most=10)
+groups = safety.plot.upset(adae, symptoms, where={"TRTEMFL": "Y"}, most=10)
 groups.group("Placebo", color="#c9ced6").legend("top")
 ```
 
@@ -251,7 +254,7 @@ A word that `sort` does not have:
 ts.plot.upset(births, risks, id="mother", sort="size")
 ```
 
-With one row for each mother, the values of a single column cannot overlap:
+With one row for each mother, the values of a single variable cannot overlap:
 
 ```{.python .error}
 ts.plot.upset(births, "race")

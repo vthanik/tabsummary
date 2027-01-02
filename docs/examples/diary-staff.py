@@ -1,6 +1,6 @@
 """Diary cards: entries made by the staff
 
-Here the entries are counted, not the subjects: `id="row"` says that each row of the data counts for
+Here the entries are counted, not the subjects: `id=ts.ROW` says that each row of the data counts for
 itself. In the first block 100% is all entries, and in the second block the entries that the staff made.
 The data are simulated.
 """
@@ -16,23 +16,18 @@ reasons = ["Forgot the entry", "Device problem", "Reaction became worse later", 
 (
     ts.table(
         entries,
-        id="row",
+        id=ts.ROW,
         columns="TRT01A",
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
         levels={"TRT01A": ["Vaccine", "Placebo"], "REASON": reasons},
+        labels={"ENTRYBY": "Entries made by"},
+        count_stats="n/N (%)",
     )
-    .add_part("Entries made by")
-    .add_count("ENTRYBY", label="", sort="frequency")
-    .add_part("Reason for an entry by the staff", where={"ENTRYBY": "Staff"})
-    .add_count("REASON", label="")
-    .column_headings(n_text="{n} entries")
-    .texts(
-        {
-            "Percentages: 100 % is the records of this column and section.": (
-                "Percentages: 100 % is all entries, or all entries by the staff."
-            )
-        }
+    .add_count("ENTRYBY", sort=ts.FREQUENCY)
+    .add_count(
+        "REASON", label="Reason for an entry by the staff", where={"ENTRYBY": "Staff"}
     )
+    .column_labels(n_text="{n} entries")
     .title("Table 14.3.1.30", "Diary entries made by the staff", "Vaccinated subjects")
     .save("diary-staff.pdf", "diary-staff.docx", "diary-staff.rtf", "diary-staff.xlsx")
 )

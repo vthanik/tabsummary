@@ -2,7 +2,7 @@
   Figure 6
   Blood pressure measured at the wrist and at the arm
 
-Difference of Wrist (mmHg) and Arm (mmHg) against their mean, 15 points, 7.2 x 3.35 inches
+Difference of Wrist (mmHg) and Arm (mmHg) against their mean, 15 points, 7.2 x 3.38 inches
 n = 15. Lines = mean difference and limits of agreement (mean ± 1.96 SD), with 95% CI. Thin line = no difference.
 panel | group | first | second | mean | difference
  | All | 121 | 118 | 119.5 | 3

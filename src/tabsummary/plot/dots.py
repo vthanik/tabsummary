@@ -15,6 +15,7 @@ from .._data import Floats
 from .._errors import InputError
 from .._groups import Group, many
 from .._order import directions
+from .._package_words import SortRule
 from .._print import rounded
 from .._words import ci
 from ._colors import INK, styles
@@ -64,10 +65,11 @@ def dots(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
-    heading: str | None = None,
+    sections: str | None = None,
     at_least: int | str | None = None,
-    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    sort: SortRule | Mapping[str, SortRule] | None = None,
     ascending: bool
     | Sequence[bool]
     | Mapping[str, bool | Sequence[bool]]
@@ -95,21 +97,24 @@ def dots(
         data: Data frame with one row for each event. Subjects without an event are not
             in it, so the figure also needs all subjects, from ``ts.subject_data`` or
             with ``id`` and ``out_of``.
-        column: Column with the events, for example ``"AEDECOD"``. A subject with the
+        column: Variable with the events, for example ``"AEDECOD"``. A subject with the
             same event several times is counted once.
-        by: Column with the groups, for example ``"TRT01A"``.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
+        by: Variable with the groups, for example ``"TRT01A"``.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
-        heading: Column with the class of the event, for example ``"AEBODSYS"``. Each
-            class is a bold heading with its events below it, and ``sort`` applies
-            within each class.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        sections: Variable with the class of the event, for example ``"AEBODSYS"``. Each
+            class is a bold label with its events below it, and ``sort`` applies within
+            each class.
         at_least: Shows only events that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the events: ``"subjects"``, ``"events"``, ``"alphabet"``, the
+        sort: Order of the events: ``ts.FREQUENCY``, ``ts.EVENTS``, ``ts.ALPHABET``, the
             name of a group or a list of these. Default: the order of ``levels``, or
             most subjects first, or with a comparison the largest effect first.
+            ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS`` counts all events.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         at_risk: For events that only some subjects can have, for example
             ``{"Prostate cancer": {"SEX": "M"}}``.
@@ -118,16 +123,16 @@ def dots(
             ``{"TRT01A": ["Placebo", "High Dose"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"AEDECOD": "Adverse event"}``.
-        per_page: Number of rows in one picture, with the headings. Default: up to 20,
+        labels: Labels for your variables, for example ``{"AEDECOD": "Adverse event"}``.
+        per_page: Number of rows in one picture, with the labels. Default: up to 20,
             or fewer with three or more groups, divided evenly.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or the data do not have
-            the required rows.
+        InputError: A variable, a group or a value does not exist, or the data do not
+            have the required rows.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -153,7 +158,7 @@ def dots(
     @functools.cache
     def read(by_effect: bool, level: float) -> tuple[Terms, list[str]]:
         terms, draft = read_terms(
-            "dots", data, column, words, heading=heading, at_least=at_least,
+            "dots", data, column, words, heading=sections, at_least=at_least,
             sort=sort, at_risk=at_risk, ascending=None if by_effect else ascending,
             confidence=level, line="row",
         )  # fmt: skip
@@ -501,7 +506,7 @@ class _Dots:
             for key, name in self.names.items() if not r.term.is_heading else ():
                 c = r.term.counts[key]
                 row = {
-                    "heading": r.term.heading, "name": r.term.name, "group": name,
+                    "section": r.term.heading, "name": r.term.name, "group": name,
                     "n": c.n, "N": c.out_of, "percent": c.percent,
                 }  # fmt: skip
                 if self.ref is not None:
@@ -519,7 +524,7 @@ class _Dots:
                  for _, r, g, v in self._each()}  # fmt: skip
         versus = self.names[self.ref.key] if self.ref else None
         for row in self._numbers():
-            where = {k: row[k] for k in ("heading", "name", "group")}
+            where = {k: row[k] for k in ("section", "name", "group")}
             found: list[tuple[str, Any, str, str | None]]
             found = [(k, row[k], str(row[k]), None) for k in ("n", "N")]
             found.append((PERCENT, row["percent"], rounded(row["percent"], 1), None))

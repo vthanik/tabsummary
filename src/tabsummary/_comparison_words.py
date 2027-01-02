@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from ._compare import MEASURES, TESTS
+from ._compare import EITHER, MEASURES, TESTS
 from ._errors import InputError, bare, nearest
 from ._words import _CI, Pattern, read, read_cell
 
@@ -114,7 +114,8 @@ _TESTS = {
     "ttest": "t test", "welch": "t test", "welchttest": "t test", "ttest2": "t test",
     "chisquared": "chi-square", "chi2": "chi-square", "chisq": "chi-square",
     "pearson": "chi-square", "fisherexact": "fisher", "fishersexact": "fisher",
-    "fishers": "fisher", "mannwhitney": "wilcoxon", "mannwhitneyu": "wilcoxon",
+    "fishers": "fisher", "fisherorchisquare": EITHER,
+    "mannwhitney": "wilcoxon", "mannwhitneyu": "wilcoxon",
     "wilcoxonranksum": "wilcoxon", "ranksum": "wilcoxon", "pairedt": "paired t test",
     "pairedttest": "paired t test", "wilcoxonsignedrank": "signed rank",
     "mcnemars": "mcnemar", "kruskal": "kruskal-wallis", "f": "anova",
@@ -281,7 +282,7 @@ Tests = Mapping[str, Any] | tuple[Any, ...]
 
 
 def read_tests(tests: Any) -> Tests:
-    """A name, a list of names, a function, or one of them for each column."""
+    """A name, a list of names, a function, or one of them for each variable."""
     if tests is None:
         return ()
     if isinstance(tests, Mapping):
@@ -289,7 +290,7 @@ def read_tests(tests: Any) -> Tests:
             raise InputError(f'{STEP}: tests={{}} is empty. Write {{"age": "anova"}}.')
         for name in tests:
             if not isinstance(name, str):
-                raise InputError(f"{STEP}: tests= needs a column, not {name!r}.")
+                raise InputError(f"{STEP}: tests= needs a variable, not {name!r}.")
         return {name: _test(one) for name, one in tests.items()}
     out = tuple(_test(one) for one in _flat([tests]))
     if False in out:
@@ -303,7 +304,7 @@ def read_tests(tests: Any) -> Tests:
         if first.setdefault(kind, one) is not one or ("" in first and len(out) > 1):
             raise InputError(
                 f"{STEP}: tests= has two tests for the same kind of rows. Write one "
-                'for each column: tests={"age": "anova", "bmi": "wilcoxon"}.'
+                'for each variable: tests={"age": "anova", "bmi": "wilcoxon"}.'
             )
     return out
 

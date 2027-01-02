@@ -7,16 +7,19 @@
 Period       Status       n (%)       n (%)       n (%)
 ──────────────────────────────────────────────────────────
 Titration    Entered    86 (100)    96 (100)    72 (100)
+
              Completed  78 ( 90.7)  72 ( 75.0)  57 ( 79.2)
              Withdrawn   8 (  9.3)  24 ( 25.0)  13 ( 18.1)
              Ongoing     0           0           2 (  2.8)
 
 Maintenance  Entered    78 ( 90.7)  72 ( 75.0)  57 ( 79.2)
+
              Completed  67 ( 77.9)  54 ( 56.3)  46 ( 63.9)
              Withdrawn  11 ( 12.8)  18 ( 18.8)  11 ( 15.3)
              Ongoing     0           0           0
 
 Follow-up    Entered    67 ( 77.9)  54 ( 56.3)  46 ( 63.9)
+
              Completed  53 ( 61.6)  41 ( 42.7)  29 ( 40.3)
              Withdrawn   9 ( 10.5)  10 ( 10.4)  17 ( 23.6)
              Ongoing     5 (  5.8)   3 (  3.1)   0
@@ -80,7 +83,7 @@ Follow-up    Adverse event               2 (2.3)   4 ( 4.2)  9 (12.5)
              Lost to follow-up           1 (1.2)   0         1 ( 1.4)
                Could not be reached      1 (1.2)   0         1 ( 1.4)
 ──────────────────────────────────────────────────────────────────────
-N is not split by Period: the subject data have no such column, so
+N is not split by Period: the subject data have no such variable, so
 nobody knows the value of subjects without a record.
 
                    Table 14.1.2.4
@@ -100,5 +103,5 @@ Maintenance  Non-fatal  2 (2.3)  10 (10.4)  9 (12.5)
 Follow-up    Non-fatal  2 (2.3)   4 ( 4.2)  8 (11.1)
              Fatal      0         0         1 ( 1.4)
 ─────────────────────────────────────────────────────
-N is not split by Period: the subject data have no such column, so
+N is not split by Period: the subject data have no such variable, so
 nobody knows the value of subjects without a record.

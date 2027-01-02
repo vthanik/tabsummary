@@ -26,8 +26,8 @@ lower than the reference in `to`. A note below the table names every method.
 
 `comparisons`
 :   What to show, one column for each: `add_comparison("difference (ci)", "p-value", to="Placebo")`. Times to an
-    event are compared in rows below them. The table below the parameters lists the words. In brackets you choose what stands beside
-    the estimate:
+    event are compared in rows below them. The table below the parameters lists the words. In brackets you choose what
+    stands beside the estimate:
 
     - `(ci)`: the 95% confidence interval. `(90% ci)` gives another level, `(wald ci)` another method, and
       `(90% wald ci)` both. [All methods](#methods-of-the-interval).
@@ -37,18 +37,19 @@ lower than the reference in `to`. A note below the table names every method.
     The times in `"difference at 12"` and `"mean time difference to 24"` are yours, in the unit of the table.
 
 `to`
-:   The reference, as it stands in the heading, for example `to="Placebo"`. It is one treatment: a name, or a list with
-    one name. Without it, a p-value compares all treatments at once. Differences and ratios need it.
+:   The reference, as it stands in the label, for example `to="Placebo"`. A list names several references:
+    `to=["Placebo", "5 mg"]`. Without it, a p-value compares all treatments at once. Differences and ratios need it.
 
 `groups`
 :   Compares only these treatments with the reference, for example `groups="High Dose"` or a list. The others stay in
-    the table without a comparison. Default: all treatments. A total is never compared.
+    the table without a comparison. Default: all treatments. A column that combines several treatments is compared
+    only if you name it here. A total is never compared.
 
 `tests`
 :   Another test for the p-value.
 
     - The name of a test, for example `tests="fisher"`. [All tests](#tests-of-the-p-value).
-    - A dictionary with a test for each column or row label, for example `{"AGE": "wilcoxon", "SEX": "fisher"}`. Rows
+    - A dictionary with a test for each variable or row label, for example `{"AGE": "wilcoxon", "SEX": "fisher"}`. Rows
       that you do not name keep their default. `False` gives no p-value: `{"SEX": False}`.
     - A function that gets a list with the values of each treatment, without missing values, and returns the p-value.
       For categories it gets a table of counts, with a line for each treatment.
@@ -60,19 +61,23 @@ lower than the reference in `to`. A note below the table names every method.
     rates, and the log-rank test for the time to an event.
 
 `covariates`
-:   Columns to adjust for in a model, for example `covariates=["BASE"]`.
+:   Variables to adjust for in a model, for example `covariates=["BASE"]`.
 
     - Means: a linear model (analysis of covariance).
     - Percentages: a logistic model. The result is an odds ratio.
     - Time to an event: a Cox model. The result is a hazard ratio.
     - Medians and rates: not possible.
 
-    A text column is a factor. A numeric column is a number with a linear effect, also if it holds codes such as the
+    A text variable is a factor. Text that looks like numbers, such as `"701"`, or `"<0.5"` beside `"1.2"`, stops, [as
+    in `add_model`](add_model.md#parameters). If it holds classes, name them in `levels` of the table, or give the
+    column the type `category`.
+
+    A numeric variable is a number with a linear effect, also if it holds codes such as the
     sites 701 and 702. Its classes come from `levels` of the table: `levels={"SITEID": [701, 702, 703]}`. `"BASE*SEX"`
-    adds two columns and their interaction. Default: no covariates.
+    adds two variables and their interaction. Default: no covariates.
 
 `strata`
-:   Columns for a stratified analysis, for example `strata=["STAGE"]`, usually the stratification factors of the
+:   Variables for a stratified analysis, for example `strata=["STAGE"]`, usually the stratification factors of the
     randomization. The treatments are compared within each stratum, and the results are combined.
 
     - Percentages: Mantel-Haenszel, with the Cochran-Mantel-Haenszel test.
@@ -81,12 +86,13 @@ lower than the reference in `to`. A note below the table names every method.
     - Time to an event: a stratified Cox model and the stratified log-rank test.
     - Rates: not possible.
 
-    Every value is a stratum, so do not use a column with many values, such as age. A stratum with subjects of one
+    Every value is a stratum, so do not use a variable with many values, such as age. A stratum with subjects of one
     treatment only does not count, and a note gives the number of these strata. Default: no strata.
 
 `correct_for`
-:   Corrects the p-values if several treatments are compared with one. It covers the treatments of one row. The
-    intervals are not corrected. With a single treatment beside `to`, there is nothing to correct, so the table stops.
+:   Corrects the p-values if several treatments are compared with one. It covers the treatments of one row, or all
+    p-values of the table with `across`. The intervals are not corrected. With a single treatment beside `to` and
+    without `across`, there is nothing to correct, so the table stops.
 
     - `"bonferroni"`, `"holm"`, `"hochberg"`, `"hommel"`, `"sidak"`: control the family-wise error rate.
     - `"fdr"` (Benjamini-Hochberg), `"by"` (Benjamini-Yekutieli): control the false discovery rate.
@@ -94,16 +100,27 @@ lower than the reference in `to`. A note below the table names every method.
 
     Default: no correction.
 
-`each`
-:   How many p-values a column with several categories gets.
+`across`
+:   Which p-values are corrected together.
 
-    - `"variable"`: one for all categories, beside the heading of the column.
+    - `"treatments"`: those of one row, one for each treatment that is compared with `to`. The default.
+    - `"variables"`: all p-values of this step in the table, over all rows, sections, subgroups and treatments. It
+      also works without `to`. Each page of `pages=` is corrected alone. The note says how many p-values there are.
+      `"dunnett"` is not possible, because it compares the means of one row.
+
+    Interaction p-values and the p-values of another `.add_comparison()` are not part of it. A p-value that cannot be
+    calculated does not count.
+
+`each`
+:   How many p-values a variable with several categories gets.
+
+    - `"variable"`: one for all categories, beside the label of the variable.
     - `"row"`: one for each category, which is tested against all others.
 
-    By default, a column of the subject data gets one p-value, and each adverse event its own. The tests of ordered
-    categories, `"row means"`, `"wilcoxon"` and `"kruskal-wallis"`, always give one for the whole column. With
-    `tests="mcnemar"`, each row has its own, and `"variable"` tests the whole column: McNemar for two values, Bowker for
-    more. In a table without rows of values, `each` has nothing to choose, so it stops.
+    By default, a variable of the subject data gets one p-value, and each adverse event its own. The tests of ordered
+    categories, `"row means"`, `"wilcoxon"` and `"kruskal-wallis"`, always give one for the whole variable. With
+    `tests="mcnemar"`, each row has its own, and `"variable"` tests the whole variable: McNemar for two values, Bowker
+    for more. In a table without rows of values, `each` has nothing to choose, so it stops.
 
 ## Examples
 
@@ -136,27 +153,83 @@ table = safety.table().add_summary("AGE", stats="mean (sd)").add_count("SEX")
 
 ### A p-value for all treatments
 
+Without `to`, each p-value compares all treatments at once. The row decides the test, and the note names it:
+
 ```python
 table.add_comparison("p-value")
 ```
 
 ### `to=`: compare with one treatment
 
+Each other treatment gets its own columns, here the difference from placebo and the p-value:
+
 ```python
 table.add_comparison("difference (ci)", "p-value", to="Placebo")
 ```
 
+### `to=` with a list: several references
+
+Each pair stands once, and each column names both treatments. Here the high dose is compared with placebo and with the
+low dose:
+
+```python
+table.add_comparison("difference (ci)", to=["Placebo", "Low Dose"])
+```
+
+Times to an event have a block of rows for each reference, "Compared with Placebo" and "Compared with Low Dose". The
+p-values are not corrected for the number of comparisons. `correct_for="holm"` corrects those of each row together.
+`"dunnett"` needs one reference.
+
+### Another label
+
+The word of the step names its columns in [`column_labels`](look.md#column_labels):
+
+```python
+table.add_comparison("difference (ci)", to="Placebo").column_labels(
+    {"difference (ci)": "Difference (95% CI)"}
+)
+```
+
 ### `groups=`: one treatment only
+
+The low dose stays in the table, but only the high dose is compared with placebo:
 
 ```python
 table.add_comparison("difference (ci)", "p-value", to="Placebo", groups="High Dose")
 ```
 
+The column of the p-value says "High Dose against Placebo", and so does its note, because nobody should take it for a
+test of all treatments. In a table with two treatments it is only "p-value".
+
+### Both doses together against placebo
+
+`levels` makes the column "Any dose", and its name in `groups` compares it:
+
+```python
+doses = safety.table(
+    levels={
+        "TRT01A": {
+            "Placebo": "Placebo",
+            "High Dose": "High Dose",
+            "Any dose": ["Low Dose", "High Dose"],
+        }
+    }
+)
+doses.add_summary("AGE", stats="mean (sd)").add_comparison(
+    "difference (ci)", to="Placebo", groups=["High Dose", "Any dose"]
+)
+```
+
+With `covariates` the combined column and the reference have a model of their own, and a note says so. With several
+references, the combined column is compared only with those that are not a part of it.
+
 ### Several measures for a percentage
+
+Each measure gets a column. They stand in the order in which you write them:
 
 ```python
 response = cancer.table().add_count(
-    label="Tumor response", where={"BOR": ["CR", "PR"]}
+    rows="Tumor response", where={"BOR": ["CR", "PR"]}
 )
 response.add_comparison(
     "difference (ci)", "risk ratio (ci)", "odds ratio (ci)", to="Chemotherapy"
@@ -174,7 +247,7 @@ so one step with both words compares a table that holds both:
 (
     safety.table()
     .add_summary("WEIGHTBL", stats="mean (sd)")
-    .add_count(label="Completed the study", where={"EOSSTT": "COMPLETED"})
+    .add_count(rows="Completed the study", where={"EOSSTT": "COMPLETED"})
     .add_comparison(
         "difference (ci)", "odds ratio (ci)",
         to="Placebo", groups="High Dose", covariates=["AGE"],
@@ -206,6 +279,8 @@ means. The Hodges-Lehmann estimate is the median of all differences between a su
 the other. It can differ from the difference of the two medians in the table.
 
 ### The ratio of geometric means
+
+Laboratory values are often skewed, so their geometric means are compared with a ratio:
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
@@ -262,9 +337,11 @@ survival.add_comparison(
 
 ### Rates
 
+Rates are compared with a ratio or a difference:
+
 ```python
 rate = safety.table(adae).add_rate(
-    label="Severe adverse events",
+    rows="Severe adverse events",
     where={"AESEV": "SEVERE"},
     count="events",
     time="TRTDURD",
@@ -291,11 +368,19 @@ common.add_comparison("p-value", to="Placebo", tests="fisher")
 
 ### `tests=`: choose the test
 
+Name the variable and its test:
+
 ```python
 table.add_comparison("p-value", tests={"AGE": "kruskal-wallis", "SEX": "fisher"})
 ```
 
-No p-value for one of the columns:
+The test of Fisher only where an expected count is below 5. The note names these rows:
+
+```python
+common.add_comparison("p-value", to="Placebo", tests="chi-square or fisher")
+```
+
+No p-value for one of the variables:
 
 ```python
 table.add_comparison("p-value", tests={"SEX": False})
@@ -310,7 +395,8 @@ table.add_comparison("p-value", tests={"SEX": False})
 | | `"wilcoxon"` | Wilcoxon rank-sum test, also called Mann-Whitney U test. For skewed data |
 | | `"kruskal-wallis"` | The rank test for three or more treatments |
 | Percentages | `"chi-square"` | Pearson chi-square test |
-| | `"fisher"` | Fisher exact test. Recommended if expected counts are below 5 |
+| | `"fisher"` | Fisher exact test. Recommended if expected counts are below 5. If the counts are too large for it, an error names the variable |
+| | `"chi-square or fisher"` | The test of Fisher in each row that has an expected count below 5, else the chi-square test. A note names the rows |
 | | `"trend"` | Cochran-Armitage test: does the percentage rise or fall with the dose, in the order of the columns? |
 | Ordered categories | `"row means"` | Compares mean scores. The chi-square test ignores the order |
 | | `"wilcoxon"`, `"kruskal-wallis"` | Compare the ranks |
@@ -318,17 +404,17 @@ table.add_comparison("p-value", tests={"SEX": False})
 | | `"wilcoxon"`, `"tarone-ware"`, `"peto"` | More weight for early events, `"wilcoxon"` (Gehan-Breslow) the most |
 | | `"wald"` | The test of the Cox model. It belongs to the interval of the hazard ratio |
 | Rates | `"exact"` | Exact Poisson test: twice the smaller tail |
-| Paired values | `"paired t test"`, `"signed rank"`, `"mcnemar"` | For means, ranks and percentages of the same subjects. `"mcnemar"` with `each="variable"` is the test of Bowker for a column with more than two values |
+| Paired values | `"paired t test"`, `"signed rank"`, `"mcnemar"` | For means, ranks and percentages of the same subjects. `"mcnemar"` with `each="variable"` is the test of Bowker for a variable with more than two values |
 
-The tests of ordered categories give one p-value for the whole column. Numbers have their order, and `levels` must give
-the order of text.
+The tests of ordered categories give one p-value for the whole variable. Numbers have their order, and `levels` must
+give the order of text.
 
 The trend over three doses:
 
 ```python
 (
     safety.table(adae)
-    .add_count(label="Severe adverse event", where={"AESEV": "SEVERE"})
+    .add_count(rows="Severe adverse event", where={"AESEV": "SEVERE"})
     .add_comparison("p-value", tests="trend")
 )
 ```
@@ -337,6 +423,8 @@ The test does not follow the method of the interval. With `"difference (wald ci)
 chi-square test. Near 0.05 the two can disagree.
 
 ### Your own test
+
+A function gets the values of each treatment as a list, and returns the p-value:
 
 ```python
 from scipy import stats
@@ -371,11 +459,15 @@ For percentages of the same subjects, the difference has the methods `newcombe`,
 
 ### `strata=`: a stratified comparison
 
+The treatments are compared within stage III and within stage IV, and the two results are combined:
+
 ```python
 response.add_comparison(
     "odds ratio (ci)", "p-value", to="Chemotherapy", strata=["STAGE"]
 )
 ```
+
+With two variables, each combination of their values is a stratum:
 
 ```python
 survival.add_comparison(
@@ -411,7 +503,8 @@ change.add_comparison(
 )
 ```
 
-One model holds all treatments, also those that `groups` leaves out of the comparison.
+One model holds all treatments, also those that `groups` leaves out of the comparison. A column that combines
+several treatments has a model of its own with the reference.
 
 ### Two analyses side by side
 
@@ -426,11 +519,13 @@ Each `.add_comparison()` adds its own columns, here a crude and an adjusted odds
 
 ### `correct_for=`: several treatments against one
 
-If you run many tests, some p-values are small by chance.
+If you run many tests, some p-values are small by chance. The method of Holm makes the p-values of each row larger:
 
 ```python
-common.add_comparison("p-value", to="Placebo", tests="fisher", correct_for="holm")
+table.add_comparison("p-value", to="Placebo", correct_for="holm")
 ```
+
+Without the correction, the p-value of the high dose was 0.101 for the sex, and here it is 0.202.
 
 For means, `"dunnett"` takes into account that all comparisons share the reference:
 
@@ -443,7 +538,28 @@ change.add_comparison(
 The p-value takes the correlation of the adjusted means into account exactly. PROC GLM and PROC MIXED use the
 Dunnett-Hsu approximation, so the last digits can differ.
 
+### `across=`: correct for the number of variables
+
+In a table with many variables, one p-value in twenty is below 0.05 by chance. `across="variables"` corrects all
+p-values of the table for each other. The numbers are those of `p.adjust` in R:
+
+```python
+(
+    safety.table()
+    .add_summary("AGE", "HEIGHTBL", "WEIGHTBL", stats="mean (sd)")
+    .add_count("SEX", "RACE")
+    .add_comparison("p-value", correct_for="holm", across="variables")
+)
+```
+
+Every printed p-value counts. With `each="row"` a variable with two values, such as women and men, has the same p-value
+twice, and both count. Leave `each` out in such a table, so that each variable has one. The row that `rows=` adds
+above the values of a variable is no variable: its p-value is not corrected, and a note says so.
+
 ### `each=`: one p-value for each category
+
+Each category is tested against all others together. The women are tested against the men, and the men against the
+women, so both rows have the same p-value:
 
 ```python
 table.add_comparison("p-value", each="row")
@@ -451,10 +567,12 @@ table.add_comparison("p-value", each="row")
 
 ### Subgroups and the interaction
 
+The treatments are compared within each subgroup. The interaction p-value asks if the effect differs between them:
+
 ```python
 (
     cancer.table(subgroups=["SEX", "STAGE"])
-    .add_count(label="Tumor response", where={"BOR": ["CR", "PR"]})
+    .add_count(rows="Tumor response", where={"BOR": ["CR", "PR"]})
     .add_comparison("odds ratio (ci)", "interaction p-value", to="Chemotherapy")
 )
 ```
@@ -489,7 +607,7 @@ Write the method before `ci`. The first of each line is the default:
 | Rate ratio | `log`, `exact`, `exact by likelihood`, `mid-p` |
 
 One measure can have several intervals in one step if their levels differ, for example
-`"difference (90% ci)", "difference (95% ci)"`. Two methods with the same level would have the same heading, so the
+`"difference (90% ci)", "difference (95% ci)"`. Two methods with the same level would have the same label, so the
 table stops.
 
 Use the method of your analysis plan. The exact methods are for small counts. Non-inferiority trials often name
@@ -509,7 +627,7 @@ A difference needs the treatment to compare with:
 table.add_comparison("difference (ci)")
 ```
 
-The name must be the one in the heading:
+The name must be the one in the label:
 
 ```{.python .error}
 table.add_comparison("p-value", to="placebo group")
@@ -519,6 +637,12 @@ A test that does not fit the row:
 
 ```{.python .error}
 response.add_comparison("p-value", tests="log-rank")
+```
+
+A correction for the number of variables needs a method:
+
+```{.python .error}
+table.add_comparison("p-value", across="variables")
 ```
 
 A logistic model gives no difference of percentages:

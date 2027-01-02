@@ -31,7 +31,7 @@ patients = ts.subject_data(adsl, id="USUBJID", by="DOSE", levels={"DOSE": doses}
     )
     .add_count("BOR")
     .add_count(
-        label="Objective response rate",
+        rows="Objective response rate",
         where={"BOR": ["CR", "PR"]},
         stats=["n (%)", "exact ci"],
     )

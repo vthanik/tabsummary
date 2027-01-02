@@ -54,7 +54,7 @@ SIDES = ("two-sided", "less", "greater")
 def labels(values: Any) -> tuple[Ints, list[Any]]:
     """A code for each row and the sorted labels. Missing is -1.
 
-    Several columns, as a table, make one label for each different row.
+    Several variables, as a table, make one label for each different row.
     """
     if (columns := _columns(values)) is not None:
         values = list(zip(*(c.to_list() for c in columns.values()), strict=True))
@@ -72,7 +72,7 @@ def labels(values: Any) -> tuple[Ints, list[Any]]:
         known = {v for v in items if v is not None}
     except TypeError:
         raise InputError(
-            "Give one label for each subject. For several columns: list(zip(a, b))."
+            "Give one label for each subject. For several variables: list(zip(a, b))."
         ) from None
     try:
         names = sorted(known)
@@ -84,7 +84,7 @@ def labels(values: Any) -> tuple[Ints, list[Any]]:
 
 
 def _columns(table: Any) -> dict[str, Any] | None:
-    """The columns of a pandas or Polars data frame. ``None`` for anything else."""
+    """The variables of a pandas or Polars data frame. ``None`` for anything else."""
     if not hasattr(table, "columns") or not hasattr(table, "to_dict"):
         return None
     return {str(name): table[name] for name in table.columns}
@@ -119,6 +119,14 @@ def two_groups(group: Any, reference: Any, name: str = "group") -> tuple[Ints, s
     return np.where(code < 0, -1, code != base), f"{other} against {reference}"
 
 
+def _both_names(names: list[Any], reference: Any) -> list[Any]:
+    """What the user calls the groups 0 and 1 of ``two_groups``."""
+    if reference is None:
+        return names if len(names) == 2 else [0, 1]
+    first = next((n for n in names if n != reference), None)
+    return [names[names.index(reference)], first]
+
+
 def read(
     time: Any, event: Any, *codes: Ints, others: Sequence[Floats] = ()
 ) -> tuple[Floats, Floats, list[Ints], list[Floats]]:
@@ -128,7 +136,7 @@ def read(
     columns: list[Any] = [t, d, *codes, *others]
     sizes = {len(c) for c in columns}
     if len(sizes) > 1:
-        raise InputError(f"The columns have different lengths: {sorted(sizes)}.")
+        raise InputError(f"The variables have different lengths: {sorted(sizes)}.")
     keep = ~(np.isnan(t) | np.isnan(d))
     for c in codes:
         keep &= c >= 0
@@ -145,7 +153,7 @@ def read(
 
 
 def matrix(covariates: Any) -> list[Floats]:
-    """Covariates as columns: a dict, a list of columns, or a table of numbers."""
+    """Covariates as variables: a dict, a list of variables, or a table of numbers."""
     if covariates is None:
         return []
     covariates = _columns(covariates) or covariates
@@ -196,7 +204,7 @@ class Curve(Shown):
         return int(self.events.sum())
 
     def quantile(self, p: float) -> Answer:
-        """The time by which a share ``p`` had the event, as SAS LIFETEST.
+        """The time by which a proportion ``p`` had the event, as SAS LIFETEST.
 
         The first time when the curve is below ``1 - p``. If the curve stands
         exactly at ``1 - p`` for a while: the middle of that step. The limits
@@ -520,7 +528,7 @@ def log_rank(
     first = 1
     if alternative != "two-sided" and not trend:
         code, _ = two_groups(group, reference)
-        names = [0, 1]
+        names = _both_names(names, reference)
     block = np.zeros(len(code), dtype=np.int64) if strata is None else labels(strata)[0]
     t, d, (code, block), _ = read(time, event, code, block)
     k = len(names)
@@ -917,7 +925,7 @@ def survival_quantile_difference(
 ) -> Answer:
     """Compare the median time of two groups, or another quantile.
 
-    The time by which a share ``p`` had the event, first group minus the second.
+    The time by which a proportion ``p`` had the event, first group minus the second.
     ``p=0.5`` is the median and ``p=0.25`` the first quartile.
 
     The interval is that of Kosorok (1999), "Two-sample quantile tests under general
@@ -990,7 +998,7 @@ def proportional_hazards(
 ) -> list[Answer]:
     """Test whether a hazard ratio changes over time.
 
-    One test for each column, and one for all together.
+    One test for each variable, and one for all together.
 
     The score test for covariate times g(time), Grambsch and Therneau (1994), Biometrika
     81, as R ``cox.zph``. ``PROC PHREG ZPH`` of SAS uses an older form and gives other
@@ -1374,7 +1382,7 @@ def win_ratio(
     Every treated subject is compared with every other one.
 
     ``outcomes`` go from the most to the least important. Each is a pair
-    ``(time, event)``, where later is better, or one column of numbers, where higher
+    ``(time, event)``, where later is better, or one variable of numbers, where higher
     is better (turn the sign if lower is better). A pair of subjects is decided by
     the first outcome that can tell them apart: Pocock, Ariti, Collier and Wang
     (2012), European Heart Journal 33. With times, a subject wins if the other one
@@ -1386,7 +1394,7 @@ def win_ratio(
       default.
     - ``"odds"``: the same, with a tie as half a win for both. Ties bring it closer to
       1.
-    - ``"net benefit"``: the share of wins minus the share of losses, from -1 to 1. 0 is
+    - ``"net benefit"``: the proportion of wins minus that of losses, from -1 to 1. 0 is
       no effect.
 
     Variance of U statistics: Bebu and Lachin (2016), Biostatistics 17. The interval of

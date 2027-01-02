@@ -19,8 +19,8 @@ SHARED = {
     "group": "The group of each subject.",
     "groups": "The values of each group: a dictionary with the names of the groups, or "
     "a list of lists.",
-    "reference": "The group to compare with, needed if `group` holds names. "
-    "The other group is then the first one.",
+    "reference": "The group to compare with, needed if the groups have "
+    "names, and not `1` and `0`. The other group is then the first one.",
     "treated": "The group of each subject: `1` for the treated and `0` for the others, "
     "or names together with `reference`.",
     "strata": "The stratum of each subject. The groups are compared within the strata.",
@@ -93,14 +93,14 @@ OWN = {
     "beta_posterior.prior": "The two numbers of the beta distribution before the "
     "study, each above 0.",
     "binomial_test.alternative": '`"two-sided"`: is the proportion different from '
-    '`share`? `"greater"`: is it higher? `"less"`: is it lower? It changes only the '
+    '`p`? `"greater"`: is it higher? `"less"`: is it lower? It changes only the '
     "p-value.",
     "binomial_test.events": "How many subjects have the event.",
     "binomial_test.method": "How the p-value is calculated: one of the methods above.",
     "binomial_test.out_of": "How many subjects there are.",
     "binomial_test.p": "The proportion to compare with, above 0 and below 1: "
     "`0.25`, not `25`.",
-    "bland_altman.coverage": "The share of the differences between the limits of "
+    "bland_altman.coverage": "The proportion of the differences between the limits of "
     "agreement.",
     "bland_altman.x": "The values of the first method.",
     "bland_altman.y": "The values of the second method, for the same subjects in the "
@@ -288,8 +288,8 @@ OWN = {
     "proportional_hazards.ties": 'How events at the same time are counted: `"efron"` '
     'or `"breslow"`, as in [`hazard_ratio`](survival.md#hazard_ratio).',
     "proportional_hazards.transform": "The scale of the time: one of the words above.",
-    "quantile.p": "The share of the values below the result: one number from 0 to 1, "
-    "such as `0.9`. For several quantiles write one call for each.",
+    "quantile.p": "The proportion of the values below the result: one number from 0 "
+    "to 1, such as `0.9`. For several quantiles write one call for each.",
     "rate.events": "The number of events.",
     "rate.method": "How the interval is calculated: one of the methods above.",
     "rate.person_time": "The time at risk, for example in years.",
@@ -326,8 +326,8 @@ OWN = {
     "smooth.at": "The places where the line is calculated, such as `[150, 165, 180]`. "
     "Without it, 100 places.",
     "smooth.degree": "`1` fits a straight line around each place, `2` a curve.",
-    "smooth.span": "The share of the points that each place uses, above 0 and up to 1. "
-    "A higher value gives a smoother line.",
+    "smooth.span": "The proportion of the points that each place uses, above 0 and up "
+    "to 1. A higher value gives a smoother line.",
     "smooth.x": "The horizontal position of each point.",
     "smooth.y": "The height of each point.",
     "standardized_difference_shares.x": "The count of each category in the first "
@@ -356,8 +356,8 @@ OWN = {
     "median.",
     "survey_risk_difference.event": "`True` or `1` for a row with the event.",
     "survival_difference.at": "The time at which the groups are compared.",
-    "survival_quantile_difference.p": "The share with the event: `0.5` compares the "
-    "medians.",
+    "survival_quantile_difference.p": "The proportion with the event: `0.5` compares "
+    "the medians.",
     "survival_quantile_difference.window": "The width of the time window for the "
     "interval, in the unit of `time`. A wide window uses more events, but from a "
     "longer part of the curve.",

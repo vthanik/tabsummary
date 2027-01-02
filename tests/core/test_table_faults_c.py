@@ -152,7 +152,7 @@ def test_the_sex_itself_counts_the_women_with_an_event() -> None:
     people = pd.DataFrame({"id": range(6), "sex": ["F", "M", "F", "F", "M", "F"]})
     events = pd.DataFrame({"id": [0, 1, 3], "term": "Rash"})
     table = ts.subject_data(people, id="id").table(events, percent_of="sex")
-    page = only_page(table.add_count("sex"))
+    page = only_page(table.add_count("sex", stats="n/N (%)"))
     assert [row(page, sex) for sex in "FM"] == [["2/4 (50.0)"], ["1/2 (50.0)"]]
 
 
@@ -214,7 +214,7 @@ def test_the_explanation_names_the_limit_of_the_row_above() -> None:
 
 
 def test_the_cell_below_shows_its_100_percent_too() -> None:
-    page = only_page(risky({"Skin": {"sex": "M"}}, stats="n (%)"))
+    page = only_page(risky({"Skin": {"sex": "M"}}, stats="n/N (%)"))
     assert row(page, "Itch") == ["1/2 (50.0)", "2/2 (100)"]
 
 
@@ -222,7 +222,7 @@ def test_at_risk_stays_inside_another_100_percent() -> None:
     """Men with a record: 1 in A, 4 and 6 in B. All men with Itch: 1, 4, 6."""
     men = {"Skin": {"sex": "M"}}
     for base, want in {
-        "with a record": ["1/1", "2/2"], "row": ["1/3", "2/3"], "body": ["1/1", "2/2"]
+        ts.WITH_RECORD: ["1/1", "2/2"], ts.ROW: ["1/3", "2/3"], "body": ["1/1", "2/2"]
     }.items():  # fmt: skip
         page = only_page(risky(men, percent_of=base))
         assert row(page, "Itch") == want, base

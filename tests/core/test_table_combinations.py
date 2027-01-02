@@ -11,6 +11,8 @@ from itertools import product
 import pytest
 from table_data import EVENTS, InputError, safety
 
+import tabsummary as ts
+
 PLACES = [
     {},
     {"columns": ["arm", "sev"]},
@@ -24,7 +26,7 @@ PLACES = [
     {"subgroups": "sex"},
     {"total": True, "columns": ["arm", "sev"]},
 ]
-BASES = ["N", "non-missing", "with a record", "row", "sex", "arm", "sev", "class"]
+BASES = [ts.N, ts.NON_MISSING, ts.WITH_RECORD, ts.ROW, "sex", "arm", "sev", "class"]
 ROWS = [
     ((), None), (("term",), None), (("term",), "class"), (("sev",), None),
     (("class",), "sev"), (("sex",), None),
@@ -37,11 +39,12 @@ ORDER = ["MILD", "MODERATE", "SEVERE"]
 @pytest.mark.parametrize("pick", [ORDER, "each"], ids=["highest", "each"])
 def test_no_count_is_larger_than_its_100_percent(pick: object) -> None:
     made = 0
-    for place, of, (names, outer), risk in product(PLACES, BASES, ROWS, RISKS):
+    places = product(PLACES, BASES, ROWS, RISKS, ["Any", None])
+    for place, of, (names, outer), risk, label in places:
         words = {"percent_of": of, "stats": "n/N (%)", "at_risk": risk}
         try:
             table = safety().table(EVENTS, per_subject={"sev": pick}, **place)
-            numbers = table.add_count(*names, inside=outer, label="Any", **words)
+            numbers = table.add_count(*names, inside=outer, rows=label, **words)
             numbers = numbers.numbers
         except InputError:
             continue

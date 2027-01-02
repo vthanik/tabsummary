@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | [`plot.hys_law`](hys_law.md) | ALT or AST against bilirubin, to detect liver injury |
-| [`plot.scatter`](scatter.md) | Two numeric columns against each other |
+| [`plot.scatter`](scatter.md) | Two numeric variables against each other |
 | [Cross tables and shift tables](../../guide/shift.md) | Two categories as a table, such as a laboratory shift |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Laboratory values](../../guide/figures/laboratory.md) | User guide |
@@ -21,13 +21,13 @@
     `where={"PARAMCD": "ALT"}`, or use `panels` for one panel each.
 
 `y`
-:   Column with the measured values, for example `y="AVAL"`. Its label is used for both axes,
+:   Variable with the measured values, for example `y="AVAL"`. Its label is used for both axes,
     so include the unit in `labels`, for example `labels={"AVAL": "ALT (U/L)"}`.
 
 `baseline`
 :   Baseline value of each subject. Required.
 
-    - A column with the baseline value, for example `baseline="BASE"`. Every row then counts as a later
+    - A variable with the baseline value, for example `baseline="BASE"`. Every row then counts as a later
       value, so exclude the baseline visit with `where`.
     - A condition that selects the baseline rows, for example `baseline={"AVISIT": "Baseline"}` or
       `{"ABLFL": "Y"}`. All other rows are later values.
@@ -44,7 +44,7 @@
     - `"last"`: the last value. Requires `time`.
 
 `time`
-:   Numeric column with the day or the number of the visit, for example `time="ADY"`. Required for
+:   Numeric variable with the day or the number of the visit, for example `time="ADY"`. Required for
     `take="last"`. For the other choices it is optional: if `baseline` is a condition, only values
     after baseline are then used.
 
@@ -53,7 +53,7 @@
     who were not low at baseline became low.
 
     - A number, the same for all subjects, for example `low=2.1`.
-    - A column, for example `low="ANRLO"`. Each subject is compared with their own limit.
+    - A variable, for example `low="ANRLO"`. Each subject is compared with their own limit.
 
 `high`
 :   Upper limit of normal, written as in `low`, for example `high=21` or `high="ANRHI"`. The legend then
@@ -95,7 +95,7 @@ adlb = pd.read_csv("data/adlb.csv")
 alt = {"PARAMCD": "ALT"}
 ```
 
-### One point for each subject
+### `y=`: one point for each subject
 
 The horizontal axis is the ALT at baseline, and the vertical axis the highest ALT after
 baseline. Points above the diagonal line are increases.
@@ -130,7 +130,7 @@ safety.plot.shift(adlb, "AVAL", where=alt, baseline={"AVISIT": "Baseline"})
 ### `baseline=`: the baseline value
 
 In the first example, `{"AVISIT": "Baseline"}` selects the rows with the baseline value. If the
-baseline value is in a column of each row, pass the name of the column. In this case, exclude
+baseline value is in a variable of each row, pass the name of the variable. In this case, exclude
 the rows of the baseline visit, because every row counts as a later value:
 
 ```python
@@ -157,7 +157,7 @@ safety.plot.shift(
 )
 ```
 
-A column, if the limit differs between subjects. Each value is compared with the limit of the
+A variable, if the limit differs between subjects. Each value is compared with the limit of the
 subject, and the band shows the range of the limits. The log axis spreads out the low values. Both axes are the same, so
 `.x_axis()` changes both:
 
@@ -218,10 +218,10 @@ safety.plot.shift(
 )
 ```
 
-### `take=`, `time=`: choose the value after baseline
+### `take=`: choose the value after baseline
 
 The default is `"highest"`. `"last"` uses the last visit of each subject and requires `time`,
-the column with the day or the number of the visit:
+the variable with the day or the number of the visit:
 
 ```python
 safety.plot.shift(
@@ -232,6 +232,21 @@ safety.plot.shift(
     take="last",
     time="ADY",
     high="ANRHI",
+)
+```
+
+### `time=`: only values after baseline
+
+Without `take="last"`, `time` is optional. Values before the baseline, such as those of a screening visit, are
+then left out:
+
+```python
+safety.plot.shift(
+    adlb,
+    "AVAL",
+    where=alt,
+    baseline={"AVISIT": "Baseline"},
+    time="ADY",
 )
 ```
 
@@ -297,7 +312,7 @@ safety.plot.shift(
 ### `.add_stats()`: which numbers are printed
 
 `"n"` is the number of subjects, `"high"` the number who changed from normal to high, and
-`"low"` from normal to low. A dictionary sets your own heading:
+`"low"` from normal to low. A dictionary sets your own label:
 
 ```python
 figure = safety.plot.shift(

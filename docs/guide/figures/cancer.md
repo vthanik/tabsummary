@@ -1,6 +1,6 @@
 # Tumor response in oncology trials
 
-Three standard figures for oncology trials. The data of these 160 patients are simulated.
+Three standard figures for oncology trials. The data of these 160 subjects are simulated.
 
 ```python
 import pandas as pd
@@ -15,12 +15,12 @@ patients = ts.subject_data(
         "BESTCHG": "Best change in tumor size (%)",
         "BOR": "Best response",
         "TRTDURM": "Months",
-        "USUBJID": "Patient",
+        "USUBJID": "Subject",
     },
 )
 ```
 
-## Waterfall plot: best change of each patient
+## Waterfall plot: best change of each subject
 
 `BESTCHG` is the best percent change of the tumor size, and `BOR` the best response that the
 investigator recorded:
@@ -41,11 +41,11 @@ investigator recorded:
 )
 ```
 
-The color shows the recorded response, not the height of the bar. A patient with a new lesion has
+The color shows the recorded response, not the height of the bar. A subject with a new lesion has
 progressive disease (PD) even if the tumors measured at baseline shrink. The note gives the number of
-patients who are not shown. `.add_footnote()` with a dictionary explains the abbreviations.
+subjects who are not shown. `.add_footnote()` with a dictionary explains the abbreviations.
 
-`marks` puts a symbol at the end of a bar, here for a subset of the patients:
+`marks` puts a symbol at the end of a bar, here for a subset of the subjects:
 
 ```python
 patients.plot.waterfall(
@@ -59,9 +59,9 @@ patients.plot.waterfall(
 )
 ```
 
-## Swimmer plot: course of each patient
+## Swimmer plot: course of each subject
 
-Each patient has one bar, the longest first. `marks` adds events to the bars, and the names in the dictionary
+Each subject has one bar, the longest first. `marks` adds events to the bars, and the names in the dictionary
 appear in the legend. `ongoing` puts an arrow at the end of the bars that are not finished:
 
 ```python
@@ -80,16 +80,16 @@ patients.plot.swimmer(
 | Key in `marks` | Value | Default |
 |---|---|---|
 | `"data"` | The data set with the event | The subject-level data |
-| `"day"` | The column with the time of the event | The end of the bar |
+| `"day"` | The variable with the time of the event | The end of the bar |
 | `"where"` | The rows to include | All rows |
-| `"keep"` | `"first"` or `"last"` event of each patient | All events |
-| `"split"` | A column. Each of its values gets its own symbol | One symbol |
+| `"keep"` | `"first"` or `"last"` event of each subject | All events |
+| `"split"` | A variable. Each of its values gets its own symbol | One symbol |
 
 To change a symbol or its color, call `.marks()` with the name of the event:
 `.marks(group="Response", marker="star", color="green")`.
 
-A picture shows up to 20 patients. The others are in further pictures, divided evenly. `per_page` sets
-another number, here 30, so all 28 patients are in one picture.
+A picture shows up to 20 subjects. The others are in further pictures, divided evenly. `per_page` sets
+another number, here 30, so all 28 subjects are in one picture.
 
 ## Spider plot: change over time
 
@@ -105,7 +105,7 @@ patients.plot.spider(
 )
 ```
 
-`highlight` emphasizes the lines of selected patients and shows the others in gray. Write their ids as in
+`highlight` emphasizes the lines of selected subjects and shows the others in gray. Write their ids as in
 the data, for example `highlight=["C-028", "C-114"]`. `marks` puts events on the lines, such as a new
 lesion.
 

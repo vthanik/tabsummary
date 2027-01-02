@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -206,7 +207,7 @@ def test_levels_name_the_values_of_every_table() -> None:
     ):
         found = " ".join(texts(plot._layout_of(), "legend"))
         assert "Mild" in found and "Strong" in found
-    with pytest.raises(InputError, match="there is no column 'bed'"):
+    with pytest.raises(InputError, match="there is no variable 'bed'"):
         draw(marks=event, levels={"bed": ["N"]})
 
 
@@ -414,9 +415,9 @@ def test_dates_on_the_axis_and_for_a_line() -> None:
         (lambda: dated({"start": "text", "end": "last"}), r"pd\.to_datetime\("),
         (lambda: dated(time_unit="days"), "time_unit=: the data hold"),
         (lambda: draw(None), 'bars="months"'),
-        (lambda: draw(7), "write a column, or"),
+        (lambda: draw(7), "write a variable, or"),
         (lambda: draw({**SPAN, "colour": "mg"}), "'colour' is not known"),
-        (lambda: draw({"data": DOSES, "start": "start"}), 'the column with the "end"'),
+        (lambda: draw({"data": DOSES, "start": "start"}), 'variable with the "end"'),
         (lambda: draw({"data": DOSES, **SPAN}, color="why"), 'write "color" in it'),
         (lambda: draw({"data": DOSES, "start": "end", "end": "start"}),
          "ends before it starts"),
@@ -460,7 +461,7 @@ def test_panels_have_lanes_of_the_same_height() -> None:
     page = draw(data=data, panels="arm")._layout_of()
     a, b = page.plots
     assert a.high == b.high and a.panel.y.high == b.panel.y.high
-    assert texts(page, "panel_headings") == ["Drug A", "Drug B"]
+    assert texts(page, "panel_labels") == ["Drug A", "Drug B"]
 
 
 def test_pages_of_the_same_length(tmp_path: Path) -> None:
@@ -552,3 +553,101 @@ def test_from_the_subject_data() -> None:
     # "where" keeps the subjects of the study out of the note about missing bars.
     small = study.plot.swimmer("days", where={"arm": "Drug A"})
     assert len(lanes(small)) == 15 and small.notes == ()
+
+
+# ---- short bars
+
+
+SHORT = pd.DataFrame(
+    {
+        "id": ["P01", "P02", "P02", "P03", "P03", "P04"],
+        "start": [20, 10, 11, 5, 5, 1100],
+        "end": [20, 10, 40, 5, 30, 1100],
+        "level": ["Mild", "Mild", "Severe", "Mild", "Severe", "Mild"],
+    }
+)
+LONG = pd.DataFrame(
+    {"id": ["P01", "P02", "P03", "P04"], "days": [900, 1000, 800, 1100]}
+)
+
+
+def in_color(plot: Any, color: str, lanes: int) -> list[bool]:
+    """Is there this color in each lane of the picture, from top to bottom?"""
+    from io import BytesIO
+
+    from PIL import Image
+
+    picture = Image.open(BytesIO(plot._bytes("png"))).convert("RGB")
+    seen = np.abs(np.asarray(picture).astype(int) - to_rgb_255(color)).max(axis=2) < 12
+    box: list[Any] = []
+    plot.customize(lambda figure, ax: box.append(ax.get_position()))._bytes("png")
+    top, bottom = ((1 - v) * seen.shape[0] for v in (box[0].y1, box[0].y0))
+    edges = np.linspace(top, bottom, lanes + 1).round().astype(int)
+    return [bool(seen[a:b].sum() > 3) for a, b in pairwise(edges)]
+
+
+def to_rgb_255(color: str) -> Any:
+    from matplotlib.colors import to_rgb
+
+    return np.round(255 * np.array(to_rgb(color))).astype(int)
+
+
+def short(**more: Any) -> Any:
+    inner = {"data": SHORT, **SPAN, "color": "level"}
+    words = {"data": LONG, "by": None, "sort": ts.ALPHABET, "inner_bars": inner,
+             "levels": {"level": ["Mild", "Severe"]}}  # fmt: skip
+    return (
+        draw(**{**words, **more})
+        .group("Mild", color="#00A000").group("Severe", color="#D00000")
+        .legend(visible=False)
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("width", [3.0, 6.0, 10.0])
+def test_an_event_of_one_day_is_seen_at_every_size(width: float) -> None:
+    """Its white outline covered it. P03: a later bar lies on it, as the note says."""
+    plot = short().layout(width=width)
+    assert in_color(plot, "#00A000", 4) == [True, True, False, True]
+    assert "Not visible: 1 bar behind another bar (inner_bars=)." in plot.notes
+
+
+def test_a_bar_is_seen_within_a_wide_outline() -> None:
+    plot = short().inner_bars(linewidth=3).layout(width=5)
+    assert in_color(plot, "#00A000", 4) == [True, True, False, True]
+
+
+def test_a_short_bar_starts_where_it_started_and_long_ones_keep_their_length() -> None:
+    def ends(plot: Any) -> list[tuple[float, float]]:
+        seen: list[Any] = []
+        plot.customize(lambda figure, ax: seen.extend(ax.patches))._bytes("png")
+        inner = [p for p in seen if to_hex(p.get_edgecolor()) == "#ffffff"]
+        return sorted((p.get_x(), p.get_x() + p.get_width()) for p in inner)
+
+    found = ends(short(inner_bars={"data": SHORT[:1], **SPAN, "color": "level"}))
+    assert found[0][0] == pytest.approx(19) and found[0][1] > 20
+    both = SHORT.assign(end=SHORT["end"] + 300)
+    found = ends(short(inner_bars={"data": both[:3], **SPAN, "color": "level"}))
+    assert found == [pytest.approx(v) for v in [(9, 310), (10, 340), (19, 320)]]
+
+
+def test_short_bars_keep_their_numbers() -> None:
+    rows = short().numbers
+    rows = rows[(rows["part"] == "inner bar") & (rows["subject"] == "P01")]
+    assert list(zip(rows["start"], rows["end"], strict=True)) == [(19, 20)]
+
+
+def test_a_short_lane_has_its_color_and_does_not_hide_its_inner_bar() -> None:
+    people = LONG.assign(days=[1, 1000, 800, 1100])
+    inner = {"data": SHORT.assign(start=1, end=1)[:1], **SPAN, "color": "level"}
+    plot = short(data=people, inner_bars=inner).bars(color="#0000FF").layout(width=5)
+    assert in_color(plot, "#0000FF", 4)[0] and in_color(plot, "#00A000", 4)[0]
+
+
+def test_a_length_of_0_stays_without_a_bar_and_a_period_of_no_length_is_seen() -> None:
+    people = LONG.assign(half=[0, 1, 400, 500])
+    plot = draw(data=people, by=None, sort=ts.ALPHABET, inner_bars="half")
+    plot = plot.inner_bars(color="#00A000").legend(visible=False)
+    assert in_color(plot, "#00A000", 4) == [False, True, True, True]
+    months = {"data": SHORT, **SPAN, "color": "level"}
+    plot = short(inner_bars=months, time_unit="months")
+    assert in_color(plot, "#00A000", 4) == [True, True, False, True]

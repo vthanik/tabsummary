@@ -128,5 +128,5 @@ def test_rows_of_two_panels_are_kept_with_their_heading():
         "conf_high": [0.7, 0.8, 0.9],
     })  # fmt: skip
     two = pd.concat([data.assign(end="A"), data.assign(end="B")])
-    plot = ts.plot.forest(two, heading="part", panels="end")
+    plot = ts.plot.forest(two, sections="part", panels="end")
     assert len(plot.numbers) == 6 and len(plot._layout_of().plots) == 2

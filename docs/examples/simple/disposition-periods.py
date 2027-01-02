@@ -16,9 +16,9 @@ status = (
         levels={"PERIOD": periods, "STATUS": ["Completed", "Withdrawn", "Ongoing"]},
         labels={"PERIOD": "Period", "STATUS": "Status"},
     )
-    .add_count(label="Entered")
+    .add_count(rows="Entered")
     .add_count("STATUS")
-    .section_headings("column")  # the periods in a column of their own
+    .section_labels(own_column=True)  # the periods in a column of their own
     .page_breaks(keep_together="PERIOD")
     .title("Table 14.1.2.2", "Subject status in each period", "Safety population")
 )
@@ -32,8 +32,8 @@ reasons = (
         levels={"PERIOD": periods},
         labels={"PERIOD": "Period", "REASON": "Primary reason", "SUBREAS": "Detail"},
     )
-    .add_count("SUBREAS", inside="REASON", sort="frequency")
-    .section_headings("column")
+    .add_count("SUBREAS", inside="REASON", sort=ts.FREQUENCY)
+    .section_labels(own_column=True)
     .page_breaks(keep_together="PERIOD")
     .title(
         "Table 14.1.2.3", "Reasons for withdrawal in each period", "Safety population"
@@ -50,7 +50,7 @@ outcome = (
         labels={"PERIOD": "Period", "OUTCOME": "Outcome"},
     )
     .add_count("OUTCOME")
-    .section_headings("column")
+    .section_labels(own_column=True)
     .page_breaks(keep_together="PERIOD")
     .title(
         "Table 14.1.2.4",

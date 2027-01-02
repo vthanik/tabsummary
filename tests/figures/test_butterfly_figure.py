@@ -175,7 +175,7 @@ def test_the_two_sides_are_mirrored_and_equal():
         assert left.x.scale.high == right.x.scale.high == first.high
         assert left.x.texts == right.x.texts
         assert left.wide == pytest.approx(right.wide)
-        heads = {plain(t.line): t for t in page.texts if t.part == "panel_headings"}
+        heads = {plain(t.line): t for t in page.texts if t.part == "panel_labels"}
         low, high = heads["Placebo (N = 86)"], heads["High dose (N = 72)"]
         assert low.corners[:, 0].max() == pytest.approx(left.left + left.wide, abs=0.5)
         assert high.corners[:, 0].min() == pytest.approx(right.left, abs=0.5)
@@ -221,7 +221,7 @@ def test_the_most_frequent_stands_on_top_and_other_orders():
     n = plot.numbers.groupby("name", sort=False)["n"].sum()
     shown = [n[e] for page in layouts(plot) for e in rows_of(page)]
     assert shown == sorted(shown, reverse=True)
-    names = rows_of(draw(at_least="5%", sort="alphabet")._layout_of())
+    names = rows_of(draw(at_least="5%", sort=ts.ALPHABET)._layout_of())
     assert list(names) == sorted(names)
 
 

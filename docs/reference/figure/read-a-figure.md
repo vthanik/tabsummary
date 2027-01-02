@@ -48,6 +48,8 @@ plot.results
 
 **Example**
 
+A tuple with one text for each note:
+
 ```python
 plot.notes
 ```

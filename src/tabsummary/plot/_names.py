@@ -26,12 +26,12 @@ from .._errors import InputError
 from ._callouts import with_callouts
 from ._layout import Page, Plot, Text, path_of
 from ._measure import plain
-from ._nouns import NOUNS, says_of
+from ._nouns import COLORS, NOUNS, says_of
 from ._paint import as_bytes, part_name
 from ._parts import LETTERS, NOT_AROUND, PARTS, Looks
 
 ORDER = (
-    "title", "panel_headings", "legend", "x_axis", "y_axis", "x2_axis", "y2_axis",
+    "title", "panel_labels", "legend", "x_axis", "y_axis", "x2_axis", "y2_axis",
     "axis_labels", "tick_labels", "axis_lines", "grid", "minor_grid", "borders",
     "stripes", "add_footnote",
 )  # fmt: skip
@@ -160,11 +160,13 @@ class Names:
             for head, some in sections if some
         )  # fmt: skip
         return (
-            f'<div class="ts-parts"><style>{_file("parts.css")}</style>'
+            f'<div class="ts-parts"><style>{_file("parts.css")}{_own_colors()}</style>'
             '<div class="ts-parts-room">'
             f'<figure class="ts-parts-figure">{self._named}</figure>'
             f'<div class="ts-parts-names">{lists}</div>'
-            f'<div class="ts-parts-about">{"".join(map(_section, items))}</div></div>'
+            '<div class="ts-parts-about" aria-live="polite">'
+            f'{"".join(map(_section, items))}</div>'
+            f'<div class="ts-parts-words">{"".join(map(_all_words, items))}</div></div>'
             + "".join(
                 f'<template data-key="{i.key}">{i.drawing}</template>'
                 for i in items if i.drawing
@@ -237,7 +239,9 @@ def _example(figure: Any, key: str, group: str, hidden: bool) -> str:
         return ", ".join(f'"{word}"' for word in spec.below.heads)
     if hidden and key not in ("title", "add_footnote"):
         return ""
-    if (key == "x_axis" and spec.own_x) or (key == "y_axis" and spec.matrix):
+    if (key == "x_axis" and spec.own_x) or (
+        key == "y_axis" and (spec.matrix or "y" in spec.own)
+    ):
         return f"{EXAMPLES[key]}, panel={spec.panels[-1].name!r}"
     if key == "y_axis" and spec.round:
         return "limits=(0, 100)"
@@ -290,7 +294,7 @@ def _areas(page: Page) -> dict[str, list[Rect]]:
 
 def _cell(page: Page, name: str, plot: Rect) -> Rect:
     """A panel with the texts that belong to it."""
-    around = ("panel_headings", "tick_labels", "axis_labels")
+    around = ("panel_labels", "tick_labels", "axis_labels")
     own = [t.corners for t in page.texts if t.panel == name and t.part in around]
     at = np.concatenate([*own, np.array([plot[:2], plot[2:]])])
     (a, b), (c, d) = at.min(axis=0) - 3, at.max(axis=0) + 3
@@ -443,20 +447,29 @@ def _args(doc: str) -> dict[str, str]:
 def _section(item: Item) -> str:
     noun = NOUNS[item.key]
     says = item.says + " Not shown yet: naming it shows it." * bool(item.drawing)
-    rows = "".join(
-        f"<dt><code>{word}</code></dt><dd>{_value(now)}{_marked(text)}</dd>"
-        for word, now, text in item.words
-    )
-    code = html.escape(f"plot.{item.code}", quote=False)
+    code = html.escape(f"plot = plot.{item.code}", quote=False)
     method = "" if item.boxes else f"<code>.{item.key}()</code>"
     return (
         f'<section data-key="{item.key}"><h3>{noun.name}{method}</h3>'
         f"<p>{_marked(says)}</p>"
-        + (f"<div><pre><code>{code}</code></pre>"
+        + (f'<div><pre tabindex="0"><code>{code}</code></pre>'
            '<button type="button">Copy</button></div>' if item.code else "")
-        + (f"<dl>{rows}</dl>" if rows else "")
         + "</section>"
     )  # fmt: skip
+
+
+def _all_words(item: Item) -> str:
+    """Below the figure, because a long list would fill the window."""
+    if not item.words:
+        return ""
+    rows = "".join(
+        f"<dt><code>{word}</code></dt><dd>{_value(now)}{_marked(text)}</dd>"
+        for word, now, text in item.words
+    )
+    return (
+        f'<section data-key="{item.key}"><h4>All words of <code>.{item.key}()</code>'
+        f"</h4><dl>{rows}</dl></section>"
+    )
 
 
 def _value(now: str) -> str:
@@ -468,6 +481,25 @@ def _value(now: str) -> str:
 
 def _marked(text: str) -> str:
     return re.sub(r"``(.+?)``", r"<code>\1</code>", html.escape(text, quote=False))
+
+
+def _own_colors() -> str:
+    """Each name in the color of its part. On a dark page the color is lighter."""
+    return "".join(
+        f'.ts-parts .ts-name[data-key="{key}"]{{--main:light-dark({color},'
+        f"color-mix(in srgb,{color} 50%,#fff))}}"
+        for key, color in COLORS.items()
+    )
+
+
+def _printed_colors() -> str:
+    """The same for a file, in plain rules, which every program for pictures reads."""
+    rules = []
+    for key, color in COLORS.items():
+        name = f'.ts-names [data-key="{key}"]'
+        rules.append(f"{name} text, {name} circle {{ fill: {color}; }}")
+        rules.append(f"{name} path, {name} rect {{ stroke: {color}; }}")
+    return "\n".join(rules)
 
 
 PRINTED = """
@@ -493,7 +525,7 @@ def _picture(svg: str) -> str:
     start = svg.index(">", svg.index("<svg")) + 1
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n'
-        f"{svg[:start]}<style>{PRINTED}</style>{ground}{svg[start:]}\n"
+        f"{svg[:start]}<style>{PRINTED}{_printed_colors()}</style>{ground}{svg[start:]}\n"
     )
 
 

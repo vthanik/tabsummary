@@ -14,6 +14,7 @@ from .._ask import Ask
 from .._correlations import METHODS, pairs
 from .._data import Data, Floats, Mask
 from .._errors import InputError, one_of
+from .._package_words import SortRule
 from .._print import rounded
 from . import _axes, _labels, _points, _read
 from ._base import Draft, even_pages
@@ -45,12 +46,13 @@ def heatmap(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
     stat: Literal["mean", "median"] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] | None = None,
     at_least: int | str | None = None,
-    sort: str | Sequence[str] | Mapping[str, str | Sequence[str]] | None = None,
+    sort: SortRule | Mapping[str, SortRule] | None = None,
     ascending: bool
     | Sequence[bool]
     | Mapping[str, bool | Sequence[bool]]
@@ -68,7 +70,7 @@ def heatmap(
     - ``heatmap(events, "AEBODSYS", by="TRT01A")``: the percent of subjects of each
       group.
     - ``heatmap(labs, "CHG", rows="PARAM", columns="AVISIT")``: the mean in each cell.
-    - ``heatmap(labs, ["ALT", "AST", "BILI"])``: the correlation of each two columns.
+    - ``heatmap(labs, ["ALT", "AST", "BILI"])``: the correlation of each two variables.
 
     To change a part, call the method with its name: ``.color_bar(limits=(-20, 20))``,
     ``.data_labels(visible=False)``, ``.x_axis(rotation=45)``.
@@ -76,40 +78,42 @@ def heatmap(
     Args:
         data: Data frame. For percentages one row for each event or subject, for means
             one row for each measured value, for correlations one row for each subject
-            and one column for each measurement.
-        value: What the cells show. A column without ``rows``: the percent of subjects
-            with each of its values. A numeric column with ``rows``: its mean. A list of
-            columns: their correlations.
-        rows: Column that makes the rows of a heat map of means, for example
+            and one variable for each measurement.
+        value: What the cells show. A variable without ``rows``: the percent of subjects
+            with each of its values. A numeric variable with ``rows``: its mean. A list
+            of variables: their correlations.
+        rows: Variable that makes the rows of a heat map of means, for example
             ``"PARAM"``.
-        columns: Column that makes its columns, for example ``"AVISIT"``. Default: the
+        columns: Variable that makes its columns, for example ``"AVISIT"``. Default: the
             groups in ``by``.
-        by: Column with the groups, for example ``"TRT01A"``.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
+        by: Variable with the groups, for example ``"TRT01A"``.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
-        panels: Column that splits the figure, one heat map for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one heat map for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         stat: ``"mean"`` (default) or ``"median"``. Needs ``rows``.
         correlation: ``"pearson"`` (default), ``"spearman"`` or ``"kendall"``.
         at_least: Shows only rows that reach this frequency in at least one group:
             ``at_least="5%"``, or a number of subjects, ``at_least=10``.
-        sort: Order of the rows of percentages: ``"subjects"``, ``"events"``,
-            ``"alphabet"``, the name of a group or a list of these. ``levels`` comes
-            first.
+        sort: Order of the rows of percentages: ``ts.FREQUENCY``, ``ts.EVENTS``,
+            ``ts.ALPHABET``, the name of a group or a list of these. ``levels`` comes
+            first. ``ts.FREQUENCY`` counts subjects, ``ts.EVENTS`` counts all events.
         ascending: Direction of ``sort``. ``True``: smallest number first, or A to Z.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the rows, columns, groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects.
-        labels: Labels for your columns.
+        labels: Labels for your variables.
         per_page: Number of rows in one picture. Default: up to 20, divided evenly.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a word belongs to
+        InputError: A variable, a group or a value does not exist, or a word belongs to
             another kind of heat map.
 
     Examples:
@@ -154,13 +158,13 @@ def _no_place(word: str, kind: str) -> str:
     """What to write if this kind of figure cannot use the word."""
     if kind == "correlations":
         return (
-            f"heatmap(): {word}= is for {FITS[word]}, and a list of columns gives "
+            f"heatmap(): {word}= is for {FITS[word]}, and a list of variables gives "
             f"correlations. Leave {word}= out."
         )
     if word == "correlation":
-        return "heatmap(): correlation= needs a list of columns, for correlations."
+        return "heatmap(): correlation= needs a list of variables, for correlations."
     if kind == "percents":
-        return f"heatmap(): {word}= needs rows=, the column that makes the rows."
+        return f"heatmap(): {word}= needs rows=, the variable that makes the rows."
     more = " Write the order of the rows in levels=." if word == "sort" else ""
     return f"heatmap(): {word}= is for percents, so not with rows=.{more}"
 
@@ -380,7 +384,7 @@ def _up(high: float, ticks: Sequence[float]) -> float:
 
 
 def _name(data: Data, column: str) -> str:
-    """The label of a column. Its bare name tells a reader nothing."""
+    """The label of a variable. Its bare name tells a reader nothing."""
     label = data.label(column)
     return "" if label == column else label
 
@@ -389,13 +393,13 @@ def _correlations(
     data: Any, value: Sequence[str], method: str, words: Mapping[str, Any]
 ) -> _Grid:
     asked = _read.question("heatmap", data, words)
-    names = [_read.column(asked, v, "columns.") for v in value]
+    names = [_read.column(asked, v, "the variables.") for v in value]
     if len(set(names)) < max(len(names), 2):
-        raise InputError("heatmap(): write two or more different columns.")
+        raise InputError("heatmap(): write two or more different variables.")
     draft = Draft(asked.people.notes)
     panels, panel = _points.row_panels(asked, words.get("panels"), draft)
     use = _read.in_groups(asked)[asked.rows.subject] & (asked.rows.subject >= 0)
-    x = [asked.data.finite(v, "columns") for v in names]
+    x = [asked.data.finite(v, "the variables") for v in names]
     shape = (len(panels), len(names), len(names))
     out, n = np.full(shape, np.nan), np.zeros(shape, np.int64)
     more = {k: np.full(shape, np.nan) for k in ("p_value", "conf_low", "conf_high")}

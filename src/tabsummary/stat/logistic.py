@@ -356,7 +356,7 @@ class _Binary:
         return np.linalg.inv(self.information(self.x @ b))
 
     def safe(self, b: Floats) -> bool:
-        """No share is near 0 or 1, so the best point is a real one."""
+        """No proportion is near 0 or 1, so the best point is a real one."""
         return float(np.abs(self.x @ b).max(initial=0.0)) < 12.0
 
 

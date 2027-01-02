@@ -16,7 +16,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
     safety.table(
         adeg,
         sections=["PARAM", "AVISIT"],
-        percent_of="non-missing",
+        percent_of=ts.NON_MISSING,
         levels={
             "AVISIT": "AVISITN",
             "AVAL": {
@@ -38,9 +38,10 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
             "AVAL": "Value",
             "CHG": "Increase from baseline",
         },
+        count_stats="n/N (%)",
     )
     .add_count("AVAL", "CHG")
-    .section_headings("column")
+    .section_labels(own_column=True)
     .blank_lines(after="AVISIT")
     .page_breaks(keep_together="AVISIT")
     .add_footnote(

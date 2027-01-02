@@ -126,10 +126,10 @@ def test_a_rule_for_a_text_column_stops_in_levels_too():
     def table(classes):
         return safety().table(EVENTS, levels={"sev": classes}).add_count("sev")
 
-    stops(lambda: table({"Bad": ">=2"}), "needs a numeric column", "MILD")
+    stops(lambda: table({"Bad": ">=2"}), "needs a numeric variable", "MILD")
     ages = SUBJECTS.assign(age=["<65", "65-80"] * 5)
     said = {"age": ["<65", "65-80", ">80"]}
-    page = only_page(ts.table(ages, id="row", levels=said).add_count("age"))
+    page = only_page(ts.table(ages, id=ts.ROW, levels=said).add_count("age"))
     assert row(page, ">80") == ["0"]  # planned, and nobody has it yet
 
 
@@ -138,10 +138,10 @@ def test_a_class_with_empty_values_has_no_percentage_of_the_others():
         return (
             safety()
             .table(levels={"race": classes})
-            .add_count("race", percent_of="non-missing")
+            .add_count("race", percent_of=ts.NON_MISSING, stats="n/N (%)")
         )
 
-    stops(lambda: table({"Other": "!=White"}), "Other", "not missing", "non-missing")
+    stops(lambda: table({"Other": "!=White"}), "Other", "not missing", "ts.NON_MISSING")
     page = only_page(table({"White": "White", "Unknown": None}))
     assert cell(page, "White", "Placebo") == "2/3 (66.7)"
     assert row(page, "Unknown") == ["1", "0"]
@@ -149,14 +149,14 @@ def test_a_class_with_empty_values_has_no_percentage_of_the_others():
 
 def test_none_in_a_list_is_called_missing():
     ecog = pd.DataFrame({"ecog": [0, 1, None, 1]})
-    table = ts.table(ecog, id="row", levels={"ecog": [None, 0, 1]}).add_count("ecog")
+    table = ts.table(ecog, id=ts.ROW, levels={"ecog": [None, 0, 1]}).add_count("ecog")
     page = only_page(table)
     assert order(page, "Missing", "0", "1") == ["Missing", "0", "1"]
     assert row(page, "Missing") == ["1 (25.0)"]
     assert "Unknown" in repr(table.texts({"Missing": "Unknown"}))
     both = pd.DataFrame({"x": ["Missing", None, "A"]})
     page = only_page(
-        ts.table(both, id="row", levels={"x": ["Missing", None, "A"]}).add_count("x")
+        ts.table(both, id=ts.ROW, levels={"x": ["Missing", None, "A"]}).add_count("x")
     )
     assert order(page, "Missing", "Missing value") == ["Missing", "Missing value"]
 
@@ -195,7 +195,7 @@ def test_the_order_of_numbers_below_zero():
 def test_a_wrong_text_in_levels_shows_all_ways():
     wrong = {"arm": "F"}
     stops(lambda: safety(levels=wrong).table().add_count("sex"),
-          "no column 'F'", "write a list", "Women")  # fmt: skip
+          "no variable 'F'", "write a list", "Women")  # fmt: skip
     # The letters of the column are no values.
     wrong = {"id": "id", "where": {"arm": "D"}, "levels": {"arm": "Drug"}}
     stops(lambda: ts.subject_data(SUBJECTS, **wrong).table().add_count("sex"),
@@ -260,9 +260,9 @@ def test_decimals_that_change_nothing_stop():
     assert only_page(both.precision(mean=".2f", median=".1f"))
     # A number that nobody can calculate is no mistake of the user.
     few = pd.DataFrame({"x": [1.5]})
-    one = ts.table(few, id="row").add_summary("x", stats="sd").precision(sd=".2f")
+    one = ts.table(few, id=ts.ROW).add_summary("x", stats="sd").precision(sd=".2f")
     assert row(only_page(one), "x") == ["NE"]
-    nobody = ts.table(few.head(0), id="row").add_summary("x", stats="mean")
+    nobody = ts.table(few.head(0), id=ts.ROW).add_summary("x", stats="mean")
     assert nobody.precision(mean=".2f").pages
 
 
@@ -328,22 +328,22 @@ def test_a_row_for_the_women_has_no_rows_below_the_men():
 
 def test_a_section_without_a_fitting_record_still_prints_zero():
     table = safety().table(EVENTS, sections="class")
-    page = only_page(table.add_count(label="Severe", where={"sev": "SEVERE"}))
+    page = only_page(table.add_count(rows="Severe", where={"sev": "SEVERE"}))
     # S01 has a severe rash, S06 a severe headache.
     assert full_rows(page) == [["1 (25.0)", "0"], ["0", "1 (20.0)"]]
     # A class that levels= names and nobody has: the row for it prints 0.
     said = {"class": ["Allergy", "Nervous system", "Eye"]}
     table = safety().table(EVENTS, sections="class", levels=said)
-    page = only_page(table.add_count(label="Eye only", where={"class": "Eye"}))
+    page = only_page(table.add_count(rows="Eye only", where={"class": "Eye"}))
     assert order(page, *said["class"]) == ["Eye"]
     assert full_rows(page) == [["0", "0"]]
-    page = only_page(table.add_count(label="Rash", where={"class": "Allergy"}))
+    page = only_page(table.add_count(rows="Rash", where={"class": "Allergy"}))
     assert order(page, *said["class"]) == ["Allergy"]
 
 
 def test_a_part_with_its_own_step_where_keeps_the_comparison():
     table = safety().table(EVENTS, sections="class")
-    table = table.add_count(label="Any", where={"class": "Allergy"})
+    table = table.add_count(rows="Any", where={"class": "Allergy"})
     page = only_page(table.add_comparison("risk ratio", to="Placebo"))
     assert [cells[:2] for cells in full_rows(page)] == [["3 (75.0)", "2 (40.0)"]]
 
@@ -374,7 +374,7 @@ def test_records_with_another_name_for_the_id_say_how_to_rename_it():
     events = EVENTS.rename(columns={"id": "subject"})
     stops(
         lambda: safety().table(events),
-        "the subjects are in id, and these data have no column of this name",
+        "the subjects are in id, and these data have no variable of this name",
         re.escape('data.rename(columns={"subject": "id"})'),
     )
     # The values find the column, not its name. Polars writes the line its own way.
@@ -402,15 +402,11 @@ def test_records_alone_say_who_n_is():
 
 def test_an_empty_label_leaves_no_comma_alone():
     table = ts.table(SUBJECTS, id="id", columns="arm", labels={"age": ""})
-    part = table.add_part("Outcome")
-    page = only_page(part.add_summary("age", stats="mean").add_count("sex"))
+    made = table.add_summary("age", stats="mean").add_count("sex")
+    page = only_page(ts.concat({"Outcome": made}))
     assert [label for label, _ in page.rows][:2] == ["Outcome", "Mean"]
-    blank, empty = (
-        only_page(part.add_count("sex", label=x).add_summary("weight", stats="mean"))
-        for x in ("  ", "")
-    )
-    assert blank.rows == empty.rows
-    stops(lambda: table.add_count(label=" "), "write the text of one row")
+    stops(lambda: table.add_count("sex", rows="  "), "label=False")
+    stops(lambda: table.add_count(rows=" "), "needs the text of the row")
 
 
 def test_one_limit_of_an_interval_needs_its_statistic():
@@ -430,7 +426,7 @@ def test_a_new_text_for_ne_also_changes_inside_a_cell():
         "arm": ["Placebo"] * 6 + ["Drug"] * 3, "months": [1, 2, 3, 4, 5, 6, 5, 5, 5],
         "died": [1, 1, 1, 1, 0, 0, 0, 0, 0],
     })  # fmt: skip
-    table = ts.table(data, id="row", columns="arm").add_survival(
+    table = ts.table(data, id=ts.ROW, columns="arm").add_survival(
         time="months", time_unit="months", event={"died": 1}, stats="median (ci)"
     )
     before = str(table)
@@ -444,7 +440,7 @@ def test_a_new_text_for_ne_also_changes_inside_a_cell():
 
 def test_a_row_called_ne_is_no_missing_number():
     data = pd.DataFrame({"state": ["NE", "NY"], "age": [50, 60], "bmi": [None, 20.0]})
-    table = ts.table(data, id="row", columns="state").add_count("state")
+    table = ts.table(data, id=ts.ROW, columns="state").add_count("state")
     table = table.add_summary("bmi", stats="mean").texts({"NE": "-"})
     lines = [line.split() for line in str(table).splitlines()]
     assert ["NE", "1", "(100)", "0"] in lines  # the state keeps its name

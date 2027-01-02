@@ -82,8 +82,8 @@ def cox(
     start
         For data in intervals: a row counts after ``start`` up to ``time``.
     strata
-        Each stratum has a hazard of its own (``STRATA``). A column, the name of a
-        column of ``data``, or a list of names.
+        Each stratum has a hazard of its own (``STRATA``). A variable, the name of a
+        variable of ``data``, or a list of names.
     ties
         How events at the same time count: ``"efron"``, ``"breslow"``, ``"exact"`` or
         ``"discrete"``, as in ``hazard_ratio`` and PHREG.
@@ -100,8 +100,8 @@ def cox(
     means
         The category that gets hazard ratios for each pair of its levels.
     id
-        The subject of each row, or the name of its column. Needed for ``robust=True``,
-        else only to count the subjects.
+        The subject of each row, or the name of its variable. Needed for
+        ``robust=True``, else only to count the subjects.
 
     The other words are those of ``linear``.
     """
@@ -269,8 +269,8 @@ def _strata(strata: Any, data: Mapping[str, Any], n: int) -> Ints | None:
             for s in strata:
                 if s not in names:
                     raise InputError(
-                        f"strata= names {s!r}, which is not a column. "
-                        f"{nearest(s, names, 'The columns are')}"
+                        f"strata= names {s!r}, which is not a variable. "
+                        f"{nearest(s, names, 'The variables are')}"
                     )
             columns = [as_list(data[s], s) for s in strata]
         else:

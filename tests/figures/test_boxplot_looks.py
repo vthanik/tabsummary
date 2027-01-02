@@ -9,6 +9,7 @@ from looking import faults, texts
 
 import tabsummary as ts
 from tabsummary import InputError
+from tabsummary.plot._colors import brightness
 
 rng = np.random.default_rng(4)
 ARMS = ["Placebo", "Low Dose", "High Dose"]
@@ -149,6 +150,28 @@ def test_an_open_symbol_has_the_color_of_its_group():
     assert len(colors) == 3
     assert {to_hex(x.get_markeredgecolor()) for x in dots} == colors
     assert {x.get_markerfacecolor() for x in dots} == {"white"}
+
+
+@pytest.mark.parametrize("marker", [None, "circle", "open square", "x"])
+@pytest.mark.parametrize("color", ["white", "ivory", "none"])
+def test_a_white_group_keeps_its_outliers(color, marker):
+    """Before, a white circle stood on white paper, and no note said so."""
+    from matplotlib.colors import to_hex, to_rgba
+
+    axes = []
+    plot = visits().group("Placebo", color=color).customize(lambda f, a: axes.append(a))
+    plot = plot.outliers(marker=marker) if marker else plot
+    (mark,) = [m for m in drawn(plot, "outliers") if m.group == "Placebo"]
+    plot._bytes("png")
+    dots = [x for x in axes[0].lines if [*x.get_ydata()] == [*mark.y]]
+    assert len(mark.y) and len(dots) == 1
+    edge = to_rgba(dots[0].get_markeredgecolor())
+    assert edge[3] == 1 and brightness(to_hex(edge)) < 0.5
+    assert dots[0].get_markeredgewidth() >= 0.5
+    others = {m.own["color"] for m in drawn(plot, "outliers") if m.group != "Placebo"}
+    assert {to_hex(x.get_markeredgecolor()) for x in axes[0].lines} >= {
+        c.lower() for c in others
+    }
 
 
 def test_points_of_the_user_stand_at_the_boxes_of_their_group():

@@ -28,20 +28,22 @@ if TYPE_CHECKING:
 @of_study
 def qq(
     data: IntoDataFrame | None = None,
-    y: str | None = None,
+    y: str | Sequence[str] | None = None,
     *,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     log: bool = False,
     confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw a normal quantile-quantile plot of a numeric column.
+    """Draw a normal quantile-quantile plot of a numeric variable.
 
     If the values follow a normal distribution, the points lie close to the line. A bend
     at one end indicates a long tail. Each group has its own line, from its mean and SD.
@@ -50,28 +52,32 @@ def qq(
 
     Args:
         data: Data frame with one row for each value.
-        y: Numeric column, often a change or the residuals of a model. The horizontal
+        y: Numeric variable, often a change or the residuals of a model. The horizontal
             axis shows the expected value of a normal distribution, in SDs from the
-            mean.
-        by: Column with the groups, for example ``"TRT01A"``. Each has its color, its
+            mean. A list of variables draws a plot for each.
+        by: Variable with the groups, for example ``"TRT01A"``. Each has its color, its
             symbol and its line.
-        id: Column that identifies the subject.
+        id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         log: If ``True``, uses the logarithms, to check for a log-normal distribution.
             ``.y_axis(scale="log")`` changes only the axis.
         confidence: Confidence level of the band, between 0 and 1.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
-        labels: Labels for your columns, for example ``{"CHG": "Change (mmHg)"}``.
+        labels: Labels for your variables, for example ``{"CHG": "Change (mmHg)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or the column holds
+        InputError: A variable, a group or a value does not exist, or the variable holds
             text.
 
     Examples:

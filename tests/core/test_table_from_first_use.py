@@ -21,7 +21,7 @@ def frame(**columns: Any) -> pd.DataFrame:
 
 
 def by_arm(data: Any, **words: Any) -> Any:
-    return ts.table(data, id="row", columns="arm", **words)
+    return ts.table(data, id=ts.ROW, columns="arm", **words)
 
 
 def p_values(table: Any) -> list[float]:
@@ -39,11 +39,11 @@ def notes(table: Any) -> str:
 def test_no_test_between_columns_that_share_subjects() -> None:
     data = frame(grade=[0, 0, 1, 1, 2, 2], age=[50, 61, 58, 70, 66, 49])
     levels = {"grade": {"0 or 1": [0, 1], "0": 0, "1": 1, "2": 2}}
-    table = ts.table(data, id="row", columns="grade", levels=levels)
+    table = ts.table(data, id=ts.ROW, columns="grade", levels=levels)
     table = table.add_summary("age", stats="mean")
     stops(lambda: table.add_comparison("p-value", to="0 or 1"), "0 or 1")
     page = only_page(table.add_comparison("p-value"))
-    alone = ts.table(data, id="row", columns="grade").add_summary("age", stats="mean")
+    alone = ts.table(data, id=ts.ROW, columns="grade").add_summary("age", stats="mean")
     want = only_page(alone.add_comparison("p-value"))
     assert row(page, "age")[-1] == row(want, "age")[-1]  # of 0, 1 and 2
 
@@ -69,7 +69,7 @@ def test_an_empty_group_does_not_take_the_test_away() -> None:
 
     def tested(own: pd.DataFrame) -> Any:
         table = by_arm(own).add_summary("age").add_count("sex")
-        table = table.add_count(label="Ill", where={"ill": 1})
+        table = table.add_count(rows="Ill", where={"ill": 1})
         return table.add_comparison("p-value")
 
     want = p_values(tested(data.assign(arm=data["arm"].astype(str))))
@@ -135,14 +135,14 @@ def test_small_expected_counts_name_their_column() -> None:
 
 def test_a_row_that_does_not_print_is_told_for_the_shown_subjects_only() -> None:
     data = frame(arm=["A", "A", "B", None, None], grade=[1, 2, 2, 2, 2])
-    table = ts.subject_data(data[:3], id="row", by="arm").table(levels={"grade": [1]})
+    table = ts.subject_data(data[:3], id=ts.ROW, by="arm").table(levels={"grade": [1]})
     said = notes(table.add_count("grade"))
     assert "2 records" in said and "(2)" in said
 
 
 def test_everybody_has_the_event() -> None:
     data = frame(ill=[1, 1, 1], age=[50, 60, 70])
-    table = ts.table(data, id="row").add_model(
+    table = ts.table(data, id=ts.ROW).add_model(
         "logistic", event={"ill": 1}, predictors="age", classes=[]
     )
     assert "all of the records have the event" in notes(table)
@@ -177,8 +177,8 @@ def test_levels_the_wrong_way_round(levels: Any, call: str) -> None:
     ],
 )
 def test_true_is_not_a_text(values: Any, want: Any, text: str) -> None:
-    table = ts.table(frame(smokes=values), id="row")
-    stops(lambda: table.add_count(label="Smokes", where={"smokes": want}), text)
+    table = ts.table(frame(smokes=values), id=ts.ROW)
+    stops(lambda: table.add_count(rows="Smokes", where={"smokes": want}), text)
 
 
 # ---- names

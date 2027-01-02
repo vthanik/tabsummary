@@ -10,6 +10,7 @@ from typing import Any, Literal
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
+from .._add_survival import every_condition
 from .._ask import Ask, event_of
 from .._data import Floats, Mask, text_of
 from .._errors import InputError, one_of
@@ -19,7 +20,7 @@ from ._base import Draft
 from ._cells import WIDTH
 from ._colors import INK, styles
 from ._layout import EVERYBODY
-from ._own import Source
+from ._own import Source, both_names
 from ._parts import parts_of
 from ._spec import (
     Axis,
@@ -56,8 +57,10 @@ def dose_response(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -74,14 +77,14 @@ def dose_response(
     Args:
         data: Data frame with one row for each subject. If a subject has several rows,
             select one with ``where={"AVISIT": "Week 24"}``.
-        y: Numeric column, for example ``"CHG"``. The figure shows its mean at each
+        y: Numeric variable, for example ``"CHG"``. The figure shows its mean at each
             dose. Leave it out if you use ``event``.
-        x: Numeric column with the dose, drawn to scale: ``0.5``, not ``"0.5 mg"``.
+        x: Numeric variable with the dose, drawn to scale: ``0.5``, not ``"0.5 mg"``.
             Placebo is 0. Required.
         event: Condition that defines a response, for example ``event={"AVALC": "Y"}``
             or ``{"CHG": "<=-4"}``. The figure then shows the percent with a response at
             each dose instead of a mean. Not available with ``y`` or ``fit``.
-        empty: Meaning of an empty cell in the column of ``event``. ``"no"``: no
+        empty: Meaning of an empty cell in the variable of ``event``. ``"no"``: no
             response, and the subject stays in the denominator. Default: unknown, and
             the subject is excluded.
         fit: Dose-response model, fitted to the individual values: ``"emax"`` or
@@ -90,27 +93,31 @@ def dose_response(
             active control, for example ``apart={"drug": "Metformin"}``. They stand at
             the right, behind a line, and are not part of the fit. Their dose may be
             empty.
-        by: Column with the groups, for example ``"SEX"``. Each has its own curve.
-        id: Column that identifies the subject. It is then checked that each subject has
-            one row.
+        by: Variable with the groups, for example ``"SEX"``. Each has its own curve.
+        id: Variable that identifies the subject. It is then checked that each subject
+            has one row.
         where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         confidence: Confidence level, between 0 and 1. Means use the t distribution,
             percentages the Wilson method.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group of all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"DOSE": "Dose (mg)"}``.
+        labels: Labels for your variables, for example ``{"DOSE": "Dose (mg)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, a dose is not a number,
-            or a subject has several rows.
+        InputError: A variable, a group or a value does not exist, a dose is not a
+            number, or a subject has several rows.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -128,8 +135,8 @@ def dose_response(
     asked = _read.question("dose_response", data, words)
     if y is None and event is None:
         raise InputError(
-            'dose_response(): name the column with the values, y="weight", or say who '
-            'responded, event={"better": "yes"}.'
+            'dose_response(): name the variable with the values, y="weight", or say '
+            'who responded, event={"better": "yes"}.'
         )
     if y is not None and event is not None:
         raise InputError("dose_response(): write y= or event=, not both.")
@@ -214,6 +221,8 @@ class _Doses:
             happened, known, _ = event_of(data, event, empty)
             self.y = np.where(known, happened, np.nan)
             what = " and ".join(map(data.label, event))
+            for text in every_condition(data, event):
+                self.draft.note(text)
             self.spread = f", {self.ci}"
             self.label = f"Subjects with response (%){self.spread}"
             if empty and any((data.codes(n)[0] < 0).any() for n in event):
@@ -428,9 +437,9 @@ class _Doses:
 
     def _source(self) -> Source:
         """Where ``add_points`` finds the dose and the group of a row."""
-        by = self.asked.people.by
-        group = by[0] if len(by) == 1 else None
-        return Source(self.asked.data, self.x, group, self.within)
+        groups = tuple(self.asked.people.by)
+        by = both_names(groups) or None
+        return Source(self.asked.data, self.x, by, self.within, groups=groups)
 
     def _needs(self) -> dict[str, str]:
         if self.fit is not None:

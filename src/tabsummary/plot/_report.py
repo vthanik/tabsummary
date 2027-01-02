@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from dataclasses import replace
 from inspect import signature
 from typing import Any
 
 from .._abbreviations import HEADS, read_line
 from .._errors import InputError
 from ._layout import Page, TooSmall, arrange
-from ._pages import title_lines
+from ._pages import OF_ROWS, title_lines
+from ._theme import SERIF
 
 WIDEST = 8.4
 """A page with more room than this, in inches, lies on its side."""
@@ -24,11 +26,16 @@ SMALLEST = 6.5
 
 
 class Drawing:
-    """The figure without its title and notes, in the size that the page gives."""
+    """The figure without its title and notes, in the size that the page gives.
+
+    The page makes its notes before it knows this size. So a note that depends on it,
+    "3 segments are too small to be labeled.", stays in the figure.
+    """
 
     def __init__(self, figure: Any) -> None:
+        shown = figure._looks().visible("add_footnote")
         self.figure = figure._say("title", {"visible": False})._say(
-            "add_footnote", {"visible": False}
+            "add_footnote", {"by_size": True, "visible": shown}
         )
         self.room: tuple[float, float] | None = None
         """What the page has for it, in inches."""
@@ -117,30 +124,26 @@ class Drawing:
         """What would do. It is tried, so that the answer is true."""
         out, figure = [], self.figure
         wide, high = self.room or (width, height)
-        gain, loss = TURNED
-        lies = wide > WIDEST
-        turned = (
-            (wide - loss, high + gain - MORE_LINES) if lies else
-            (wide + gain, high - loss)
-        )  # fmt: skip
-        if min(turned) > 0 and _fits(figure, *self._fitted(*turned)):
-            way = "portrait" if lies else "landscape"
+        way, other = turned(wide, high)
+        if min(other) > 0 and _fits(figure, *self._fitted(*other)):
             out.append(f'.page(orientation="{way}") on the report')
         if fewer := self._fewer(width, height):
             out.append(f"per_page={fewer} in {figure._spec.name}()")
-        size = figure._looks().base().size - 0.5
-        while size >= SMALLEST:
+        for size in smaller(figure._looks().base().size):
             if _fits(figure.font(fontsize=size), width, height):
                 out.append(f".font(fontsize={size:g}) on the figure")
                 break
-            size -= 0.5
         return out
 
     def _fewer(self, width: float, height: float) -> int | None:
-        """Into so many rows the plot can be divided evenly, and each part fits."""
+        """So many rows or plots fit on each page, if they are divided evenly."""
         from .. import plot
 
         spec = self.figure._spec
+        if spec.name not in OF_ROWS:
+            return next((n for n in range(len(spec.panels) - 1, 0, -1) if _fits(
+                self.figure._with(_spec=replace(spec, per_page=n).pictures()[0]),
+                width, height)), None)  # fmt: skip
         function = getattr(plot, spec.name, None)
         if function is None or "per_page" not in signature(function).parameters:
             return None
@@ -155,6 +158,20 @@ class Drawing:
         return math.ceil(rows / math.ceil(rows / (rows - lack)))
 
 
+def turned(wide: float, high: float) -> tuple[str, tuple[float, float]]:
+    """The other orientation of a page with this room, and its room, in inches."""
+    gain, loss = TURNED
+    if wide > WIDEST:
+        return "portrait", (wide - loss, high + gain - MORE_LINES)
+    return "landscape", (wide + gain, high - loss)
+
+
+def smaller(size: float) -> Iterator[float]:
+    """The sizes of letters that can be advised, the largest first."""
+    while (size := size - 0.5) >= SMALLEST:
+        yield size
+
+
 def _fits(figure: Any, width: float, height: float) -> bool:
     size = width * 72, height * 72
     try:
@@ -164,22 +181,47 @@ def _fits(figure: Any, width: float, height: float) -> bool:
     return True
 
 
+def _journal(looks: Any) -> Any:
+    """The theme of the page. The title outside the plot has the font of the plot."""
+    from tabreport import Theme
+
+    said = {word for say in looks.says if say.part == "font" for word in say.words}
+    font = looks.base()
+    name = font.names[0] if font.names[0] != SERIF[0] else None
+    size = font.size if "fontsize" in said else None
+    return Theme("journal").font(name, fontsize=size) if name or size else "journal"
+
+
 def told(figure: Any) -> dict[str, Any]:
     """What the page gets: the plot, its notes, and a text for who cannot see it.
 
     Several pictures are a list, and each gets a page of its own.
     """
-    if figure._spec.others:
-        return {"data": [*figure._pages()]}
+    if len(pages := figure._pages()) > 1:
+        return {"data": pages}
     looks, drawing = figure._looks(), Drawing(figure)
     title = title_lines(looks.words("title").get("lines", ()), figure._spec)
     said: dict[str, Any] = {"data": drawing, "alt": figure.alt}
+    if looks.words("title").get("below"):
+        said["theme"] = _journal(looks)
     if title and looks.visible("title"):
         said["title"] = title
     if looks.visible("add_footnote"):
-        notes = [n for n in [*drawing.figure.notes, *looks.notes()] if n]
+        page = drawing.figure._layout_of()
+        last = looks.last_notes(without=figure._study_theme)
+        notes = [n for n in page.notes if n not in page.by_size]
+        notes += filter(None, (*looks.notes(), *last))
         lines = [n for n in notes if not n.startswith(HEADS)]
         short = [read_line(n) for n in notes if n.startswith(HEADS)]
         if notes:
             said["add_footnote"] = [*lines, *short]
-    return said
+    return below_it(said, figure._study_theme, looks)
+
+
+def below_it(said: dict[str, Any], theme: Any, looks: Any) -> dict[str, Any]:
+    """With the theme of the study, which lies below that of the figure."""
+    if theme is None:
+        return said
+    if theme.base == "journal" and not looks.words("title").get("below"):
+        said["theme"] = "clinical"  # the figure has left that of the study
+    return {**said, "steps": [("theme", (), {"theme": theme})]}

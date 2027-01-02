@@ -112,13 +112,26 @@ def test_numbers_by_name() -> None:
 
 @pytest.mark.parametrize(
     ("value", "text"),
-    [({"a": 7.5, "b": 1.0}, "a: 7.5, b: 1"), (np.arange(9), "ndarray of 9"),
-     ([1, 2], "1, 2"), (list(range(5)), "list of 5")],
+    [({"a": 7.5, "b": 1.0}, "a: 7.5, b: 1"), ([1, 2], "1, 2"),
+     (list(range(5)), "list of 5"), (np.array([0.25, 0.5]), "0.25, 0.5"),
+     (np.arange(9), "0, 1, 2, 3, 4, 5, 6, 7, 8"), (np.arange(90), "90 values"),
+     (np.array([[1.5, 2], [3, 4]]), "(1.5, 2), (3, 4)"), (np.array(7), "7"),
+     (np.zeros((30, 2)), "30 x 2 values"), (np.array([]), "0 values"),
+     (np.array(["a", "b"]), "a, b")],
 )  # fmt: skip
 def test_what_stands_in_more(value: object, text: str) -> None:
     answer = Answer("a measure", method="test", more={"it": value}, note="Read this.")
     assert lines(answer)["it"] == text
     assert body(answer)[-1] == "Read this."
+
+
+def test_expected_counts_print_as_numbers() -> None:
+    """Before, they were "ndarray of 2"."""
+    one = ts.stat.chi_square([45, 28], out_of=[72, 86])
+    rows = one.more["expected"].tolist()
+    text = ", ".join(f"({a:.6g}, {b:.6g})" for a, b in rows)
+    assert lines(one)["expected"] == text
+    assert "ndarray" not in repr(one)
 
 
 def test_a_long_note_wraps_and_does_not_widen_the_box() -> None:

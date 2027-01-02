@@ -1,7 +1,7 @@
 """Vital signs, statistics in columns and treatments below each other
 
 The columns at the left name the test, the treatment with its N, and the visit. `sections` lists these three, and
-`columns="statistics"` gives each statistic its own column. `levels` adds a block with all patients.
+`columns=ts.STATS` gives each statistic its own column. `levels` adds a block with all patients.
 """
 
 import pandas as pd
@@ -15,7 +15,7 @@ arms = ["Placebo", "Low Dose", "High Dose"]
 (
     safety.table(
         advs,
-        columns="statistics",
+        columns=ts.STATS,
         sections=["PARAM", "TRT01A", "AVISIT"],
         where={"PARAMCD": ["SYSBP", "DIABP"]},
         levels={
@@ -29,8 +29,7 @@ arms = ["Placebo", "Low Dose", "High Dose"]
         },
     )
     .add_summary("AVAL", stats=["n", "mean", "sd", "median", "min", "max"])
-    .section_headings("column")
-    .blank_lines(after="TRT01A")
+    .section_labels(own_column=True)
     .page_breaks(keep_together="TRT01A")
     .title("Table 14.3.5.6", "Vital signs by treatment and visit", "Safety population")
     .save(

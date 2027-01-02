@@ -152,7 +152,7 @@ def _matrix(values: Any) -> tuple[Floats, int]:
         out = np.zeros(0)
     if out.ndim != 2 or out.shape[1] < 2:
         raise InputError(
-            "ratings needs one row for each subject and one column for each rater, "
+            "ratings needs one row for each subject and one variable for each rater, "
             "two or more: [[9, 2, 5], [6, 1, 3], [8, 4, 6]]."
         )
     whole = ~np.isnan(out).any(1)
@@ -173,7 +173,7 @@ def icc(
     How alike are the ratings of one subject?
 
     ``icc([[9, 2, 5, 8], [6, 1, 3, 2], [8, 4, 6, 8]])``: one row for each subject, one
-    column for each rater.
+    variable for each rater.
 
     ``model``, as in Shrout and Fleiss 1979, Psychol Bull 86:420:
 
@@ -267,7 +267,9 @@ def _pairs(*columns: tuple[Any, str]) -> tuple[list[Floats], int]:
         sizes = ", ".join(
             f"{n} {len(v)}" for v, (_, n) in zip(read, columns, strict=True)
         )
-        raise InputError(f"The columns belong together, but differ in length: {sizes}.")
+        raise InputError(
+            f"The variables belong together, but differ in length: {sizes}."
+        )
     ok = ~np.isnan(np.array(read)).any(0)
     return [v[ok] for v in read], int((~ok).sum())
 
@@ -461,8 +463,8 @@ def diagnostic(
     ``method`` is that of ``proportion()`` for the first five (SAS: ``BINOMIAL``
     inside each group). The likelihood ratios have the log interval of Simel and
     others 1991, J Clin Epidemiol 44:763. The predictive values belong to the
-    share of sick subjects in your data: not for a study that chose how many sick
-    and healthy subjects to take.
+    proportion of sick subjects in your data: not for a study that chose how many
+    sick and healthy subjects to take.
     """
     level = confidence_level(confidence)
     a, b, c, d = (int(v) for v in _table([[tp, fp], [fn, tn]]).ravel())

@@ -42,16 +42,16 @@ def correlations(
     where: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Table:
-    """Show the correlation of each pair of numeric columns.
+    """Show the correlation of each pair of numeric variables.
 
-    The rows have the names of the columns, each with a number, and the headings have
-    only the numbers. A correlation is between -1 and 1; 0 means no relation. Each pair
-    uses the rows that have both values.
+    The rows have the names of the variables, each with a number, and the column labels
+    have only the numbers. A correlation is between -1 and 1; 0 means no relation. Each
+    pair uses the rows that have both values.
 
     Args:
-        data: Data frame with one row for each subject and one column for each
+        data: Data frame with one row for each subject and one variable for each
             measurement.
-        columns: Two or more numeric columns, in the order of the table, for example
+        columns: Two or more numeric variables, in the order of the table, for example
             ``["age", "weight"]``.
         stats: What the cells show: ``"r"``, ``"p-value"``, ``"n"`` (the rows with both
             values), and an interval behind the correlation, ``"r (ci)"`` or
@@ -62,15 +62,16 @@ def correlations(
             ``"both"``.
         where: Selects rows of the data, for example ``where={"sex": "F"}``. Default:
             all rows.
-        labels: Labels for your columns, for example ``labels={"age": "Age (years)"}``.
-            Not needed if the data frame has labels already.
+        labels: Labels for your variables, for example
+            ``labels={"age": "Age (years)"}``. Not needed if the data frame has labels
+            already.
 
     Returns:
         A table. All steps that change the look work: ``.title()``, ``.precision()``,
         ``.save()`` and the others. ``.numbers`` holds the numbers, not rounded.
 
     Raises:
-        InputError: A column does not exist or is not numeric, or there are fewer
+        InputError: A variable does not exist or is not numeric, or there are fewer
             than two.
 
     Examples:
@@ -91,12 +92,12 @@ def correlations(
     one_of(triangle, SHOWN, "triangle")
     if isinstance(columns, Mapping):
         raise InputError(
-            f"correlations(): write the columns as a list, {[*columns]}, and their "
+            f"correlations(): write the variables as a list, {[*columns]}, and their "
             "labels in labels=."
         )
     names = [columns] if isinstance(columns, str) else [*dict.fromkeys(columns)]
     if len(names) < 2:
-        raise InputError("columns: write two or more different columns of numbers.")
+        raise InputError("columns: write two or more different variables of numbers.")
     need_dictionary(labels, "labels=", LABELS)
     asked = Data(data, labels)
     for name in names:
@@ -115,10 +116,10 @@ def correlations(
 def pairs(
     columns: Sequence[Floats], method: str, confidence: float = 0.95
 ) -> dict[tuple[int, int], Answer]:
-    """Correlate each column with those before it, and with itself.
+    """Correlate each variable with those before it, and with itself.
 
     The table and the heat map both use it. Each pair takes the rows that have both
-    values. The correlation of a column with itself is 1, and has no p-value.
+    values. The correlation of a variable with itself is 1, and has no p-value.
     """
     from .stat._answer import Answer
     from .stat.numbers import correlation
@@ -146,7 +147,7 @@ def _numbers(data: Data, name: str) -> Floats:
         raise InputError(
             f"columns: a correlation needs numbers, and {name} holds "
             f"{text_of(text)!r}. Leave it out. To compare its groups, write "
-            f'ts.table(data, id="row", columns={name!r}).add_summary(...).'
+            f"ts.table(data, id=ts.ROW, columns={name!r}).add_summary(...)."
         ) from None
 
 
@@ -180,7 +181,7 @@ def _read(stats: Any) -> tuple[Pattern, ...]:
 
 @dataclass(frozen=True, eq=False)
 class Correlations(RowStep):
-    """A row for each column of numbers. The headings are the numbers of the rows."""
+    """A row for each variable of numbers. The headings are the numbers of the rows."""
 
     data: Data
     names: tuple[str, ...]
@@ -272,6 +273,6 @@ class Correlations(RowStep):
 
 
 def _of_itself(pattern: Pattern) -> Pattern | None:
-    """The cell of a column with itself: only r, which is 1, or only n."""
+    """The cell of a variable with itself: only r, which is 1, or only n."""
     slots = [s for word in ("r", "n") for s in pattern.slots if s.name == word]
     return replace(pattern, parts=(slots[0],)) if slots else None

@@ -313,6 +313,38 @@ def test_a_bracket_at_each_visit_or_at_one():
     assert len(brackets(two.add_bracket("Placebo", "High Dose", panel="Men"))) == 1
 
 
+def test_without_names_each_comparison_gets_a_bracket():
+    plot = one().add_comparison("p-value", to="Placebo")
+    both = plot.add_bracket("Placebo", "Low Dose").add_bracket("Placebo", "High Dose")
+    assert plot.add_bracket()._bytes("svg") == both._bytes("svg")
+    every = one().add_comparison("p-value", to="all pairs").add_bracket(color="gray")
+    assert len(brackets(every)) == 3 and faults(every._layout_of()) == []
+    week = visits().add_comparison("p-value", to="Placebo")
+    assert len(brackets(week.add_bracket())) == 6
+    assert len(brackets(week.add_bracket(x="Week 8"))) == 2
+    assert len(brackets(week.add_bracket().precision(p=".4f"))) == 6
+
+
+def test_a_group_that_was_not_compared_at_a_place_gets_no_bracket():
+    few = LAB[(LAB["visit"] != "Week 8") | (LAB["arm"] != "High Dose")]
+    plot = visits(few).add_comparison("p-value", to="Placebo")
+    assert len(brackets(plot.add_bracket(x="Week 8"))) == 1
+
+
+@pytest.mark.parametrize(
+    ("call", "says"),
+    [
+        (lambda: one().add_bracket(), r"no groups were compared.*add_comparison"),
+        (lambda: one().add_bracket("Placebo"), "name two groups, or none"),
+        (lambda: one().add_comparison("p-value", to="Placebo").add_bracket(x="Week 8"),
+         "x= is for a figure with by= and x="),
+    ],
+)  # fmt: skip
+def test_what_a_bracket_without_names_needs(call, says):
+    with pytest.raises(InputError, match=says):
+        call()
+
+
 def test_a_place_can_be_a_number_of_the_data():
     data = LAB[LAB["week"] != 8]
     for levels in ({"arm": ARMS}, {"arm": ARMS, "week": [0, 16]}):
@@ -332,7 +364,7 @@ def test_headings_of_a_line_of_panels_stand_at_one_height():
         .add_comparison("p-value", to="Placebo")
         .add_bracket("Placebo", "High Dose")
     )
-    at = {round(t.y, 3) for t in plot._layout_of().texts if t.part == "panel_headings"}
+    at = {round(t.y, 3) for t in plot._layout_of().texts if t.part == "panel_labels"}
     assert len(at) == 1
 
 
@@ -382,7 +414,7 @@ def test_a_figure_without_groups_side_by_side_has_no_brackets():
         ({"by": "armm"}, "'arm'"),
         ({"whiskers": "iqr"}, "whiskers"),
         ({"x": "alt"}, "too many to show each"),
-        ({"panels": ["sex"]}, "panels=: write one column"),
+        ({"panels": ["sex"]}, "panels=: write one variable"),
     ],
 )
 def test_errors_say_what_to_write(more, message):

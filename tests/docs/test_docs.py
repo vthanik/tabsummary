@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import tabreport as tr
 
 import tabsummary as ts
 
@@ -60,6 +61,12 @@ def test_every_example_makes_its_files(site: Any, name: str) -> None:
     assert told == "", "an example must not warn"
     for kind in ("pdf", "docx", "rtf", "xlsx"):
         assert (site.OUT / f"examples/{name}.{kind}").stat().st_size > 1000
+
+
+def test_a_page_with_different_data_in_turn_says_which_you_see(site: Any) -> None:
+    *_, made = site.example("reactions-any")
+    says = "The program uses different data in turn. You see the first."
+    assert sum(says in html for html in made.values()) == 2  # both tabs
 
 
 @pytest.mark.parametrize("name", SIMPLE)
@@ -204,10 +211,10 @@ def test_no_table_ran_together_into_a_paragraph() -> None:
 
 
 @pytest.mark.parametrize("path", PAGES, ids=str)
-def test_no_heading_starts_with_id_or_class_and_a_sign(path: Path) -> None:
-    # The site builder takes the rest of the page as code after "### `id=`".
+def test_no_heading_has_id_or_class_and_a_sign(path: Path) -> None:
+    # The site builder takes `id=` in a heading as its own code: the page falls apart.
     text = (DOCS / path).read_text("utf-8")
-    assert not re.findall(r"^#+ `(?:id|class)=`.*$", text, re.M)
+    assert not re.findall(r"^#+ .*`(?:id|class)=`.*$", text, re.M)
 
 
 REFERENCE = [p for p in PAGES if p.parts[0] == "reference" and "index" not in p.name]
@@ -238,6 +245,7 @@ def test_every_setting_of_a_function_has_an_example(site: Any, path: Path) -> No
         "row",
         "format",
         "statistics",
+        "tables",
         "function",
         "args",
         "words",
@@ -336,9 +344,11 @@ def test_every_method_of_a_table_is_on_the_page_of_its_step() -> None:
 def test_every_step_of_the_look_has_its_place_and_an_example(site: Any) -> None:
     """The page is short: an example, and a link to the page with all details."""
     text = (DOCS / "reference/table/look.md").read_text("utf-8")
-    elsewhere = {"pipe", "precision", "to_great_tables"}
+    elsewhere = {"pipe", "precision", "to_gt"}
     steps = {n for n in dir(ts.Table.__mro__[1]) if n[0] != "_"} - elsewhere
-    assert steps == {*site.REFERENCE["Tables"]["table/look"][2].split()}
+    own = {"level_labels"}  # of the table, a report has no levels
+    assert steps | own == {*site.REFERENCE["Tables"]["table/look"][2].split()}
+    assert ".level_labels(" in text
     for name in steps:
         part = text.partition(f"### `{name}`\n")[2].split("\n### ")[0]
         code = "".join(re.findall(r"```(?:python|\{\.python.*?)\n(.*?)```", part, re.S))
@@ -365,6 +375,9 @@ def test_the_table_of_calls_in_the_reference_runs(page: str, least: int) -> None
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", ts.SummaryWarning)
                 made = eval(call, dict(said))
+                if isinstance(made, tr.Report):  # a listing
+                    assert len(made.frame)
+                    continue
                 assert made if isinstance(made, dict | int) else made.pages[0].rows
 
 
@@ -376,3 +389,70 @@ def test_the_page_of_line_styles_shows_every_name() -> None:
         assert f'"{name}"' in page, name
     drawn = page.partition("patterns = [")[2].partition("]")[0]
     assert {*HATCHES} - {*drawn} == {"O"}  # a larger "o"
+
+
+def test_the_page_of_the_data_names_the_source_of_each_file():
+    root = Path(__file__).parents[2] / "docs"
+    text = (root / "data.md").read_text("utf-8").partition("## Sources")[2]
+    said = re.findall(r"`([\w.]+)`", text)
+    starts = tuple(name[:-3] for name in said if name.endswith("..."))
+    files = {one.stem for one in (root / "examples/data").glob("*.csv")}
+    assert not {f for f in files if f not in said and not f.startswith(starts)}
+
+
+def _sections(path: Path) -> list[tuple[str, str]]:
+    """Each heading below "Examples", and the programs that stand below it."""
+    text = (DOCS / path).read_text("utf-8").partition("\n## Examples\n")[2]
+    text = re.sub(r"^## .*", "", text, flags=re.S | re.M) if "\n## " in text else text
+    parts = re.split(r"^### (.*)$", text, flags=re.M)[1:]
+    block = r"```(?:python|\{\.python[^}]*\})\n(.*?)```"
+    return [
+        (head, "".join(re.findall(block, body, re.S)))
+        for head, body in zip(parts[::2], parts[1::2], strict=True)
+    ]
+
+
+@pytest.mark.parametrize("path", REFERENCE, ids=str)
+def test_an_example_uses_the_words_of_its_heading(path: Path) -> None:
+    wrong = [
+        f"{head}: {word}"
+        for head, code in _sections(path)
+        for word in re.findall(r"`\.?(\w+(?:=|\())\)?`", head)
+        if word not in code and f'"{word[:-1]}":' not in code
+    ]
+    assert not wrong
+
+
+FIRST = {"data", "variables", "frame", "heading", "kind", "comparisons", "statistics"}
+FIRST |= {"tables"}
+
+
+@pytest.mark.parametrize("path", REFERENCE, ids=str)
+def test_every_parameter_has_a_heading_of_its_own(site: Any, path: Path) -> None:
+    text = (DOCS / path).read_text("utf-8")
+    if "{{signature}}" not in text:
+        return
+    settings = set(re.findall(r"^`(\w+)`.*\n:   ", site.signature(path), re.M))
+    heads = " ".join(head for head, _ in _sections(path))
+    named = set(re.findall(r"`(\w+)=?`", heads))
+    if path.parent.name == "plot":
+        named |= site.data_words()  # They have their place on index.md.
+    assert not settings - named - FIRST, "show each in a section of its own"
+
+
+def test_a_list_in_a_docstring_stays_a_list(site: Any) -> None:
+    said = "It makes two things:\n- ``one``: the first,\n  and more\n- two\n\nThe\nend."
+    path = site.DOCS / "reference/plot/heatmap.md"
+    assert site._linked(said, path) == (
+        "It makes two things:\n\n- `one`: the first, and more\n- two\n\nThe end."
+    )
+    page = site._linked(inspect.getdoc(ts.plot.heatmap) or "", path)
+    assert page.count("\n- `heatmap(") == 3
+
+
+def test_the_menu_marks_every_page_whose_title_is_a_listing(site: Any) -> None:
+    """Only the page `listing` had the letter L, and the other four the T of a table."""
+    for program in sorted((DOCS / "examples").glob("*.py")):
+        is_listing = '"Listing 16' in program.read_text("utf-8")
+        letter = site.icon(program.stem, "A title")[-1]
+        assert letter == ("l" if is_listing else "t"), program.stem

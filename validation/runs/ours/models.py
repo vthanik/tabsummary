@@ -76,7 +76,8 @@ def covariance(d: pd.DataFrame) -> dict[str, float]:
     """Analysis of covariance: adjusted means, differences and Dunnett."""
     out: dict[str, float] = {}
     long = visits(d)
-    subjects = ts.subject_data(d, id="id", by="arm", levels={"arm": list(ARMS)})
+    levels = {"arm": list(ARMS), "site": sorted(d.site.dropna().unique())}
+    subjects = ts.subject_data(d, id="id", by="arm", levels=levels)
     table = subjects.table(long, sections="visit").add_summary("change")
     how: dict[str, Any] = {"to": "Placebo", "covariates": ["base", "site"]}
     plain = table.add_comparison(

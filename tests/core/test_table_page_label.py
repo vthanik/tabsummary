@@ -106,14 +106,14 @@ def test_n_stays_above_the_columns_without_pages() -> None:
 
 def test_a_page_of_the_records_does_not_change_n() -> None:
     table = study().table(EVENTS, pages="term", **GRADES)
-    page = table.add_count(label="Any").pages[0]
+    page = table.add_count(rows="Any").pages[0]
     assert page.label == "term: Ache"
     assert page.columns[0][0] == "(N=8)"
 
 
 def test_n_can_be_hidden_and_written_in_another_way() -> None:
-    assert "N=" not in str(by_grade().column_headings(n=False))
-    text = str(by_grade().column_headings(n_text="{n} subjects"))
+    assert "N=" not in str(by_grade().column_labels(n=False))
+    text = str(by_grade().column_labels(n_text="{n} subjects"))
     assert "Treatment: Drug 5 subjects" in text
 
 
@@ -137,7 +137,7 @@ def test_every_file_can_be_written(ending: str, tmp_path: Any) -> None:
 
 
 def test_no_total_n_above_statistics_if_each_section_has_its_n() -> None:
-    table = study().table(sections="arm", columns="statistics")
+    table = study().table(sections="arm", columns=ts.STATS)
     page = table.add_count("sex", stats=["n", "%"]).pages[0]
     assert page.columns == [("n",), ("%",)]
     assert next(one for one in page.rows if one[0] == "Drug")[1][0] == "(N=5)"
@@ -145,30 +145,30 @@ def test_no_total_n_above_statistics_if_each_section_has_its_n() -> None:
 
 
 def test_the_total_n_stays_if_nothing_else_says_it() -> None:
-    page = ts.table(PEOPLE, id="id", columns="statistics").add_count(
+    page = ts.table(PEOPLE, id="id", columns=ts.STATS).add_count(
         "sex", stats=["n", "%"]
     )
     assert page.pages[0].columns[0] == ("(N=8)", "n")
-    # One part has the treatment as its section, and the other part has not.
-    table = study().table(columns="statistics").add_count(label="Any", stats=["n", "%"])
-    table = table.add_part("Arms", sections="arm").add_count("sex", stats=["n", "%"])
+    # One step has the treatment as its section, and the other one has not.
+    table = study().table(columns=ts.STATS).add_count(rows="Any", stats=["n", "%"])
+    table = table.add_count("sex", stats=["n", "%"], sections="arm", label="Arms")
     assert table.pages[0].columns[0] == ("(N=8)", "n")
 
 
-def test_a_part_without_a_heading() -> None:
-    table = study().table(EVENTS).add_count(label="Any event")
-    table = table.add_part("", sections="term").add_count(label="Subjects")
+def test_sections_without_a_heading() -> None:
+    table = study().table(EVENTS).add_count(rows="Any event")
+    table = table.add_count(rows="Subjects", sections="term")
     assert [label for label, _ in table.pages[0].rows][:2] == ["Any event", "Ache"]
     text = str(table).splitlines()
     assert next(x for x in text if "Ache" in x).startswith("Ache")
-    with pytest.raises(ts.InputError, match="N stands beside the heading"):
-        study().table(EVENTS).add_part("", id="row")
+    with pytest.raises(ts.InputError, match="N stands beside a line"):
+        str(study().table(EVENTS).add_count(rows="Events", id=ts.ROW))
 
 
 def test_the_words_of_a_statistic_print_once() -> None:
-    table = study().table(EVENTS).add_count(label="Any event")
-    table = table.add_count(label="Number of events", stats="events")
-    table = table.add_count(label="All of them", stats="events")
+    table = study().table(EVENTS).add_count(rows="Any event")
+    table = table.add_count(rows="Number of events", stats="events")
+    table = table.add_count(rows="All of them", stats="events")
     rows = [label for label, _ in table.pages[0].rows]
     assert rows == ["Any event, n (%)", "Number of events", "All of them, events"]
 
@@ -188,7 +188,7 @@ def test_a_section_with_one_row_without_a_name_is_one_line() -> None:
     named = table.add_summary("grade", stats={"Mean": "{mean:.1f}"})
     assert named.pages[0].rows == [("Ache", ["1.0"]), ("Rash", ["1.3"])]
     assert "Mean" in str(named)  # as the heading, because all cells are means
-    both = named.add_count(label="Any").pages[0].rows
+    both = named.add_count(rows="Any").pages[0].rows
     assert [label for label, _ in both] == [
         "Ache", "Mean", "Any, n (%)", "Rash", "Mean", "Any, n (%)"
     ]  # fmt: skip
@@ -197,11 +197,11 @@ def test_a_section_with_one_row_without_a_name_is_one_line() -> None:
 def test_n_is_the_heading_where_no_heading_has_a_text() -> None:
     table = ts.table(PEOPLE, id="id").add_count("sex")
     assert "All subjects" not in str(table) and "(N=8)" in str(table)
-    renamed = table.column_headings({"All subjects": "Enrolled"})
+    renamed = table.column_labels({"All subjects": "Enrolled"})
     assert "Enrolled" in str(renamed) and "(N=8)" in str(renamed)
-    assert "N=8" not in str(table.column_headings(n=False))
-    many = ts.table(PEOPLE, id="id", columns="statistics")
+    assert "N=8" not in str(table.column_labels(n=False))
+    many = ts.table(PEOPLE, id="id", columns=ts.STATS)
     many = many.add_count("sex", stats=["n", "%"])
     assert "N=8" in str(many) and "(N=8)" not in str(many)
-    assert "N=8" not in str(many.column_headings(n=False))
-    assert "8 persons" in str(many.column_headings(n_text="{n} persons"))
+    assert "N=8" not in str(many.column_labels(n=False))
+    assert "8 persons" in str(many.column_labels(n_text="{n} persons"))

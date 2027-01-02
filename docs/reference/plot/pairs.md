@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| [`plot.scatter`](scatter.md) | Two numeric columns against each other, with a regression line |
-| [`plot.heatmap`](heatmap.md) | The correlations as colors, also for many columns |
+| [`plot.scatter`](scatter.md) | Two numeric variables against each other, with a regression line |
+| [`plot.heatmap`](heatmap.md) | The correlations as colors, also for many variables |
 | [`correlations`](../correlations.md) | The correlations as a table, with intervals and p-values |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
@@ -17,19 +17,19 @@
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject and one column for each measurement.
+:   Data frame with one row for each subject and one variable for each measurement.
 
 `columns`
-:   Three to eight numeric columns, in the order of the figure. The first is at the left and at the
+:   Three to eight numeric variables, in the order of the figure. The first is at the left and at the
     top.
 
-    - A list of columns, for example `["ALT", "AST", "BILI"]`. The axis shows the label of the column,
+    - A list of variables, for example `["ALT", "AST", "BILI"]`. The axis shows the label of the variable,
       or its name.
     - A dictionary with your own labels, for example `{"ALT": "ALT (U/L)", "AST": "AST (U/L)", "BILI":
       "Bilirubin (umol/L)"}`.
 
 `by`
-:   Column with the groups, for example `by="SEX"`. Each group has its own color, symbol and
+:   Variable with the groups, for example `by="SEX"`. Each group has its own color, symbol and
     correlations. The bars of the histograms are stacked, so their height is the number in all groups.
 
 `correlation`
@@ -41,12 +41,12 @@
     - `"kendall"`: Kendall tau-b, based on pairs of subjects. Usually closer to 0.
 
 `log`
-:   Log axes, `True` for all columns or a list with some of them, for example `["ALT", "BILI"]`. The
-    Pearson correlation then uses the logarithms. Subjects with a value of 0 or less in such a column
+:   Log axes, `True` for all variables or a list with some of them, for example `["ALT", "BILI"]`. The
+    Pearson correlation then uses the logarithms. Subjects with a value of 0 or less in such a variable
     are excluded, and a note counts them.
 
 `id`
-:   Column that identifies the subject. The column `subject` of `plot.numbers` then says whose point it
+:   Variable that identifies the subject. The variable `subject` of `plot.numbers` then says whose point it
     is.
 
 ## Examples
@@ -66,9 +66,9 @@ sizes = {
 }
 ```
 
-### `columns`: a row and a column of plots for each
+### `columns=`: a row and a column of plots for each
 
-A histogram shows the values of each column. The scatter plots are below it, the correlations above:
+A histogram shows the values of each variable. The scatter plots are below it, the correlations above:
 
 ```python
 plot = ts.plot.pairs(penguins, columns=sizes)
@@ -81,7 +81,7 @@ plot
 plot.results.head(5)
 ```
 
-### `by`: a color for each group
+### `by=`: a color for each group
 
 Over all penguins together, longer bills are less deep: the correlation is −0.24. Within each species,
 longer bills are deeper:
@@ -90,7 +90,9 @@ longer bills are deeper:
 ts.plot.pairs(penguins, sizes, by="species")
 ```
 
-### `correlation`: another method
+### `correlation=`: another method
+
+The Spearman correlation uses the ranks of the values, so extreme values have little effect:
 
 ```python
 ts.plot.pairs(penguins, sizes, by="species", correlation="spearman")
@@ -104,10 +106,11 @@ ts.plot.pairs(
 )
 ```
 
-### `log`: laboratory values
+
+### `log=`: laboratory values
 
 Laboratory values are often skewed, so a log axis shows them better. The data have one row for
-each laboratory value. `pivot` of pandas makes a column of each test:
+each laboratory value. `pivot` of pandas makes a variable of each test:
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
@@ -123,24 +126,55 @@ A list keeps the other axes linear:
 ts.plot.pairs(tests, names, id="USUBJID", log=["ALT", "BILI"])
 ```
 
-### `out_of`: groups from another data frame
+### `id`: the variable that identifies the subject
 
-`tests` has no column with the treatment. `adsl` has it, with one row for each subject:
+`plot.numbers` has the values of each point. With `id`, its column `subject` says whose point it is:
+
+```python
+known = ts.plot.pairs(tests, names, id="USUBJID")
+known.numbers.head()
+```
+
+### `out_of=`: groups from another data frame
+
+`tests` has no variable with the treatment. `adsl` has it, with one row for each subject:
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
 ts.plot.pairs(tests, names, id="USUBJID", by="TRT01A", out_of=adsl, log=True)
 ```
 
-### `where`, `levels` and `labels`
+### `where=`: select rows
+
+Only two of the three species:
+
+```python
+ts.plot.pairs(
+    penguins, sizes, by="species", where={"species": ["Adelie", "Gentoo"]}
+)
+```
+
+### `levels=`: order and names of the groups
+
+The key is the new name, and the value the one in the data:
+
+```python
+ts.plot.pairs(
+    penguins,
+    sizes,
+    by="species",
+    levels={"species": {"Gentoo penguins": "Gentoo", "Adelie penguins": "Adelie"}},
+)
+```
+
+### `labels=`: label the variables
+
+With a list in `columns`, `labels` gives the names of the axes. A variable without a label keeps its own name:
 
 ```python
 ts.plot.pairs(
     penguins,
     ["bill_length", "bill_depth", "body_mass"],
-    by="species",
-    where={"species": ["Adelie", "Gentoo"]},
-    levels={"species": {"Gentoo penguins": "Gentoo", "Adelie penguins": "Adelie"}},
     labels={"bill_length": "Bill length (mm)", "body_mass": "Body mass (g)"},
 )
 ```
@@ -156,7 +190,7 @@ ts.plot.pairs(penguins, sizes).add_stats("r", "r ci", "p-value")
 
 ### One axis
 
-An axis belongs to a column of the data, so say which one with `panel=`:
+An axis belongs to a variable of the data, so say which one with `panel=`:
 
 ```python
 (
@@ -168,7 +202,7 @@ An axis belongs to a column of the data, so say which one with `panel=`:
 
 ### Errors
 
-Two columns are a single scatter plot:
+Two variables are a single scatter plot:
 
 ```{.python .error}
 ts.plot.pairs(penguins, ["bill_length", "bill_depth"])

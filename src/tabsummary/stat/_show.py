@@ -12,11 +12,14 @@ from dataclasses import fields, is_dataclass
 from typing import Any, SupportsIndex, overload
 
 import numpy as np
+from numpy.typing import NDArray
 
 MOST = 10
 """Rows of a table that print. The attribute holds all of them."""
 WIDE = 76
 """A longer note continues on the next line."""
+LINE = 54
+"""So many letters of an array print beside its name."""
 PAIR = ("group", "reference")
 """Which two groups an answer compares, if ``more`` says it."""
 SAME = ("measure", "confidence", "conf_method", "method", "n", "note")
@@ -198,11 +201,24 @@ def _short(value: Any) -> Any:
             _text(getattr(value, k, None)) for k in ("statistic", "df", "p_value")
         )
         return f"{found} (df {df}, p-value {p})"
-    if isinstance(value, np.ndarray | Rows) or (
+    if isinstance(value, np.ndarray):
+        return _array(value)
+    if isinstance(value, Rows) or (
         isinstance(value, Mapping | tuple | list) and len(value) > 4
     ):
         return f"{type(value).__name__} of {len(value)}"
     return value
+
+
+def _array(value: NDArray[Any]) -> str:
+    """Its numbers if they fit in the line, one bracket for each row. Or its size."""
+    rows = value.tolist()
+    text = _text(rows)
+    if value.ndim == 2:
+        text = ", ".join(f"({_text(row)})" for row in rows)
+    if value.size and value.ndim < 3 and len(text) <= LINE:
+        return text
+    return f"{' x '.join(map(str, value.shape))} values"
 
 
 def _is_number(value: Any) -> bool:

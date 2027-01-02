@@ -18,19 +18,19 @@
 
 `data`
 :   Data frame with the categories: one row for each subject and visit, or one row for each subject
-    with a column for each visit.
+    with a variable for each visit.
 
 `value`
 :   Category of the subject, which can change between visits. At most 10 categories are possible;
     combine some with `levels` if there are more. A subject without a category is shown as
     `Missing`.
 
-    - One column, if each visit has its own row, for example `value="AVALC"`. Requires `x`.
-    - A list of 2 to 8 columns, one for each visit, from left to right, for example `value=["BNRIND",
+    - One variable, if each visit has its own row, for example `value="AVALC"`. Requires `x`.
+    - A list of 2 to 8 variables, one for each visit, from left to right, for example `value=["BNRIND",
       "ANRIND"]`.
 
 `x`
-:   Column with the visit, if `value` is one column, for example `x="MONTH"`. The figure shows 2 to 8
+:   Variable with the visit, if `value` is one variable, for example `x="MONTH"`. The figure shows 2 to 8
     visits. Set the selection, order and names in `levels`, for example `levels={"MONTH": {"Month 2":
     2, "Month 6": 6}}`.
 
@@ -51,14 +51,16 @@ adlb = pd.read_csv("data/adlb.csv")
 
 ### `value=` and `x=`: data with one row for each visit
 
-Set the column with the category and the column with the visit. `levels` selects the visits. A bar is
+Set the variable with the category and the variable with the visit. `levels` selects the visits. A bar is
 a category at a visit. A band shows the subjects who go from this category to the same or another one
 at the next visit. Subjects without a scan at a visit are shown as `Missing`, so all visits have the
 same total.
 
 ```python
 visits = {"MONTH": {"Month 2": 2, "Month 6": 6, "Month 12": 12}}
-response = ts.plot.sankey(tumors, "AVALC", id="USUBJID", x="MONTH", levels=visits)
+response = ts.plot.sankey(
+    tumors, value="AVALC", x="MONTH", id="USUBJID", levels=visits
+)
 response
 ```
 
@@ -66,12 +68,13 @@ response
 
 `BNRIND` is the category at baseline (low, normal or high), and `ANRIND` the one at the visit of
 the row. `where` keeps one row for each subject. `labels` sets the names of the visits, and the
-order in `levels` applies to both columns:
+order in `levels` applies to both variables. `value` is the second parameter, so its name can be left out, as in
+the next examples:
 
 ```python
 ts.plot.sankey(
     adlb,
-    ["BNRIND", "ANRIND"],
+    value=["BNRIND", "ANRIND"],
     id="USUBJID",
     where={"PARAMCD": "CREAT", "AVISIT": "Week 8"},
     labels={"BNRIND": "Baseline", "ANRIND": "Week 8"},
@@ -116,10 +119,9 @@ ts.plot.sankey(
 
 `levels` combines some of the groups, for example `"Any dose": ["Low dose", "High dose"]`.
 
-### `levels=` and `labels=`: order, names and combined categories
+### `levels=`: order, names and combined categories
 
-The key is the new name. A list combines several values. The label of the category column is the
-title of the legend:
+The key is the new name. A list combines several values:
 
 ```python
 patients.plot.sankey(
@@ -130,6 +132,19 @@ patients.plot.sankey(
         "MONTH": {"Month 2": 2, "Month 8": 8},
         "AVALC": {"Response": ["CR", "PR"], "Stable": "SD", "Growing": "PD"},
     },
+)
+```
+
+### `labels=`: label the variables
+
+The label of the category variable is the title of the legend:
+
+```python
+patients.plot.sankey(
+    tumors,
+    "AVALC",
+    x="MONTH",
+    levels={"MONTH": {"Month 2": 2, "Month 8": 8}},
     labels={"AVALC": "State of the tumor"},
 )
 ```
@@ -194,7 +209,7 @@ response.numbers.query("part == 'band' and subjects > 0").head(5)
 
 ### Errors
 
-A single column with several values for each subject requires the visit:
+A single variable with several values for each subject requires the visit:
 
 ```{.python .error}
 ts.plot.sankey(tumors, "AVALC", id="USUBJID")

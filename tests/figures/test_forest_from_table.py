@@ -68,7 +68,7 @@ def test_subgroups_stand_in_one_row_each():
         ("Stage", 0), ("II", 1), ("III", 1), ("IV", 1),
     ]  # fmt: skip
     np.testing.assert_allclose(drawn(plot), behind(table, "hazard ratio"))
-    assert [*plot.numbers["heading"]] == ["", *["Sex"] * 2, *["Stage"] * 3]
+    assert [*plot.numbers["section"]] == ["", *["Sex"] * 2, *["Stage"] * 3]
     counts = PEOPLE[PEOPLE["arm"] != "Low"].groupby("sex")["id"].count()
     assert [*plot.numbers["weight"]][:3] == [160, counts["Men"], counts["Women"]]
 
@@ -103,7 +103,7 @@ EVENTS = pd.DataFrame(
     columns=["id", "term", "class"],
 )  # fmt: skip
 DIED = {"time": "time", "time_unit": "months", "event": {"died": 1}}
-OLD = {"label": "Old", "where": {"age": ">=65"}}
+OLD = {"rows": "Old", "where": {"age": ">=65"}}
 FIRST = {"sex": "Men", "stage": "II"}
 
 
@@ -150,7 +150,7 @@ CASES = {
         TWO.table(EVENTS, subgroups="sex").add_count("term", inside="class"),
         "difference (ci)", "p-value")),
     "rates": ("Rate ratio", lambda: against(
-        TWO.table().add_rate(label="Deaths", count="subjects", time="time",
+        TWO.table().add_rate(rows="Deaths", count="subjects", time="time",
                              time_unit="years", where={"died": 1}, per="100 years"),
         "rate ratio (ci)", "p-value")),
     "sections": ("minus Placebo", lambda: against(
@@ -159,9 +159,9 @@ CASES = {
     "sections and subgroups": ("minus Placebo", lambda: against(
         TWO.table(VISITS, sections="visit", subgroups="sex").add_summary("pain"),
         "difference (ci)")),
-    "parts": ("minus Placebo", lambda: against(
-        TWO.table().add_part("Start").add_summary("age")
-        .add_part("End").add_summary("weight"), "difference (ci)")),
+    "blocks": ("minus Placebo", lambda: against(ts.concat({
+        "Start": TWO.table().add_summary("age"),
+        "End": TWO.table().add_summary("weight")}), "difference (ci)")),
     "survival below the groups": ("Hazard ratio", lambda: against(
         ALL.table(sections="sex").add_survival(**DIED),
         "hazard ratio (ci)", "p-value")),
@@ -171,9 +171,9 @@ CASES = {
         everyone(), "cox", "age", "sex", time="time")),
     "linear model": ("Difference", lambda: model(
         everyone(), "linear", "age", "stage")),
-    "two models": ("Odds ratio", lambda: model(
-        model(everyone().add_part("Crude"), "logistic", "age", "stage")
-        .add_part("Adjusted"), "logistic", "age", "stage", "sex")),
+    "two models": ("Odds ratio", lambda: ts.concat({
+        "Crude": model(everyone(), "logistic", "age", "stage"),
+        "Adjusted": model(everyone(), "logistic", "age", "stage", "sex")})),
 }  # fmt: skip
 
 
@@ -266,7 +266,7 @@ AMOUNTS = {
     "no event in a level": (lambda: in_subgroups(NO_WOMAN_DIED), OF_TWO),
     "counts": (
         lambda: TWO.table(subgroups=["sex"])
-        .add_count(label="Died", where={"died": 1}, stats="n/N (%)")
+        .add_count(rows="Died", where={"died": 1}, stats="n/N (%)")
         .add_comparison("risk ratio (ci)", to="Placebo"), OF_TWO),
     "three arms": (
         lambda: in_subgroups(ALL),
@@ -276,7 +276,7 @@ AMOUNTS = {
         lambda: in_subgroups().add_comparison(
             "hazard ratio (ci)", to="Placebo", covariates=["age"]), OF_TWO * 2),
     "columns of statistics": (
-        lambda: in_subgroups(stats=["events", "n"], columns=["arm", "statistics"]),
+        lambda: in_subgroups(stats=["events", "n"], columns=["arm", ts.STATS]),
         OF_TWO),
     "sections": (
         lambda: in_subgroups(sections="stage"),
@@ -311,7 +311,7 @@ def test_subgroups_of_one_page_count_the_subjects_of_this_page():
     data = pd.concat([data, data.assign(visit="Week 4")])
     table = (
         TWO.table(data, subgroups=["sex"], pages="visit", where={"visit": "Week 8"})
-        .add_count(label="Died", where={"died": 1}, stats="n/N (%)")
+        .add_count(rows="Died", where={"died": 1}, stats="n/N (%)")
         .add_comparison("risk ratio (ci)", to="Placebo")
     )
     assert [*ts.plot.forest(table).numbers["weight"]] == OF_TWO
@@ -355,7 +355,7 @@ def test_the_terms_of_a_model_keep_their_reference():
 
 
 def test_two_kinds_of_estimates_need_a_choice():
-    table = TWO.table(subgroups="sex").add_count(label="Old", where={"age": ">=65"})
+    table = TWO.table(subgroups="sex").add_count(rows="Old", where={"age": ">=65"})
     table = table.add_comparison("risk ratio (ci)", "difference (ci)", to="Placebo")
     with pytest.raises(InputError, match='measure="risk ratio"'):
         ts.plot.forest(table)
@@ -439,7 +439,7 @@ def test_the_columns_say_what_they_show(name, head):
         ("sections", [
             ("Week 4", 0), ("pain", 1), ("sleep", 1),
             ("Week 8", 0), ("pain", 1), ("sleep", 1)]),
-        ("parts", [("Start", 0), ("Age", 1), ("End", 0), ("weight", 1)]),
+        ("blocks", [("Start", 0), ("Age", 1), ("End", 0), ("weight", 1)]),
         ("survival below the groups", [
             ("Men", 0), ("High against Placebo", 1), ("Low against Placebo", 1),
             ("Women", 0), ("High against Placebo", 1), ("Low against Placebo", 1)]),
@@ -457,9 +457,11 @@ def test_a_row_with_one_pair_of_groups_has_the_name_of_its_section():
     assert plot._spec.panels[0].x.label == "Hazard ratio (High / Placebo)"
 
 
-def test_the_heading_of_a_part_does_not_take_the_place_of_its_row():
-    table = TWO.table().add_part("Start").add_summary("age", stats="mean (sd)")
-    table = table.add_part("End").add_summary("weight", stats="mean (sd)")
+def test_the_text_of_a_block_does_not_take_the_place_of_its_row():
+    table = ts.concat({
+        "Start": TWO.table().add_summary("age", stats="mean (sd)"),
+        "End": TWO.table().add_summary("weight", stats="mean (sd)"),
+    })  # fmt: skip
     assert rows(ts.plot.forest(against(table, "difference (ci)"))) == [
         ("Start", 0), ("Age", 1), ("End", 0), ("weight", 1),
     ]  # fmt: skip
@@ -475,7 +477,7 @@ def test_the_heading_of_an_interaction_does_not_repeat_the_groups():
 
 def test_the_same_variable_in_two_models_has_two_headings():
     found = ts.plot.forest(CASES["two models"][1]()).numbers
-    assert [*dict.fromkeys(found["heading"])] == [
+    assert [*dict.fromkeys(found["section"])] == [
         "Crude", "Crude, Stage", "Adjusted", "Adjusted, Stage", "Adjusted, Sex",
     ]  # fmt: skip
 

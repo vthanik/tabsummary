@@ -23,15 +23,15 @@ import numpy as np
 
 from .. import _abbreviations
 from .._ask import listed
-from .._data import Floats, text_of
+from .._data import Floats, Mask, text_of
 from .._errors import InputError
 from .._print import with_comma
 from . import _axes, _dates, _labels, _measure, _parts
 from ._base import spread
 from ._colors import INK, SCALE, SOFT, brightness
 from ._measure import DOWN, UP, Font, Line, plain, width
-from ._pages import heading, title_lines
-from ._parts import LETTERS, PARTS, Looks
+from ._pages import filled, heading, title_lines
+from ._parts import LETTERS, PARTS, SHIFT, Looks
 from ._read import in_text
 from ._shades import Shade, letters_on, shade_of
 from ._spec import Axis, Below, Entry, Mark, Panel, Ref, Spec, TextColumn
@@ -52,6 +52,8 @@ EDGE = 5.0
 """Between the edge of the plot and what stands in its corner."""
 HEAD = 5.5
 """Length of the head of an arrow."""
+SAME_PLACE = 3.0
+"""Symbols that are nearer than this, in points, lie on each other."""
 TICK = 3.5
 SMALL_TICK = 2.0
 AIR = 2.5
@@ -297,6 +299,8 @@ class Page:
     marks: list[Mark] = field(default_factory=list)
     """In points of the page, for figures without axes."""
     notes: tuple[str, ...] = ()
+    by_size: tuple[str, ...] = ()
+    """Those of the notes that another size of the figure can change."""
     warnings: tuple[str, ...] = ()
     seen: dict[str, None] = field(default_factory=dict)
     """All texts, as they were before ``.texts()``."""
@@ -374,7 +378,11 @@ class Layout:
         self.wide, self.high, self.across = wide, high, across
         self.base = looks.base()
         self.notes: list[str] = []
+        self.by_size: set[str] = set()
+        """Those of them that another size can change, such as texts without room."""
         self.warnings: list[str] = []
+        self.levels: dict[str, int] = {}
+        """By panel: so many brackets stand above each other."""
         self.said_texts = looks.words("texts")
         self.new_texts = {
             old: new for say in looks.says if say.part == "texts"
@@ -436,7 +444,7 @@ class Layout:
             if typed in self.new_texts:
                 self.seen[typed] = None
                 new = self.new_texts[typed]
-        return new or ""
+        return filled(new or "", self.spec)
 
     def number(self, text: str) -> str:
         """A text that we made of numbers, with the decimal mark of the user.
@@ -474,6 +482,8 @@ class Layout:
             if before == (self.notes, self.heights, self.above, self.beneath,
                           self.aside, self.margin):  # fmt: skip
                 break
+        if (deep := max(self.levels.values(), default=0)) > MOST_LEVELS:
+            self.warnings.append(self._fewer_brackets(deep))
         page.warnings = tuple(dict.fromkeys(self.warnings))
         return page
 
@@ -497,13 +507,15 @@ class Layout:
             if self.notes == [*inner.notes]:
                 break
             self.notes = [*inner.notes]
+            self.by_size = {*inner.notes}  # what has no room
         body = inner.height
         if legend and across and legend.high > body:
             if self.high is not None:
                 raise TooSmall("the legend is higher than the figure",
                                more_height=legend.high - body)  # fmt: skip
             body = legend.high
-        page = Page(self.wide, body + used, notes=tuple(self._all_notes()))
+        page = Page(self.wide, body + used)
+        page.notes, page.by_size = self._all_notes(), self._sized_notes()
         page.warnings = tuple(dict.fromkeys(self.warnings))
         x = PAD + (across if side == "left" else 0.0)
         y = PAD + least + (down if side == "bottom" else 0.0) + body - inner.height
@@ -577,7 +589,6 @@ class Layout:
         rows = [[i for i, p in enumerate(plots) if p.row == r] for r in range(down)]
         tops = [max(over[i][1] for i in row) for row in rows]
         bottoms = [max(under[i][1] for i in row) for row in rows]
-        label = self._x_label(plots)
         used = title.high + foot.high + sum(tops) + sum(bottoms) + 2 * PAD
         used += 10.0 * (down - 1)
         if side in ("top", "bottom") and legend:
@@ -665,7 +676,7 @@ class Layout:
             line = [plots[i].panel.name for i in row]
             most = max(self.above.get(name, 0.0) for name in line)
             self.above |= dict.fromkeys(line, most)
-        self._labels(page, plots, label)
+        self._labels(page, plots)
         self._data_texts(page)
         self._inside(page, plots)
         if self.censored_key:
@@ -673,16 +684,26 @@ class Layout:
         if self.lines_named:
             self._names_at_lines(page)
         self._explain(page)
-        page.notes = tuple(self._all_notes())
+        page.notes, page.by_size = self._all_notes(), self._sized_notes()
         return page
 
-    def note(self, text: str) -> None:
-        """Something that only the layout knows. The figure needs room for it."""
+    def note(self, text: str, by_size: bool = False) -> None:
+        """Something that only the layout knows. The figure needs room for it.
+
+        ``by_size``: a larger or smaller figure would have another note.
+        """
         if text and text not in (*self._own_notes(), *self.notes):
             self.notes.append(text)
+            if by_size:
+                self.by_size.add(text)
 
-    def _all_notes(self) -> list[str]:
-        return [n for n in map(self.number, [*self._own_notes(), *self.notes]) if n]
+    def _all_notes(self) -> tuple[str, ...]:
+        every = map(self.number, [*self._own_notes(), *self.notes])
+        return tuple(filter(None, every))
+
+    def _sized_notes(self) -> tuple[str, ...]:
+        sized = (self.number(n) for n in self.notes if n in self.by_size)
+        return tuple(filter(None, sized))
 
     def _own_notes(self) -> list[str]:
         """Without the method of a statistic that is not printed.
@@ -742,32 +763,55 @@ class Layout:
 
     def _title(self) -> _Block:
         out = _Block()
-        said = self.looks.words("title").get("lines", ())
-        title = title_lines(said, self.spec)
-        if title and self.looks.visible("title"):
-            font = self.looks.font("title")
-            for text in title:
-                for line in self.lines(text, font, self.wide - 2 * PAD):
-                    out.text(0, out.high + font.line / 2, line, font, "title")
-                    out.high += font.line
+        words = self.looks.words("title")
+        said = words.get("lines", ())
+        if not words.get("below") and self._titles(out):
             out.high += 6
         above = heading(said, self.spec)
-        hidden = self.looks.words("panel_headings").get("visible") is False
-        shown = self.looks.visible("panel_headings") or self.spec.page
+        hidden = self.looks.words("panel_labels").get("visible") is False
+        shown = self.looks.visible("panel_labels") or self.spec.page
         if above and shown and not hidden:
-            font = self.looks.font("panel_headings")
+            font = self.looks.font("panel_labels")
             for line in self.lines(above, font, self.wide - 2 * PAD):
-                out.text(0, out.high + font.line / 2, line, font, "panel_headings")
+                x = self._shift(self.wide - width(line, font), "left")
+                out.text(x, out.high + font.line / 2, line, font, "panel_labels")
                 out.high += font.line
             out.high += 4
         return out
 
+    def _titles(self, out: _Block) -> bool:
+        """Writes the lines of the title. In an article the first two are one."""
+        words = self.looks.words("title")
+        title = title_lines(words.get("lines", ()), self.spec)
+        if not title or not self.looks.visible("title"):
+            return False
+        font, room = self.looks.font("title"), self.wide - 2 * PAD
+        lines: list[Line] = []
+        if words.get("below"):
+            out.high = 7
+            if len(title) > 1:
+                number, text, *title = title
+                number = self.own(number).rstrip(" .:")
+                number += "" if number.endswith(("?", "!", "…")) else "."
+                lines = _measure.numbered(number, self.own(text), font, room)
+        lines += [line for text in title for line in self.lines(text, font, room)]
+        for line in lines:
+            out.text(0, out.high + font.line / 2, line, font, "title")
+            out.high += font.line
+        return True
+
     def _foot(self, notes: Sequence[str]) -> _Block:
         out = _Block()
+        if self.looks.words("title").get("below"):
+            self._titles(out)
         if not self.looks.visible("add_footnote"):
             return out
         font = self.looks.font("add_footnote")
-        for text in filter(None, [*map(self.number, notes), *self.looks.notes()]):
+        mine = (*self.looks.notes(), *self.looks.last_notes())
+        every = (*map(self.number, notes), *mine)
+        if self.looks.words("add_footnote").get("by_size"):  # a page has the others
+            every = self._sized_notes()
+        for text in filter(None, every):
             for line in self.lines(text, font, self.wide - 2 * PAD):
                 if not out.high:
                     out.high = 7
@@ -801,17 +845,25 @@ class Layout:
             return 1, max(count, 1)
         if self.spec.matrix:
             return (side := math.isqrt(count)), side
-        usual = self.spec.across or (2 if count == 4 else 3)
+        # The plots of the last page are as wide as the others.
+        full = self.spec.per_page if self.spec.apart else count
+        usual = self.spec.across or (2 if full == 4 else 3)
         most = int(self.wide // self.spec.panel_wide)
         across = self.across or max(1, min(usual, most))
-        across = max(1, min(across, count))
+        across = max(1, min(across, full))
         return across, max(-(-count // across), 1)
 
     def _own_axis(self, which: str) -> bool:
         """Has this panel another axis than its neighbors?"""
-        if not self.spec.shared or (which == "y" and self.spec.stacked):
+        spec = self.spec
+        if which in spec.own or not spec.shared or (which == "y" and spec.stacked):
             return True
         return bool(self.looks.words(f"{which}_axis").get("shared", True) is False)
+
+    def _by_x(self, plot: Plot) -> str:
+        """Plots with the same x axis have the same marks there. Else its name."""
+        same = self.spec.shared and "x" not in self.spec.own
+        return "" if same else plot.panel.name
 
     def _side(self, panel: Panel, which: str) -> Side:
         axis: Axis = getattr(panel, which)
@@ -934,12 +986,22 @@ class Layout:
                 f"{value!r} is no place on the {which} axis, which shows dates. Write "
                 'a date, "2024-01-31".'
             )
-        if isinstance(value, Real) and not isinstance(value, bool):
+        number = isinstance(value, Real) and not isinstance(value, bool)
+        if number and math.isfinite(value):
             return float(value)
         known = " It holds numbers." if axis.kind == "number" else ""
         names = ", ".join(map(repr, axis.names or axis.places))
         known = f" There are: {names}." if names else known
         raise InputError(f"{value!r} is no place on the {which} axis.{known}")
+
+    def _line_at(self, which: str, value: float) -> str:
+        """The word that put a line at this value, ``"low="``."""
+        known = {"reflines-low": "low=", "reflines-high": "high="}
+        for ref in self.spec.refs:
+            if ref.axis == which and value in ref.at:
+                own = "add_refline()" if len(ref.at) == 1 else "add_shading()"
+                return known.get(ref.key, own)
+        return ""
 
     def _scale(
         self, which: str, axis: Axis, said: Mapping[str, Any], refs: Sequence[float],
@@ -985,9 +1047,13 @@ class Layout:
                 "closer look at the values, draw points."
             )
         if log and low <= 0:
+            word = self._line_at(which, low) if first is None and start > 0 else ""
+            what = f"{word} is at" if word else "the data hold"
+            what = what if first is None else "limits= starts at"
+            do = f"Leave {word} out" if word else "Write limits=(0.1, None)"
             raise InputError(
-                f'{which}_axis(scale="log"): the data hold {low:g}, which has no place '
-                "on a log axis. Write limits=(0.1, None)."
+                f'{which}_axis(scale="log"): {what} {low:g}, which has no place on a '
+                f"log axis. {do}."
             )
         if not high > low:
             low, high = (low / 2, high * 2) if log else (low - 0.5, high + 0.5)
@@ -1012,6 +1078,7 @@ class Layout:
         """All panels get the same ends, if their axes are shared."""
         for which in "xy":
             sides: list[Side] = [getattr(p, which) for p in plots]
+            sides += [self._side(p, which) for p in self.spec.apart]
             if len(sides) < 2 or self._own_axis(which):
                 continue
             low = min(s.scale.low for s in sides)
@@ -1050,7 +1117,7 @@ class Layout:
             and self.looks.words(m.part, m.group, name).get("visible") is not False
         ]  # fmt: skip
         out = [
-            self._above_zero(plot, part) for m in self._nearer(plot, out)
+            self._above_zero(plot, part) for m in _once(self._nearer(plot, out))
             for part in self._right_of_zero(plot, m)
         ]  # fmt: skip
         out = [
@@ -1201,15 +1268,20 @@ class Layout:
                         at = names.get(float(v)) or self._name_of(p, float(v))
                         broken[f"{m.tip or m.group} at {at}{where}".strip()] = None
         values = "x" if self.spec.horizontal else "y"
-        if self._own_axis(values) and self.spec.shared and not self.spec.stacked:
+        told = self.spec.own or not self.spec.shared or self.spec.stacked
+        if self._own_axis(values) and not told:
             scales = [getattr(p, values).scale for p in plots]
+            scales += [self._side(p, values).scale for p in self.spec.apart]
             if len({(s.low, s.high) for s in scales}) > 1:
-                self.note("The scale of the value axis differs between the panels.")
+                what = "panels" if len(plots) > 1 else "pictures"
+                self.note(f"The scale of the value axis differs between the {what}.")
         if lost and self.spec.below:
             head = f"Number of {self.spec.below.what}"
             head = head if [*below] == ["n"] else "Numbers below the axis"
             many = f"{len(lost)} places"
-            self.note(f"{head} not shown at {listed(lost) if len(lost) < 9 else many}.")
+            where = listed(lost) if len(lost) < 9 else many
+            thin = [p.x.axis.thin and p.x.said.get("ticks") is None for p in plots]
+            self.note(f"{head} not shown at {where}.", by_size=any(thin))
         if broken:
             many = f"{len(broken)} places"
             where = listed(broken) if len(broken) < 9 else many
@@ -1404,7 +1476,9 @@ class Layout:
         what += [f"a part of the {k.removeprefix('fit_')}"
                  for k in PARTS if k in self.cut][: 2 - len(what)]  # fmt: skip
         if what:
-            self.note(f"Outside the range of the axes: {' and '.join(what)}.")
+            # With more or less room, an axis ends farther from or nearer to the data.
+            near = bool(self.outside["text"] or self.outside["arrow"])
+            self.note(f"Outside the range of the axes: {' and '.join(what)}.", near)
         if self.shade:
             ends = self.shade.low - 1e-9, self.shade.high + 1e-9
             many = sum(int(((m.values < ends[0]) | (m.values > ends[1])).sum())
@@ -1696,7 +1770,7 @@ class Layout:
     def _top(self, plot: Plot) -> float:
         """The room of a second axis above the plot, with its label."""
         if plot.on_top:
-            text = self._x_label([plot])
+            text = self._x_label(plot)
             font = self.looks.font("axis_labels", axis="x")
             lines = self.lines(text, font, plot.label_room)
             return self._text_depth(plot) + (2 + font.line * len(lines)) * bool(lines)
@@ -1815,7 +1889,7 @@ class Layout:
     def _x_ticks(self, plot: Plot, below: Mapping[str, str]) -> None:
         """Choose the marks and how their texts stand: beside each other, or turned."""
         side = plot.x
-        name = "" if self.spec.shared else plot.panel.name
+        name = self._by_x(plot)
         most = self.most.get(name, side.axis.most)
         font = self.looks.font("tick_labels", axis="x")
         free = side.said.get("ticks") is None and side.axis.ticks is None and not below
@@ -1917,12 +1991,12 @@ class Layout:
         said = plot.x.said.get("rotation")
         if said is not None:
             return float(said)
-        name = "" if self.spec.shared else plot.panel.name
+        name = self._by_x(plot)
         return {2: 45.0, 3: 90.0}.get(self.turned.get(name, 0), 0.0)
 
     def _slot(self, plot: Plot) -> float | None:
         """How wide a name can be before it needs another line."""
-        name = "" if self.spec.shared else plot.panel.name
+        name = self._by_x(plot)
         at = plot.x.scale(plot.x.places) * plot.wide
         said = plot.x.said.get("rotation")
         if said or (said is None and self.turned.get(name, 0) != 1):
@@ -2085,7 +2159,11 @@ class Layout:
             groups = (
                 ("",)
                 if word in below.single
-                else [g for g in every if g in below.only.get(word, every)]
+                else [
+                    g
+                    for g in below.only.get(word, every)
+                    if self.looks.visible("axis_table", g)
+                ]
             )
             alone = len(groups) < 2
             if self._by_box():
@@ -2123,12 +2201,12 @@ class Layout:
         """The heading of a panel, and room for the texts of upright lines."""
         lines: list[Line] = []
         high = 2.0 + self._top(plot)
-        if plot.panel.name and self.looks.visible("panel_headings"):
-            font = self.looks.font("panel_headings")
+        if plot.panel.name and self.looks.visible("panel_labels"):
+            font = self.looks.font("panel_labels")
             room = self._heading_room(plot)
             lines = _measure.lines(self._heading_of(plot.panel), font, room)
             if (more := max(width(v, font) for v in lines) - room) > 5:
-                raise TooSmall("the heading of a panel has no room", more)
+                raise TooSmall("the label of a panel has no room", more)
             lines += self.lines(plot.panel.more, replace(font, bold=False), room)
             high += font.line * len(lines) + 3
         if refs := self._ref_texts(plot, "x"):
@@ -2172,17 +2250,16 @@ class Layout:
                 out += AIR + font.line * max(map(len, rows))
         return out
 
-    def _x_label(self, plots: Sequence[Plot]) -> str:
-        last = plots[-1] if plots else None
-        if last is None or not self.looks.visible("axis_labels", axis="x"):
+    def _x_label(self, plot: Plot) -> str:
+        if not self.looks.visible("axis_labels", axis="x"):
             return ""
-        said = last.x.said.get("label")
-        return last.x.axis.label if said is None else cast(str, said)
+        said = plot.x.said.get("label")
+        return plot.x.axis.label if said is None else cast(str, said)
 
     def _under(self, plot: Plot, below: Mapping[str, str]) -> tuple[float, float]:
         """Where the rows of numbers begin, and the room of all that is below."""
         deep = self._tick_depth(plot)
-        text = self._x_label([plot]) if plot.x_shown and not plot.on_top else ""
+        text = self._x_label(plot) if plot.x_shown and not plot.on_top else ""
         if text:
             font = self.looks.font("axis_labels", axis="x")
             deep += 2 + font.line * len(self.lines(text, font, plot.label_room))
@@ -2426,7 +2503,7 @@ class Layout:
             )  # fmt: skip
         if lost := sum(v > 0 for v in side.places) - len(spots):
             rings = "1 ring" if lost == 1 else f"{lost} rings"
-            self.note(f"{rings} without a number, for lack of space.")
+            self.note(f"{rings} without a number, for lack of space.", by_size=True)
 
     def _room_around(
         self, plot: Plot, radius: float, names: Sequence[Sequence[Line]]
@@ -2637,17 +2714,27 @@ class Layout:
             x += font.line * (i + 0.5) + 0.36 * font.size
             write(line, x, bottom + plot.high / 2 - half, "axis_labels", 90.0)
 
+    def _shift(self, free: float, usual: str = "") -> float:
+        """How far to the right a label of a panel stands. ``free``: the room beside it.
+
+        ``usual``: where this figure has its labels, if the user says nothing.
+        """
+        said = self.looks.words("panel_labels")
+        align = said.get("align") or usual or said.get("usual", "center")
+        return max(free, 0.0) * SHIFT[align]
+
     def _heading(self, page: Page, plot: Plot, over: tuple[list[Line], float]) -> None:
-        bold, room = self.looks.font("panel_headings"), self._heading_room(plot)
+        bold, room = self.looks.font("panel_labels"), self._heading_room(plot)
         name = len(self.lines(plot.panel.name, bold, room))
         y = plot.bottom + plot.high + over[1] - 2
-        for i, line in enumerate(over[0]):
-            font = bold if i < name else replace(bold, bold=False)
-            x = plot.left
-            if self.spec.paired and not plot.column:  # above the start of its bars
-                x += plot.wide - width(line, font)
+        usual = ("left" if plot.column else "right") if self.spec.paired else ""
+        plain = replace(bold, bold=False)
+        fonts = [bold if i < name else plain for i in range(len(over[0]))]
+        wide = max([plot.wide, *map(width, over[0], fonts)])  # a name can be wider
+        for line, font in zip(over[0], fonts, strict=True):
+            x = plot.left + self._shift(wide - width(line, font), usual)
             page.texts.append(
-                Text(x, middle(y - font.line / 2, font), line, font, "panel_headings",
+                Text(x, middle(y - font.line / 2, font), line, font, "panel_labels",
                      panel=plot.panel.name)
             )  # fmt: skip
             y -= font.line
@@ -2689,7 +2776,7 @@ class Layout:
                 )
             )  # fmt: skip
 
-    def _labels(self, page: Page, plots: Sequence[Plot], label: str) -> None:
+    def _labels(self, page: Page, plots: Sequence[Plot]) -> None:
         """The names of the axes. One for all panels, if they share it."""
         font = self.looks.font("axis_labels", axis="x")
         done: set[tuple[Any, ...]] = set()
@@ -2706,7 +2793,7 @@ class Layout:
                     page.texts.append(text_)
             if corners:
                 deep += 2 + font.line * max(len(v) for _, v in corners)
-            text = self._x_label([p]) if p.x_shown else ""
+            text = self._x_label(p) if p.x_shown else ""
             names = self.lines(text, font, p.label_room)
             for i, line in enumerate(names):
                 x = p.left + p.wide / 2 - width(line, font) / 2
@@ -3059,7 +3146,7 @@ class Layout:
                 elif self.lying is not None:
                     self.lying = 90.0
         if self.lying is None and not self._tell_cut_bars(plots):
-            self.note("The bars are too thin to be labeled.")
+            self.note("The bars are too thin to be labeled.", by_size=True)
 
     def _tell_cut_bars(self, plots: Sequence[Plot]) -> bool:
         """The values of cut bars, if there is no room for them at the bars."""
@@ -3073,9 +3160,10 @@ class Layout:
         if len(texts) > 8:
             sides = [sorted(v for v in found if (v[0] < 0) == down) for down in (1, 0)]
             ends = [f"{v[0][1]} to {v[-1][1]}" for v in sides if v]
-            self.note(f"Values of the {len(texts)} cut bars: {' and '.join(ends)}.")
+            what = f"{len(texts)} cut bars: {' and '.join(ends)}"
+            self.note(f"Values of the {what}.", by_size=True)
         elif texts:
-            self.note(f"Values of the cut bars: {listed(texts)}.")
+            self.note(f"Values of the cut bars: {listed(texts)}.", by_size=True)
         return bool(texts)
 
     def _numbers_at_bars(self, page: Page, plot: Plot) -> None:
@@ -3201,7 +3289,8 @@ class Layout:
             if need * font.size + 3 > room and "fontsize" not in said:
                 font = replace(font, size=max((room - 3) / need, 0.75 * font.size))
             if need * font.size + 2.9 > room or 1.1 * font.size > high:
-                self.note("The cells are too small to show their numbers.")
+                text = "The cells are too small to show their numbers."
+                self.note(text, by_size=True)
                 return
             assert m.values is not None
             for x, y, v, text in zip(*plot.at(m.x, m.y), m.values, m.texts,
@@ -3236,11 +3325,11 @@ class Layout:
                 x = p.left + (p.wide - b.wide) / 2
                 self._put(page, b, x, p.bottom + (p.high + b.high) / 2)
             if len(some) < len(names):
-                self.note(
-                    "The statistics of the groups have no room. They are in .results."
-                )
+                text = "The statistics of the groups have no room."
+                self.note(f"{text} They are in .results.", by_size=True)
             return
-        self.note("The statistics have no room. They are in .results.")
+        text = "The statistics have no room. They are in .results."
+        self.note(text, by_size=True)
 
     def _small_table(
         self, panel: str, names: Sequence[str], shown: Sequence[str], size: float
@@ -3288,7 +3377,7 @@ class Layout:
         self.notes = [n for n in self.notes if not n.endswith(ends)]
         if many:
             what = "1 segment is" if many == 1 else f"{many} segments are"
-            self.note(f"{what}{ends}")
+            self.note(f"{what}{ends}", by_size=True)
 
     def _brackets(self, page: Page, plot: Plot) -> None:
         """Beyond everything that stands between their ends, and beyond each other.
@@ -3325,7 +3414,8 @@ class Layout:
         if level and not shown:
             return
         marks = [corners_of(plot, m, level) for m in plot.marks]
-        done = [*plot.tops]
+        written = self._corners_of_texts(plot, level)
+        made = []
         for u, u2, half, b in sorted(shown, key=lambda v: v[1] - v[0]):
             look = self.looks.look("brackets", panel=name, key=b.key)
             font = self.looks.font("data_labels", panel=name, key=b.key)
@@ -3342,10 +3432,30 @@ class Layout:
             for start, end, top in (one for m in marks for one in m):
                 if start < max(c, u2 + half) and end > min(a, u - half):
                     v = max(v, min(top, roof))
-            for start, end, top in done:
+            for start, end, top in (*plot.tops, *written):
                 if start < c and end > a:
                     v = max(v, top)
-            v += 8
+            made.append(
+                (
+                    _Room(a, c, 1.5 + away, v, b.ends[0][0], (u, u2)),
+                    (u, u2, middle_, span, away, deep),
+                    lines,
+                    font,
+                    look,
+                )
+            )
+        needed = [one[0] for one in made]
+        across = "x" if level else "y"
+        lines_ = sorted(
+            floor + min(max(self._ref_at(r, plot)[0], 0.0), 1.0) * far
+            for r in self.spec.refs
+            if r.axis == across and len(r.at) == 1 and _ref_in(r, plot.panel)
+            and self._ref_shown(r, plot)
+        )  # fmt: skip
+        heights = _bracket_heights(needed, lines_)
+        self.levels[name] = _levels(needed, heights)
+        for (_, sizes, lines, font, look), v in zip(made, heights, strict=True):
+            u, u2, middle_, span, away, deep = sizes
             put(u, v - 3, u, v, look)
             put(u, v, u2, v, look)
             put(u2, v, u2, v - 3, look)
@@ -3360,10 +3470,49 @@ class Layout:
                     x, y = v + 3, middle_ + deep / 2 - font.line * (i + 0.5)
                 page.texts.append(Text(x, middle(y, font), line, font, "data_labels",
                                        panel=name))  # fmt: skip
-            done.append((a, c, top))
-        over = max((v[2] for v in done), default=0.0) - roof
+        tops = [v + one[0].high for one, v in zip(made, heights, strict=True)]
+        over = max((*tops, *(top for _, _, top in plot.tops)), default=0.0) - roof
         rooms = self.aside if level else self.above
         rooms[name] = max(rooms.get(name, 0.0), round(over + 0.5, 1), 0.0)
+
+    def _corners_of_texts(
+        self, plot: Plot, level: bool
+    ) -> list[tuple[float, float, float]]:
+        """The same as `corners_of()` for the texts that stand at a value."""
+        out = []
+        for m in plot.marks:
+            if m.shape != "text" or m.at_bar or m.loc or m.lead or m.free:
+                continue
+            font, inset = self._text_font(plot, m), INSET * m.border
+            for x, y, text in zip(*plot.at(m.x, m.y), m.texts, strict=True):
+                lines = self.lines(self.number(text), font)
+                if not lines or not np.isfinite([x, y]).all():
+                    continue
+                wide = max(width(v, font) for v in lines)
+                go = {"left": 0.0, "center": wide / 2, "right": wide}[m.align]
+                x = min(max(x + m.away[0] - go, PAD), self.wide - PAD - wide) - inset
+                half = font.line * len(lines) / 2 + inset
+                y += m.away[1]
+                box = (x, x + wide + 2 * inset, y + half)
+                out.append((y - half, y + half, box[1]) if level else box)
+        return out
+
+    def _fewer_brackets(self, levels: int) -> str:
+        """More than six levels: the shorter way, in the words of this figure."""
+        spec = self.spec
+        which, ends = "y" if spec.horizontal else "x", [b.ends for b in spec.brackets]
+        axis = getattr(spec.panels[0], which)
+        groups = [*spec.beside] or [*axis.names]
+        ways = []
+        if not {*ends[0]}.intersection(*ends[1:]):
+            to = f'.add_comparison(..., to="{groups[0]}")'
+            ways.append(f"compare with one group, {to}")
+        last, known = max(place for (place, _), _ in ends), [*axis.names]
+        names = {v: k for k, v in axis.places.items()} or dict(enumerate(known))
+        if spec.beside and last in names and len({a[0] for a, _ in ends}) > 1:
+            ways.append(f'show one place, .add_bracket({which}="{names[last]}")')
+        fewer = f" For fewer, {', or '.join(ways)}." if ways else ""
+        return f"The brackets stand on {levels} levels.{fewer}"
 
     # ---- lines and ranges at a value
 
@@ -3511,13 +3660,7 @@ class Layout:
                 if m.lead:
                     led.append(m)
                     continue
-                font = self.looks.font(
-                    "data_labels", m.group, plot.panel.name, key=m.key, own=m.own
-                )
-                if "color" in m.own and not self.looks.words("data_labels").get(
-                    "color"
-                ):
-                    font = replace(font, color=m.own["color"])
+                font = self._text_font(plot, m)
                 if m.free:
                     lost += self._free_texts(page, plot, m, font)
                     continue
@@ -3551,7 +3694,15 @@ class Layout:
                 n for n in self.notes if not (n.startswith(head) and n.endswith(what))
             ]
             if lost:
-                self.note(f"{head}{lost} text{'s' * (lost > 1)}{what}")
+                self.note(f"{head}{lost} text{'s' * (lost > 1)}{what}", by_size=True)
+
+    def _text_font(self, plot: Plot, m: Mark) -> Font:
+        font = self.looks.font(
+            "data_labels", m.group, plot.panel.name, key=m.key, own=m.own
+        )
+        if "color" in m.own and not self.looks.words("data_labels").get("color"):
+            font = replace(font, color=m.own["color"])
+        return font
 
     def _own_text(self, page: Page, plot: Plot, m: Mark, font: Font) -> None:
         """What ``add_text()`` wrote, with a border, in a corner, or with an arrow."""
@@ -4018,11 +4169,7 @@ class Layout:
 
     def _results(self) -> tuple[str, ...]:
         found = self.spec.results
-        if found is None or not self.looks.visible("add_stats"):
-            return ()
-        said = self.looks.words("add_stats").get("statistics") or found.shown
-        every = dict.fromkeys((*said, *found.added))
-        return tuple(k for k in every if k in found.heads)
+        return () if found is None else found.printed(self.looks)
 
     def _legend_block(
         self, entries: Sequence[Entry], results: Sequence[str],
@@ -4419,6 +4566,11 @@ class Layout:
         if what == "add_text":
             found = {t.part: None for t in page.texts
                      if meets(rectangle(box), t.corners, 0.6)}  # fmt: skip
+            (left, low), (right, high) = box
+            if any(s.part == "brackets" and min(s.x, s.x2) < right
+                   and max(s.x, s.x2) > left and min(s.y, s.y2) < high
+                   and max(s.y, s.y2) > low for s in page.strokes):  # fmt: skip
+                found["brackets"] = None
             hits, other = ", ".join(filter(None, [hits, *found])), "place"
         if hits:
             self.warnings.append(
@@ -4630,7 +4782,26 @@ def some(m: Mark, keep: Any) -> Mark:
         y2=None if m.y2 is None else m.y2[keep],
         about=None if m.about is None else m.about[keep],
         sizes=None if m.sizes is None else m.sizes[keep],
+        least=None if m.least is None else m.least[keep],
+        again=None if m.again is None else m.again[keep],
     )  # fmt: skip
+
+
+def _once(marks: Sequence[Mark]) -> list[Mark]:
+    """Where the groups have one place, a second symbol would only hide the first."""
+    out = [m if m.again is None else some(m, ~_hiding(m, marks)) for m in marks]
+    return [m for m in out if m.again is None or len(m.x)]
+
+
+def _hiding(m: Mark, marks: Sequence[Mark]) -> Mask:
+    """Which of these lie on the symbol of the same value at a smaller group?"""
+    assert m.again is not None
+    there = [
+        (o.x + 1j * o.y)[~o.again] for o in marks
+        if o.again is not None and (o.key, o.part) == (m.key, m.part)
+        and abs(o.aside - m.aside) < SAME_PLACE
+    ]  # fmt: skip
+    return m.again & np.isin(m.x + 1j * m.y, np.concatenate(there))
 
 
 def _lying(plot: Plot) -> bool:
@@ -4848,3 +5019,103 @@ def _with_legend(looks: Looks) -> Looks:
     from ._parts import Say
 
     return replace(looks, says=(*looks.says, Say("legend", {"loc": "bottom"})))
+
+
+@dataclass(frozen=True)
+class _Room:
+    """What a bracket with its text needs."""
+
+    start: float
+    end: float
+    high: float
+    """From its line to the end of its text."""
+    floor: float
+    """It stands beyond this, the highest thing of the data below it."""
+    place: float
+    """The visit that it belongs to."""
+    line: tuple[float, float]
+
+    def touches(self, other: _Room) -> bool:
+        return self.start < other.end and self.end > other.start
+
+    def spans(self, other: _Room) -> bool:
+        """Does its line reach over the whole other one?"""
+        first, last = self.line
+        return first < other.line[0] + 0.1 and last > other.line[1] - 0.1
+
+
+MOST_LEVELS = 6
+"""With more brackets above each other, the figure tells the shorter way."""
+
+
+def _bracket_heights(rooms: Sequence[_Room], lines: Sequence[float]) -> list[float]:
+    """Where the lines of the brackets stand. The first ones are the narrowest.
+
+    None comes near to one of ``lines``, the reference lines, and no text lies on one.
+
+    Those of one visit stand as near to the data as they can. Where the texts of several
+    visits are in each other's way, all of them share levels, as few as possible.
+    """
+    out, left = [0.0] * len(rooms), {*range(len(rooms))}
+    while left:
+        some = {min(left)}
+        while more := {i for i in left - some
+                       if any(rooms[i].touches(rooms[k]) for k in some)}:  # fmt: skip
+            some |= more
+        left -= some
+        together = [(i, rooms[i]) for i in sorted(some)]
+        if len({one.place for _, one in together}) > 1:
+            heights = _on_levels([one for _, one in together], lines)
+        else:
+            heights = _each_above([one for _, one in together], lines)
+        for (i, _), v in zip(together, heights, strict=True):
+            out[i] = v
+    return out
+
+
+def _levels(rooms: Sequence[_Room], heights: Sequence[float]) -> int:
+    """How many stand above each other at most."""
+    known: list[tuple[_Room, int]] = []
+    for _, one in sorted(zip(heights, rooms, strict=True), key=lambda found: found[0]):
+        below = [n for other, n in known if one.touches(other)]
+        known.append((one, 1 + max(below, default=0)))
+    return max((n for _, n in known), default=0)
+
+
+def _clear(v: float, high: float, lines: Sequence[float]) -> float:
+    """This height, or one that is 4 points above a reference line.
+
+    ``high``: from the line of the bracket to the end of its text.
+    """
+    for line in lines:  # from the lowest one
+        if v - 4 < line < v + max(high, 4):
+            v = line + 4
+    return v
+
+
+def _each_above(rooms: Sequence[_Room], lines: Sequence[float]) -> list[float]:
+    out: list[float] = []
+    for one in rooms:
+        below = [v + other.high for other, v in zip(rooms, out, strict=False)
+                 if one.touches(other)]  # fmt: skip
+        out.append(_clear(max([one.floor, *below]) + 8, one.high, lines))
+    return out
+
+
+def _on_levels(rooms: Sequence[_Room], lines: Sequence[float]) -> list[float]:
+    levels: list[list[_Room]] = []
+    at = []
+    for one in rooms:
+        inner = [i for i, level in enumerate(levels) if any(map(one.spans, level))]
+        free = (i for i in range(max(inner, default=-1) + 1, len(levels))
+                if not any(map(one.touches, levels[i])))  # fmt: skip
+        if (i := next(free, len(levels))) == len(levels):
+            levels.append([])
+        levels[i].append(one)
+        at.append(i)
+    v, heights = max(one.floor for one in rooms), []
+    for level in levels:
+        high = max(one.high for one in level)
+        heights.append(_clear(v + 8, high, lines))
+        v = heights[-1] + high
+    return [heights[i] for i in at]

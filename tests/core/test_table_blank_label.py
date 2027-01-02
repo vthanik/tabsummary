@@ -1,4 +1,4 @@
-"""An empty label leaves out the line with the name of a column."""
+"""``label=False`` and an empty label leave out the line with the name of a column."""
 
 import pandas as pd
 import pytest
@@ -12,7 +12,7 @@ PEOPLE = pd.DataFrame(
 
 @pytest.fixture
 def table():
-    return ts.table(PEOPLE, id="row", columns="arm")
+    return ts.table(PEOPLE, id=ts.ROW, columns="arm")
 
 
 def labels(table):
@@ -20,45 +20,51 @@ def labels(table):
 
 
 def test_the_line_goes_and_the_heading_says_what_the_cells_show(table):
-    outcome = table.add_part("Outcome").add_count("sex", label="")
-    both = outcome.add_part("Baseline").add_summary("age", stats=["n", "mean"])
+    both = ts.concat({
+        "Outcome": table.add_count("sex", label=False),
+        "Baseline": table.add_summary("age", stats=["n", "mean"]),
+    })  # fmt: skip
     assert labels(both) == ["Outcome, n (%)", "F", "M", "Baseline", "age", "n", "Mean"]
     assert both.pages[0].rows[1] == ("F", ["1 (50.0)", "1 (100)"])
 
 
 def test_with_more_steps_each_row_says_it(table):
-    part = table.add_part("Outcome").add_count(label="Any").add_count("sex", label="")
-    both = part.add_part("Baseline").add_summary("age", stats=["n", "mean"])
+    both = ts.concat({
+        "Outcome": table.add_count(rows="Any").add_count("sex", label=False),
+        "Baseline": table.add_summary("age", stats=["n", "mean"]),
+    })  # fmt: skip
     assert labels(both)[:4] == ["Outcome", "Any, n (%)", "F, n (%)", "M, n (%)"]
 
 
 def test_one_kind_of_cells_stands_above_the_columns(table):
-    outcome = table.add_part("Outcome").add_count("sex", label="")
-    assert labels(outcome.add_part("Again").add_count("sex")) == [
+    sexes = {"Outcome": table.add_count("sex", label=False)}
+    assert labels(ts.concat({**sexes, "Again": table.add_count("sex")})) == [
         "Outcome", "F", "M", "Again", "sex", "F", "M",
     ]  # fmt: skip
 
 
 def test_labels_can_be_empty_too():
-    table = ts.table(PEOPLE, id="row", columns="arm", labels={"age": "", "sex": ""})
-    both = table.add_part("Age").add_summary("age", stats=["n", "mean"])
-    both = both.add_part("Sex").add_count("sex")
+    table = ts.table(PEOPLE, id=ts.ROW, columns="arm", labels={"age": "", "sex": ""})
+    age = table.add_summary("age", stats=["n", "mean"])
+    both = ts.concat({"Age": age, "Sex": table.add_count("sex")})
     assert labels(both) == ["Age", "n", "Mean", "Sex, n (%)", "F", "M"]
 
 
-def test_the_report_finds_the_part_by_its_printed_heading(table):
-    outcome = table.add_part("Outcome").add_count("sex", label="")
-    both = outcome.add_part("Baseline").add_summary("age", stats=["n", "mean"])
+def test_the_report_finds_the_block_by_its_printed_text(table):
+    both = ts.concat({
+        "Outcome": table.add_count("sex", label=False),
+        "Baseline": table.add_summary("age", stats=["n", "mean"]),
+    })  # fmt: skip
     assert "Outcome, n (%)" in repr(both.cells(rows="Outcome, n (%)", bold=True))
 
 
 def test_one_row_needs_a_text(table):
-    with pytest.raises(ts.InputError, match="text of one row"):
-        table.add_count(label="")
+    with pytest.raises(ts.InputError, match="text of the row"):
+        table.add_count(rows="")
 
 
 def test_a_page_and_a_section_without_a_label():
-    data = {"labels": {"sex": ""}, "id": "row", "columns": "arm"}
+    data = {"labels": {"sex": ""}, "id": ts.ROW, "columns": "arm"}
     table = ts.table(PEOPLE, pages="sex", **data).add_summary("age", stats="mean")
     assert [page.label for page in table.pages] == ["F", "M"]
     printed = repr(table)
@@ -70,8 +76,8 @@ def test_a_page_and_a_section_without_a_label():
 
 def test_the_p_value_of_the_variable_stands_in_its_first_row():
     many = pd.concat([PEOPLE] * 8, ignore_index=True)
-    lines = [ts.table(many, id="row", columns="arm").add_count("sex", label=text)
-             for text in ("", "Sex")]  # fmt: skip
+    lines = [ts.table(many, id=ts.ROW, columns="arm").add_count("sex", label=shown)
+             for shown in (False, None)]  # fmt: skip
     for more in (lambda one: one, lambda one: one.add_summary("age", stats="mean")):
         bare, named = (more(one).add_comparison("p-value").pages[0] for one in lines)
         (_, first), (_, second), *_ = bare.rows

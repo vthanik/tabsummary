@@ -7,7 +7,7 @@ example and a link to the page with all details.
 | Step | What it does |
 |---|---|
 | [`title`](#title), [`add_footnote`](#add_footnote) | Text above and below the table |
-| [`column_headings`](#column_headings), [`row_labels`](#row_labels), [`section_headings`](#section_headings) | Headings and labels |
+| [`column_labels`](#column_labels), [`row_labels`](#row_labels), [`section_labels`](#section_labels), [`stat_labels`](#stat_labels) | Labels of columns, rows, sections and statistics |
 | [`cells`](#cells), [`borders`](#borders), [`blank_lines`](#blank_lines), [`texts`](#texts), [`no_data`](#no_data) | Single cells, lines, empty rows, other texts |
 | [`theme`](#theme) | Look of the whole table |
 | [`page`](#page), [`page_header`](#page_header), [`page_footer`](#page_footer), [`page_breaks`](#page_breaks) | The paper |
@@ -34,6 +34,7 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 advs = pd.read_csv("data/advs.csv")
+adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(
     adsl,
     id="USUBJID",
@@ -59,12 +60,13 @@ One text for each line. The title is repeated on every page:
 table.title("Table 14.1.1", "Demographic data", bold=True)
 ```
 
-`{SEX}` in a title prints the value of a page column.
+`{SEX}` in a title prints the value of a variable in `pages`. Write no `f` in front of this text:
+[the reason](../../guide/files.md#no-f-in-front-of-the-title).
 [All about titles](https://vthanik.github.io/tabreport/reference/title.html).
 
 ### `add_footnote`
 
-Each call adds a note. With `rows` or `columns`, the row, heading or cell gets a mark. A dictionary explains
+Each call adds a note. With `rows` or `columns`, the row, label or cell gets a mark. A dictionary explains
 abbreviations:
 
 ```python
@@ -76,36 +78,120 @@ abbreviations:
 
 [All about footnotes](https://vthanik.github.io/tabreport/reference/add_footnote.html).
 
-### `column_headings`
+### `column_labels`
 
-A dictionary gives a column another heading. `n=False` leaves out the numbers of subjects, and `n_text` changes their
+A dictionary gives a column another label. `n=False` leaves out the numbers of subjects, and `n_text` changes their
 text:
 
 ```python
-table.column_headings({"High Dose": "High dose (81 mg)"}, n_text="n = {n}")
+table.column_labels({"High Dose": "High dose (81 mg)"}, n_text="n = {n}")
 ```
 
-[All about headings](https://vthanik.github.io/tabreport/reference/column_headings.html).
+A column of [`add_comparison`](add_comparison.md) or [`add_model`](add_model.md) is called by the word that made it:
+
+```python
+(
+    table.add_summary("AGE", stats="mean (sd)")
+    .add_comparison("difference (ci)", "p-value", to="Placebo", groups="High Dose")
+    .column_labels({"difference (ci)": "Difference (95% CI)", "p-value": "P"})
+)
+```
+
+If several treatments are compared, each column keeps their names, and your text stands below them. The same words work
+in `columns` of `cells`, `borders` and `add_footnote`, such as `.cells(columns="p-value", bold=True)`. A label above
+several columns changes in the same way: `.column_labels({"Crude": "Unadjusted"})`.
+
+Numbers inside the table, such as "Women (N=53)", take the same text. `n=False` does not remove them, because they are the
+100% of the rows below them. [`section_labels`](#section_labels) changes or removes only these numbers.
+
+In a table without `columns`, the only column is called `"All subjects"` here.
+
+[All about labels](https://vthanik.github.io/tabreport/reference/column_labels.html).
 
 ### `row_labels`
 
-The heading and the look of the first column:
+The label and the look of the first column:
 
 ```python
-table.row_labels(heading="Characteristic", width="40%")
+table.column_labels(row_labels="Characteristic").row_labels(width="40%")
 ```
 
 [All about row labels](https://vthanik.github.io/tabreport/reference/row_labels.html).
 
-### `section_headings`
+### `level_labels`
 
-`"row"`, the default, prints the name of a section above its rows. `"column"` prints it in a column of its own:
+`own_column=True` puts the values of a counted variable, and the names of several statistics, in a second column. The
+name of the variable stands beside its first value. If a page of a PDF, Word or RTF file ends between the values of a
+variable, the next page starts with its name again. The two columns are called `"variable"` and `"level"`:
 
 ```python
-vitals.section_headings({"PARAM": "row", "AVISIT": "column"})
+(
+    table.add_summary("WEIGHTBL")
+    .level_labels(own_column=True)
+    .column_labels({"variable": "Variable", "level": "Level"})
+    .cells(columns="variable", bold=True)
+)
 ```
 
-[All about sections](https://vthanik.github.io/tabreport/reference/section_headings.html).
+`own_column=False` puts them below the name, as without this step. The first column has room for one name, so a table with
+`subgroups=` stops:
+
+```{.python .error}
+sexes = safety.table(subgroups="SEX").add_summary("AGE")
+print(sexes.level_labels(own_column=True))
+```
+
+### `section_labels`
+
+The name of a section stands above its rows. `own_column=True` prints it in a column of its own, and a list
+does so for single sections:
+
+```python
+vitals.section_labels(own_column=["AVISIT"])
+```
+
+`n_text` changes the number of subjects beside the name of a section or a subgroup. Without it, the number looks as in the
+column labels:
+
+```python
+by_sex = safety.table(sections="SEX").add_summary("AGE", stats=["n", "mean (sd)"])
+by_sex.section_labels(n_text="{n}")
+```
+
+`n=False` prints no number there:
+
+```python
+by_sex.section_labels(n=False)
+```
+
+[Rows or columns](../../guide/style.md#put-the-names-of-sections-in-rows-or-in-columns) says when to use which.
+[All about sections](https://vthanik.github.io/tabreport/reference/section_labels.html).
+
+### `stat_labels`
+
+The names of the statistics, such as "n (%)" and "Mean (SD)". A dictionary gives them another text wherever they stand:
+
+```python
+table.stat_labels({"n (%)": "No. (%)", "Mean (SD)": "Mean (std. dev.)"})
+```
+
+`visible=False` leaves them out behind another name and below the treatments. A row that is called only "Mean (SD)"
+keeps its name, because a number never stands without one. If the rows have different statistics, only the one that most
+rows have goes. With "n (%)" in five rows and "mean (SD)" in one, "Sex, n (%)" becomes "Sex", "Age, mean (SD)" stays,
+and a note says "n (%) where no other statistic is named.":
+
+```python
+table.stat_labels(visible=False)
+```
+
+`own_column=True` puts them in a column of their own. In `.column_labels()` and `.cells()` it is called `"statistic"`:
+
+```python
+table.stat_labels(own_column=True).column_labels({"statistic": "Statistic"})
+```
+
+For the columns of a comparison, such as "High Dose minus Placebo (95% CI)", write
+[`.column_labels()`](#column_labels). [All about these names](https://vthanik.github.io/tabreport/reference/stat_labels.html).
 
 ### `cells`
 
@@ -116,11 +202,12 @@ table.cells(when={"percent": ">=60"}, bold=True, background="#FFF2CC")
 ```
 
 `when` looks at the number that is not rounded. `"zero"` and `"missing"` are possible too, for example
-`cells(when="missing", text="ND")`. [All about cells](https://vthanik.github.io/tabreport/reference/cells.html).
+`cells(when="missing", text="ND")`. To print `<11` in place of a small count, read
+[Hide small counts](../../guide/style.md#hide-small-counts) first: a total can still show the number. [All about cells](https://vthanik.github.io/tabreport/reference/cells.html).
 
 ### `borders`
 
-Name the place of a line, such as `"above headings"`, `"below headings"`, `"between rows"`, `"below table"` or
+Name the place of a line, such as `"above column labels"`, `"below column labels"`, `"between rows"`, `"below table"` or
 `"around"`. `visible=False` removes it:
 
 ```python
@@ -131,18 +218,35 @@ table.borders("between rows", linestyle="dotted", color="gray")
 
 ### `blank_lines`
 
-By default an empty row stands between two sections and between two blocks. `after` names a column instead:
+You need no step for the usual empty rows. They stand between two sections, and between the rows of two steps. Rows
+that you write with `rows=` stand together without an empty row, also those of two steps. Here one stands below "Any
+adverse event", because a list follows:
+
+```python
+(
+    safety.table(adae, where={"TRTEMFL": "Y"})
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", at_least="12%", sort=ts.FREQUENCY)
+)
+```
+
+`visible=False` leaves out all empty rows:
+
+```python
+vitals.blank_lines(visible=False)
+```
+
+`after` names a variable. Then an empty row stands only where the value of this variable changes:
 
 ```python
 vitals.blank_lines(after="PARAM")
 ```
 
-`visible=False` leaves out all empty rows.
 [All about empty rows](https://vthanik.github.io/tabreport/reference/blank_lines.html).
 
 ### `texts`
 
-Another text instead of a printed one: a row label, a heading, a whole cell or a footnote. Write the printed text
+Another text instead of a printed one: a row label, a column label, a whole cell or a footnote. Write the printed text
 exactly, then your own. An empty text removes a footnote:
 
 ```python
@@ -161,7 +265,8 @@ table.texts(decimal_mark=",")
   `.texts({"0.5": "0,5"})`.
 - The `text` column of [`.numbers`](numbers.md) has the comma too, and `value` is still a number. In Excel a cell with
   one number stays a number.
-- For all tables of a study, write the step into your theme: `.theme(tr.Theme().texts(decimal_mark=","))`.
+- For all tables of a study, write the step into the theme of the study:
+  `safety.theme(tr.Theme().texts(decimal_mark=","))`.
 
 Only the two marks are possible:
 
@@ -177,15 +282,14 @@ What a page without records prints, "No data" if you say nothing. `valign="middl
 the page of a PDF, Word or RTF file:
 
 ```{.python .pages}
-adae = pd.read_csv("data/adae.csv")
 nobody = safety.table(adae.head(0)).add_count("AEDECOD").title("Deaths")
 nobody.no_data("No subject died.", valign="middle")
 ```
 
-`column_headings=False` also leaves out the headings and the lines:
+`column_labels=False` also leaves out the labels and the lines:
 
 ```{.python .pages}
-nobody.no_data("No subject died.", valign="middle", column_headings=False)
+nobody.no_data("No subject died.", valign="middle", column_labels=False)
 ```
 
 In a real study, nobody may have died yet. Then `where={"AEOUT": "FATAL"}` stops the table, because the value could be a
@@ -200,9 +304,9 @@ early = adae[adae["AEOUT"] != "FATAL"]
 )
 ```
 
-With `pages`, only the pages without records change. A part or a section without records prints the same words below its
-heading. Excel, HTML, Markdown and PNG files have no page to fill, so there the words always stand directly below the
-headings. The words cannot be empty:
+With `pages`, only the pages without records change. A block or a section without records prints the same words below its
+label. Excel, HTML, Markdown and PNG files have no page to fill, so there the words always stand directly below the
+labels. The words cannot be empty:
 
 ```{.python .error}
 nobody.no_data("")
@@ -219,7 +323,8 @@ paper, without empty rows:
 table.theme("journal")
 ```
 
-You can also write [a theme of your own](https://vthanik.github.io/tabreport/reference/own_theme.html).
+You can also write [a theme of your own](https://vthanik.github.io/tabreport/reference/own_theme.html), and give it to
+all tables of a study at once: [`safety.theme(ours)`](../subject_data.md#theme-one-look-for-the-whole-study).
 [All about themes](https://vthanik.github.io/tabreport/reference/theme.html).
 
 ### `page`
@@ -274,8 +379,15 @@ The ending of the name chooses the format. One call can write several files:
 table.save("table-1.pdf", "table-1.docx", "table-1.rtf", "table-1.xlsx")
 ```
 
-`.html`, `.md` and `.png` are possible too. `data=True` also saves the printed values and the numbers that are not
-rounded as CSV files. [All about files](https://vthanik.github.io/tabreport/reference/save.html).
+For an article in LaTeX, `.tex` writes the table as a part of it. `\input{table1.tex}` puts it into the article:
+
+```{.python .skip}
+table.theme("journal").title("Table 1", "Baseline characteristics").save("table1.tex")
+```
+
+[Tables for an article](../../guide/article.md#latex) shows the rest. `.html`, `.md` and `.png` are possible too.
+`data=True` also saves the printed values and the numbers that are not rounded as CSV files.
+[All about files](https://vthanik.github.io/tabreport/reference/save.html).
 
 ### Errors
 

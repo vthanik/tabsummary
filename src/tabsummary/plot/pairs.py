@@ -1,4 +1,4 @@
-"""Each two of several columns against each other, as a matrix of plots."""
+"""Each two of several variables against each other, as a matrix of plots."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from .histogram import _edges
 from .scatter import FEWEST, LOOKS, METHODS, _Scatter, most_at_one_place, symbols
 
 MOST = 8
-"""More columns than this have no room on a page."""
+"""More variables than this have no room on a page."""
 BARS = 12
 """About so many bars has a small histogram."""
 
@@ -37,6 +37,7 @@ def pairs(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     correlation: Literal["pearson", "spearman", "kendall"] = "pearson",
     log: bool | Sequence[str] = False,
@@ -44,37 +45,39 @@ def pairs(
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw each two of several columns against each other, as a matrix of plots.
+    """Draw each two of several variables against each other, as a matrix of plots.
 
-    Each column of the data has a row and a column of plots. Where they meet, a
+    Each variable of the data has a row and a column of plots. Where they meet, a
     histogram shows its values. Below stand the scatter plots, above the correlations.
     To change a part, call the method with its name: ``.points(markersize=2)``,
     ``.bars(visible=False)``, ``.add_stats("r", "p-value")``.
 
     Args:
-        data: Data frame with one row for each subject and one column for each
+        data: Data frame with one row for each subject and one variable for each
             measurement.
-        columns: Three to eight columns of numbers, ``["ALT", "AST", "BILI"]``. A
+        columns: Three to eight variables of numbers, ``["ALT", "AST", "BILI"]``. A
             dictionary gives them labels, ``{"ALT": "ALT (U/L)"}``.
-        by: Column with the groups, for example ``"SEX"``. Each has its color, its
+        by: Variable with the groups, for example ``"SEX"``. Each has its color, its
             symbol and its own correlations.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"AVISIT": "Week 8"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         correlation: ``"pearson"`` measures how close the points are to a straight line.
             ``"spearman"`` and ``"kendall"`` use only the order of the values.
-        log: ``True`` for log axes, or a list with the columns that need one,
+        log: ``True`` for log axes, or a list with the variables that need one,
             ``["ALT", "BILI"]``. The Pearson correlation then uses the logarithms.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups.
-        labels: Labels for your columns, for example ``{"AGE": "Age (years)"}``.
+        labels: Labels for your variables, for example ``{"AGE": "Age (years)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column or a group does not exist, or a column holds text.
+        InputError: A variable or a group does not exist, or a variable holds text.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -98,17 +101,17 @@ def pairs(
     names = [columns] if isinstance(columns, str) else [*(columns or [])]
     if not FEWEST <= len(names) <= MOST:
         raise InputError(
-            f"pairs(): name {FEWEST} to {MOST} columns with numbers, such as "
-            '["ALT", "AST", "BILI"]. For two columns, use ts.plot.scatter.'
+            f"pairs(): name {FEWEST} to {MOST} variables with numbers, such as "
+            '["ALT", "AST", "BILI"]. For two variables, use ts.plot.scatter.'
         )
     names = [_read.column(asked, n, f"columns=: {n!r}") for n in names]
     if len({*names}) < len(names):
-        raise InputError("columns=: a column is listed twice.")
+        raise InputError("columns=: a variable is listed twice.")
     return Figure._of(_Pairs(asked, names, correlation, _logs(log, names)).spec())
 
 
 def _logs(log: Any, names: Sequence[str]) -> set[str]:
-    """The columns with a log axis."""
+    """The variables with a log axis."""
     if isinstance(log, bool):
         return {*names} if log else set()
     some = [log] if isinstance(log, str) else log
@@ -118,7 +121,7 @@ def _logs(log: Any, names: Sequence[str]) -> set[str]:
 
 
 class _Pairs:
-    """The matrix: row i and column j are the columns i and j of the user."""
+    """The matrix: row i and column j are the variables i and j of the user."""
 
     def __init__(
         self, asked: Any, names: Sequence[str], method: str, log: set[str]
@@ -127,7 +130,7 @@ class _Pairs:
         self.draft = Draft(asked.people.notes)
         self.label = [asked.data.label(n) for n in names]
         if len({*self.label}) < len(names):  # a panel is called by its label
-            raise InputError("columns=: two columns have the same label.")
+            raise InputError("columns=: two variables have the same label.")
         groups, self.group = _points.single_groups(asked)
         self.groups = groups if asked.people.by else [EVERYBODY]
         self.look = styles(self.groups, places=asked.people.places)
@@ -145,7 +148,7 @@ class _Pairs:
         self.axes, self.edges = [a for a, _ in both], [e for _, e in both]
 
     def _axis(self, i: int) -> tuple[Axis, Floats]:
-        """Of one column, and the ends of the bars of its histogram."""
+        """Of one variable, and the ends of the bars of its histogram."""
         log = self.names[i] in self.log
         some = self.values[i][~np.isnan(self.values[i])]
         base = np.log10(some) if log else some
@@ -239,7 +242,7 @@ class _Pairs:
     # ---- the plots
 
     def _scatter(self, i: int, j: int) -> Panel:
-        """Column j from left to right, column i upward, as `scatter` draws them."""
+        """Variable j from left to right, variable i upward, as `scatter` draws them."""
         log = "".join(w for w, k in (("x", j), ("y", i)) if self.names[k] in self.log)
         pair = _Scatter(
             self.asked, {"x": self.names[j], "y": self.names[i]}, None, log
@@ -305,7 +308,7 @@ class _Pairs:
     # ---- the statistics
 
     def _related(self, i: int, j: int) -> None:
-        """The correlation of two columns, of all subjects and of each group."""
+        """The correlation of two variables, of all subjects and of each group."""
         from ..stat.numbers import correlation
 
         both = ~np.isnan(self.values[i]) & ~np.isnan(self.values[j])

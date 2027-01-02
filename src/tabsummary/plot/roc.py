@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
+from .._add_survival import every_condition
 from .._ask import Ask, listed
 from .._data import Data, Floats, Mask
 from .._errors import InputError, one_of, warn
@@ -42,8 +43,10 @@ def roc(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     confidence: float = 0.95,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -59,8 +62,8 @@ def roc(
 
     Args:
         data: Data frame with one row for each subject.
-        score: Column with the score that predicts the event, for example
-            ``"bilirubin"``. A list of columns gives one curve for each. They all use
+        score: Variable with the score that predicts the event, for example
+            ``"bilirubin"``. A list of variables gives one curve for each. They all use
             the subjects who have every score.
         event: Condition that defines the event, for example ``event={"outcome":
             "died"}``. All other subjects have no event. Those with an empty cell are
@@ -70,26 +73,30 @@ def roc(
             ``{"albumin": "low"}``.
         best_cut: If ``True``, marks the cutoff with the largest sum of sensitivity and
             specificity (Youden index), and prints it.
-        by: Column with the groups, for example ``"SEX"``. Each gets a curve. For
+        by: Variable with the groups, for example ``"SEX"``. Each gets a curve. For
             several scores, use ``panels``.
-        id: Column that identifies the subject. It is then checked that each has one
+        id: Variable that identifies the subject. It is then checked that each has one
             row. Without it, each row counts as one.
         where: Selects rows, for example ``where={"AVISIT": "Baseline"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         confidence: Confidence level of the intervals, between 0 and 1.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"crp": "CRP (mg/L)"}``.
+        labels: Labels for your variables, for example ``{"crp": "CRP (mg/L)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a subject has
+        InputError: A variable, a group or a value does not exist, or a subject has
             several rows.
 
     Examples:
@@ -114,7 +121,7 @@ def roc(
     scores = [*score] if isinstance(score, list | tuple) else [score]
     scores = [_read.column(asked, s, 'score, such as "marker".') for s in scores]
     if len(set(scores)) < len(scores) or not scores:
-        raise InputError("roc(): write one or more different columns with scores.")
+        raise InputError("roc(): write one or more different variables with scores.")
     low = {s for s, w in _directions(event_when, scores).items() if w == "low"}
     if len(scores) > 1 and asked.people.by:
         of = by if by is not None else asked.people.by[0]
@@ -184,6 +191,8 @@ class _Curves:
         self.labels = [asked.data.label(s) for s in scores]
         self.scores = [asked.data.finite(s, "score") for s in scores]
         self.yes = _with_event(asked.data, event)
+        for text in every_condition(asked.data, event):
+            self.draft.note(text)
         self.panels, self.panel = _points.row_panels(asked, panels, self.draft)
         shown = self._shown(event)
         if len(scores) > 1:
@@ -428,5 +437,5 @@ class _Curves:
 
 
 def _different(labels: Sequence[str], columns: Sequence[str]) -> list[str]:
-    """The labels, or the columns if two of them have the same label."""
+    """The labels, or the variables if two of them have the same label."""
     return [*labels] if len(set(labels)) == len(labels) else [*columns]

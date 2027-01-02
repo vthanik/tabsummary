@@ -20,6 +20,7 @@ lung = pd.read_csv("data/lung.csv")
         at=[6, 12, 24],
     )
     .add_comparison("hazard ratio (ci)", "p-value", to="Men")
+    .theme("journal")
     .title("Table 14", "Survival with advanced lung cancer")
     .save(
         "survival-article.pdf",

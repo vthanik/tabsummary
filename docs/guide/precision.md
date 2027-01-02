@@ -49,7 +49,7 @@ table.precision(geometric_mean=".3g")
 | Type | Format | Typical use |
 |---|---|---|
 | Fixed | `".1f"` for one decimal place, `".1%"` to add a percent sign, `",.1f"` to separate the thousands | Percentages, p-values, ratios, costs: 1,234.5 |
-| Relative to the data | `"data"`, `"data+1"`, `"data+2"` | Measurements. Each column gets its own number of decimal places |
+| Relative to the data | `"data"`, `"data+1"`, `"data+2"` | Measurements. Each variable gets its own number of decimal places |
 | Significant figures | `".3g"` | Drug concentrations: 1230, 12.3, 0.0123 |
 | Table shell | `"xx.x"`, the same as `".1f"` | Formats copied from a table shell |
 
@@ -80,7 +80,7 @@ A difference between two percentages gets the same number of decimal places as t
 table.precision(".2f", rows="Weight (kg)")
 ```
 
-If the table has sections, name the column and the value of the section:
+If the table has sections, name the variable and the value of the section:
 
 ```python
 week_8 = safety.table(
@@ -156,7 +156,7 @@ the same step, so a figure and its table can agree: [`precision`](../reference/f
 
 ## Common errors
 
-The name of a column in place of a statistic. Write `rows` instead, as above:
+The name of a variable in place of a statistic. Write `rows` instead, as above:
 
 ```{.python .error}
 table.precision(AGE=".1f")

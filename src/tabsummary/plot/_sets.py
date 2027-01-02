@@ -19,8 +19,8 @@ YES = {"y", "yes", "true", "1"}
 NO = {"n", "no", "false", "0"}
 KEYS = ("data", "where", "id")
 HELP = (
-    "Write a column whose values are the sets, a list of columns with yes and no, or "
-    '{"Smokers": {"smoker": "yes"}}.'
+    "Write a variable whose values are the sets, a list of variables with yes and no, "
+    'or {"Smokers": {"smoker": "yes"}}.'
 )
 
 
@@ -53,7 +53,7 @@ class Sets:
 
 
 def read_sets(asked: Ask, said: Any, notes: list[str]) -> Sets:
-    """Every way to write sets: a column, some columns, or conditions."""
+    """Every way to write sets: a variable, some variables, or conditions."""
     if said is None:
         raise InputError(f"{asked.name}(): say what the sets are. {HELP}")
     if isinstance(said, str):
@@ -74,7 +74,7 @@ def read_sets(asked: Ask, said: Any, notes: list[str]) -> Sets:
 
 
 def _of_column(asked: Ask, name: str, notes: list[str]) -> Sets:
-    """Each value of a column is a set. A subject can have several rows."""
+    """Each value of a variable is a set. A subject can have several rows."""
     data = asked.data
     levels = _read.values_in_order(asked, data, data.need(name, "sets="))
     subject = asked.rows.subject
@@ -93,7 +93,8 @@ def _of_column(asked: Ask, name: str, notes: list[str]) -> Sets:
     if not asked.people.twice and asked.same_table:
         raise InputError(
             f"sets=: each subject has only one row, so the values of {name} never "
-            "overlap. Name the column with the subject, id=, if there are several rows."
+            "overlap. Name the variable with the subject, id=, if there are several "
+            "rows."
         )
     inside = np.zeros((asked.people.count, len(levels)), bool)
     for i, level in enumerate(levels):
@@ -126,12 +127,12 @@ def _condition(asked: Ask, name: str, said: Any) -> Mask:
 
 
 def _yes(asked: Ask, name: str, notes: list[str]) -> Mask:
-    """A column with yes and no. One yes is enough for a subject with more rows."""
+    """A variable with yes and no. One yes is enough for a subject with more rows."""
     codes, values = asked.data.codes(name)
     texts = [text_of(v).casefold() for v in values]
     if strange := [v for v, t in zip(values, texts, strict=True) if t not in YES | NO]:
         raise InputError(
-            f"sets=: {name} holds {strange[0]!r}. A list needs columns with yes and "
+            f"sets=: {name} holds {strange[0]!r}. A list needs variables with yes and "
             f'no. Else write {{"your text": {{"{name}": {strange[0]!r}}}}}.'
         )
     subject = asked.rows.subject

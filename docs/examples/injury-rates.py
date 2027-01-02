@@ -15,13 +15,14 @@ season = ts.subject_data(players, id="player", by="sport")
 (
     season.table(injuries)
     .add_rate(
-        label="Injuries",
+        rows="Injuries",
         count="events",
         time="hours",
         time_unit="hours",
         per="1000 hours",
         stats=["events", "rate (ci)"],
     )
+    .theme("journal")
     .title("Table 10", "Injuries per 1,000 hours of sport")
     .save(
         "injury-rates.pdf", "injury-rates.docx", "injury-rates.rtf", "injury-rates.xlsx"

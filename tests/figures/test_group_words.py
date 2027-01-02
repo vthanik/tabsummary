@@ -87,7 +87,6 @@ def test_the_error_names_the_method_of_the_intervals():
         (lambda p: p.censored(marker="triangledown"), "Did you mean 'triangle down'"),
         (lambda p: p.censored(fillstyle="none"), "open circle"),
         (lambda p: p.lines(color="CX1D4E9E"), "Write '#1D4E9E'"),
-        (lambda p: p.add_refline(x=[6, 12]), "one line for each call"),
         (lambda p: p.title("T", fontfamily="Arial"), r'\.font\("Arial"\)'),
         (lambda p: p.title("T", fontstyle="italic"), "Write italic="),
     ],
@@ -108,12 +107,12 @@ def test_the_border_of_a_radar_plot_is_an_error():
 
 def test_a_figure_with_one_plot_has_no_panel_headings():
     with pytest.raises(InputError, match="panels= where the figure is made"):
-        FIGURES["survival"]().panel_headings(color="red")
+        FIGURES["survival"]().panel_labels(color="red")
     two = ts.plot.survival(
         PEOPLE.assign(half=PEOPLE["id"] % 2), time="days", event={"end": 1}, by="arm",
         id="id", panels="half",
     )  # fmt: skip
-    assert picture(two.panel_headings(color="red")) != picture(two)
+    assert picture(two.panel_labels(color="red")) != picture(two)
 
 
 def test_an_upset_plot_without_its_bars_keeps_the_numbers():

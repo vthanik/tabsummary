@@ -39,6 +39,7 @@ def missing(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     most: int = 15,
     sort: str | Sequence[str] | None = None,
@@ -51,25 +52,27 @@ def missing(
     """Draw the patterns of missing values.
 
     Each row is a combination of present and missing values, with the number of subjects
-    of each group at the right. The percent missing of each column is printed below. To
-    change a part, call the method with its name: ``.cells(group="No value",
+    of each group at the right. The percent missing of each variable is printed below.
+    To change a part, call the method with its name: ``.cells(group="No value",
     color="black")``, ``.axis_table("n")``, ``.text_columns(visible=False)``.
 
     Args:
         data: Data frame with one row for each subject or, with ``x``, one row for each
             subject and visit. After ``ts.subject_data``, a subject without any row
             counts as missing.
-        columns: Columns to check, for example ``["cholesterol", "triglycerides"]``.
-            Only empty cells are missing, not codes such as 999 or "Unknown". Default:
-            all columns with missing values.
-        x: Column with the visit, for example ``"AVISIT"``. The figure then shows at
+        columns: Variables to check, for example ``["cholesterol", "triglycerides"]``.
+            Only empty cells are missing. Name codes such as 999 in ``missing``.
+            Default: all variables with missing values.
+        x: Variable with the visit, for example ``"AVISIT"``. The figure then shows at
             which visits the value is missing. A visit without a row counts as missing.
-            Needs a single column in ``columns``.
-        by: Column with the groups, for example ``"TRT01A"``. Each has its own counts.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
+            Needs a single variable in ``columns``.
+        by: Variable with the groups, for example ``"TRT01A"``. Each has its own counts.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"SAFFL": "Y"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         most: Number of patterns with a row of their own, the most common first. The
             others share the last row.
         sort: Order of the patterns from top to bottom: ``"subjects"``, the most common
@@ -82,13 +85,13 @@ def missing(
         levels: Order and names of the groups or of the visits.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: ``True`` adds a group with all subjects.
-        labels: Labels for your columns, for example ``{"AVISIT": "Visit"}``.
+        labels: Labels for your variables, for example ``{"AVISIT": "Visit"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column or a group does not exist, no value is missing, or a
+        InputError: A variable or a group does not exist, no value is missing, or a
             subject has several rows.
 
     Examples:
@@ -131,7 +134,7 @@ class _Found:
 
     columns: list[str]
     gone: Mask
-    """For each subject and column: is there no value?"""
+    """For each subject and variable: is there no value?"""
     top: str = ""
     groups: list[tuple[str, Mask]] = field(default_factory=list)
     rows: list[tuple[Mask | None, Mask]] = field(default_factory=list)
@@ -190,14 +193,14 @@ def _of_columns(asked: Ask, value: Any, draft: Draft) -> _Found:
         names = [n for n in data.names if n not in own]
     else:
         names = [value] if isinstance(value, str) else [*value]
-        names = [_read.column(asked, n, "the columns.") for n in names]
+        names = [_read.column(asked, n, "the variables.") for n in names]
         if len(set(names)) < len(names) or not names:
-            raise InputError("missing(): write each column once.")
+            raise InputError("missing(): write each variable once.")
     use = (subject >= 0) & _read.in_groups(asked)[subject]
     if (np.bincount(subject[use], minlength=1) > 1).any():
         who = _read.subject_names(asked)[int(np.argmax(np.bincount(subject[use])))]
         raise InputError(
-            f"missing(): subject {who} has several rows. Write the column with the "
+            f"missing(): subject {who} has several rows. Write the variable with the "
             'visits, x="visit", or choose one row for each subject with where=.'
         )
     gone = np.ones((asked.people.count, len(names)), bool)
@@ -206,7 +209,7 @@ def _of_columns(asked: Ask, value: Any, draft: Draft) -> _Found:
     if value is None:
         some = gone[_read.in_groups(asked)].any(axis=0)
         if full := int((~some).sum()):
-            text = "1 column" if full == 1 else f"{full} columns"
+            text = "1 variable" if full == 1 else f"{full} variables"
             draft.note(f"Not shown: {text} with no missing values.")
         names = [n for n, yes in zip(names, some, strict=True) if yes]
         gone = gone[:, some]
@@ -216,7 +219,7 @@ def _of_columns(asked: Ask, value: Any, draft: Draft) -> _Found:
 def _of_visits(asked: Ask, value: Any, x: str, draft: Draft) -> _Found:
     data, subject = asked.data, asked.rows.subject
     if value is not None and not isinstance(value, str):
-        raise InputError('missing(): with x=, write one column, such as "weight".')
+        raise InputError('missing(): with x=, write one variable, such as "weight".')
     value = _read.column(asked, value, 'the values, such as "weight".')
     x = _read.column(asked, x, "x=.")
     names, visit = _points.row_panels(asked, x, draft)
@@ -270,7 +273,7 @@ class _Picture:
                  names=tuple(found.columns))  # fmt: skip
         y = Axis(kind="none", low=-0.5, high=max(rows, 2) - 0.5, exact=True,
                  reverse=True)  # fmt: skip
-        what = f"{many} {'visits' if self.visits else 'columns'}"
+        what = f"{many} {'visits' if self.visits else 'variables'}"
         panel = Panel("", self._marks() if rows else (no_values(x, y),), x, y,
                       tuple(self.columns) if rows else (), rows=max(rows, 2) if rows
                       else 0, height=ROW * max(rows, 4 if not rows else 1))  # fmt: skip

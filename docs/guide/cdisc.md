@@ -1,6 +1,6 @@
 # ADaM and SDTM data
 
-The package has no built-in column names. You write the names of your own columns, so ADaM data, SDTM
+The package has no built-in variable names. You write the names of your own variables, so ADaM data, SDTM
 data and data from any other source work in the same way.
 
 | Term | Meaning |
@@ -9,7 +9,7 @@ data and data from any other source work in the same way.
 | ADaM | The CDISC standard for the analysis data. `adsl` has one row for each subject |
 | Arm | The planned treatment, or the planned sequence of treatments in a crossover trial |
 
-## Which column goes where
+## Which variable goes where
 
 | Table | With ADaM | With SDTM |
 |---|---|---|
@@ -55,6 +55,9 @@ randomized = ts.subject_data(
 )
 ```
 
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
 `levels` sets the order of the arms and their names: first the name to print, then the code in the data. Subjects
 with another code are not in the table. Here they are the screen failures with the code `Scrnfail`, and the note below
 the table gives their number. If `ARMCD` is missing for these subjects in your data, leave them out with
@@ -78,21 +81,35 @@ treated
 
 ## Treatment-emergent adverse events
 
-SDTM keeps additional variables in a separate data set, for example `suppae`. It has one row for each
-subject, event and variable. The column `QNAM` contains the name of the variable and `QVAL` its value.
-The column `IDVAR` names the column that links the row to `ae`, and `IDVARVAL` contains the value of that
-column as text:
+SDTM keeps additional variables in a separate data set, for example `suppae`. It has one row for each subject, event and
+variable. `QNAM` contains the name of the additional variable and `QVAL` its value. `IDVAR` names the variable that
+links the row to `ae`, and `IDVARVAL` contains the value of that variable as text:
 
-```python
-ae = pd.read_csv("data/ae.csv")
-suppae = pd.read_csv("data/suppae.csv", dtype=str, keep_default_na=False)
+=== "pandas"
 
-flag = suppae[suppae["QNAM"] == "AETRTEM"].rename(
-    columns={"IDVARVAL": "AESEQ", "QVAL": "AETRTEM"}
-)
-ae["AESEQ"] = ae["AESEQ"].astype(str)
-ae = ae.merge(flag[["USUBJID", "AESEQ", "AETRTEM"]], on=["USUBJID", "AESEQ"], how="left")
-```
+    ```python
+    ae = pd.read_csv("data/ae.csv")
+    suppae = pd.read_csv("data/suppae.csv", dtype=str, keep_default_na=False)
+
+    flag = suppae[suppae["QNAM"] == "AETRTEM"].rename(
+        columns={"IDVARVAL": "AESEQ", "QVAL": "AETRTEM"}
+    )
+    ae["AESEQ"] = ae["AESEQ"].astype(str)
+    ae = ae.merge(flag[["USUBJID", "AESEQ", "AETRTEM"]], on=["USUBJID", "AESEQ"], how="left")
+    ```
+
+=== "Polars"
+
+    ```python
+    ae = pl.read_csv("data/ae.csv")
+    suppae = pl.read_csv("data/suppae.csv", infer_schema=False)
+
+    flag = suppae.filter(pl.col("QNAM") == "AETRTEM").select(
+        "USUBJID", AESEQ="IDVARVAL", AETRTEM="QVAL"
+    )
+    ae = ae.with_columns(pl.col("AESEQ").cast(pl.String))
+    ae = ae.join(flag, on=["USUBJID", "AESEQ"], how="left")
+    ```
 
 After this step, `AETRTEM` is used like `TRTEMFL` in ADaM:
 
@@ -103,20 +120,21 @@ After this step, `AETRTEM` is used like `TRTEMFL` in ADaM:
         where={"AETRTEM": "Y"},
         labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     )
-    .add_count(label="Any adverse event")
+    .add_count(rows="Any adverse event")
     .add_count("AEDECOD", inside="AEBODSYS", at_least="15%")
 )
 ```
 
-The data set `ae` has no treatment column. The package takes the treatment from `dm`.
+The data set `ae` has no treatment variable. The package takes the treatment from `dm`.
 
 `dtype=str` keeps `IDVARVAL` as text, and `keep_default_na=False` keeps a value such as `NA`, which pandas
-would otherwise read as missing.
+would otherwise read as missing. In Polars, `infer_schema=False` keeps every variable as text, and `NA` always stays
+a value.
 
 ### Events that did not occur
 
 Some studies ask for certain events by name. The data then contain a row for each question, also if the
-answer is no: the column `CEOCCUR` is `N`, or the column `CESTAT` is `NOT DONE`. Count only the events
+answer is no: the variable `CEOCCUR` is `N`, or the variable `CESTAT` is `NOT DONE`. Count only the events
 that occurred:
 
 ```{.python .skip}
@@ -156,12 +174,12 @@ ds = pd.read_csv("data/ds.csv")
 
 treated.table(
     ds, where={"DSCAT": "DISPOSITION EVENT"}, labels={"DSDECOD": "Disposition"}
-).add_count("DSDECOD", sort="frequency")
+).add_count("DSDECOD", sort=ts.FREQUENCY)
 ```
 
 ## The order of visits and other categories
 
-ADaM and SDTM often have a second column with a number that defines the order. If your data contain it,
+ADaM and SDTM often have a second variable with a number that defines the order. If your data contain it,
 the package sorts by it, and you do not have to write anything:
 
 | Text | Number that sorts it |

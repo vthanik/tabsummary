@@ -1,27 +1,31 @@
-                                   Table 14.4.6
-                          Effect of food on the exposure
-                            Pharmacokinetic population
-───────────────────────────────────────────────────────────────────────────────────
-                 n   Adjusted geometric mean (90% CI)  Mean ratio (90% CI)  p-value
-───────────────────────────────────────────────────────────────────────────────────
+                                  Table 14.4.6
+                         Effect of food on the exposure
+                           Pharmacokinetic population
+────────────────────────────────────────────────────────────────────────────────
+              n   Adjusted geometric mean (90% CI)  Mean ratio (90% CI)  p-value
+────────────────────────────────────────────────────────────────────────────────
 Standard meal
   AUC (h*ng/mL)
-    Fasted       16        724.0 (682.0, 768.6)        reference
-    Fed          16        797.8 (751.6, 846.9)        1.10 (1.01, 1.20)     0.062
+    State
+      Fasted  16        724.0 (682.0, 768.6)         reference
+      Fed     16        797.8 (751.6, 846.9)         1.10 (1.01, 1.20)    0.062
 
   Cmax (ng/mL)
-    Fasted       16         89.4 ( 84.8,  94.3)        reference
-    Fed          16         78.9 ( 74.8,  83.2)        0.88 (0.82, 0.95)     0.011
+    State
+      Fasted  16         89.4 ( 84.8,  94.3)         reference
+      Fed     16         78.9 ( 74.8,  83.2)         0.88 (0.82, 0.95)    0.011
 
 High-fat meal
   AUC (h*ng/mL)
-    Fasted       16        515.5 (481.2, 552.3)        reference
-    Fed          16        678.7 (633.6, 727.1)        1.32 (1.19, 1.45)    <0.001
+    State
+      Fasted  16        515.5 (481.2, 552.3)         reference
+      Fed     16        678.7 (633.6, 727.1)         1.32 (1.19, 1.45)   <0.001
 
   Cmax (ng/mL)
-    Fasted       16         61.2 ( 56.6,  66.1)        reference
-    Fed          16         52.9 ( 49.0,  57.1)        0.86 (0.78, 0.96)     0.033
-───────────────────────────────────────────────────────────────────────────────────
+    State
+      Fasted  16         61.2 ( 56.6,  66.1)         reference
+      Fed     16         52.9 ( 49.0,  57.1)         0.86 (0.78, 0.96)    0.033
+────────────────────────────────────────────────────────────────────────────────
 32 records from 16 subjects.
 Linear model of the logarithms, type 3 F tests, t confidence limits.
 Other terms in the model: Subject.

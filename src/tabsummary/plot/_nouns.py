@@ -21,7 +21,7 @@ NOUNS: Mapping[str, Noun] = {
         "What the figure shows, in one line above it. In a report, the report has "
         "the title.",
     ),
-    "panel_headings": Noun("Panel heading", "Which part of the data a panel shows."),
+    "panel_labels": Noun("Panel label", "Which part of the data a panel shows."),
     "legend": Noun("Legend", "Which color, line or symbol belongs to which group."),
     "x_axis": Noun(
         "X axis",
@@ -70,7 +70,7 @@ NOUNS: Mapping[str, Noun] = {
     # the data
     "group": Noun(
         "Group",
-        "One value of the column in by=, for example one treatment. It has the same"
+        "One value of the variable in by=, for example one treatment. It has the same"
         " color in every part.",
     ),
     "lines": Noun(
@@ -166,7 +166,7 @@ NOUNS: Mapping[str, Noun] = {
     ),
     "cell": Noun(
         "Panel",
-        "One plot with its heading and axes, in a figure that has several.",
+        "One plot with its label and axes, in a figure that has several.",
     ),
     "plot_area": Noun("Plot area", "The rectangle between the axes."),
     "data_area": Noun(
@@ -227,35 +227,35 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "bar, each part is one severity.",
         "data_labels": "The percent or the number at the end of each bar.",
         "text_columns": "The names of the events, between the two sides.",
-        "panel_headings": "The group of this side, and its number of subjects.",
+        "panel_labels": "The group of this side, and its number of subjects.",
     },
     "states": {
         "areas": "The height is the percent of subjects in one state at this time.",
         "axis_table": "Number of subjects followed at each time. They are the 100%.",
-        "panel_headings": "The group, and its number of subjects.",
+        "panel_labels": "The group, and its number of subjects.",
     },
     "timeline": {
         "bars": "One period, from its first to its last day.",
         "marks": "Events of a single day, each kind in its own row.",
         "arrows": "The bar goes on: no end is recorded, or it started before the axis "
         "begins.",
-        "text_columns": "What each row shows, under the heading of its section.",
-        "panel_headings": "The subject and its group.",
+        "text_columns": "What each row shows, under the label of its section.",
+        "panel_labels": "The subject and its group.",
     },
     "swimmer": {
         "bars": "The lane of a subject. The longest stands at the top.",
         "marks": "An event of a subject, such as a response or a death.",
         "arrows": "Something that still goes on, from ongoing=, or a bar that goes on "
         "beyond the axis.",
-        "data_labels": 'The texts of the column in "text", beside their symbols.',
+        "data_labels": 'The texts of the variable in "text", beside their symbols.',
         "text_columns": "The id of each subject, and what you name in columns=.",
-        "panel_headings": "The group of the subjects, from panels=.",
+        "panel_labels": "The group of the subjects, from panels=.",
     },
     "flow": {
         "boxes": "The frame around the subjects of one stage, for each group.",
         "arrows": "The way from one box to the next.",
         "data_labels": "The words and the numbers in the boxes.",
-        "panel_headings": "The names of the stages at the left edge, such as "
+        "panel_labels": "The names of the stages at the left edge, such as "
         "Enrollment and Allocation.",
         "stripes": "The gray strip behind the name of a stage.",
     },
@@ -267,7 +267,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "data_labels": "The number of subjects of each bar and band.",
         "tick_labels": "The names of the visits.",
         "legend": "The names of the categories.",
-        "panel_headings": "The name of the group, and how many subjects it has.",
+        "panel_labels": "The name of the group, and how many subjects it has.",
     },
     "sunburst": {
         "group": "A category of the inner ring, with everything outside of it.",
@@ -277,7 +277,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "data_labels": "The names and numbers of the segments, and the total in the "
         "center.",
         "legend": "The categories of the inner ring.",
-        "panel_headings": "The name of the group. Each group has its own picture.",
+        "panel_labels": "The name of the group. Each group has its own picture.",
     },
     "upset": {
         "bars": "Above: the subjects with exactly this combination. At the left: all "
@@ -295,7 +295,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "data_labels": "How many subjects are in exactly these sets, in each set (n), "
         "and in none of them.",
         "tick_labels": "The names of the sets.",
-        "panel_headings": "The name of the group, and how many subjects it has.",
+        "panel_labels": "The name of the group, and how many subjects it has.",
     },
     "ecdf": {
         "lines": "One curve for each group: the percent of subjects at or below each "
@@ -306,7 +306,7 @@ SAYS: Mapping[str, Mapping[str, str]] = {
     "histogram": {
         "bars": "The height shows how many values lie between the two ends of the bar.",
         "lines": "A normal curve or a smooth density, with curve=.",
-        "panel_headings": "The name of the group, and how many values it has.",
+        "panel_labels": "The name of the group, and how many values it has.",
     },
     "waterfall": {
         "bars": "One for each subject. The length shows the value, sorted from the "
@@ -385,8 +385,8 @@ SAYS: Mapping[str, Mapping[str, str]] = {
         "axis.",
         "marks": "An event of one day, such as a visit.",
         "shading": "The normal range, behind the values.",
-        "data_labels": 'The texts of the column in "text", beside their points.',
-        "panel_headings": "The names that you wrote in panels=.",
+        "data_labels": 'The texts of the variable in "text", beside their points.',
+        "panel_labels": "The names that you wrote in panels=.",
     },
 }
 """What a part is in one figure, if the general sentence does not fit it."""
@@ -395,3 +395,25 @@ SAYS: Mapping[str, Mapping[str, str]] = {
 def says_of(figure: str, part: str) -> str:
     """One sentence on a part, as this figure uses it."""
     return SAYS.get(figure, {}).get(part, NOUNS[part].says)
+
+
+GRAY, OCHRE, BLUE, RUST = "#57564f", "#7d5f0c", "#2a5db0", "#b04a26"
+GREEN, PURPLE, PINK, TEAL, INK = "#2b7552", "#6a3fa0", "#a3296b", "#0f766e", "#1f1e1b"
+COLORS: Mapping[str, str] = {
+    "graph_area": GRAY, "layout_area": OCHRE, "cell": BLUE, "plot_area": RUST,
+    "data_area": GREEN, "gutter": PINK,
+    "borders": PURPLE, "grid": RUST, "minor_grid": TEAL, "axis_lines": INK,
+    "tick_labels": BLUE, "axis_labels": PINK, "x_axis": GRAY, "y_axis": GRAY,
+    "x2_axis": GRAY, "y2_axis": GRAY,
+    "reflines": RUST, "bands": GREEN, "censored": PINK, "lines": PURPLE,
+    "data_labels": BLUE, "shading": OCHRE,
+    "title": BLUE, "legend": RUST, "panel_labels": PURPLE, "axis_table": GREEN,
+    "add_stats": PINK, "add_footnote": OCHRE,
+    "whiskers": BLUE, "boxes": GREEN, "medians": RUST, "means": PINK,
+    "outliers": PURPLE, "brackets": OCHRE, "group": GRAY,
+    "stripes": OCHRE, "text_columns": BLUE, "intervals": TEAL, "points": PURPLE,
+    "bars": GREEN, "inner_bars": BLUE, "arrows": RUST, "marks": PINK,
+    "fit_lines": RUST, "cells": GREEN, "color_bar": OCHRE, "areas": GREEN,
+}  # fmt: skip
+"""The color of each part: its line, its dot and its box. Two parts of one drawing on
+the page of the layout never have the same, or nobody could tell them apart."""

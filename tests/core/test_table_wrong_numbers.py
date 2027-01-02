@@ -16,15 +16,15 @@ ORDER = {"sev": ["MILD", "MODERATE", "SEVERE"]}
 
 def test_a_capital_n_in_front_of_the_percent_stops() -> None:
     table = safety().table(EVENTS)
-    stops(lambda: table.add_count("term", stats="N"), "heading", 'write "n"')
+    stops(lambda: table.add_count("term", stats="N"), "column label", 'write "n"')
     for wrong in ("N (%)", "N (%) (ci)"):
-        stops(lambda w=wrong: table.add_count("term", stats=w), "heading", r"n \(%\)")
-    page = only_page(table.add_count(label="Any", stats="n/N (%)"))
+        stops(lambda w=wrong: table.add_count("term", stats=w), "label", r"n \(%\)")
+    page = only_page(table.add_count(rows="Any", stats="n/N (%)"))
     assert row(page, "Any") == ["4/4 (100)", "4/5 (80.0)"]
 
 
 def test_with_the_highest_grade_in_columns_nobody_is_above_100_percent() -> None:
-    for of in ("with a record", "non-missing"):
+    for of in (ts.WITH_RECORD, ts.NON_MISSING):
         table = safety().table(
             EVENTS, columns=["arm", "sev"], per_subject=ORDER, percent_of=of
         )
@@ -39,7 +39,7 @@ def test_with_the_highest_grade_in_columns_nobody_is_above_100_percent() -> None
 
 def test_the_column_of_the_highest_grade_is_no_100_percent() -> None:
     table = safety().table(EVENTS, columns=["arm", "sev"], per_subject=ORDER)
-    stops(lambda: table.add_count("class", percent_of="sev"), "each row", "with a rec")
+    stops(lambda: table.add_count("class", percent_of="sev"), "each row", "ts.WITH")
 
 
 def test_a_class_below_the_highest_severity_is_never_larger_than_it() -> None:
@@ -75,7 +75,9 @@ def test_the_limit_and_the_order_use_the_subjects_at_risk() -> None:
     # Headache: S01 F, S03 M; S05, S06, S07 F. Women: S01, S02 and S05, S06, S07.
     # Without the man: 1 of 2 and 3 of 3. Rash: S01; S05, S08.
     table = safety().table(EVENTS)
-    page = only_page(table.add_count("term", at_risk=risk, sort="Placebo"))
+    page = only_page(
+        table.add_count("term", at_risk=risk, stats="n/N (%)", sort="Placebo")
+    )
     assert row(page, "Headache") == ["1/2 (50.0)", "3/3 (100)"]
     assert [label for label, _ in page.rows] == [
         "Itching", "Dizziness", "Headache", "Rash",
@@ -87,7 +89,7 @@ def test_the_limit_and_the_order_use_the_subjects_at_risk() -> None:
 
 def test_a_section_of_the_subjects_as_100_percent_stays_in_its_treatment() -> None:
     table = safety().table(EVENTS, sections="sex", percent_of="sex")
-    page = only_page(table.add_count(label="Any"))
+    page = only_page(table.add_count(rows="Any", stats="n/N (%)"))
     # Women: 2 on Placebo, 3 on Drug, all with an event. Men: 2 of 2, 1 of 2.
     assert rows(page, "Any") == [
         ["2/2 (100)", "3/3 (100)"],
@@ -96,7 +98,11 @@ def test_a_section_of_the_subjects_as_100_percent_stays_in_its_treatment() -> No
 
 
 def test_two_different_100_percent_show_both_numbers() -> None:
-    table = safety().table(EVENTS, percent_of="non-missing").add_count(label="Any")
+    table = (
+        safety()
+        .table(EVENTS, percent_of=ts.NON_MISSING, count_stats="n/N (%)")
+        .add_count(rows="Any")
+    )
     page = only_page(table.add_count("related"))
     assert row(page, "Any") == ["4/4 (100)", "4/5 (80.0)"]
 
@@ -108,7 +114,7 @@ def test_grades_and_visits_get_different_advice() -> None:
 
 def test_inputs_that_crashed_have_a_message() -> None:
     table = safety().table(EVENTS, percent_of="sex")
-    stops(lambda: table.add_count(label="Any"), "percent_of=", "does not split")
+    stops(lambda: table.add_count(rows="Any"), "percent_of=", "does not split")
     people = SUBJECTS.assign(flag=True, text=SUBJECTS["age"].map(str))
     table = ts.table(people, id="id")
     stops(lambda: table.add_summary("flag"), "must be numeric", "add_count")
@@ -122,7 +128,7 @@ def test_messages_name_the_right_word() -> None:
     )
     table = safety().table(EVENTS, pages="term")
     other = pd.DataFrame({"id": ["S01"], "dose": [5]})
-    stops(lambda: table.add_part("Dose", data=other), "pages=", "'Dose'", "no column")
+    stops(lambda: table.add_count("dose", data=other), "pages=", "no variable")
     stops(lambda: safety().table().title("Events, {sex}"), "pages=")
     stops(lambda: safety().table(EVENTS, where={"grade": (1, 3)}), ">=1, <=3")
     lowest = {"sev": "lowest"}
@@ -139,8 +145,8 @@ def test_a_mean_over_both_periods_of_a_crossover_names_the_total() -> None:
 
 
 def test_a_label_that_is_the_statistic_does_not_repeat() -> None:
-    table = safety().table(EVENTS).add_count(label="Any").add_count(
-        label="Events", stats="events"
+    table = safety().table(EVENTS).add_count(rows="Any").add_count(
+        rows="Events", stats="events"
     )  # fmt: skip
     assert [label for label, _ in only_page(table).rows] == ["Any, n (%)", "Events"]
 
@@ -159,3 +165,12 @@ def test_a_section_without_rows_has_no_heading() -> None:
         .add_summary("change", stats=["n", "mean"])
     )
     assert "Baseline" not in [label for label, _ in page.rows]
+
+
+def test_no_note_on_missing_records_if_all_subjects_are_the_100_percent() -> None:
+    people = pd.DataFrame({"ID": range(6), "ARM": ["A"] * 3 + ["B"] * 3})
+    changes = pd.DataFrame({"ID": [0, 1, 3], "CHANGE": ["Low", "High", "Low"]})
+    table = ts.subject_data(people, id="ID", by="ARM").table(
+        changes, columns="CHANGE", percent_of="ARM"
+    )
+    assert "with a record" not in str(table.add_count("ARM"))

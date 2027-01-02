@@ -14,7 +14,7 @@ adtte = pd.read_csv("data/cancer_adtte.csv")
 os = adtte.query("PARAMCD == 'OS'").merge(adsl, on="USUBJID")
 ```
 
-The column `CNSR` is 1 for a censored subject, so the event is `CNSR == 0`. The time is in months.
+The variable `CNSR` is 1 for a censored subject, so the event is `CNSR == 0`. The time is in months.
 
 ```python
 months = os["AVAL"]
@@ -49,7 +49,7 @@ curve.quantile(0.25)
 | Part of the result | Meaning |
 |---|---|
 | `at(12)`, `at([6, 12])` | The survival with its interval: a list with one answer for each time |
-| `median()`, `quantile(0.25)` | The time by which this share of the subjects had the event |
+| `median()`, `quantile(0.25)` | The time by which this proportion of the subjects had the event |
 | `at_risk_at([0, 6])` | The number of subjects at risk just before each time |
 | `mean_until(18)` | The mean time without the event during the first 18 months (RMST) |
 | `steps()` | The corners of the curve, for your own figure |

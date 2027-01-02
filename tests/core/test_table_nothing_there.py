@@ -35,7 +35,7 @@ def test_a_step_without_rows_has_no_heading() -> None:
     page = only_page(table.add_count("class").add_count("term", at_least=NEVER))
     assert labels(page) == ["class", "Allergy", "Nervous system"]
     # the step before it says another statistic, so each row names its own
-    both = table.add_count(label="Any", stats="n (%) [events]")
+    both = table.add_count(rows="Any", stats="n (%) [events]")
     page = only_page(both.add_count("term", at_least=NEVER))
     assert [label for label, _ in page.rows] == ["Any, n (%) [events]"]
     # nobody has a serious Dizziness
@@ -48,31 +48,31 @@ def test_a_step_without_rows_has_no_heading() -> None:
 
 
 def test_the_heading_above_the_names_goes_too() -> None:
-    table = safety().table(EVENTS).add_count(label="Any")
+    table = safety().table(EVENTS).add_count(rows="Any")
     assert not any("term" in line for line in lines(table.add_count(
         "term", at_least=NEVER))[:-1])  # fmt: skip
     # women have such a term, men have none: one heading for both pages
-    pages = safety().table(EVENTS, pages="sex").add_count(label="Any")
+    pages = safety().table(EVENTS, pages="sex").add_count(rows="Any")
     both = repr(pages.add_count("term", at_least="70%"))
     assert both.count("\nterm") == 2
 
 
-def test_a_part_without_rows_has_no_heading() -> None:
+def test_a_block_without_rows_has_no_heading() -> None:
     table = safety().table().add_summary("age", stats="mean")
-    table = table.add_part("Events", data=EVENTS)
-    page = only_page(table.add_count("term", inside="class", at_least=NEVER))
+    events = safety().table(EVENTS)
+    rare = events.add_count("term", inside="class", at_least=NEVER)
+    page = only_page(ts.concat({"": table, "Events": rare}))
     assert labels(page) == ["age"]
-    page = only_page(
-        table.add_count("term", at_least=NEVER).add_count(label="Any event")
-    )
+    some = events.add_count("term", at_least=NEVER).add_count(rows="Any event")
+    page = only_page(ts.concat({"": table, "Events": some}))
     assert labels(page) == ["age", "Events", "Any event"]
 
 
 @pytest.mark.parametrize("part", [False, True])
 def test_a_table_without_rows_says_so(part: bool) -> None:
-    table = safety().table() if part else safety().table(EVENTS)
-    table = table.add_part("Events", data=EVENTS) if part else table
-    table = table.add_count("class", at_least=NEVER).add_count("term", at_least=NEVER)
+    table = safety().table(EVENTS).add_count("class", at_least=NEVER)
+    table = table.add_count("term", at_least=NEVER)
+    table = ts.concat({"Events": table}) if part else table
     assert only_page(table).rows == [("No data", ["", ""])] or labels(
         only_page(table)
     ) == ["No data"]
@@ -101,12 +101,16 @@ def test_sections_in_a_column_print_their_heading_once() -> None:
     table = by_visit(sections="visit", where={"param": "Weight"})
     table = table.add_summary("value", stats=["n", "mean"])
     assert "\n".join(headings(table)).count("Visit") == 1
-    assert "\n".join(headings(table.section_headings("column"))).count("Visit") == 1
+    assert (
+        "\n".join(headings(table.section_labels(own_column=True))).count("Visit") == 1
+    )
 
 
 def test_each_section_in_a_column_has_one_heading() -> None:
-    table = by_visit(sections=["param", "arm", "visit"], columns="statistics")
-    table = table.add_summary("value", stats=["n", "mean"]).section_headings("column")
+    table = by_visit(sections=["param", "arm", "visit"], columns=ts.STATS)
+    table = table.add_summary("value", stats=["n", "mean"]).section_labels(
+        own_column=True
+    )
     text = headings(table)
     said = "\n".join(text)
     assert [said.count(x) for x in ("Test", "arm", "Visit", "Value")] == [1, 1, 1, 1]
@@ -117,19 +121,18 @@ def test_each_section_in_a_column_has_one_heading() -> None:
 def test_a_section_in_a_row_keeps_its_heading_beside_one_in_a_column() -> None:
     table = by_visit(sections=["param", "visit"])
     table = table.add_summary("value", stats=["n", "mean"])
-    table = table.section_headings({"param": "row", "visit": "column"})
+    table = table.section_labels(own_column=["visit"])
     said = "\n".join(headings(table))
     assert said.count("Test") == said.count("Visit") == 1
 
 
 def test_a_visit_beside_its_numbers_stands_in_a_column_already() -> None:
     table = by_visit(sections=["param", "visit"]).add_summary("value", stats="mean")
-    said = {"param": "row", "visit": "column"}
-    assert lines(table.section_headings(said)) == lines(table)
+    assert lines(table.section_labels(own_column=["visit"])) == lines(table)
     alone = by_visit(sections="visit", where={"param": "Weight"})
     alone = alone.add_summary("value", stats="mean")
-    assert lines(alone.section_headings("column")) == lines(alone)
-    assert lines(alone.section_headings({"visit": "column"})) == lines(alone)
+    assert lines(alone.section_labels(own_column=True)) == lines(alone)
+    assert lines(alone.section_labels(own_column=["visit"])) == lines(alone)
 
 
 # ---- "Missing" where nobody is counted
@@ -251,14 +254,15 @@ def test_a_part_without_records_says_so(sections: str | None) -> None:
     """It was left out without a word, and nobody saw that events were missing."""
     people = pd.DataFrame({"id": [1, 2], "arm": ["A", "B"], "age": [50, 60]})
     nobody = pd.DataFrame({"id": [], "term": [], "severity": []})
-    table = (
-        ts.subject_data(people, id="id", by="arm")
-        .table()
-        .add_part("Age").add_summary("age", stats="mean")
-        .add_part("Events", data=nobody, sections=sections).add_count("term")
-    )  # fmt: skip
+    table = ts.subject_data(people, id="id", by="arm").table()
+    blocks = {
+        "Age": table.add_summary("age", stats="mean"),
+        "Events": table.add_count("term", data=nobody, sections=sections),
+    }
+    table = ts.concat(blocks)
     assert labels(only_page(table))[-2:] == ["Events", "No data"]
-    assert "No data" not in repr(table.add_part("Women").add_summary("age"))[-200:]
+    more = repr(ts.concat({**blocks, "Women": blocks["Age"]}))
+    assert "No data" not in more[more.index("Women") :]
 
 
 def test_columns_of_an_empty_data_frame_need_their_values():

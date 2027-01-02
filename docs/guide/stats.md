@@ -5,8 +5,8 @@ The number of decimal places is set separately, with [`.precision()`](precision.
 
 | Term | Meaning |
 |---|---|
-| Numeric column | A measurement such as age or weight. `add_summary` describes it by a mean, a median and similar statistics |
-| Categorical column | A characteristic such as sex. `add_count` gives the number and the percent of each category |
+| Numeric variable | A measurement such as age or weight. `add_summary` describes it by a mean, a median and similar statistics |
+| Categorical variable | A characteristic such as sex. `add_count` gives the number and the percent of each category |
 | Step | A function written after the table with a dot, such as `.add_summary(...)` |
 
 ```python
@@ -34,7 +34,7 @@ safety.table().add_summary("AGE").add_count("SEX")
 
 These are the statistics that you get without `stats`.
 
-## Statistics for numeric columns
+## Statistics for numeric variables
 
 Each text in a list makes one row. Two statistics in one text need a sign between them: `"mean (sd)"` or
 `"min, max"`, and not `"mean sd"`.
@@ -45,13 +45,27 @@ safety.table().add_summary(
 )
 ```
 
-A single text gives one row for each column:
+A single text gives one row for each variable:
 
 ```python
 safety.table().add_summary("HEIGHTBL", "WEIGHTBL", stats="mean (sd)")
 ```
 
-## Statistics for categorical columns
+### One row, or a line above the rows
+
+With a text, the label and the numbers stand in one row:
+
+```python
+safety.table().add_summary("AGE", stats="mean (sd)", label="Baseline")
+```
+
+With a list, the label has its own line, also if the list holds only one statistic:
+
+```python
+safety.table().add_summary("AGE", stats=["mean (sd)"], label="Baseline")
+```
+
+## Statistics for categorical variables
 
 ```python
 safety.table().add_count("SEX", stats="n/N (%)")
@@ -66,15 +80,15 @@ safety.table().add_count("SEX", stats="n/N (%)")
 | `"n (% (ci))"` | 53 (61.6 (51.1, 71.2)) |
 | `"n (%) [events]"` | 8 (9.3) [11], the subjects and their events. For [event data](events.md) |
 
-A list prints several rows for each category, and `columns="statistics"` prints them beside each other:
+A list prints several rows for each category, and `columns=ts.STATS` prints them beside each other:
 
 ```python
-safety.table(columns=["TRT01A", "statistics"]).add_count("SEX", stats=["n", "%"])
+safety.table(columns=["TRT01A", ts.STATS]).add_count("SEX", stats=["n", "%"])
 ```
 
-## Different statistics for each column
+## Different statistics for each variable
 
-Write one step for each kind of row:
+Write one step for each kind of row, each with its own `stats`:
 
 ```python
 (
@@ -87,18 +101,43 @@ Write one step for each kind of row:
 
 The text for `AGE` prints beside the label, and the list for `WEIGHTBL` below it.
 
-If all laboratory tests are in one column, here `AVAL`, give each test its own part of the table:
+If all laboratory tests are in one variable, here `AVAL`, write a step for each test. `where` chooses the test, and
+`label` names it:
 
 ```python
-week_8 = {"AVISIT": "Week 8"}
 (
-    safety.table(adlb, where=week_8, labels={"AVAL": "Value"})
-    .add_part("ALT (U/L)", where={"PARAMCD": "ALT"})
-    .add_summary("AVAL", stats=["n", "median (min, max)"])
-    .add_part("Potassium (mmol/L)", where={"PARAMCD": "K"})
-    .add_summary("AVAL", stats=["n", "mean (sd)"])
+    safety.table(adlb, where={"AVISIT": "Week 8"})
+    .add_summary(
+        "AVAL",
+        where={"PARAMCD": "ALT"},
+        label="ALT (U/L)",
+        stats=["n", "median (min, max)"],
+    )
+    .add_summary(
+        "AVAL",
+        where={"PARAMCD": "K"},
+        label="Potassium (mmol/L)",
+        stats=["n", "mean (sd)"],
+    )
 )
 ```
+
+## The same statistics in all steps
+
+If many steps print the same statistics, write them once in the table. `count_stats` is for `add_count`, and
+`summary_stats` for `add_summary`:
+
+```python
+(
+    safety.table(count_stats="n", summary_stats="mean (sd)")
+    .add_summary("AGE", "WEIGHTBL")
+    .add_count("SEX")
+    .add_count("RACE", label="Race", stats="n (%)")
+)
+```
+
+`stats` in a step replaces them, as in the last step. They are not added together. To use them in all tables of a study,
+write the same two words in [`ts.subject_data`](../reference/subject_data.md#count_stats-the-same-statistics-in-all-counts).
 
 ## Add a confidence interval
 
@@ -163,7 +202,7 @@ def half_range(x):
 safety.table().add_summary("TRTDURD", stats=["mean (sd)", half_range])
 ```
 
-Two patients have no value. The function gets the values without them, and the table says nothing about missing
+Two subjects have no value. The function gets the values without them, and the table says nothing about missing
 numbers unless you ask for the statistic `"missing"`.
 
 ## Zero counts and missing results
@@ -178,6 +217,12 @@ numbers unless you ask for the statistic `"missing"`.
 ```python
 safety.table().add_count("RACE").cells(when="zero", text="0 (0.0)")
 ```
+
+If counts below a limit may not be printed: [Hide small counts](style.md#hide-small-counts).
+
+## The names of the statistics
+
+Where they stand, and how to change them: [The parts of a table](parts.md#where-the-names-of-the-statistics-stand).
 
 ## All statistics
 

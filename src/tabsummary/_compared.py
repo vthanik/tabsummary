@@ -25,7 +25,7 @@ Counted = tuple[Codes, Floats, Codes | None]
 
 @dataclass(frozen=True)
 class Subjects:
-    """The subject data, and the column with the treatment."""
+    """The subject data, and the variable with the treatment."""
 
     table: Data
     subject: Codes

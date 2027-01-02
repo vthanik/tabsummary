@@ -50,16 +50,16 @@ def test_the_statistic_missing_prints_a_row() -> None:
 
 def test_a_count_of_those_with_a_value_has_no_row_for_the_others() -> None:
     people = pd.DataFrame({"arm": ["A", "A", "B"], "sex": ["F", None, None]})
-    table = ts.table(people, id="row", columns="arm")
-    page = only_page(table.add_count("sex", percent_of="non-missing"))
+    table = ts.table(people, id=ts.ROW, columns="arm")
+    page = only_page(table.add_count("sex", percent_of=ts.NON_MISSING))
     assert labels(page) == ["F"]
     assert says_missing(page) == []
     # As a part of the 100 % they have a row, or the rows would not add up.
     assert labels(only_page(table.add_count("sex"))) == ["F", "Missing"]
-    named = table.add_count("sex", percent_of="non-missing").texts({"F": "Women"})
+    named = table.add_count("sex", percent_of=ts.NON_MISSING).texts({"F": "Women"})
     assert "Missing" not in str(named)
     asked = ts.table(
-        people, id="row", levels={"sex": {"Women": "F", "Not known": None}}
+        people, id=ts.ROW, levels={"sex": {"Women": "F", "Not known": None}}
     )
-    page = only_page(asked.add_count("sex", percent_of="non-missing"))
+    page = only_page(asked.add_count("sex", percent_of=ts.NON_MISSING))
     assert labels(page) == ["Women", "Not known"]

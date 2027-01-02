@@ -1,0 +1,25 @@
+                         Table 14.3.4.26
+      Last laboratory value on treatment, beyond the limits
+                        Safety population
+──────────────────────────────────────────────────────────────────
+                         High Dose    Placebo        High Dose
+                           (N=72)      (N=86)      minus Placebo
+                          n/N (%)     n/N (%)        (95% CI)
+──────────────────────────────────────────────────────────────────
+Potassium (mmol/L)
+  Below 3.6              2/56 (3.6)  2/73 (2.7)   0.8 (-6.4,  9.6)
+  Above 5.5              0/56        1/73 (1.4)  -1.4 (-7.4,  5.1)
+
+Calcium (mmol/L)
+  Below 2.1              2/56 (3.6)  2/73 (2.7)   0.8 (-6.4,  9.6)
+  Above 2.57             1/56 (1.8)  0/73         1.8 (-3.4,  9.4)
+
+Creatinine
+  Above the upper limit  5/56 (8.9)  1/73 (1.4)   7.6 (-0.3, 17.9)
+
+ALT
+  Above the upper limit  1/56 (1.8)  3/73 (4.1)  -2.3 (-9.8,  5.8)
+──────────────────────────────────────────────────────────────────
+Difference in proportions (percentage points): Newcombe interval.
+Percentages: 100 % is the subjects with a record for the label above
+the rows.

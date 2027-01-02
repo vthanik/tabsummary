@@ -48,10 +48,54 @@
 .md-typeset table:not([class]):not([data-quarto-disable-processing]) code { background: none; padding: 0; overflow-wrap: normal; word-break: normal; }
 .md-typeset table:not([class]):not([data-quarto-disable-processing]) tr:hover { background: none; }
 
+/* Each tab of a program has a colour of its own, the same on all pages, beside its name */
+.md-typeset .tabbed-labels > .tab-pandas { color: light-dark(#7a3fb0, #c4a0ea) !important; }
+.md-typeset .tabbed-labels > .tab-polars { color: light-dark(#0b65c2, #7db8f5) !important; }
+.md-typeset .tabbed-labels > .tab-simple { color: light-dark(#23733a, #80cf97) !important; }
+.md-typeset .tabbed-labels > .tab-short { color: light-dark(#955400, #e8b063) !important; }
+.md-typeset .tabbed-labels > .tab-the-data { color: light-dark(#4f5d6b, #b3bfcb) !important; }
+.md-typeset .tabbed-labels > .tab-after-the-changes { color: light-dark(#b0264e, #f296b0) !important; }
+.md-typeset .tabbed-labels > .tab-table, .md-typeset .tabbed-labels > .tab-figure { color: light-dark(#0c6b6b, #72cdcd) !important; }
+.md-typeset .tabbed-labels > label[class] { border-bottom-color: color-mix(in srgb, currentColor 40%, transparent); }
+
+/* The link "Python" gives the program of the open tab. Polars is the last tab. */
+.md-typeset .files .in-polars { display: none; }
+.md-typeset:has(> .tabbed-set > input:last-of-type:checked) .files .in-polars { display: inline; }
+.md-typeset:has(> .tabbed-set > input:last-of-type:checked) .files .in-pandas { display: none; }
+
+/* The data, the data after the changes, and the result: three steps, smaller than the
+   tabs of the program. The box keeps their distance to the program. */
+.md-typeset .steps { margin-top: 1.6rem; }
+.md-typeset .steps .tabbed-labels > label { font-size: .68rem; }
+.md-typeset .steps .tabbed-labels > label + label { position: relative; margin-left: .7rem; }
+.md-typeset .steps .tabbed-labels > label + label::before { content: "\203A" / ""; position: absolute; left: -.5rem; top: 50%; translate: 0 -50%; color: var(--md-default-fg-color--light); }
+/* Rows of the data. A wide table scrolls in its own box. A shadow at the right edge says
+   that there is more; the first layer moves with the table and covers it at the end. */
+.seen { --shade: light-dark(#0000002e, #ffffff38); background: linear-gradient(to left, var(--paper) 40%, transparent) right / 2rem 100% no-repeat local, linear-gradient(to left, var(--shade), transparent) right / .6rem 100% no-repeat; background-clip: padding-box; overflow-x: auto; width: fit-content; max-width: 100%; margin: .6rem 0 1.4rem; border: 1px solid var(--hair); border-radius: .3rem; }
+.seen:focus-visible { outline: 2px solid var(--main); outline-offset: 2px; }
+.md-typeset .rows { border-collapse: separate; border-spacing: 0; font: .66rem/1.5 var(--md-code-font-family); font-variant-ligatures: none; }
+.md-typeset .rows :is(th, td) { padding: .3em .9em; text-align: left; white-space: nowrap; border-top: 1px solid var(--hair); }
+.md-typeset .rows thead th { border-top: 0; font-weight: 700; }
+.md-typeset .rows .num, .md-typeset .rows th:first-child { text-align: right; }
+.md-typeset .rows tbody th, .md-typeset .rows thead th:first-child { font-weight: 400; color: var(--md-default-fg-color--light); }
+.md-typeset .rows .new { background: light-dark(#fbe6ec, #4a2533); }
+/* A new variable at the end stays in sight while the others scroll below it. Not if there
+   are more than three: then it would look as if the one that it covers were not there.
+   The shadow at the edge, which says that the table goes on, shows through these. */
+.md-typeset .rows:has(.new ~ .new ~ .new ~ .new) .new { background: light-dark(#eb82a033, #97435f73); }
+.md-typeset .rows:not(:has(.new ~ .new ~ .new ~ .new)) .new:last-child { position: sticky; right: 0; box-shadow: -1px 0 var(--shade); }
+.md-typeset .rows thead b { margin-left: .3em; padding: .05em .45em; border-radius: .6em; background: light-dark(#b0264e, #f296b0); color: light-dark(#fff, #2a1119); font: 600 .58rem var(--md-text-font-family); }
+.md-typeset .rows small { color: var(--md-default-fg-color--light); }
+.md-typeset .rows i { color: var(--md-default-fg-color--light); }
+.md-typeset .rows .new :is(i, small) { color: light-dark(#6b5d62, #bdb0b7); }
+
 /* What the package makes stands on the page itself. Colours in it have a light and a
    dark value, see _night() in tools/build_site.py. */
 [data-md-color-scheme="default"] { color-scheme: light; }
 [data-md-color-scheme="slate"] { color-scheme: dark; }
+/* How far down the head of the site reaches: what stays visible stands below it. */
+:root { --head: 2.4rem; }
+@media (min-width: 76.25em) { :root { --head: 4.8rem; } }
 .made { margin: 1.2rem 0 1.5rem; overflow-x: auto; scrollbar-width: none; }
 .made .tabreport { overflow: visible !important; padding: 0 !important; }
 .md-typeset .made table { display: table; max-width: none; border: 0; background: none; }
@@ -158,7 +202,6 @@
 .md-typeset .statistics dt b { color: var(--main); font-weight: 700; }
 .md-typeset .statistics dd { margin: .1em 0 .9em 1.2rem; }
 
-/* In the menu of the examples: a grey T for a table, a blue F for a figure */
-.md-nav__link .lucide-square-letter-f { color: var(--main); opacity: .75; }
+/* In the menu of the examples: a T for a table, an F for a figure. Grey, and blue on the page that is open */
 .md-nav__link svg[class*="lucide-square-letter"] { width: 1em; height: 1em; margin: .22em -.15rem 0 0; }
 @media (min-width: 76.25em) { .md-nav__link:has(> svg[class*="lucide-square-letter"]) { padding-block: .22rem; } }

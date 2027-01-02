@@ -37,6 +37,9 @@ safety = ts.subject_data(
 events = safety.table(adae, where={"TRTEMFL": "Y"})
 ```
 
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
 `where={"TRTEMFL": "Y"}` keeps the events that began after the first dose. The subjects without such an
 event stay in N. The treatment of an event comes from `adsl`, so `adae` does not need a treatment column.
 
@@ -51,10 +54,10 @@ event stay in N. The treatment of an event comes from `adsl`, so `adae` does not
     events.add_count(
         rows={
             "Any adverse event": {},
-            "Serious": {"AESER": "Y"},
-            "Related to study drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
-            "Severe": {"AESEV": "SEVERE"},
-            "Fatal": {"AEOUT": "FATAL"},
+            "Any serious adverse event": {"AESER": "Y"},
+            "Any drug-related adverse event": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
+            "Any severe adverse event": {"AESEV": "SEVERE"},
+            "Any adverse event leading to death": {"AEOUT": "FATAL"},
         }
     )
 )
@@ -65,31 +68,38 @@ the conservative choice. Leave `None` out to count only the recorded values.
 
 ## List the terms
 
-Name a column, and each of its values gets a row:
+Name a variable, and each of its values gets a row:
 
 ```python
-events.add_count("AEDECOD", at_least="10%", sort="frequency")
+events.add_count("AEDECOD", at_least="10%", sort=ts.FREQUENCY)
 ```
 
 - `at_least="10%"` prints a term if 10% or more of the subjects have it in at least one treatment. A number
   counts subjects: `at_least=5` means five subjects. A note below the table states the limit.
-- `sort="frequency"` puts the most frequent term first, over all treatments together. Without `sort`, the
+- `sort=ts.FREQUENCY` puts the most frequent term first, over all treatments together. Without `sort`, the
   terms are in alphabetical order.
+
+`top=10` prints the ten most frequent terms instead, over all treatments together:
+
+```python
+events.add_count("AEDECOD", top=10, sort=ts.FREQUENCY)
+```
 
 ## List the terms by class
 
-Name the term, and say with `inside` in which column it stands:
+Name the term, and the variable of its class in `inside`. The step with `rows` adds a first row that counts every
+subject with an event:
 
 ```python
 (
     events
-    .add_count(label="Any adverse event")
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort="frequency")
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort=ts.FREQUENCY)
 )
 ```
 
-`at_least` looks at the terms. A class is printed if one of its terms is, and its number still counts the
-subjects with a term that is not shown.
+`at_least` looks at the terms. The first row also counts the events of the terms that are not shown. A class is printed
+if one of its terms is, and its number still counts the subjects with a term that is not shown.
 
 ## Count medications, medical history and protocol deviations
 
@@ -102,8 +112,8 @@ medications = safety.table(
 )
 (
     medications
-    .add_count(label="Any medication")
-    .add_count("CMDECOD", inside="CMCLAS", at_least="8%", sort="frequency")
+    .add_count(rows="Any medication")
+    .add_count("CMDECOD", inside="CMCLAS", at_least="8%", sort=ts.FREQUENCY)
 )
 ```
 
@@ -114,21 +124,17 @@ admh = pd.read_csv("data/admh.csv")
 history = safety.table(admh, labels={"MHBODSYS": "System organ class", "MHDECOD": "Disease"})
 (
     history
-    .add_count(label="Any disease")
-    .add_count("MHDECOD", inside="MHBODSYS", at_least="15%", sort="frequency")
+    .add_count(rows="Any disease")
+    .add_count("MHDECOD", inside="MHBODSYS", at_least="15%", sort=ts.FREQUENCY)
 )
 ```
 
-Protocol deviations:
+Protocol deviations. Here `rows` stands in the same step as the variable, and its row is the first one:
 
 ```python
 addv = pd.read_csv("data/addv.csv")
 deviations = safety.table(addv, labels={"DVCAT": "Category", "DVTERM": "Deviation"})
-(
-    deviations
-    .add_count(label="Any deviation")
-    .add_count("DVTERM", inside="DVCAT")
-)
+deviations.add_count("DVTERM", inside="DVCAT", rows="Any deviation")
 ```
 
 ## Sort the rows by descending frequency
@@ -138,16 +144,16 @@ deviations = safety.table(addv, labels={"DVCAT": "Category", "DVTERM": "Deviatio
 | `sort` | Order |
 |---|---|
 | Left out | The order of `levels`, or the alphabet if there are no `levels` |
-| `"frequency"` | Number of subjects in all treatments together, largest first |
-| The heading of a treatment, for example `"High Dose"` | Number of subjects in this treatment, largest first |
+| `ts.FREQUENCY` | Number of subjects in all treatments together, largest first |
+| The label of a treatment, for example `"High Dose"` | Number of subjects in this treatment, largest first |
 
-With two columns, the classes are sorted first, and then the terms within each class. `total=True` in the
+With two variables, the classes are sorted first, and then the terms within each class. `total=True` in the
 table shows the sum over the treatments:
 
 ```python
 (
     safety.table(adae, where={"TRTEMFL": "Y"}, total=True)
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort="frequency")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort=ts.FREQUENCY)
 )
 ```
 
@@ -157,7 +163,7 @@ The most frequent terms of the high dose first:
 events.add_count("AEDECOD", at_least="10%", sort="High Dose")
 ```
 
-If the data have a numeric column with the order, for example `ASOCN` for the system organ classes, write
+If the data have a numeric variable with the order, for example `ASOCN` for the system organ classes, write
 its name in `levels` and leave `sort` out: `levels={"AEBODSYS": "ASOCN"}`.
 
 ## Count subjects and events
@@ -165,15 +171,15 @@ its name in `levels` and leave `sort` out: `levels={"AEBODSYS": "ASOCN"}`.
 `stats` says what stands in a cell. Subjects, percent and the number of events in one cell:
 
 ```python
-events.add_count("AEDECOD", at_least="12%", sort="frequency", stats="n (%) [events]")
+events.add_count("AEDECOD", at_least="12%", sort=ts.FREQUENCY, stats="n (%) [events]")
 ```
 
-A list gives each number a row of its own. Put `"statistics"` into `columns` to get columns instead:
+A list gives each number a row of its own. Put `ts.STATS` into `columns` to get columns instead:
 
 ```python
 (
-    safety.table(adae, where={"TRTEMFL": "Y"}, columns=["TRT01A", "statistics"])
-    .add_count("AEDECOD", at_least="12%", sort="frequency", stats=["n (%)", "events"])
+    safety.table(adae, where={"TRTEMFL": "Y"}, columns=["TRT01A", ts.STATS])
+    .add_count("AEDECOD", at_least="12%", sort=ts.FREQUENCY, stats=["n (%)", "events"])
 )
 ```
 
@@ -183,7 +189,8 @@ interval.
 ## Show the highest grade
 
 A subject with a mild and a severe rash belongs in one row, `Severe`. `per_subject` says which event of a
-subject counts. The severities here are text, so list them from the lowest to the highest:
+subject counts. The severities here are text, so list them. The last one in the list wins, so write
+the worst last:
 
 ```python
 severity = safety.table(
@@ -194,13 +201,30 @@ severity = safety.table(
 )
 (
     severity
-    .add_count("AESEV", label="Any adverse event, by highest severity")
-    .add_count("AESEV", inside="AEDECOD", at_least="15%", sort="frequency")
+    .add_count("AESEV", rows="Any adverse event")
+    .add_count("AESEV", inside="AEDECOD", at_least="15%", sort=ts.FREQUENCY)
 )
 ```
 
-The three severities of a term add up to the row of the term, because each subject is in one of them.
+`Mild` below the first row is a subject whose worst event was mild, so the three severities add up to this row. Below
+a term, the worst event of this term counts, and the three severities add up to the row of the term.
 `levels` gives the rows their text and their order.
+
+With `ts.STATS` in `columns`, each statistic has a column. A statistic that only one step has gets a column that is
+empty in the rows of the other steps. Here only the first step counts events, so `Events` is empty beside the
+severities:
+
+```python
+(
+    safety.table(adae, where={"TRTEMFL": "Y"}, columns=["TRT01A", ts.STATS])
+    .add_count(rows="Any adverse event", stats=["n (%)", "events"])
+    .add_count(
+        "AESEV",
+        label="Highest severity",
+        per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]},
+    )
+)
+```
 
 For numeric grades, `"highest"` or `"lowest"` is enough. These data have the toxicity grades 1 to 5 of a
 cancer study, and each grade gets a column:
@@ -216,7 +240,7 @@ grades = patients.table(
     levels={"AETOXGR": {"Grade 1-2": [1, 2], "Grade 3-5": [3, 4, 5]}},
     labels={"AEDECOD": "Preferred term", "AETOXGR": "toxicity grade"},
 )
-grades.add_count("AEDECOD", at_least="20%", sort="frequency")
+grades.add_count("AEDECOD", at_least="20%", sort=ts.FREQUENCY)
 ```
 
 A grade in the columns needs `per_subject`. Without it, a subject could stand in two columns, and the
@@ -236,22 +260,22 @@ it, for the whole table or for one `add_count`:
 
 | `percent_of` | 100% is |
 |---|---|
-| `"N"` | All subjects of the column. The default |
-| `"with a record"` | The subjects with at least one row in the data of the table, here at least one adverse event |
-| `"non-missing"` | The subjects with a value in the counted column |
-| `"row"` | The total of the row over all treatments. If another column, such as the severity, stands beside the treatment: the total within each treatment |
-| A column that splits the rows or columns, for example `"AEBODSYS"` | The subjects with the same value in this column |
+| `ts.N` | All subjects of the column. The default |
+| `ts.WITH_RECORD` | The subjects with at least one row in the data of the table, here at least one adverse event |
+| `ts.NON_MISSING` | The subjects with a value in the counted variable |
+| `ts.ROW` | The total of the row over all treatments. If another variable, such as the severity, stands beside the treatment: the total within each treatment |
+| A variable that splits the rows or columns, for example `"AEBODSYS"` | The subjects with the same value of this variable |
 
 A percent of the subjects with an adverse event, instead of all subjects:
 
 ```python
 (
-    safety.table(adae, where={"TRTEMFL": "Y"}, percent_of="with a record")
-    .add_count("AEDECOD", at_least="15%", sort="frequency")
+    safety.table(adae, where={"TRTEMFL": "Y"}, percent_of=ts.WITH_RECORD)
+    .add_count("AEDECOD", at_least="15%", sort=ts.FREQUENCY)
 )
 ```
 
-With `"row"`, the columns of a treatment add up to 100% in each row. Here you see how severe a term was in
+With `ts.ROW`, the columns of a treatment add up to 100% in each row. Here you see how severe a term was in
 the subjects who had it:
 
 ```python
@@ -262,13 +286,13 @@ the subjects who had it:
         columns=["TRT01A", "AESEV"],
         per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]},
         levels={"AESEV": {"Mild": "MILD", "Moderate or severe": ["MODERATE", "SEVERE"]}},
-        percent_of="row",
+        percent_of=ts.ROW,
     )
-    .add_count("AEDECOD", at_least=13, sort="frequency")
+    .add_count("AEDECOD", at_least=13, sort=ts.FREQUENCY)
 )
 ```
 
-A column is used most for [shift tables](shift.md), where 100% is the number of subjects with the same
+A variable is used most for [shift tables](shift.md), where 100% is the number of subjects with the same
 result at baseline.
 
 If 100% is not N, the number behind it is printed in the cells, as in `8/65 (12.3)`, and a note says what it
@@ -278,7 +302,7 @@ is. To see the number in a table that uses N, write `stats="n/N (%)"`.
 
 Laboratory results have one row for each test and visit. `sections` makes a block for each test, and
 within it for each visit. At the later visits some subjects have left the study, so 100% is the number of
-subjects with a result, `"with a record"`:
+subjects with a result, `ts.WITH_RECORD`:
 
 ```python
 adlb = pd.read_csv("data/adlb.csv")
@@ -289,12 +313,13 @@ adlb = pd.read_csv("data/adlb.csv")
         sections=["PARAM", "AVISIT"],
         levels={"AVISIT": "AVISITN"},
         labels={"PARAM": "Test", "AVISIT": "Visit"},
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
     )
-    .add_count(label="Above the normal range", where={"ANRIND": "HIGH"}, stats="n/N (%)")
+    .add_count(rows={"Above the normal range": {"ANRIND": "HIGH"}}, stats="n/N (%)")
 )
 ```
 
+The condition stands in `rows`, and not in `where`. `where` would also decide who is 100 %.
 `levels={"AVISIT": "AVISITN"}` sorts the visits by their number.
 
 ## Events that nobody has yet
@@ -302,12 +327,23 @@ adlb = pd.read_csv("data/adlb.csv")
 A value in `where` that no record holds stops the table, because it may be a typing error. If it is right and
 nobody has the event yet, name the value in `levels`. Then the row prints 0:
 
+=== "pandas"
+
+    ```python
+    early = adae[adae["AEOUT"] != "FATAL"]
+    ```
+
+=== "Polars"
+
+    ```python
+    early = adae.filter(pl.col("AEOUT") != "FATAL")
+    ```
+
 ```python
-early = adae[adae["AEOUT"] != "FATAL"]
 (
     safety.table(early, where={"TRTEMFL": "Y"}, levels={"AEOUT": ["FATAL"]})
-    .add_count(label="Any adverse event")
-    .add_count(label="Fatal", where={"AEOUT": "FATAL"})
+    .add_count(rows="Any adverse event")
+    .add_count(rows="Fatal", where={"AEOUT": "FATAL"})
 )
 ```
 
@@ -337,7 +373,7 @@ condition for the subjects who can have the event:
 )
 ```
 
-This row counts only men. All other rows and N in the heading stay as they are.
+This row counts only men. All other rows and N in the column label stay as they are.
 
 ## Select rows with your own rule
 
@@ -357,8 +393,8 @@ For a limit over all treatments together, add their numbers: `at_least=lambda ro
 
 ## Show subgroups
 
-With a column of the subjects in `sections`, 100% is the number of women or men in each treatment. The
-heading row of each section shows this N:
+With a variable of the subjects in `sections`, 100% is the number of women or men in each treatment. The
+label row of each section shows this N:
 
 ```python
 (
@@ -369,11 +405,11 @@ heading row of each section shows this N:
         levels={"SEX": {"Women": "F", "Men": "M"}},
         labels={"SEX": "Sex"},
     )
-    .add_count("AEDECOD", at_least="20%", sort="frequency")
+    .add_count("AEDECOD", at_least="20%", sort=ts.FREQUENCY)
 )
 ```
 
-To see women and men side by side, put the column into `columns`:
+To see women and men side by side, put the variable into `columns`:
 
 ```python
 (
@@ -383,7 +419,7 @@ To see women and men side by side, put the column into `columns`:
         columns=["TRT01A", "SEX"],
         levels={"SEX": {"Women": "F", "Men": "M"}},
     )
-    .add_count("AEDECOD", at_least="20%", sort="frequency")
+    .add_count("AEDECOD", at_least="20%", sort=ts.FREQUENCY)
 )
 ```
 
@@ -394,7 +430,7 @@ To see women and men side by side, put the column into `columns`:
 ```python
 (
     events
-    .add_count("AEDECOD", at_least="10%", sort="frequency")
+    .add_count("AEDECOD", at_least="10%", sort=ts.FREQUENCY)
     .add_comparison(
         "difference (ci)", "p-value", to="Placebo", groups="High Dose", tests="fisher"
     )
@@ -408,12 +444,12 @@ correction is made for the number of terms.
 
 A subject treated for a year has more time to develop an adverse event than one who discontinues after a
 week. The exposure-adjusted incidence rate accounts for this: the number of subjects with an event, divided
-by the total time at risk. `add_rate` calculates it. Without a column, `label="Any adverse event"` gives one row for
+by the total time at risk. `add_rate` calculates it. Without a variable, `rows="Any adverse event"` gives one row for
 all events:
 
 ```python
 rates = safety.table(
-    adae, where={"TRTEMFL": "Y"}, columns=["TRT01A", "statistics"]
+    adae, where={"TRTEMFL": "Y"}, columns=["TRT01A", ts.STATS]
 ).add_rate(
     "AEDECOD",
     count="subjects",
@@ -423,7 +459,7 @@ rates = safety.table(
     per="100 years",
     stats=["n", "rate (ci)"],
     at_least="15%",
-    sort="frequency",
+    sort=ts.FREQUENCY,
 )
 rates
 ```
@@ -431,9 +467,9 @@ rates
 | Argument | Value |
 |---|---|
 | `count` | `"subjects"` counts each subject once, with the first event. `"events"` counts all events |
-| `time` | The column of the subject data with the time on treatment |
-| `time_unit` | The unit of this column: `"hours"`, `"days"`, `"weeks"`, `"months"` or `"years"` |
-| `until` | The column with the day of the event. A subject is no longer at risk after the first event |
+| `time` | The variable of the subject data with the time on treatment |
+| `time_unit` | The unit of this variable: `"hours"`, `"days"`, `"weeks"`, `"months"` or `"years"` |
+| `until` | The variable with the day of the event. A subject is no longer at risk after the first event |
 | `per` | What the rate refers to. `"100 years"` is the default |
 
 The first three are needed. Without `until`, the whole time of a subject counts, also the time after the
@@ -460,7 +496,7 @@ A rate ratio of 2 means that subjects have a first event at twice the rate in th
         until="ASTDY",
         stats="{rate:.0f} ({rate ci:.0f})",
         at_least="15%",
-        sort="frequency",
+        sort=ts.FREQUENCY,
     )
     .add_comparison("rate ratio (ci)", to="Placebo", groups="High Dose")
 )
@@ -479,7 +515,7 @@ events.add_rate(
     time_unit="days",
     stats=["events", "years", "rate (ci)"],
     at_least="15%",
-    sort="frequency",
+    sort=ts.FREQUENCY,
 )
 ```
 
@@ -496,9 +532,9 @@ injuries = pd.read_csv("data/injuries.csv")
 season = ts.subject_data(players, id="player", by="sport")
 (
     season.table(injuries, labels={"body_part": "Injured part"})
-    .add_count(label="Any injury")
-    .add_count(label="Number of injuries", stats="events")
-    .add_count("body_part", sort="frequency")
+    .add_count(rows="Any injury")
+    .add_count(rows="Number of injuries", stats="events")
+    .add_count("body_part", sort=ts.FREQUENCY)
 )
 ```
 

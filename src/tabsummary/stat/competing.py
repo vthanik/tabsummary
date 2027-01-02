@@ -40,7 +40,7 @@ NAN = float("nan")
 
 @dataclass(frozen=True, eq=False, repr=False)
 class IncidenceCurve(Shown):
-    """The share that had the event of interest, over time. First row: time 0."""
+    """The proportion with the event of interest, over time. First row: time 0."""
 
     time: Floats
     at_risk: Floats
@@ -53,7 +53,7 @@ class IncidenceCurve(Shown):
     """``nan`` as long as there was no event."""
     conf_high: Floats
     free: Floats
-    """The share without any event, by Kaplan-Meier."""
+    """The proportion without any event, by Kaplan-Meier."""
     confidence: float
     conf_type: str
 
@@ -68,7 +68,7 @@ class IncidenceCurve(Shown):
         return int(self.events.sum())
 
     def at(self, times: float | Sequence[float]) -> list[Answer]:
-        """The share with the event until each of these times.
+        """The proportion with the event until each of these times.
 
         ``nan`` after the last subject, unless everybody had an event by then.
         """
@@ -286,8 +286,8 @@ def gray_test(
 def _gray(t: Floats, s: Ints, code: Ints, k: int, rho: float) -> tuple[Floats, Floats]:
     """The score of each group and its covariance.
 
-    With h = at risk / share without any event just before, G = 1 - incidence and
-    R = h G in each group: the score is the sum of events - R (all events / all R).
+    With h = at risk / proportion without any event just before, G = 1 - incidence
+    and R = h G in each group: the score is the sum of events - R (all events / all R).
     The covariance follows from the martingales of both kinds of events, including
     that h and G are themselves estimated.
     """

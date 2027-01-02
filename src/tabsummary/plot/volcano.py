@@ -49,10 +49,12 @@ def volcano(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     to: str | None = None,
     tests: Literal["fisher", "chi-square"] = "fisher",
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     measure: Literal["difference", "risk ratio", "odds ratio"] = "difference",
     p_line: float | None = 0.05,
     named: int | str | Sequence[str] = 10,
@@ -76,19 +78,23 @@ def volcano(
         data: Data frame with one row for each event. Subjects without an event are not
             in it, so the figure also needs all subjects, from ``ts.subject_data`` or
             with ``id`` and ``out_of``.
-        column: Column with the events, for example ``"AEDECOD"``. A subject with the
+        column: Variable with the events, for example ``"AEDECOD"``. A subject with the
             same event several times is counted once.
-        by: Column with the groups, for example ``"TRT01A"``.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
+        by: Variable with the groups, for example ``"TRT01A"``.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
         where: Selects rows, for example ``where={"TRTEMFL": "Y"}``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
         to: The group that the others are compared with, for example ``"Placebo"``.
             Required, because the figure is itself a comparison. Each other group has
             its own color.
         tests: Test for the p-values, ``"fisher"`` or ``"chi-square"``. They are not
             adjusted for multiple testing.
-        panels: Column whose values each get a plot, for example ``"SEX"``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        panels: Variable whose values each get a plot, for example ``"SEX"``.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         measure: How two groups are compared: ``"difference"`` of the percentages,
             ``"risk ratio"`` or ``"odds ratio"``.
         p_line: P-value of the dashed line. Events with a smaller p-value have filled
@@ -104,14 +110,14 @@ def volcano(
             ``{"TRT01A": ["Placebo", "High Dose"]}``.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a group with all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"SEX": "Sex"}``.
+        labels: Labels for your variables, for example ``{"SEX": "Sex"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or the data do not have
-            the required rows.
+        InputError: A variable, a group or a value does not exist, or the data do not
+            have the required rows.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts

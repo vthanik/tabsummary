@@ -31,7 +31,5 @@ Patient-years in each state
   Rescue medication          6.6        3.9        2.9
   Death                      1.1        0.4        1.3
 ───────────────────────────────────────────────────────────
-Subjects with an intercurrent event: each subject is counted once in
-each row and can be in more than one row.
 Patient-years in each state: each value is used, and a subject can
 have several.

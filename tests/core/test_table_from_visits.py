@@ -104,7 +104,9 @@ def test_a_difference_at_a_visit_and_one_value_at_the_next() -> None:
 def test_an_answer_has_the_subjects_with_an_answer_at_that_visit_as_100_percent() -> (
     None
 ):
-    page = only_page(visits(percent_of="non-missing").add_count("answer"))
+    page = only_page(
+        visits(percent_of=ts.NON_MISSING).add_count("answer", stats="n/N (%)")
+    )
     assert [cells for _, cells in page.rows if any(cells)] == [
         ["1/2 (50.0)", "1/2 (50.0)"], ["1/2 (50.0)", "1/2 (50.0)"],
         ["0/1", "1/1 (100)"], ["1/1 (100)", "0/1"],

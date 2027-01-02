@@ -10,7 +10,7 @@
   font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color: inherit; background: none; border: 0; padding: 0; margin: 0;
 }
-.ts-parts-room { display: grid; gap: 1.25rem 2rem; }
+.ts-parts-room { display: flex; flex-direction: column; gap: 1.25rem; }
 .ts-parts-figure { margin: 0; min-width: 0; }
 .ts-parts-figure svg {
   display: block; max-width: 100%; height: auto; overflow: visible;
@@ -28,7 +28,7 @@
 
 /* The names around the figure */
 .ts-parts .ts-page { fill: none; stroke: var(--soft); stroke-width: .6; stroke-dasharray: 3 2.5; opacity: .7; }
-.ts-parts .ts-name { cursor: pointer; transition: opacity .12s; }
+.ts-parts .ts-name { cursor: pointer; transition: opacity .12s; scroll-margin-block: 12rem; }
 .ts-parts .ts-name path { fill: none; stroke: var(--main); stroke-width: .8; }
 .ts-parts .ts-name circle { fill: var(--main); }
 .ts-parts .ts-name rect { fill: var(--paper); stroke: var(--main); stroke-width: .8; }
@@ -47,7 +47,7 @@
 .ts-parts:has(:focus-visible) .ts-name.ts-lit rect { stroke-width: 2.5; }
 
 /* The names as words: for the keys, and what the figure does not have yet */
-.ts-parts[data-on] .ts-parts-keys { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ts-parts[data-on] .ts-parts-keys { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ts-parts fieldset {
   border: 0; padding: 0; margin: 0 0 .7rem; min-width: 0;
   display: flex; flex-wrap: wrap; gap: .1rem .15rem;
@@ -63,38 +63,50 @@
 .ts-parts label:has(:focus-visible) { outline: 2px solid var(--main); outline-offset: 1px; }
 
 /* What the chosen one does. All lie on each other, so nothing below ever moves. */
-.ts-parts-about { display: grid; min-width: 0; align-content: start; }
-.ts-parts[data-on] .ts-parts-about > section { grid-area: 1 / 1; visibility: hidden; }
-.ts-parts[data-on] .ts-parts-about > section.ts-open { visibility: visible; }
+.ts-parts-about, .ts-parts-words { display: grid; min-width: 0; align-content: start; }
+.ts-parts[data-on] .ts-parts-room section { grid-area: 1 / 1; visibility: hidden; }
+.ts-parts[data-on] .ts-parts-room section.ts-open { visibility: visible; }
+/* A bar above the figure, there while the page scrolls. */
+.ts-parts[data-on] .ts-parts-about {
+  order: -1; position: sticky; top: 0; z-index: 1;
+  padding: .75rem 0; background: var(--paper); border: solid var(--hair); border-width: 0 0 1px;
+}
 .ts-parts section { min-width: 0; }
 .ts-parts h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem;
   margin: 0; font-size: 20px; font-weight: 600; line-height: 1.35; color: var(--ink); }
 .ts-parts h3 code { font-size: 14px; font-weight: 500; color: var(--main); }
-.ts-parts h4 { margin: 1.1rem 0 -.5rem; font-size: 13px; font-weight: 400; color: var(--soft); }
-.ts-parts section > p { margin: .25rem 0 .75rem; max-width: 60ch; }
+.ts-parts h4 { margin: 0 0 .4rem; font-size: 13px; font-weight: 400; color: var(--soft); }
+.ts-parts section > p { margin: .25rem 0 .75rem; }
 .ts-parts section > div {
-  display: flex; align-items: start; gap: .5rem; padding: .55rem .6rem .55rem .8rem;
+  display: flex; align-items: center; gap: .5rem; padding-right: .6rem;
   border-radius: 6px; background: light-dark(#f4f6f9, #2a2b2e);
 }
-.ts-parts section > div pre { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ts-parts section > div pre { flex: 1; min-width: 0; padding: .55rem .8rem; white-space: pre; overflow-x: auto; }
 .ts-parts button {
   font: inherit; font-size: 13px; line-height: 1.5; color: var(--main); background: none;
   border: 0; border-radius: 4px; padding: 0 .3rem; cursor: pointer;
 }
 .ts-parts button:hover { background: var(--wash); }
-.ts-parts button:focus-visible { outline: 2px solid var(--main); }
+.ts-parts button:focus-visible, .ts-parts pre:focus-visible { outline: 2px solid var(--main); }
 .ts-parts:not([data-on]) button { display: none; }
-.ts-parts dl { margin: .9rem 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0; }
+.ts-parts dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0; }
 .ts-parts dt, .ts-parts dd { margin: 0; padding: .3rem 0; border-top: 1px solid var(--hair); }
 .ts-parts dt { padding-right: 1rem; }
 .ts-parts dd { color: var(--soft); }
 .ts-parts dd > b { font-weight: 500; color: var(--ink); margin-right: .6rem; }
 .ts-parts dd i { display: inline-block; width: .8em; height: .8em; margin-right: .35em;
   border-radius: 2px; border: 1px solid var(--hair); vertical-align: -.06em; }
-@container (min-width: 66rem) {
-  .ts-parts-room { grid-template: auto 1fr / minmax(0, 1fr) 19rem; }
-  .ts-parts-about { grid-column: 2; grid-row: 1 / span 2; }
+/* On a phone the bar is at the bottom, near the thumb. */
+@container (max-width: 35rem) {
+  .ts-parts[data-on] .ts-parts-about {
+    order: 1; top: auto; bottom: 0; max-height: 36vh; overflow: auto;
+    border-width: 1px 0 0;
+  }
+  /* The names in the small figure cannot be read, so they stand below it as a list. */
+  .ts-parts[data-on] .ts-parts-keys {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ts-parts[data-on] [data-part] { transition: none; }
+  .ts-parts[data-on] [data-part], .ts-parts .ts-name { transition: none; }
 }

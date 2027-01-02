@@ -13,9 +13,9 @@ adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 late = {"DTHFL": "Y", "LDDTHELD": ">30"}
 (
-    safety.table(labels={"DTHCAUS": "Cause of death"})
-    .add_count(label="Any death", where=late)
-    .add_count("DTHCAUS", where=late)
+    safety.table()
+    .add_count(rows="Any death", where=late)
+    .add_count("DTHCAUS", label="Cause of death", where=late)
     .title(
         "Table 14.3.1.12",
         "Deaths more than 30 days after the last dose",

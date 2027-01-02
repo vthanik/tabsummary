@@ -34,7 +34,7 @@ WORDS = {"label": "who", "estimate": "hr", "low": "lo", "high": "hi",
 
 
 def draw(data: Any = MODELS, **more: Any) -> Any:
-    return ts.plot.forest(data, **{**WORDS, "by": "model", "heading": "part", **more})
+    return ts.plot.forest(data, **{**WORDS, "by": "model", "sections": "part", **more})
 
 
 def heights(page: Any) -> dict[str, list[float]]:
@@ -105,7 +105,7 @@ def test_any_number_of_groups_has_room(many: int) -> None:
             for who in ("Women", "Men", "All")]  # fmt: skip
     data = pd.DataFrame(rows, columns=["who", "model", "hr"])
     data = data.assign(lo=data["hr"] - 0.2, hi=data["hr"] + 0.3)
-    plot = draw(data, heading=None)
+    plot = draw(data, sections=None)
     for wide, size in ((3.5, 5), (7, 12)):
         page = plot.layout(width=wide).font(fontsize=size)._layout_of()
         assert not faults(page)
@@ -118,7 +118,7 @@ def test_any_number_of_groups_has_room(many: int) -> None:
 
 
 def test_the_stripe_is_behind_the_whole_row() -> None:
-    page = draw(heading=None)._layout_of()
+    page = draw(sections=None)._layout_of()
     at = symbols(page)
     (stripe,) = [b for b in page.boxes if b.part == "stripes"]
     for group in ("Crude", "Adjusted"):
@@ -145,7 +145,7 @@ def test_a_missing_result_leaves_its_line_empty_and_a_note_names_it() -> None:
     apart = np.diff(high["0.41 (0.20, 0.84)"] + at["Crude"][-2:-1])  # Women, Men
     full = symbols(draw(columns="n")._layout_of())["Crude"]
     assert apart == pytest.approx([full[-2] - full[-1]], abs=0.5)  # keeps its room
-    few = draw(MODELS.iloc[[0, 1, 2, 3]], heading=None)
+    few = draw(MODELS.iloc[[0, 1, 2, 3]], sections=None)
     assert "No result: Women, Adjusted; Men, Adjusted." in few.notes
 
 
@@ -153,7 +153,7 @@ def test_many_missing_results_are_counted() -> None:
     rows = [(f"Site {i}", "Crude", 0.5, 0.4, 0.6) for i in range(9)]
     rows.append(("Site 0", "Adjusted", 0.5, 0.4, 0.6))
     data = pd.DataFrame(rows, columns=["who", "model", "hr", "lo", "hi"])
-    (note,) = [n for n in draw(data, heading=None).notes if "No result" in n]
+    (note,) = [n for n in draw(data, sections=None).notes if "No result" in n]
     assert note.endswith("Site 4, Adjusted; and 4 more.")
 
 
@@ -171,7 +171,7 @@ def test_an_empty_estimate_is_not_estimable() -> None:
 def test_a_group_that_is_missing_in_a_panel() -> None:
     crude = MODELS[MODELS["model"] == "Crude"]
     two = pd.concat([MODELS.assign(end="Death"), crude.assign(end="Relapse")])
-    plot = draw(two, panels="end", heading=None)
+    plot = draw(two, panels="end", sections=None)
     page = plot._layout_of()
     assert [*symbols(page, 1)] == ["Crude"]
     (note,) = [n for n in plot.notes if "No result" in n]
@@ -237,11 +237,11 @@ def test_a_row_keeps_its_name_for_texts_and_shades() -> None:
     ("words", "says"),
     [
         ({"data": pd.concat([MODELS, MODELS[:1]])},
-         "two rows 'All patients' for 'Crude'.*heading= or panels="),
-        ({"by": None}, "two rows 'All patients'.*heading=, by= or panels="),
+         "two rows 'All patients' for 'Crude'.*sections= or panels="),
+        ({"by": None}, "two rows 'All patients'.*sections=, by= or panels="),
         ({"by": "modl"}, "by=.*modl"),
         ({"data": MODELS.assign(model=["Crude"] * 5 + [None])}, "by=: .*'Men'"),
-        ({"by": "who"}, "by= and label= .*same column"),
+        ({"by": "who"}, "by= and label= .*same variable"),
         ({"levels": {"model": ["Crude"]}}, "levels=: model also holds 'Adjusted'"),
         ({"levels": {"who": ["Men"]}}, "levels=: .*'who'"),
         ({"levels": ["Crude", "Adjusted"]}, r"levels=\{'model': \['Crude', 'Adj"),

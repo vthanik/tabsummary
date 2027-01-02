@@ -35,4 +35,4 @@ Subjects, by percentage completed
   50% to less than 80%, n (%)   18 (22.8)   46 (56.8)   42 (56.8)
   80% or more, n (%)            61 (77.2)   35 (43.2)   32 (43.2)
 ─────────────────────────────────────────────────────────────────
-Each value is used, and a subject can have several.
+Questionnaires: each value is used, and a subject can have several.

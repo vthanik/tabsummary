@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 
 from .. import _survival as tables
+from .._add_survival import every_condition
 from .._ask import Ask, Block, ask, group_masks, one_table
 from .._data import Floats, text_of
 from .._errors import InputError, warn
@@ -35,8 +36,8 @@ def asked(name: str, data: Any, said: Mapping[str, Any]) -> Ask:
     where = said.get("where")
     if isinstance(data, str | Mapping) or not {"time", "event"} <= said.keys():
         raise InputError(
-            f'{name}(): name the columns, time="months", event={{"died": 1}}. 1 means '
-            "here: it happened."
+            f'{name}(): name the variables, time="months", event={{"died": 1}}. 1 '
+            "means here: it happened."
         )
     said |= {k: _read.unit_of(said[k]) for k in ("time_unit", "show_in") if k in said}
     if "at" in said and not said.get("time_unit"):
@@ -119,6 +120,7 @@ def subject_notes(ask: Ask) -> list[str]:
             )
     if (unit := ask.options["show_in"]) in ("months", "years"):
         notes.append(f"1 {unit[:-1]} = {tables.DAYS[unit]:g} days.")
+    notes += every_condition(ask.data, ask.options["event"])
     return [n for n in notes if n]
 
 

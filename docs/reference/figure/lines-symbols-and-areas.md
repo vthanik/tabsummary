@@ -1,7 +1,7 @@
 # Lines, symbols and areas
 
-What the data themselves look like. `group=` changes one group, `panel=` one panel. To change a group everywhere,
-also in the legend, use [`group`](legend-and-texts.md#group). All names of line styles, symbols and
+What the data themselves look like. `group=` changes one group, `panel=` one panel, or a list of them. To change a
+group everywhere, also in the legend, use [`group`](legend-and-texts.md#group). All names of line styles, symbols and
 patterns, with pictures: [Line styles, symbols and patterns](../../guide/figures/line-styles.md). The examples change two
 figures:
 
@@ -36,8 +36,8 @@ Only one of them dashed:
 plot.lines(group="Women", linestyle="dashed")
 ```
 
-A visit without values interrupts a line. Here, the chicks of diet 1 were not weighed on day 10. `"join"` draws
-the line across it:
+A visit without values interrupts a line. Here the program leaves out the weights of diet 1 on day 10. `"join"`
+draws the line across it:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
@@ -197,6 +197,8 @@ plot.boxes(color="gray")
 
 **Example**
 
+Gray, dashed whiskers:
+
 ```python
 box.whiskers(color="gray", linestyle="dashed")
 ```
@@ -207,6 +209,8 @@ box.whiskers(color="gray", linestyle="dashed")
 
 **Example**
 
+A diamond at the mean of each box. The line in the box is the median:
+
 ```python
 box.means(marker="diamond", markersize=5)
 ```
@@ -216,6 +220,8 @@ box.means(marker="diamond", markersize=5)
 {{method outliers}}
 
 **Example**
+
+Gray crosses instead of circles:
 
 ```python
 box.outliers(marker="cross", color="gray")
@@ -273,6 +279,8 @@ ts.plot.scatter(liver, "bilirubin", "copper").fit_lines(color="black")
 {{method bars}}
 
 **Example**
+
+Lighter bars:
 
 ```python
 chicks = pd.read_csv("data/chicks.csv")
@@ -362,6 +370,8 @@ few.marks(group="Died", marker="x", color="black")
 
 **Example**
 
+Thicker blue arrows in a [flow diagram](../plot/flow.md):
+
 ```python
 adsl = pd.read_csv("data/adsl.csv")
 ts.plot.flow(adsl, by="TRT01P").arrows(color="#1D4E9E", linewidth=1.5)
@@ -379,6 +389,8 @@ plot.add_text("Year 1", x=16, y=80, arrow_to=(12, 55)).arrows(linewidth=1.5)
 
 **Example**
 
+Two reference lines, both red and dashed:
+
 ```python
 plot.add_refline(x=12).add_refline(y=50).reflines(
     color="firebrick", linestyle="dashed", linewidth=1.5
@@ -391,6 +403,8 @@ plot.add_refline(x=12).add_refline(y=50).reflines(
 
 **Example**
 
+The first six months in light orange:
+
 ```python
 plot.add_shading(x=(0, 6)).shading(color="#FCE8D5")
 ```
@@ -400,6 +414,8 @@ plot.add_shading(x=(0, 6)).shading(color="#FCE8D5")
 {{method brackets}}
 
 **Example**
+
+A thicker gray bracket:
 
 ```python
 groups = ts.plot.boxplot(liver, "albumin", by="treatment")
@@ -412,6 +428,8 @@ compared.add_bracket("Placebo", "Drug").brackets(linewidth=1.5, color="gray")
 {{method stripes}}
 
 **Example**
+
+A [forest plot](../plot/forest.md) has stripes by itself. Without them:
 
 ```python
 sexes = pd.DataFrame(

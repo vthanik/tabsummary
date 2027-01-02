@@ -10,6 +10,7 @@ import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from .. import _survival as tables
+from .._add_survival import every_condition
 from .._ask import Ask, group_masks
 from .._data import Data, Mask
 from .._errors import InputError
@@ -34,8 +35,10 @@ def cumulative_incidence(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     at: float | Sequence[float] | str | None = None,
     competing_curves: bool = False,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
@@ -60,7 +63,7 @@ def cumulative_incidence(
 
     Args:
         data: Data frame with one row for each subject.
-        time: Column with the time to the first event of any type, or to the last
+        time: Variable with the time to the first event of any type, or to the last
             contact for subjects without an event.
         event: Condition that defines the event of interest, for example
             ``event={"status": 1}``. With a name, ``event={"Relapse": {"status": 1}}``,
@@ -68,12 +71,16 @@ def cumulative_incidence(
         competing: Condition that defines the events after which the event of interest
             can no longer occur. Names work as in ``event``. Subjects with neither
             event are censored.
-        by: Column with the groups. Each gets a curve.
-        id: Column that identifies the subject.
+        by: Variable with the groups. Each gets a curve.
+        id: Variable that identifies the subject.
         where: Selects rows, for example ``where={"PARAMCD": "RELAPSE"}``.
-        panels: Column that splits the figure, one plot for each value.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         at: Time, or list of times, at which the legend shows the cumulative incidence
             with its interval, in the unit of the axis, for example ``at=[12, 24]``.
         competing_curves: If ``True``, also draws the cumulative incidence of the
@@ -81,7 +88,7 @@ def cumulative_incidence(
         time_unit: Unit of the time in the data.
         show_in: Unit to convert the times to. Requires ``time_unit``. A month has
             30.4375 days.
-        empty: Meaning of an empty cell in the columns of ``event`` and ``competing``.
+        empty: Meaning of an empty cell in the variables of ``event`` and ``competing``.
             Such a subject is censored, and a note counts them. ``"no"`` confirms that
             no event occurred, and removes the note.
         confidence: Confidence level of all intervals, between 0 and 1. Default: 0.95.
@@ -90,13 +97,13 @@ def cumulative_incidence(
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects.
-        labels: Labels for your columns.
+        labels: Labels for your variables.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or ``competing`` is
+        InputError: A variable, a group or a value does not exist, or ``competing`` is
             missing.
 
     Examples:
@@ -119,6 +126,9 @@ def cumulative_incidence(
     ask = _times.asked("cumulative_incidence", data, said)
     kind, unclear = _kinds(ask, main, others, empty)
     notes = _times.subject_notes(ask)
+    names = [*(competing or ())] if other else ["Competing event"]
+    for one, its in zip(others, names, strict=True):
+        notes += every_condition(ask.data, one, its)
     if unclear:
         who = many(unclear, "subject")
         notes.append(f"Counted as censored: {who} with missing event status.")
@@ -151,8 +161,8 @@ def _condition(
                 "ts.plot.survival(..., one_minus=True)."
             )
         raise InputError(
-            f"cumulative_incidence(): {word} write the column and the value that mean "
-            f"it happened, {example}.{more}"
+            f"cumulative_incidence(): {word} write the variable and the value that "
+            f"mean it happened, {example}.{more}"
         )
     named = [isinstance(v, Mapping) for v in said.values()]
     if not any(named):
@@ -393,8 +403,8 @@ def _spec(
         kinds = []
     censored = [_times.CENSORED] if any(
         c.censored.sum() for c in curves.values()) else []  # fmt: skip
-    many_ = "1 group" if len(groups) == 1 else f"{len(groups)} groups"
-    alt = f"Cumulative incidence of {main or 'the event'}, {many_}"
+    alt = f"Cumulative incidence of {main or 'the event'}, {x.label}, "
+    alt += _read.groups_text(groups)
     return Spec(
         "cumulative_incidence", parts_of("cumulative_incidence"),
         tuple(

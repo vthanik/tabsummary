@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| [`plot.histogram`](histogram.md) | Distribution of a numeric column, also with a normal curve |
+| [`plot.histogram`](histogram.md) | Distribution of a numeric variable, also with a normal curve |
 | [`stat.normal_plot`](../stat/curves.md#normal_plot) | The points, the line and the band as numbers |
 | [`Table.add_model`](../table/add_model.md) | Regression models as a table |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
@@ -20,14 +20,15 @@
 :   Data frame with one row for each value.
 
 `y`
-:   Numeric column, often a change or the residuals of a model. The horizontal axis shows the expected value
+:   Numeric variable, often a change or the residuals of a model. The horizontal axis shows the expected value
     of a normal distribution, in SDs from the mean. Missing values are excluded, and a note counts them.
+    A list, `["albumin", "bilirubin"]`, draws a plot for each variable.
 
 `by`
-:   Column with the groups, for example `by="TRT01A"`. Each group has its own color, symbol and line.
+:   Variable with the groups, for example `by="TRT01A"`. Each group has its own color, symbol and line.
 
 `id`
-:   Column that identifies the subject. The column `subject` of `plot.numbers` then says whose value it is.
+:   Variable that identifies the subject. The column `subject` of `plot.numbers` then says whose value it is.
     If a subject has several values in one plot, a note says so.
 
 `log`
@@ -60,7 +61,7 @@ names = {
 }
 ```
 
-### `y=`: the column to check
+### `y=`: the variable to check
 
 Each point is a child. The points of a normal distribution lie close to the line, as they do here. `y` is the
 second parameter, so its name can be left out, as in the next examples:
@@ -76,6 +77,12 @@ For bilirubin, the points curve upward on the right, because a few subjects have
 ts.plot.qq(liver, "bilirubin", labels=names)
 ```
 
+Write several variables in a list. Each has its own plot and its own axis:
+
+```python
+ts.plot.qq(liver, y=["albumin", "bilirubin"], labels=names)
+```
+
 ### `.bands()`: a confidence band
 
 Some deviation from the line is expected, mostly at the ends. For a normal distribution, each point lies
@@ -86,7 +93,7 @@ not for single points.
 weights.bands()
 ```
 
-### `log=True`: check for a log-normal distribution
+### `log=`: check for a log-normal distribution
 
 The logarithms of bilirubin are closer to the line, but many points are still outside the band:
 
@@ -130,6 +137,15 @@ A 99% band is wider:
 
 ```python
 ts.plot.qq(births, "birth_weight", confidence=0.99, labels=names).bands()
+```
+
+### `id`: the variable that identifies the subject
+
+`plot.numbers` has the values of each point. With `id`, its column `subject` says whose point it is:
+
+```python
+known = ts.plot.qq(liver, "bilirubin", id="patient", labels=names)
+known.numbers.tail()
 ```
 
 ### `.group()`, `.points()` and `.fit_lines()`: the look
@@ -181,7 +197,7 @@ ts.plot.qq(
 
 ### Errors
 
-A column of text:
+A variable with text:
 
 ```{.python .error}
 ts.plot.qq(births, "smokes")

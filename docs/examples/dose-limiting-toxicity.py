@@ -17,8 +17,8 @@ adsl["EVALUABLE"] = treated | adsl["USUBJID"].isin(toxic["USUBJID"])
 evaluable = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"EVALUABLE": True})
 (
     evaluable.table(toxic, labels={"AEDECOD": "Toxicity"})
-    .add_count(label="Subjects with a dose-limiting toxicity")
-    .add_count("AEDECOD", sort="frequency")
+    .add_count(rows="Subjects with a dose-limiting toxicity")
+    .add_count("AEDECOD", sort=ts.FREQUENCY)
     .title("Table 14.3.1.14", "Dose-limiting toxicities", "Evaluable subjects")
     .save(
         "dose-limiting-toxicity.pdf",

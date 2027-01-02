@@ -28,10 +28,14 @@ In the calls below, `safety` is `ts.subject_data(adsl, id="USUBJID", by="TRT01A"
 | Table | Call |
 |---|---|
 | Demographics, with a total column | `safety.table(total=True).add_summary("AGE").add_count("SEX")` |
-| Overview of all columns of a data frame | `ts.describe(adsl)` |
-| Two columns against each other | `safety.table(columns="SEX").add_count("RACE")` |
+| Several variables of the subjects, or all of them | `safety.table().add_all("AGE", "SEX", "RACE", stats="mean (sd)")` |
+| A column with the number of missing values | `safety.table().add_summary("WEIGHTBL").add_count("SEX").add_missing()` |
+| A column with the number that is 100% | `safety.table(adlb, where={"PARAMCD": "ALT", "AVISIT": "Week 24"}, columns="ANRIND", percent_of="BNRIND").add_count("BNRIND").add_denominator()` |
+| Overview of all variables of a data frame | `ts.describe(adsl)` |
+| Two variables against each other | `safety.table(columns="SEX").add_count("RACE")` |
 | Frequencies with cumulative percentages | `safety.table().add_count("RACE", stats="n (%) cumulative %")` |
-| Overview of adverse events | `safety.table(adae).add_count(label="Any event").add_count(label="Serious", where={"AESER": "Y"})` |
+| Overview of adverse events | `safety.table(adae).add_count(rows={"Any event": {}, "Serious": {"AESER": "Y"}})` |
+| One line above several steps, or blocks with different data | `ts.concat({"Baseline": table1, "Adverse events": table2})` |
 | Adverse events by class and term | `safety.table(adae).add_count("AEDECOD", inside="AEBODSYS")` |
 | Adverse events in at least 5% of a treatment | `safety.table(adae).add_count("AEDECOD", at_least="5%")` |
 | Adverse events by highest severity | `safety.table(adae, per_subject={"AESEV": ["MILD", "MODERATE", "SEVERE"]}).add_count("AESEV", inside="AEDECOD")` |
@@ -45,6 +49,42 @@ In the calls below, `safety` is `ts.subject_data(adsl, id="USUBJID", by="TRT01A"
 
 </div>
 
+## Words of the package
+
+Everything in quotation marks is yours: the name of a variable, a value or a text. A word of the package that stands
+where a variable can stand begins with `ts.`:
+
+| Word | Where | Meaning |
+|---|---|---|
+| `ts.STATS` | `columns=` | Each statistic has its own column |
+| `ts.VARIABLES` | `columns=` | Each variable of `add_summary` has its own column |
+| `ts.FREQUENCY` | `sort=` | The most frequent first |
+| `ts.EVENTS` | `sort=` | The most events first, also several of one subject |
+| `ts.ALPHABET` | `sort=` | From A to Z, or in a figure by the id of the subjects |
+| `ts.START` | `sort=` of `timeline` | The earliest first, the default |
+| `ts.ROW` | `id=` | The data have no id, each row is one subject |
+| `ts.ROW` | `percent_of=` | 100% is the total of the printed row |
+| `ts.N` | `percent_of=` | 100% is the N below the treatment, the default |
+| `ts.NON_MISSING` | `percent_of=` | 100% is the subjects whose value is not missing |
+| `ts.WITH_RECORD` | `percent_of=` | 100% is the subjects with a record there, for example at a visit |
+
+`ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events. Only if the cells of a table show nothing but events,
+`ts.FREQUENCY` counts these events.
+
+There are two ways to write them. The examples use the first:
+
+```{.python .skip}
+import tabsummary as ts
+
+safety.table(adae, columns=["TRT01A", ts.STATS]).add_count("AEDECOD", sort=ts.FREQUENCY)
+```
+
+```{.python .skip}
+from tabsummary import FREQUENCY, STATS
+
+safety.table(adae, columns=["TRT01A", STATS]).add_count("AEDECOD", sort=FREQUENCY)
+```
+
 ## Python syntax in the examples
 
 If you are new to Python, this is all the syntax that the examples use:
@@ -56,7 +96,7 @@ If you are new to Python, this is all the syntax that the examples use:
 | `True`, `False` | `bool` | Yes or no, without quotation marks |
 | `None` | `None` | No value |
 | `["AGE", "SEX"]` | list (`list`) | Several values. Their order matters |
-| `{"AGE": "Age (years)"}` | dictionary (`dict`) | Pairs of a key and a value, here a column and its label |
+| `{"AGE": "Age (years)"}` | dictionary (`dict`) | Pairs of a key and a value, here a variable and its label |
 | `columns="SEX"` | keyword argument | A parameter with its value. If you leave out a parameter, its default applies |
 | `table.add_count("SEX")` | method | A function that belongs to an object, here to the table |
 | `( ... )` around several lines | brackets | One long command, with a step on each line |

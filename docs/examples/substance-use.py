@@ -1,7 +1,7 @@
 """Use of tobacco, alcohol and caffeine
 
 For each substance the status, and then the amount. Years of smoking include former smokers. With
-`percent_of="non-missing"`, 100% is the subjects with an answer. The data are simulated.
+`percent_of=ts.NON_MISSING`, 100% is the subjects with an answer. The data are simulated.
 """
 
 import pandas as pd
@@ -14,11 +14,11 @@ safety = ts.subject_data(
     adsl.merge(adsu), id="USUBJID", by="TRT01A", where={"SAFFL": "Y"}
 )
 use = ["Never", "Former", "Current"]
-amount = ["n", "mean (sd)", "median (min, max)"]
 (
     safety.table(
         total=True,
-        percent_of="non-missing",
+        percent_of=ts.NON_MISSING,
+        summary_stats=["n", "mean (sd)", "median (min, max)"],
         levels={"TOBACCO": use, "ALCOHOL": use, "CAFFEINE": use},
         labels={
             "TOBACCO": "Tobacco",
@@ -29,13 +29,14 @@ amount = ["n", "mean (sd)", "median (min, max)"]
             "CAFFEINE": "Caffeine",
             "CUPS": "Cups per day",
         },
+        count_stats="n/N (%)",
     )
     .add_count("TOBACCO")
-    .add_summary("CIGDAY", "SMKYEARS", stats=amount)
+    .add_summary("CIGDAY", "SMKYEARS")
     .add_count("ALCOHOL")
-    .add_summary("ALCUNITS", stats=amount)
+    .add_summary("ALCUNITS")
     .add_count("CAFFEINE")
-    .add_summary("CUPS", stats=amount)
+    .add_summary("CUPS")
     .title(
         "Table 14.1.5.2", "Use of tobacco, alcohol and caffeine", "Safety population"
     )

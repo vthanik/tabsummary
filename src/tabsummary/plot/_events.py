@@ -53,7 +53,7 @@ def read(
         isinstance(v, Mapping) for v in said.values()
     ):
         raise InputError(
-            'marks=: write a name, then the column with its day: {"Death": '
+            'marks=: write a name, then the variable with its day: {"Death": '
             '"day_of_death"}, or {"Response": {"data": scans, "day": "day"}}.'
         )
     for name, one in said.items():

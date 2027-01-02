@@ -1,6 +1,6 @@
 """Vital signs, one column for each statistic
 
-Some table shells show the statistics in columns and the treatments below each other. `columns="statistics"` does
+Some table shells show the statistics in columns and the treatments below each other. `columns=ts.STATS` does
 this, and `sections` names the vital sign, the treatment and the visit.
 
 `"ci"` belongs to the statistic before it, here the mean.
@@ -16,7 +16,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(
         advs,
-        columns="statistics",
+        columns=ts.STATS,
         sections=["PARAM", "TRT01A", "AVISIT"],
         where={"AVISITN": ">1"},
         labels={

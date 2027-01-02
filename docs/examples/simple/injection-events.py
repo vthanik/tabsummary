@@ -6,7 +6,7 @@ import tabsummary as ts
 
 injections = pd.read_csv("data/inj_doses.csv")  # one row for each injection
 events = pd.read_csv("data/inj_events.csv")  # one row for each event
-note = "Each subject is counted at the highest level."
+note = "Injections and highest grade: each subject is counted at the highest level."
 each_injection = ts.subject_data(
     injections,
     id="INJID",
@@ -29,25 +29,38 @@ each_injection = ts.subject_data(
         "DURATION": "Duration (days)",
     },
 )
-(
-    each_injection.table(events)
-    .add_part("Injections and highest grade", per_subject={"AETOXGR": "highest"})
-    .add_count(label="Any event")
-    .add_count("AETOXGR", label="")
-    # below, each event counts
-    .add_part("Events", id="EVENTID")
-    .add_count(
+table = each_injection.table(events)
+
+# 100% is all injections
+highest = table.add_count(
+    rows={
+        "Any event": {},
+        "Grade 1": {"AETOXGR": 1},
+        "Grade 2": {"AETOXGR": 2},
+        "Grade 3": {"AETOXGR": 3},
+    },
+    per_subject={"AETOXGR": "highest"},
+)
+
+# 100% is all events
+each_event = (
+    table.add_count(
+        id="EVENTID",
         rows={
             "Related to treatment": {"AEREL": "Y"},
             "Leading to discontinuation": {"STOPPED": "Y"},
-        }
+        },
     )
-    .add_count("AEOUT", "AETOXGR")
-    .add_count("ONSET", label="Start after the injection, class (days)")
-    .add_summary("ONSET")
-    .add_count("DURATION", label="Duration, class (days)")
-    .add_summary("DURATION")
-    .texts({note: note.replace("subject", "injection")})
+    .add_count("AEOUT", id="EVENTID")
+    .add_count("AETOXGR", id="EVENTID")
+    .add_count("ONSET", id="EVENTID")
+    .add_summary("ONSET", id="EVENTID")
+    .add_count("DURATION", id="EVENTID")
+    .add_summary("DURATION", id="EVENTID")
+)
+(
+    ts.concat({"Injections and highest grade": highest, "Events": each_event})
+    .texts({note: "Each injection is counted at the highest level."})
     .title(
         "Table 14.3.1.31",
         "Injection site events: injections and events",

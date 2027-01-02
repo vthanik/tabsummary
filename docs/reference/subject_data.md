@@ -1,7 +1,7 @@
 {{signature}}
 
 Say once who is counted and who got which treatment. Every table of the study then knows N and the treatment, also for
-data without a treatment column, such as adverse events. If all you have is one data frame, [`ts.table`](table.md) is
+data without a treatment variable, such as adverse events. If all you have is one data frame, [`ts.table`](table.md) is
 enough.
 
 ## What you can do with it
@@ -18,6 +18,8 @@ enough.
 | Other columns for one table | `safety.table(columns="SEX").add_summary("AGE")` |
 | A column with all subjects | `safety.table(total=True).add_summary("AGE")` |
 | A page for each value | `safety.table(pages="SEX").add_summary("AGE")` |
+| A listing with one line for each record | `safety.listing(adae, columns=["USUBJID", "AGE", "AEDECOD"])` |
+| One look for all tables, listings and figures | `safety.theme("journal").table().add_summary("AGE")` |
 | The number of subjects | `safety.n` |
 
 </div>
@@ -43,53 +45,74 @@ example `safety.plot.waterfall(adtr, "PCHG")`.
     Data with several rows for a subject, such as events or visits, come later, for example `safety.table(adae)`.
 
 `id`
-:   Column that identifies the subject, for example `id="USUBJID"`. The other data frames are joined on this column, so
-    it needs the same name there. `"row"` if each row is one person and there is no other data frame.
+:   Variable that identifies the subject, for example `id="USUBJID"`. The other data frames are joined on this variable,
+    so it needs the same name there. `ts.ROW` if each row is one person and there is no other data frame.
 
     A subject that is only in the other data frame raises an error, because the treatment is unknown.
 
 `by`
-:   Column that defines the groups, for example the treatment. Each of its values becomes a column of the table, with N
-    in the heading.
+:   Variable that defines the groups, for example the treatment. Each of its values becomes a column of the table, with N
+    in the label.
 
-    - One column, for example `by="TRT01A"`.
-    - Two columns, for example `by=["TRT01A", "SEX"]`. The headings of the first stand above those of the second.
+    - One variable, for example `by="TRT01A"`.
+    - Two variables, for example `by=["TRT01A", "SEX"]`. The labels of the first stand above those of the second.
 
-    Default: one column with all subjects. The other data frames do not need this column. If a subject has no group, the
-    table stops: leave these subjects out with `where={"TRT01A": "not missing"}`, or fill the column. If the column is
-    only in another data frame, [add it to the subjects first](../guide/subjects.md#the-group-is-only-in-the-records).
+    Default: one column with all subjects. The other data frames do not need this variable. If a subject has no group,
+    the table stops: leave these subjects out with `where={"TRT01A": "not missing"}`, or fill the variable. If the
+    variable is only in another data frame,
+    [add it to the subjects first](../guide/subjects.md#the-group-is-only-in-the-records).
 
 `where`
 :   Selects the subjects, for example the safety population with `where={"SAFFL": "Y"}`. Only these subjects count in N,
     and only their events and visits are used.
 
-    - The column has one value, for example `{"SEX": "F"}`.
+    - The variable has one value, for example `{"SEX": "F"}`.
     - It has one of several values, for example `{"RACE": ["White", "Black"]}`.
     - A comparison with `>`, `>=`, `<` or `<=`, for example `{"AGE": ">=65, <75"}`. A comma joins two of them.
+      The limit can be [a number times another variable](../guide/order.md#limits-that-stand-in-the-data).
     - There is a value, `{"WEIGHTBL": "not missing"}`, or there is none, `{"WEIGHTBL": None}`.
     - Any value except one, or an empty cell, for example `{"RACE": "!=White"}`.
 
-    With several columns, all conditions must be true.
-    [All conditions](../guide/order.md#select-rows-with-where), also for dates. The `where` of a table selects records,
-    such as one visit, and leaves N as it is.
+    With several variables, all conditions must be true.
+    [All conditions](../guide/order.md#select-rows-with-where), also for dates: `"2013-06-15"` is the whole day. The
+    `where` of a table selects records, such as one visit, and leaves N as it is.
 
 `levels`
-:   Order and names of the values of a column, for the groups and for every other column.
+:   Order and names of the values of a variable, for the groups and for every other variable.
 
     - A list sets the order, for example `{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}`.
     - A dictionary also renames, the printed text first, for example `{"SEX": {"Women": "F", "Men": "M"}}`.
     - A list on the right combines values, for example `{"TRT01A": {"Any dose": ["Low Dose", "High Dose"]}}`.
     - A comparison makes classes of a number, for example `{"AGE": {"Below 65": "<65", "65 or more": ">=65"}}`.
-    - The name of another column sorts by it, for example `{"TRT01A": "TRT01AN"}`.
+    - The name of another variable sorts by it, for example `{"TRT01A": "TRT01AN"}`.
+    - A star in the name of the variable stands for any letters, for example `{"LB*": ["LOW", "NORMAL", "HIGH"]}`, also
+      in the data of a table.
 
     A value that you do not list is excluded, and a note counts it. By default, the order
     [comes from the data](../guide/order.md#set-the-order-of-the-values). `levels` of a table are added to these.
 
 `labels`
-:   Texts for your columns, for example `labels={"AGE": "Age (years)"}`. They apply to all tables, also to columns of
+:   Texts for your variables, for example `labels={"AGE": "Age (years)"}`. They apply to all tables, also to variables of
     events and visits. Names that a table does not use are ignored. `labels` of a table has precedence. Default: the
-    labels of the data frame, or the names of the columns.
+    labels of the data frame, or the names of the variables.
     [Labels of a SAS file](../guide/subjects.md#use-the-labels-of-a-sas-file).
+
+`count_stats`
+:   The statistics of every [`add_count`](table/add_count.md) in all tables, for example `count_stats="n (%) [events]"`.
+    If a table has its own `count_stats`, that one is used. `stats` of a step replaces both. Default: `"n (%)"`.
+
+`summary_stats`
+:   The statistics of every [`add_summary`](table/add_summary.md) in all tables, for example
+    `summary_stats=["n", "mean (sd)"]`. The table and the step replace them in the same way. Default: n, mean (SD),
+    median, and min, max. In both words, a dictionary gives a variable its own statistics, by its name or with a star:
+    `summary_stats={"AGE": "median", "*": "mean (sd)"}`.
+
+`missing`
+:   Values that stand for a missing one, always with their variable, for example `{"AGE": [999], "LB*": [-9]}`. A star
+    stands for any letters. The values become empty before every `where`, in all tables and figures, and also in the
+    events and visits if they have the same variable. A note says how many they are. In a variable with dates and times,
+    `"2099-01-01"` is the whole day, as in `where`. Codes of other data stand in
+    `missing` of the [table](table.md#missing-values-that-stand-for-a-missing-one).
 
 `crossover`
 :   `True` for a trial in which each subject takes several treatments, one after the other. The data then have one row
@@ -109,7 +132,10 @@ adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
 ```
 
-### Define the subjects once
+### `data`: define the subjects once
+
+The first word is `data`, the data frame with one row for each subject. `by` names the treatment. Each table then starts
+with `safety.table`:
 
 ```python
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
@@ -128,7 +154,18 @@ The adverse events are joined on `USUBJID`. Subjects without an event count in t
 safety.table(adae).add_count("AEDECOD", at_least="15%")
 ```
 
+### `id`: the variable with the subject
+
+`id` names the variable that says who a row is. Here the data have another name for it, so `id` has it too:
+
+```python
+renamed = adsl.rename(columns={"USUBJID": "patient"})
+ts.subject_data(renamed, id="patient", by="TRT01A").table().add_count("SEX")
+```
+
 ### `where=`: select subjects
+
+Only white and black subjects of 75 years or more. N in the column labels counts only them:
 
 ```python
 older = ts.subject_data(
@@ -176,7 +213,9 @@ by_weight = ts.subject_data(adsl, id="USUBJID", by="WEIGHTBL", levels=weight)
 by_weight.table().add_count("SEX")
 ```
 
-### `by=`: two columns, or none
+### `by=`: two variables, or none
+
+The values of the first variable stand above those of the second:
 
 ```python
 two = ts.subject_data(adsl, id="USUBJID", by=["TRT01A", "SEX"])
@@ -189,7 +228,9 @@ Without `by`, the table has a single column:
 ts.subject_data(adsl, id="USUBJID").table().add_count("SEX")
 ```
 
-### `labels=`: label the columns
+### `labels=`: label the variables
+
+The name of the variable comes first, then the text that prints:
 
 ```python
 named = ts.subject_data(
@@ -212,7 +253,63 @@ from_sas = ts.subject_data(sas, id="USUBJID", by="TRT01A")
 from_sas.table().add_summary("AGE", "WEIGHTBL", stats="mean (sd)")
 ```
 
-### `crossover=True`: several treatments for each subject
+### `count_stats=`: the same statistics in all counts
+
+If all tables of a study print the same statistics, write them once, with the subjects:
+
+```python
+study = ts.subject_data(
+    adsl,
+    id="USUBJID",
+    by="TRT01A",
+    count_stats="n (%) [events]",
+)
+study.table(adae).add_count(rows="Any adverse event").add_count("AESEV")
+```
+
+A table can have its own. It replaces the one of the study:
+
+```python
+study.table(count_stats="n (%)").add_count("SEX")
+```
+
+| The statistics stand in | They are used |
+|---|---|
+| the step, `stats=` | Always |
+| the table, `count_stats=` or `summary_stats=` | If the step has no `stats` |
+| `ts.subject_data`, the same two words | If neither of them has one |
+
+### `summary_stats=`: the same statistics in all summaries
+
+Each summary prints n and mean (SD), without a word in the step:
+
+```python
+short = ts.subject_data(
+    adsl, id="USUBJID", by="TRT01A", summary_stats=["n", "mean (sd)"]
+)
+short.table().add_summary("AGE", "WEIGHTBL")
+```
+
+### `missing=`: values that stand for a missing one
+
+Here, site 701 writes 999 for a weight and a BMI that it does not know. Without `missing`, they would be part of the
+mean:
+
+```python
+unknown = adsl["SITEID"] == 701
+coded = adsl.assign(
+    WEIGHTBL=adsl["WEIGHTBL"].mask(unknown, 999), BMIBL=adsl["BMIBL"].mask(unknown, 999)
+)
+known = ts.subject_data(
+    coded, id="USUBJID", by="TRT01A", missing={"WEIGHTBL": [999], "BMIBL": [999]}
+)
+known.table().add_summary("WEIGHTBL", "BMIBL", stats=["n", "mean (sd)"])
+```
+
+### `crossover=`: several treatments for each subject
+
+In `trial`, each subject has two rows, one for the test product and one for the reference. `crossover=True` allows this,
+and N is the number of subjects with each product:
 
 ```python
 trial = pd.read_csv("data/crossover.csv")
@@ -221,6 +318,99 @@ both.table().add_summary("AUC", "CMAX", stats="mean (sd)")
 ```
 
 [`.add_comparison()`](table/add_comparison.md#the-same-subjects-in-both-treatments) then needs a paired test.
+
+### `.listing()`: the records themselves
+
+A listing has one line for each record, and nothing is counted. The events are joined with the subjects, so the
+variables can come from both. Here all serious events:
+
+```python
+safety.listing(
+    adae,
+    columns=["USUBJID", "AGE", "AEDECOD", "AESEV"],
+    where={"AESER": "Y"},
+    sections="TRT01A",
+    labels={"TRT01A": "Treatment", "USUBJID": "Patient", "AGE": "Age", "AEDECOD": "Event"},
+)
+```
+
+- `columns` names the variables that print, from left to right.
+- `where` chooses the records. A variable of the subjects works here too, `{"SEX": "F"}`, because a listing has no N.
+- `sections` prints a value once, in a column of its own at the left. For a line above the rows, add
+  `.section_labels(own_column=False)`.
+- A list inside `columns` or `sections` is one column. Its variables stand below each other, each with a slash at its
+  end, and the label has the same lines:
+
+    ```python
+    safety.listing(
+        adae,
+        sections=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
+        columns=[["AEBODSYS", "AEDECOD"], ["ASTDY", "AENDY"]],
+        where={"AESER": "Y"},
+        labels={"AEBODSYS": "Class", "AEDECOD": "Term", "ASTDY": "First day", "AENDY": "Last day"},
+    )
+    ```
+
+    An empty line then stands between two records. `.blank_lines(visible=False)` takes it away. The later steps still
+    know each variable: `.cells(columns="AENDY", when="missing", text="Ongoing")` changes only the last day.
+- `pages` starts a page for each value that has a record. Write the variable in braces, and the title of each page
+  prints its value:
+
+    ```python
+    safety.listing(
+        adae,
+        columns=["USUBJID", "AEDECOD"],
+        where={"AESER": "Y"},
+        pages="TRT01A",
+    ).title("Serious adverse events", "Treatment: {TRT01A}")
+    ```
+
+- `levels` and `labels` work as in `.table()`: `levels={"SEX": {"Women": "F", "Men": "M"}}` prints "Women" in place of F.
+- Pages and sections stand in the order of their values, or in that of `levels=`. An empty value comes last.
+- The lines keep the order of your data within a page and a section. For another order, sort the data first:
+  `adae.sort_values("ASTDY")`.
+- Records of subjects that `where=` of `ts.subject_data()` leaves out do not print. A footnote says how many there are.
+- Decimals print as the data have them. Round a calculated variable first: `adlb.assign(RATIO=adlb["RATIO"].round(2))`.
+- Without data, `safety.listing(columns=["USUBJID", "AGE"])` lists the subjects.
+- It returns a [`Report`](https://vthanik.github.io/tabreport/reference/report.html), with `.title()`, `.add_footnote()`,
+  `.save()` and the other steps of the look.
+
+### `.theme()`: one look for the whole study
+
+Write your [theme](https://vthanik.github.io/tabreport/reference/own_theme.html) once, with the subjects. Every table,
+listing and figure of the study then has it:
+
+```python
+import tabreport as tr
+
+ours = (
+    tr.Theme()
+    .precision(mean=".2f", sd=".3f")
+    .stat_labels({"n (%)": "No. (%)"})
+    .add_footnote("Source: ADSL.")
+)
+styled = safety.theme(ours)
+styled.table().add_summary("AGE", stats="mean (sd)").add_count("SEX")
+```
+
+What a single table says itself wins, here the decimals of the mean:
+
+```python
+styled.table().add_summary("AGE", stats="mean (sd)").precision(mean=".1f")
+```
+
+- The name of a look works too: `safety.theme("journal")`.
+- What a table does not have is skipped. The theme above also fits a table of events, which has no mean.
+- A misspelled statistic or treatment in the theme stops at `.theme()`, before the first table. "PLACEBO" for the
+  treatment "Placebo" gives a message and stops nothing, because it can be a text of another table.
+- `table.theme(other)` lies on top of the theme of the study. If it starts from another look, such as `"journal"`, it
+  replaces its font, paper and lines.
+- A second `.theme()` of the study replaces the first: `safety.theme(a).theme(b)` has only `b`.
+- `.plot_theme()` lies on top of it in the figures, whichever of the two you write first.
+- `ts.concat()` and `ts.plot.combine()` stop if their tables or figures come from studies with different themes.
+- A figure takes the font, the colors, the texts of `.texts()` and the footnotes. The page header stands in a report:
+  `tr.Report(figure)`.
+- `.numbers["text"]` is what the table prints, so it has the decimals and texts of the theme.
 
 ### `.n`: the number of subjects
 
@@ -233,8 +423,8 @@ f"Safety population (N = {safety.n})"
 | You want the N of | Write | Result |
 |---|---|---|
 | All subjects | `safety.n` | `254` |
-| Each group in the headings of a table | Nothing, it is always there. [Another text](table/look.md#column_headings) | `(N=86)` |
-| Each page of a table | Nothing, N is counted again on each page if `pages` is a column of the subjects | `(N=53)` |
+| Each group in the labels of a table | Nothing, it is always there. [Another text](table/look.md#column_labels) | `(N=86)` |
+| Each page of a table | Nothing, N is counted again on each page if `pages` is a variable of the subjects | `(N=53)` |
 | Each section or subgroup of a table | Nothing, it stands beside the name of the section. If the columns are treatments, each has its own N there | `(N=53)` |
 | One group, as a number | `n` of a second object, as below | `86` |
 
@@ -245,9 +435,9 @@ placebo = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y", "TRT01A": "Pl
 f"Placebo (N = {placebo.n})"
 ```
 
-### Data with other column names
+### Data with other variable names
 
-Give the column with the subject the same name first:
+Give the variable with the subject the same name first:
 
 ```python
 other = pd.DataFrame({"patient_no": ["01-701-1015", "01-701-1023"], "term": "Rash"})
@@ -267,7 +457,13 @@ people.table().add_summary("AGE", stats="mean (sd)")
 
 ### Errors
 
-A column that does not exist. The message suggests the closest name:
+A statistic that is misspelled in the theme of the study:
+
+```{.python .error}
+safety.theme(tr.Theme().precision(maen=".2f"))
+```
+
+A variable that does not exist. The message suggests the closest name:
 
 ```{.python .error}
 ts.subject_data(adsl, id="USUBJID", by="TRT01")

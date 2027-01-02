@@ -28,4 +28,4 @@ Bilirubin (umol/L)
   Grade 1 or higher   6/84 ( 7.1)   2/90 ( 2.2)   5/72 ( 6.9)
 ─────────────────────────────────────────────────────────────
 Each subject is counted at the highest level.
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record of the same Test.

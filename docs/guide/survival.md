@@ -13,9 +13,10 @@ were last observed. A mean of the observed times would be too short, so these da
 
 `.add_survival()` adds these results to a table. It needs three things:
 
-1. `time`: the column with the time to the event, or to the last observation.
-2. `time_unit`: the unit of this time, `"days"`, `"weeks"`, `"months"` or `"years"`.
-3. `event`: a column and the value that means "the event occurred".
+1. `time`: the variable with the time to the event, or to the last observation.
+2. `time_unit`: the unit of this time, `"days"`, `"weeks"`, `"months"` or `"years"`. Any other text, such as `"hours"`,
+   prints as it stands.
+3. `event`: a variable and the value that means "the event occurred".
 
 ```python
 import pandas as pd
@@ -37,15 +38,24 @@ the event occurred. Then write `event={"CNSR": 0}`.
 
 ```python
 table = patients.add_survival(
-    time="days", time_unit="days", show_in="months", event={"died": 1}, at=[6, 12, 24]
+    time="days", time_unit="days", show_in="months", event={"died": 1}
 )
 table
 ```
 
 ## Show the percentage without the event
 
-`at` in the program above adds the percentage without the event at 6, 12 and 24 months. The times are in the unit that
-prints. `at` also takes one time, `at=12`, or a text such as `at="every 6"` or `at="0 to 24 by 6"`.
+`at` adds the percentage without the event at the times that you name, here at 6, 12 and 24 months. The times are in the
+unit that prints:
+
+```python
+table = patients.add_survival(
+    time="days", time_unit="days", show_in="months", event={"died": 1}, at=[6, 12, 24]
+)
+table
+```
+
+`at` also takes one time, `at=12`, or a text such as `at="every 6"` or `at="0 to 24 by 6"`.
 
 After the last observed time of a group, the percentage is not known. The table then shows `NE`.
 
@@ -70,7 +80,7 @@ Other results:
 | `"mean time ratio to 12 (ci)"` | The ratio of these mean times |
 
 To stratify the analysis by a baseline factor, such as the stage of the disease, name it in `strata`. The example is a
-cancer trial. `where` chooses the endpoint, because the data have one row for each patient and endpoint:
+cancer trial. `where` chooses the endpoint, because the data have one row for each subject and endpoint:
 
 ```python
 adsl = pd.read_csv("data/cancer_adsl.csv")
@@ -89,17 +99,18 @@ overall = trial.table(
 overall.add_comparison("hazard ratio (ci)", "p-value", to="Chemotherapy", strata=["STAGE"])
 ```
 
-`covariates=["AGE"]` puts columns into the Cox model instead. [More about both](compare.md#adjust-for-other-variables).
+`covariates=["AGE"]` puts variables into the Cox model instead.
+[More about both](compare.md#adjust-for-other-variables).
 
 ## Show several endpoints
 
-If each patient has several endpoints and none is chosen, the table stops:
+If each subject has several endpoints and none is chosen, the table stops:
 
 ```{.python .error}
 trial.table(adtte).add_survival(time="AVAL", time_unit="months", event={"CNSR": 0})
 ```
 
-`sections` names the column with the endpoints. Each endpoint has its own hazard ratio and p-value:
+`sections` names the variable with the endpoints. Each endpoint has its own hazard ratio and p-value:
 
 ```python
 (
@@ -141,7 +152,7 @@ Without `stats`, the table shows the events, the censored subjects, the median a
 
 ## Show the results at fixed times
 
-Tumor assessments often take place every few months, and the report shows the percentage of patients without progression
+Tumor assessments often take place every few months, and the report shows the percentage of subjects without progression
 at some of these times. In the list of `stats`, `"ci"` after a statistic puts its interval into a row of its own.
 `"difference at 12 (ci)"` compares the treatments at 12 months:
 
@@ -158,13 +169,13 @@ progression.add_survival(
 ).add_comparison("difference at 12 (ci)", to="Chemotherapy")
 ```
 
-After 12 months, 26.8 percentage points more patients were without progression in the new drug group.
+After 12 months, 26.8 percentage points more subjects were without progression in the new drug group.
 
-With the word `"statistics"` in `columns`, the times are the rows and the statistics stand side by side:
+With the word `ts.STATS` in `columns`, the times are the rows and the statistics stand side by side:
 
 ```python
 trial.table(
-    adtte, where={"PARAMCD": "PFS"}, columns=["TRT01P", "statistics"]
+    adtte, where={"PARAMCD": "PFS"}, columns=["TRT01P", ts.STATS]
 ).add_survival(
     time="AVAL",
     time_unit="months",
@@ -194,7 +205,7 @@ subgroups = (
 subgroups
 ```
 
-Each subgroup has fewer patients, so its interval is wider. The interaction p-value tests whether the treatment effect
+Each subgroup has fewer subjects, so its interval is wider. The interaction p-value tests whether the treatment effect
 differs between the subgroups.
 
 ## Plot the curves

@@ -39,7 +39,7 @@ people = ts.table(adsl, id="USUBJID", columns="TRT01A")
 
 ### Read the message
 
-This column does not exist. The message suggests the closest name:
+This variable does not exist. The message suggests the closest name:
 
 ```{.python .error}
 people.add_summary("AGEE")

@@ -1,12 +1,17 @@
-                         Table 14.4.5
-                     Dose proportionality
-                  Pharmacokinetic population
-───────────────────────────────────────────────────────────────
-                                 n   Slope   SE       90% CI
-───────────────────────────────────────────────────────────────
-AUC to the last value (h*ng/mL)  48  1.00   0.050  (0.91, 1.08)
-AUC to infinity (h*ng/mL)        48  0.99   0.050  (0.91, 1.08)
-Cmax (ng/mL)                     48  0.90   0.055  (0.80, 0.99)
-───────────────────────────────────────────────────────────────
+                     Table 14.4.5
+                 Dose proportionality
+              Pharmacokinetic population
+───────────────────────────────────────────────────────
+                         n   Slope   SE       90% CI
+───────────────────────────────────────────────────────
+AUC to the last value (h*ng/mL)
+  Logarithm of the dose  48  1.00   0.050  (0.91, 1.08)
+
+AUC to infinity (h*ng/mL)
+  Logarithm of the dose  48  0.99   0.050  (0.91, 1.08)
+
+Cmax (ng/mL)
+  Logarithm of the dose  48  0.90   0.055  (0.80, 0.99)
+───────────────────────────────────────────────────────
 Linear model of the logarithms, t confidence limits.
 Slope: the change of the logarithm of the value for an increase of 1.

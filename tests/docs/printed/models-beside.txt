@@ -1,34 +1,17 @@
-           Table 12
-Predictors of birth weight (g)
-──────────────────────────────
-               Difference (SE)
-──────────────────────────────
-Model 1
-  Smokes
-    no         reference
-    yes        -283.8 (106.97)
-
-Model 2
-  Smokes
-    no         reference
-    yes        -428.7 (109.04)
-
-  Race
-    White      reference
-    Black      -450.4 (153.12)
-    Other      -452.9 (116.48)
-
-Model 3
-  Smokes
-    no         reference
-    yes        -426.1 (109.99)
-
-  Race
-    White      reference
-    Black      -444.1 (156.19)
-    Other      -447.9 (119.02)
-
-  Age (years)  2.1 (9.77)
-──────────────────────────────
+Table 12. Predictors of birth weight (g)
+──────────────────────────────────────────────────────────────
+                 Model 1          Model 2          Model 3
+             ───────────────  ───────────────  ───────────────
+             Difference (SE)  Difference (SE)  Difference (SE)
+──────────────────────────────────────────────────────────────
+Smokes
+  no            reference        reference        reference
+  yes        -283.8 (106.97)  -428.7 (109.04)  -426.1 (109.99)
+Race
+  White                          reference        reference
+  Black                       -450.4 (153.12)  -444.1 (156.19)
+  Other                       -452.9 (116.48)  -447.9 (119.02)
+Age (years)                                       2.1 (9.77)
+──────────────────────────────────────────────────────────────
 Linear model.
 Numeric predictors: change in the outcome per unit increase.

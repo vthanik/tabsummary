@@ -33,7 +33,7 @@ def study(data: pd.DataFrame = PEOPLE) -> Any:
 
 
 def test_the_number_of_an_event_can_start_again_for_each_subject() -> None:
-    table = study().table(EVENTS).add_part("Events", id="seq").add_count("term")
+    table = study().table(EVENTS).add_count("term", id="seq", label="Events")
     found = rows(table)
     assert found["Events"] == ["(N=5)", "(N=2)"]
     assert found["Rash"] == ["4 (80.0)", "0"]
@@ -42,7 +42,7 @@ def test_the_number_of_an_event_can_start_again_for_each_subject() -> None:
 def test_a_number_that_one_subject_has_twice_is_none() -> None:
     twice = EVENTS.assign(seq=1)
     stops(
-        lambda: study().table(twice).add_part("Events", id="seq").add_count("term"),
+        lambda: study().table(twice).add_count("term", id="seq", label="Events"),
         "belongs to 4 subjects",
     )
 
@@ -91,12 +91,12 @@ def test_a_function_that_cannot_read_a_row_shows_how() -> None:
 def test_rows_of_events_stand_in_the_order_of_their_events() -> None:
     """Ache has more subjects, Rash more events."""
     table = study().table(EVENTS)
-    by_events = table.add_count("term", stats="events", sort="frequency")
+    by_events = table.add_count("term", stats="events", sort=ts.FREQUENCY)
     assert [*rows(by_events)][-2:] == ["Rash", "Ache"]
-    by_subjects = table.add_count("term", sort="frequency")
+    by_subjects = table.add_count("term", sort=ts.FREQUENCY)
     assert [*rows(by_subjects)][-2:] == ["Ache", "Rash"]
     rated = study(PEOPLE.assign(days=100)).table(EVENTS).add_rate(
-        "term", count="events", time="days", time_unit="days", sort="frequency"
+        "term", count="events", time="days", time_unit="days", sort=ts.FREQUENCY
     )  # fmt: skip
     assert [*rows(rated)][-2:] == ["Rash", "Ache"]
 
@@ -108,7 +108,7 @@ def test_many_events_are_fast() -> None:
     events = pd.DataFrame({
         "id": r.integers(0, 2000, 100_000), "term": r.integers(0, 300, 100_000),
     }).astype({"term": str})  # fmt: skip
-    table = study(people).table(events).add_part("Events", id="row")
+    table = study(people).table(events)
     start = time.process_time()
-    str(table.add_count("term"))
+    str(table.add_count("term", id=ts.ROW, label="Events"))
     assert time.process_time() - start < 2.0

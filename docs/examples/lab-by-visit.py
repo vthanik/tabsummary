@@ -2,6 +2,8 @@
 
 The value and its change from baseline, with a section for each test and each visit. The number of decimal
 places follows the data of each test, so calcium has more than ALT. `keep_together` keeps a test on one page.
+To print the change in a column of its own, add `ts.VARIABLES` to `columns`:
+[Change beside the value](lab-change-beside.md).
 """
 
 import pandas as pd

@@ -153,3 +153,11 @@ def test_times_of_day() -> None:
     assert (text["first"][0], text["last"][0]) == ("T07:10", "11:00")
     titre = ts.describe(pd.DataFrame({"t": ["1:40", "1:80"]})).frame
     assert titre["type"][0] == "text"
+
+
+@pytest.mark.parametrize("text", ["9999", "9999-12"])
+def test_the_last_year_of_the_calendar(text: str) -> None:
+    """9999 stands for "no end" in many files, and the program crashed."""
+    for make in (pd.DataFrame, pl.DataFrame):
+        found = ts.describe(make({"end": [text, "2001-02-03", "2003-05-06"] * 4}))
+        assert [*found.frame["last"]] == [text]

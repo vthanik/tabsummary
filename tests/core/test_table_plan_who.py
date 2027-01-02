@@ -47,23 +47,24 @@ def words_of(function) -> set[str]:
 
 def test_each_step_has_the_words_of_the_plan_and_no_other():
     table = {"data", "where", "columns", "sections", "subgroups", "pages", "total",
-             "percent_of", "per_subject", "levels", "labels"}  # fmt: skip
+             "percent_of", "per_subject", "levels", "labels", "count_stats",
+             "summary_stats", "missing"}  # fmt: skip
     assert words_of(safety().table) == table
-    assert words_of(ts.table) == table | {"id"}
+    assert words_of(ts.table) == table | {"id", "weight"}
     one = safety().table()
-    assert words_of(one.add_count) == {
-        "inside", "rows", "label", "stats", "where", "percent_of", "at_risk",
-        "at_least", "sort",
+    records = {"data", "where", "per_subject", "sections"}
+    assert words_of(one.add_count) == records | {
+        "inside", "rows", "yes", "label", "stats", "percent_of", "at_risk", "at_least",
+        "top", "sort", "id",
     }  # fmt: skip
-    assert words_of(one.add_summary) == {"stats", "where"}
-    part = words_of(one.add_part)
-    assert {"data", "id", "where", "sections", "per_subject"} <= part
-    assert len(part) == 6  # and the heading
+    assert words_of(one.add_summary) == records | {"stats", "label", "id"}
+    assert words_of(ts.concat) == {"tables"}
 
 
 def test_subject_data_has_the_words_of_the_plan_and_no_other():
     assert words_of(ts.subject_data) == {
-        "data", "id", "by", "where", "levels", "labels", "crossover",
+        "data", "id", "by", "where", "levels", "labels", "crossover", "count_stats",
+        "summary_stats", "missing",
     }  # fmt: skip
 
 
@@ -85,7 +86,7 @@ def test_a_removed_word_of_subject_data_stops(word, value):
 
 
 def test_each_step_gives_a_new_table():
-    first = safety().table(EVENTS).add_count(label="Any event")
+    first = safety().table(EVENTS).add_count(rows="Any event")
     second = first.add_count("term")
     assert labels(only_page(first)) == ["Any event"]
     assert "Rash" in labels(only_page(second))
@@ -137,7 +138,7 @@ def test_pages_by_country_count_n_of_each_country():
 
 
 def test_pages_by_two_columns_count_n_of_each_combination():
-    table = safety().table(EVENTS, pages=["region", "sex"]).add_count(label="Any")
+    table = safety().table(EVENTS, pages=["region", "sex"]).add_count(rows="Any")
     said = [[part.split(": ")[-1] for part in p.label.split(", ")] for p in table.pages]
     assert said == [["Asia", "F"], ["Asia", "M"], ["Europe", "F"], ["Europe", "M"]]
     have = [{k: n for k, n in n_of(p).items() if n} for p in table.pages]
@@ -209,7 +210,7 @@ def test_n_of_the_pilot_study():
 def test_n_of_the_pilot_study_for_each_sex():
     said = {"SEX": "Sex"}
     table = pilot_safety().table(pilot("adae"), pages="SEX", labels=said)
-    table = table.add_count(label="Any")
+    table = table.add_count(rows="Any")
     assert {p.label: n_of(p) for p in table.pages} == {
         "Sex: F": {"Placebo": 53, "Low Dose": 55, "High Dose": 35},
         "Sex: M": {"Placebo": 33, "Low Dose": 41, "High Dose": 37},
@@ -234,7 +235,7 @@ def test_where_of_the_table_filters_records_and_keeps_n():
 
 
 def test_where_of_a_row_picks_who_is_counted_and_keeps_n():
-    table = safety().table().add_count(label="Women", where={"sex": "F"})
+    table = safety().table().add_count(rows="Women", where={"sex": "F"})
     assert row(only_page(table), "Women") == ["2 (50.0)", "3 (60.0)"]
     table = safety().table(EVENTS).add_count("term", where={"sex": "F"})
     assert row(only_page(table), "Headache") == ["1 (25.0)", "3 (60.0)"]
@@ -274,33 +275,33 @@ def test_a_value_that_the_data_do_not_have_stops_in_the_table():
 
 
 def test_a_value_that_the_data_do_not_have_stops_in_a_row():
-    stops(lambda: safety().table(EVENTS).add_count(label="S", where={"serious": "Yes"}),
+    stops(lambda: safety().table(EVENTS).add_count(rows="S", where={"serious": "Yes"}),
           "serious", "Yes", "'Y'", "'N'")  # fmt: skip
 
 
 def test_a_trial_without_a_serious_event_prints_0_if_the_values_are_listed():
     quiet = EVENTS.assign(serious="N")
-    ask = {"label": "Serious", "where": {"serious": "Y"}}
+    ask = {"rows": "Serious", "where": {"serious": "Y"}}
     stops(lambda: safety().table(quiet).add_count(**ask), "serious", "levels")
     table = safety().table(quiet, levels={"serious": ["Y", "N"]}).add_count(**ask)
     assert row(only_page(table), "Serious") == ["0", "0"]
 
 
 def test_an_empty_text_is_missing_as_in_sas():
-    table = safety().table().add_count(label="Unknown", where={"race": None})
+    table = safety().table().add_count(rows="Unknown", where={"race": None})
     assert row(only_page(table), "Unknown") == ["1 (25.0)", "0"]  # S04
-    table = safety().table().add_count(label="Unknown", where={"weight": None})
+    table = safety().table().add_count(rows="Unknown", where={"weight": None})
     assert row(only_page(table), "Unknown") == ["0", "1 (20.0)"]  # S09
 
 
 def test_not_missing_is_the_opposite_of_none():
-    table = safety().table().add_count(label="Known", where={"race": "not missing"})
+    table = safety().table().add_count(rows="Known", where={"race": "not missing"})
     assert row(only_page(table), "Known") == ["3 (75.0)", "5 (100)"]
 
 
 def test_not_equal_keeps_the_empty_values_and_a_note_says_how_many():
     table = safety().table(EVENTS).add_count(
-        label="Maybe related", where={"related": "!=NOT RELATED"}
+        rows="Maybe related", where={"related": "!=NOT RELATED"}
     )  # fmt: skip
     page = only_page(table)
     # RELATED: S01 | S05 S07 S08. Empty: one record of S03
@@ -321,7 +322,7 @@ def test_an_empty_treatment_is_looked_at_after_where():
 
 
 def test_missing_is_the_last_page():
-    table = safety().table(EVENTS, pages="race").add_count(label="Any")
+    table = safety().table(EVENTS, pages="race").add_count(rows="Any")
     names = [p.label.split(": ")[-1] for p in table.pages]
     assert names == ["Asian", "White", "Missing"]
     assert n_of(table.pages[-1])["Placebo"] == 1  # S04
@@ -343,8 +344,8 @@ def test_missing_is_the_last_column():
 
 
 def test_missing_is_the_last_section():
-    table = safety().table(sections="race").add_count(label="Anybody")
-    page = only_page(table.add_count(label="Men", where={"sex": "M"}))
+    table = safety().table(sections="race").add_count(rows="Anybody")
+    page = only_page(table.add_count(rows="Men", where={"sex": "M"}))
     assert len(rows(page, "Anybody")) == 3
     assert [c[0] for c in rows(page, "Anybody")] == ["1 (100)", "2 (100)", "1 (100)"]
     assert [c[0] for c in rows(page, "Men")] == ["1 (100)", "0", "1 (100)"]  # S03, S04
@@ -353,10 +354,10 @@ def test_missing_is_the_last_section():
 def test_a_column_in_both_files_with_different_values_stops():
     sexes = dict(zip(SUBJECTS["id"], SUBJECTS["sex"], strict=True))
     same = EVENTS.assign(sex=EVENTS["id"].map(sexes))
-    table = safety().table(same).add_count(label="Women", where={"sex": "F"})
+    table = safety().table(same).add_count(rows="Women", where={"sex": "F"})
     assert row(only_page(table), "Women") == ["2 (50.0)", "3 (60.0)"]
     other = same.assign(sex=same["sex"].where(same["id"] != "S06", "M"))
-    stops(lambda: safety().table(other).add_count(label="W", where={"sex": "F"}), "sex")
+    stops(lambda: safety().table(other).add_count(rows="W", where={"sex": "F"}), "sex")
 
 
 def test_the_same_id_twice_stops():
@@ -420,10 +421,12 @@ def test_where_of_a_row_acts_before_per_subject():
 
 
 def test_a_row_condition_on_the_per_subject_column_acts_after_it():
-    """ "MILD" means: the highest is mild."""
+    """ "MILD" means: the highest is mild. With where= it means: any mild event."""
     table = safety().table(EVENTS, per_subject={"sev": SEVERITY})
-    page = only_page(table.add_count(label="Mild", where={"sev": "MILD"}))
+    page = only_page(table.add_count(rows={"Mild": {"sev": "MILD"}}))
     assert row(page, "Mild") == ["2 (50.0)", "1 (20.0)"]  # S02 S03, not S01 | S08
+    page = only_page(table.add_count(rows="Mild", where={"sev": "MILD"}))
+    assert row(page, "Mild") == ["3 (75.0)", "2 (40.0)"]  # S01 S02 S03 | S05 S08
 
 
 def test_the_highest_is_looked_for_in_each_row():
@@ -450,8 +453,8 @@ def test_the_highest_is_looked_for_on_each_page_and_in_each_section():
     data = VISITS.assign(tens=VISITS["value"] // 10)
     table = safety().table(data, pages="param", sections="visit",
                            per_subject={"tens": "highest"})  # fmt: skip
-    table = table.add_count(label="60 to 69", where={"tens": 6})
-    table = table.add_count(label="70 to 79", where={"tens": 7})
+    table = table.add_count(rows="60 to 69", where={"tens": 6})
+    table = table.add_count(rows="70 to 79", where={"tens": 7})
     pages = {p.label.split(": ")[-1]: p for p in table.pages}
     assert rows(pages["Weight"], "60 to 69") == [
         ["2 (50.0)", "2 (40.0)"],  # week 2: S01 S02 | S05 S07
@@ -566,21 +569,21 @@ def test_terms_stand_inside_their_class_and_a_subject_counts_once_in_each():
     assert row(page, "Nervous system") == ["3 (75.0)", "3 (60.0)"]
 
 
-def test_a_part_with_its_own_data_starts_without_the_filter():
+def test_a_step_with_its_own_data_starts_without_the_filter():
     kinds = pd.DataFrame({"id": ["S01", "S05", "S06"], "drug": ["Aspirin"] * 3})
     table = safety().table(EVENTS, where={"teae": "Y"}).add_count("term")
-    table = table.add_part("Medication", data=kinds).add_count("drug")
+    table = table.add_count("drug", data=kinds, label="Medication")
     page = only_page(table)
     assert row(page, "Aspirin") == ["1 (25.0)", "2 (40.0)"]
-    assert row(page, "Dizziness") == ["0", "1 (20.0)"]  # the first part is filtered
+    assert row(page, "Dizziness") == ["0", "1 (20.0)"]  # the first step is filtered
 
 
-def test_a_part_whose_data_have_the_filter_column_stops_without_where():
-    table = safety().table(EVENTS, where={"teae": "Y"}).add_count(label="Any")
-    stops(lambda: table.add_part("Again", data=EVENTS.copy()).add_count("term"),
+def test_a_step_whose_data_have_the_filter_column_stops_without_where():
+    table = safety().table(EVENTS, where={"teae": "Y"}).add_count(rows="Any")
+    stops(lambda: table.add_count("term", data=EVENTS.copy()),
           "teae", "where")  # fmt: skip
-    part = table.add_part("Before", data=EVENTS.copy(), where={"teae": "N"})
-    page = only_page(part.add_count("term"))
+    own = {"data": EVENTS.copy(), "where": {"teae": "N"}}
+    page = only_page(table.add_count("term", label="Before", **own))
     assert row(page, "Dizziness") == ["1 (25.0)", "0"]  # S04
 
 
@@ -619,7 +622,7 @@ def test_a_class_stays_with_one_of_its_terms_and_keeps_all_its_subjects():
 
 
 def test_sort_by_frequency_uses_all_treatments_and_the_classes_first():
-    table = safety().table(EVENTS).add_count("term", inside="class", sort="frequency")
+    table = safety().table(EVENTS).add_count("term", inside="class", sort=ts.FREQUENCY)
     # Nervous system 6: Headache 5, Dizziness 2. Allergy 5: Rash 3, Itching 2.
     assert order(only_page(table), *CLASSES, *TERMS) == [
         "Nervous system", "Headache", "Dizziness", "Allergy", "Rash", "Itching",
@@ -633,12 +636,12 @@ def test_sort_by_one_treatment():
 
     assert found("Placebo") == ["Itching", "Rash"]  # 2 and 1
     assert found("Drug") == ["Rash", "Itching"]  # 2 and 0
-    assert found("frequency") == ["Rash", "Itching"]  # 3 and 2
+    assert found(ts.FREQUENCY) == ["Rash", "Itching"]  # 3 and 2
 
 
 def test_sort_works_on_each_page_alone():
     table = safety().table(EVENTS, pages="region", where={"term": [
-        "Rash", "Itching"]}).add_count("term", sort="frequency")  # fmt: skip
+        "Rash", "Itching"]}).add_count("term", sort=ts.FREQUENCY)  # fmt: skip
     asia, europe = table.pages
     assert order(asia, "Rash", "Itching")[0] == "Itching"  # S03, and nobody has Rash
     assert order(europe, "Rash", "Itching") == ["Rash", "Itching"]  # 3 and 1
@@ -647,7 +650,7 @@ def test_sort_works_on_each_page_alone():
 def test_100_percent_of_a_row_is_its_total_within_the_treatment():
     table = safety().table(EVENTS, columns=["arm", "grade"], levels={"grade": GRADES},
                            per_subject={"grade": "highest"},
-                           percent_of="row")  # fmt: skip
+                           percent_of=ts.ROW, count_stats="n/N (%)")  # fmt: skip
     page = only_page(table.add_count("term"))
     # Headache: S01 S03 | S05 S06 S07
     assert row(page, "Headache")[:2] == ["1/2 (50.0)", "1/2 (50.0)"]
@@ -657,7 +660,7 @@ def test_100_percent_of_a_row_is_its_total_within_the_treatment():
 def test_a_row_total_of_nobody_prints_0_of_0():
     table = safety().table(EVENTS, columns=["arm", "grade"], levels={"grade": GRADES},
                            per_subject={"grade": "highest"},
-                           percent_of="row")  # fmt: skip
+                           percent_of=ts.ROW, count_stats="n/N (%)")  # fmt: skip
     page = only_page(table.add_count("term"))
     assert row(page, "Itching")[3:] == ["0/0 (-)"] * 3  # nobody on Drug
 
@@ -698,13 +701,13 @@ LABS = pd.DataFrame(
 
 def test_a_rule_in_a_text_column_stops():
     table = safety().table(EVENTS)
-    stops(lambda: table.add_count(label="x", where={"sev": ">=2"}), "sev", ">=2")
-    stops(lambda: safety().table(LABS).add_count(label="x", where={"result": "<5"}),
+    stops(lambda: table.add_count(rows="x", where={"sev": ">=2"}), "sev", ">=2")
+    stops(lambda: safety().table(LABS).add_count(rows="x", where={"result": "<5"}),
           "result", r"\[")  # fmt: skip
 
 
 def test_the_exact_text_that_looks_like_a_rule_is_a_list():
-    table = safety().table(LABS).add_count(label="Below 5", where={"result": ["<5"]})
+    table = safety().table(LABS).add_count(rows="Below 5", where={"result": ["<5"]})
     assert row(only_page(table), "Below 5") == ["1 (25.0)", "1 (20.0)"]
 
 
@@ -745,8 +748,8 @@ def test_a_condition_as_a_text_stops_and_shows_the_dictionary(where):
     ("wrong", "right"),
     [
         ("footnote", "add_footnote"),
-        ("header", "column_headings|page_header"),
-        ("spanner", "column_headings"),
+        ("header", "column_labels|page_header"),
+        ("spanner", "column_labels"),
         ("add_p", "add_comparison"),
     ],
 )
@@ -766,11 +769,11 @@ def test_a_subject_condition_in_the_table_stops_and_shows_both_ways():
 
 
 def test_a_table_without_subject_data_must_say_who_a_row_is():
-    stops(lambda: ts.table(EVENTS).add_count("term"), 'id="', 'id="row"')
+    stops(lambda: ts.table(EVENTS).add_count("term"), 'id="', "id=ts.ROW")
 
 
 def test_each_row_can_be_one_person():
-    page = only_page(ts.table(SUBJECTS, id="row", columns="sex").add_count("stage"))
+    page = only_page(ts.table(SUBJECTS, id=ts.ROW, columns="sex").add_count("stage"))
     assert n_of(page) == {"F": 6, "M": 4}  # S10 is a woman
     assert cell(page, "IV", "F") == "2 (33.3)"  # S06 S07
 
@@ -784,9 +787,9 @@ def test_a_table_without_subject_data_counts_the_ids_that_it_has():
 def test_table_1_of_the_plan_with_the_lung_data():
     lung = pilot("lung")
     table = (
-        ts.table(lung, id="row", columns="sex", labels={"age": "Age (years)"})
+        ts.table(lung, id=ts.ROW, columns="sex", labels={"age": "Age (years)"})
         .add_summary("age", stats="mean (sd)")
-        .add_count(label="ECOG 2 or more", where={"ecog": ">=2"})
+        .add_count(rows="ECOG 2 or more", where={"ecog": ">=2"})
     )
     page = only_page(table)
     assert n_of(page) == {"Men": 138, "Women": 90}

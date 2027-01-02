@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 import narwhals.stable.v2 as nw
@@ -13,6 +14,7 @@ from .._data import Data, Floats
 from .._errors import InputError
 from .._print import rounded
 from . import _axes, _dates
+from ._spec import Spec
 
 AT_RISK = {
     "at risk": "Number at risk",
@@ -38,14 +40,14 @@ class Draft:
             self.notes.append(text)
 
     def column(self, which: str, data: Data, name: str, word: str) -> Floats:
-        """A column of this axis as numbers. A date is the days since 1970."""
+        """A variable of this axis as numbers. A date is the days since 1970."""
         values, dates = _dates.read(data, name, word)
         if dates is not None:
             self.holds(which, dates, f"{word}: {name}")
         return values
 
     def holds(self, which: str, dates: bool, what: str) -> None:
-        """All columns of an axis must hold dates, or none of them."""
+        """All variables of an axis must hold dates, or none of them."""
         if self.dated[which] is (not dates):
             kinds = ("numbers", "dates")
             raise InputError(
@@ -88,6 +90,24 @@ def even_pages(rows: int, most: int = 20) -> int:
     """How many rows a page gets, so that no page is nearly empty."""
     rows = max(rows, 1)
     return -(-rows // -(-rows // most))
+
+
+def rows_of_a_page(said: Any, what: str) -> None:
+    """Is ``per_page=`` a number? ``what``: "rows, 30"."""
+    if said is not None and (
+        not isinstance(said, int) or isinstance(said, bool) or said < 1
+    ):
+        raise InputError(f"per_page=: write a number of {what}, not {said!r}.")
+
+
+def as_pages(whole: Spec, pages: Sequence[Spec]) -> Spec:
+    """One figure with a picture for each page, each of which says which it is."""
+    out = [
+        replace(one, file={"page": str(i + 1)},
+                alt=f"{whole.alt}, picture {i + 1} of {len(pages)}")
+        for i, one in enumerate(pages)
+    ]  # fmt: skip
+    return replace(out[0], others=tuple(out[1:]))
 
 
 def _plain(value: Any) -> Any:

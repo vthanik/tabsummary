@@ -16,32 +16,45 @@ arms = ["Low Dose", "High Dose"]
 safety = ts.subject_data(
     adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y", "TRT01A": arms}
 )
+table = safety.table(
+    adliver,
+    percent_of=ts.NON_MISSING,
+    levels={
+        "STARTED": ["On treatment", "After treatment"],
+        "RESOLVED": ["Yes", "No", "No follow-up"],
+        "RESTART": ["Yes", "No"],
+    },
+    labels={
+        "STARTED": "Start of the event",
+        "RESOLVED": "Resolved",
+        "RESTART": "Treatment started again",
+    },
+    count_stats="n/N (%)",
+)
 (
-    safety.table(
-        adliver,
-        levels={
-            "STARTED": ["On treatment", "After treatment"],
-            "RESOLVED": ["Yes", "No", "No follow-up"],
-            "RESTART": ["Yes", "No"],
-        },
-        labels={
-            "STARTED": "Start of the event",
-            "RESOLVED": "Resolved",
-            "RESTART": "Treatment started again",
-        },
-    )
-    .add_part("Subjects with an event")
-    .add_count(
-        rows={
-            "Any liver event": {},
-            "Stopping event": {"KIND": "Stopping"},
-            "Monitoring event only": {"KIND": "Monitoring"},
+    ts.concat(
+        {
+            "Subjects with an event": table.add_count(
+                rows={
+                    "Any liver event": {},
+                    "Stopping event": {"KIND": "Stopping"},
+                    "Monitoring event only": {"KIND": "Monitoring"},
+                },
+                percent_of=ts.N,
+            ),
+            "Stopping events": table.add_count(
+                "STARTED",
+                "RESOLVED",
+                "RESTART",
+                where={"KIND": "Stopping"},
+            ),
+            "Monitoring events": table.add_count(
+                "STARTED",
+                "RESOLVED",
+                where={"KIND": "Monitoring"},
+            ),
         }
     )
-    .add_part("Stopping events", where={"KIND": "Stopping"})
-    .add_count("STARTED", "RESOLVED", "RESTART", percent_of="non-missing")
-    .add_part("Monitoring events", where={"KIND": "Monitoring"})
-    .add_count("STARTED", "RESOLVED", percent_of="non-missing")
     .title("Table 14.3.4.20", "Liver events", "Safety population")
     .save(
         "liver-events.pdf", "liver-events.docx", "liver-events.rtf", "liver-events.xlsx"

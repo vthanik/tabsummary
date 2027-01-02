@@ -190,8 +190,8 @@ def test_other_figures_have_no_strata(figure):
 
 @pytest.mark.parametrize(
     ("strata", "says"),
-    [("stages", "Did you mean 'stage'"), ([], "a column or a list"),
-     ([1], "a column or a list")],
+    [("stages", "Did you mean 'stage'"), ([], "a variable or a list"),
+     ([1], "a variable or a list")],
 )  # fmt: skip
 def test_wrong_strata(strata, says):
     with pytest.raises(InputError, match=says):

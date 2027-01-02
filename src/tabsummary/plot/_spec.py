@@ -6,15 +6,21 @@ place for each text, and `_paint` draws.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
-from .._data import Data, Floats
+from .._data import Data, Floats, Mask
+from .._groups import many
+
+if TYPE_CHECKING:
+    from ._parts import Looks
 
 EMPTY: Floats = np.zeros(0)
+SHORTEST = 2.0
+"""So long is a bar at least that shows a time, in points: one day stays visible."""
 
 
 @dataclass(frozen=True)
@@ -60,6 +66,9 @@ class Mark:
     crosses other points."""
     open: bool = False
     """For ``bars``: an arrow shows where one goes on beyond the x axis."""
+    least: Floats | None = None
+    """For ``bars`` along the x axis: how long each is drawn at least, in points and
+    without its outline. Else nobody would see a short one. 0 for no such rule."""
     lane: bool = False
     """For ``points`` in rows: those that would cover each other stand above each other
     in their row. For their ``text``: it stands beside its symbol, or nowhere."""
@@ -68,6 +77,9 @@ class Mark:
     tip: str = ""
     key: str = ""
     """For what an ``add_...`` put in: its own name."""
+    again: Mask | None = None
+    """For ``points`` that were put in: which of them stand at a smaller group too. They
+    are left out where both groups have one place."""
     about: Floats | None = None
     """The places on the axis of the groups that it belongs to, see ``Panel.widest``."""
     over: tuple[str, Mapping[str, Any]] | None = None
@@ -266,6 +278,23 @@ def no_values(x: Axis, y: Axis) -> Mark:
 
 
 @dataclass(frozen=True)
+class Missed:
+    """How many added points, values or bars the figure has no place for."""
+
+    piece: str
+    count: int
+    of_panel: bool = False
+    """Is it a panel that they lack, and not a group or a place?"""
+
+    def __str__(self) -> str:
+        what = many(self.count, f"added {self.piece}")
+        if self.of_panel:
+            s = "s" * (self.count == 1)
+            return f"Not shown: {what} that belong{s} to no panel."
+        return f"Not shown: {what} of a group or a place that the figure lacks."
+
+
+@dataclass(frozen=True)
 class PartNote:
     """What a part means. The note is written only while the part is shown."""
 
@@ -277,6 +306,16 @@ class PartNote:
     """Not true any more if the user sets this word of the part."""
     unless: str = ""
     """Not true either while this part is shown."""
+
+
+@dataclass(frozen=True)
+class OfPanels:
+    """A note that names panels. A picture with some of them says what is true there."""
+
+    text: str
+    """For all panels, as it stands in ``notes`` or in a `PartNote`."""
+    write: Callable[[Collection[str]], str]
+    """The same for these panels only. Empty: it is not about them."""
 
 
 @dataclass(frozen=True)
@@ -318,6 +357,25 @@ class Results:
     added: tuple[str, ...] = ()
     """Those of ``.add_comparison()``. They stay if ``.add_stats()`` names others."""
 
+    def printed(self, looks: Looks) -> tuple[str, ...]:
+        """The statistics that the figure prints, in their order."""
+        if not looks.visible("add_stats"):
+            return ()
+        said = looks.words("add_stats").get("statistics") or self.shown
+        return tuple(k for k in dict.fromkeys((*said, *self.added)) if k in self.heads)
+
+    def medians(self, looks: Looks) -> str:
+        """``". Median (95% CI): Drug 14 (11, 18); Placebo 9 (7, 10)"``, if printed."""
+        if "median" not in self.printed(looks):
+            return ""
+        alone = len(self.texts) == 1
+        found = [
+            " ".join([", ".join(filter(None, place)) * (not alone), texts["median"]])
+            for place, texts in self.texts.items()
+            if "median" in texts and looks.visible("lines", place[1])
+        ]
+        return f". {self.heads['median']}: {'; '.join(found).strip()}"
+
 
 @dataclass(frozen=True)
 class Below:
@@ -336,7 +394,7 @@ class Below:
     single: frozenset[str] = frozenset()
     """The words with one row of numbers for all groups together."""
     only: Mapping[str, Sequence[str]] = field(default_factory=dict)
-    """By word: the groups with a row, if not all have one."""
+    """By word: its rows, if they are not the groups."""
     needs: Mapping[str, str] = field(default_factory=dict)
     """By word: what to write first, because it was not calculated."""
     notes: Mapping[str, Sequence[str]] = field(default_factory=dict)
@@ -376,6 +434,8 @@ class Spec:
     results: Results | None = None
     below: Below | None = None
     notes: tuple[str, ...] = ()
+    missed: tuple[Missed, ...] = ()
+    """What was added and has no place here. ``notes`` says it too."""
     alt: str = ""
     numbers: Sequence[Mapping[str, Any]] = ()
     """The rows of ``.numbers``: what is drawn, not rounded."""
@@ -388,6 +448,8 @@ class Spec:
     needs: Mapping[str, str] = field(default_factory=dict)
     """By part: what to write first, because without it the part has nothing to show."""
     part_notes: tuple[PartNote, ...] = ()
+    of_panels: tuple[OfPanels, ...] = ()
+    """Those of the notes that a picture with fewer panels writes anew."""
     without_interval: Mapping[str, str] = field(default_factory=dict)
     """By note: what it says while no interval is drawn or printed."""
     brackets: tuple[Bracket, ...] = ()
@@ -416,6 +478,9 @@ class Spec:
     shared: bool = True
     """Have all panels the same axes? If not, each has its own x axis, and the user
     says which one is meant."""
+    own: str = ""
+    """``"x"``, ``"y"`` or ``"xy"``: there each panel measures something else, such as
+    another variable of the data."""
     across: int = 0
     """So many panels stand beside each other, if they have room and nothing is said."""
     panel_wide: float = 165.0
@@ -435,12 +500,18 @@ class Spec:
     """For figures without axes: places everything by itself. It gets the layout, the
     width and the height, and gives a `Page` with its own notes. Panels have only their
     names there."""
+    per_page: int = 0
+    """So many panels has a picture, see `pictures`. 0: one picture has them all."""
+    apart: tuple[Panel, ...] = ()
+    """The panels on the other pictures of such a figure. They share the axes."""
     others: tuple[Spec, ...] = ()
     """The same figure of the next subjects. Each is a picture of its own."""
     page: Mapping[str, tuple[str, str]] = field(default_factory=dict)
-    """With ``pages=``, by column: its label, and its value on this page."""
+    """With ``pages=``, by variable: its label, and its value on this page."""
     file: Mapping[str, str] = field(default_factory=dict)
     """What ``save("{id}.png")`` writes into the name of the file."""
+    as_they_are: frozenset[str] = frozenset()
+    """Texts of the data with braces. They do not stand for the value of a page."""
 
     def turned(self) -> Spec:
         """The same with the values from left to right, the first group on top."""
@@ -449,7 +520,8 @@ class Spec:
             return replace(m, x=m.y, y=m.x, x2=m.y2, y2=m.x2)
 
         return replace(
-            self, horizontal=True, refs=tuple(
+            self, horizontal=True,
+            own={"x": "y", "y": "x"}.get(self.own, self.own), refs=tuple(
                 replace(r, axis={"x": "y", "y": "x"}[r.axis]) for r in self.refs
             ),
             panels=tuple(
@@ -479,7 +551,40 @@ class Spec:
     @property
     def own_x(self) -> bool:
         """Do the panels measure different things from left to right?"""
-        return not self.shared and not self.stacked and len(self.panels) > 1
+        own = "x" in self.own or (not self.shared and not self.stacked)
+        return own and len(self.panels) > 1
+
+    def pictures(self) -> list[Spec]:
+        """One for each page: this one and the others, each in parts of its panels."""
+        return [
+            part
+            for one in (replace(self, others=()), *self.others)
+            for part in one._parts()
+        ]
+
+    def _parts(self) -> list[Spec]:
+        """The panels ``per_page`` by ``per_page``, each part with the axes of all."""
+        size, panels = self.per_page, self.panels
+        if not size or len(panels) <= size:
+            return [self]
+        starts = range(0, len(panels), size)
+        out = []
+        for i, start in enumerate(starts):
+            here = panels[start : start + size]
+            names = {p.name for p in here}
+            found = self.results and replace(self.results, texts={
+                at: text for at, text in self.results.texts.items() if at[0] in names
+            })  # fmt: skip
+            new = {one.text: one.write(names) for one in self.of_panels}
+            notes = (new.get(text, text) for text in self.notes)
+            about = (replace(n, text=new.get(n.text, n.text)) for n in self.part_notes)
+            out.append(replace(
+                self, notes=tuple(filter(None, notes)), part_notes=tuple(about),
+                panels=here, apart=(*panels[:start], *panels[start + size :]),
+                results=found, file={**self.file, "page": str(i + 1)},
+                alt=f"{self.alt}, picture {i + 1} of {len(starts)}",
+            ))  # fmt: skip
+        return out
 
     def each(self, change: Callable[[Spec], Spec]) -> Spec:
         """The same change in every picture."""

@@ -1,35 +1,37 @@
 .md-typeset .graph-layout{container-type:inline-size;margin:1em 0;
 --ink:#1f1e1b;--soft:#57564f;--hair:#8f8d82;--frame:#e6e5da;--card:#fbfbf8;--tint:#e9e7db;
---text:#2a69ac;--axis:#b04a26;--dat:#2b7552;--datfill:#b3dac4;--datink:#17462f;--two:#6b6a62;
+--text:#2a69ac;
 --rule:var(--md-default-fg-color--lightest);--quiet:var(--md-default-fg-color--light);
 *{box-sizing:border-box}
-.room{display:grid;gap:24px 32px}
-@container(min-width:820px){.room{grid-template-columns:minmax(0,1fr) 230px}.draw,.more{grid-column:1}aside{grid-column:2;grid-row:1/span 2;position:sticky;top:120px;align-self:start}}
-@container(max-width:560px){.room{display:block}.more{margin-top:32px}aside{position:sticky;bottom:0;z-index:1;max-height:36vh;overflow:auto;padding:12px 0;background:var(--md-default-bg-color);border-top:1px solid var(--rule)}}
-.card{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(262px,100%),1fr));gap:32px 24px;padding:18px 16px 12px;background:var(--card);border-radius:8px}
-section h3{margin:0;font-size:18px;font-weight:700;color:var(--ink)}section h3 i{margin-right:9px;font-style:normal;color:var(--c)}section p{margin:2px 0 10px;font-size:14px;line-height:1.4;color:var(--soft)}
+.room{display:flex;flex-direction:column;gap:24px}
+aside{display:grid;position:sticky;top:var(--head);z-index:1;padding:12px 0;background:var(--md-default-bg-color);border:solid var(--rule);border-width:0 0 1px}
+@container(max-width:560px){aside{order:1;top:auto;bottom:0;max-height:36vh;overflow:auto;border-width:1px 0 0}}
+.card{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(max(262px,34%),100%),1fr));gap:32px 24px;padding:18px 16px 12px;background:var(--card);border-radius:8px}
+section h3{margin:0;font-size:18px;font-weight:700;color:var(--ink)}section h3 i{margin-right:9px;font-style:normal;color:var(--soft)}section p{margin:2px 0 10px;font-size:14px;line-height:1.4;color:var(--soft)}
 svg{display:block;width:100%;height:auto;font:500 14px var(--md-text-font),system-ui,sans-serif}
 .draw,.more figure{background:var(--frame);border-radius:12px;padding:12px;color:var(--ink)}
 .more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:24px}.more figure{margin:0;width:auto;max-width:none}.more svg{background:var(--card);border-radius:8px;padding:12px}.more figcaption{max-width:none;margin:0 4px 8px;font-size:15px;font-style:normal;font-weight:650;text-align:left;color:var(--ink);order:-1}.more figure{display:flex;flex-direction:column}
 .p{cursor:pointer;outline:none}
-.p text{fill:var(--ink);stroke:var(--card);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
-.p .b~text{stroke:none}
-.area .b{fill:var(--card);stroke:none}[data-k=graph_area] .b{stroke:var(--two);stroke-width:1.5}[data-k=layout_area] .b{fill:var(--tint)}[data-k=cell] .b{stroke:var(--hair);stroke-width:1.5}[data-k=plot_area] .b{fill:#d3d0c1;stroke:var(--two);stroke-width:1.5}[data-k=data_area] .b{fill:var(--card);stroke:var(--two);stroke-width:1.5;stroke-dasharray:4 4}
-.area text,.gap text{fill:var(--ink)}
-.text .b,.axis .b,.dat .b{fill:#fff;stroke-width:1.5}.dat .b{stroke:var(--dat)}.text .b{stroke:var(--text)}.axis .b{stroke:var(--axis)}
-.gap .b{fill:transparent}.gap .l{stroke:var(--soft)}[data-k=stripes] .b{fill:var(--tint)}
-.l{fill:none;stroke-width:1.5}.axis .l{stroke:var(--axis)}.dat .l{stroke:var(--dat)}.thin{stroke-width:1}.hair{stroke-width:1;stroke-dasharray:2 4}.mid{stroke-width:2}.fat{stroke-width:3}.dash{stroke-dasharray:6 4}
-.axis>text{fill:var(--axis)}.axis .b~text{fill:var(--ink)}
-.way{fill:none;stroke-width:1.5}.text .way{stroke:var(--text)}.axis .way{stroke:var(--axis)}.dat .way{stroke:var(--dat)}.end{stroke:#fff;stroke-width:1.2}.text .end{fill:var(--text)}.axis .end{fill:var(--axis)}.dat .end{fill:var(--dat)}
-.dat .two,.text .two{stroke:var(--two)}.text .drug{stroke:var(--dat)}.text .l:not(.fat){stroke:var(--text)}
-.text .wash{fill:#c5dbf0}.axis .wash{fill:#f4d3c3}.on.text .wash{fill:#8dbbe6}.on.axis .wash{fill:#eba583}.wash~text{stroke:none}
+.p text{fill:var(--own);stroke:var(--card);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+.p{--light:color-mix(in srgb,var(--own) 18%,#fff);--deep:color-mix(in srgb,var(--own) 42%,#fff)}
+.p .b~text,.p .wash~text,.dat .fill~text{stroke:none}
+.b{fill:#fff;stroke:var(--own);stroke-width:1.5}.area .b{fill:var(--light)}[data-k=graph_area] .b,[data-k=cell] .b,[data-k=data_area] .b{fill:var(--card)}[data-k=data_area] .b{stroke-dasharray:4 4}
+.gap .b{fill:transparent;stroke:none}[data-k=stripes] .b{fill:var(--light)}:is(.text,.axis) .b~text{fill:var(--ink)}
+.l{fill:none;stroke:var(--own);stroke-width:1.5}.thin{stroke-width:1}.hair{stroke-width:1;stroke-dasharray:2 4}.mid{stroke-width:2}.fat{stroke-width:3}.dash{stroke-dasharray:6 4}
+.way{fill:none;stroke:var(--own);stroke-width:1.5}.end{fill:var(--own);stroke:#fff;stroke-width:1.2}
+.two{stroke:#a78fc9}.drug{stroke:#6a3fa0}.wash{fill:var(--light)}.on .wash{fill:var(--deep)}
 .bar{fill:#b4b2a5}.faint{stroke:#a3a195;stroke-width:2}[data-k=data_area] text{stroke:var(--card)!important}
 .ghost{pointer-events:none}.ghost text{fill:#77756b;stroke:none}.ghost .l{stroke:#b4b2a5}
-.dat text{fill:var(--datink)}.fill{fill:var(--datfill)}.dat .fill~text{stroke:none}[data-k=shading] .fill{fill:#dad7c8}.edge{stroke:var(--dat);stroke-width:1.5}.dot{fill:var(--dat)}.ring{fill:none;stroke:var(--dat);stroke-width:1.5}
+.fill{fill:color-mix(in srgb,var(--own) 30%,#fff)}.edge{stroke:var(--own);stroke-width:1.5}.dot{fill:var(--own)}.ring{fill:none;stroke:var(--own);stroke-width:1.5}
 .hit{fill:none;stroke:transparent;stroke-width:12;pointer-events:stroke}.axis0{fill:none;stroke:var(--soft);stroke-width:1}
-.on.area>.b{fill:#b9b5a2!important;stroke:var(--ink)!important;stroke-width:2}.on.area>text{fill:var(--ink)}
-.on.text .b{fill:var(--text)}.on.axis .b{fill:var(--axis)}.on.dat .b{fill:var(--dat)}.on.gap .b{fill:#b9b5a2}.on:is(.text,.axis,.dat) .b~text{fill:#fff}.on.dat .fill{fill:#7cc29a}.on .l{stroke-width:2.5}.on .fat{stroke-width:4}.on text{font-weight:700}
+.on.area>.b{fill:var(--deep)!important;stroke-width:2.5}.on.area>text{fill:var(--ink)}
+.on:is(.text,.axis,.dat) .b{fill:var(--own)}.on.gap .b{fill:var(--deep)}.on:is(.text,.axis,.dat) .b~text{fill:#fff}.on.dat .fill{fill:var(--deep)}.on .l{stroke-width:2.5}.on .fat{stroke-width:4}.on text{font-weight:700}
 .on:focus-visible{filter:drop-shadow(0 0 3px var(--text))}
-aside h2{margin:0;font-size:22px;font-weight:650;line-height:1.25}aside p{margin:6.4px 0 19.2px}aside h3{margin:0 0 5.6px;font-size:14px;font-weight:500;color:var(--quiet)}
-pre{margin:0 0 20.8px;padding:11.2px 12.8px;border-radius:6px;background:var(--md-code-bg-color);white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 var(--md-code-font),ui-monospace,Menlo,monospace}
+.now{grid-area:1/1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;align-content:start;justify-content:space-between;gap:0 24px}.now[inert]{visibility:hidden}
+aside h2{margin:0;font-size:22px;font-weight:650;line-height:1.25}aside a{font-size:14px}aside p{flex:0 0 100%;margin:4px 0 10px}
+.line{flex:0 0 100%;min-width:0;display:flex;align-items:center;border-radius:6px;background:var(--md-code-bg-color)}.line.none{background:none}.line.none button{display:none}
+pre{flex:1;min-width:0;margin:0;padding:10px 12.8px;overflow-x:auto;border-radius:6px;white-space:pre;font:13px/1.5 var(--md-code-font),ui-monospace,Menlo,monospace}.none pre{padding-inline:0;white-space:normal;font-family:inherit;color:var(--quiet)}
+button{min-width:72px;padding:6px 12px;border-radius:6px;font-size:13px;font-weight:600;color:var(--md-typeset-a-color);cursor:pointer}button:hover{background:var(--wash)}
+@container(max-width:560px){pre{padding-inline:8px;font-size:12px}button{min-width:66px;padding-inline:8px}}
+:is(a,pre,button):focus-visible{outline:2px solid var(--md-typeset-a-color);outline-offset:-2px}
 }

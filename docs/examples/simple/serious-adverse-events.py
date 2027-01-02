@@ -13,19 +13,21 @@ events = {
     "Number of fatal serious events": {"AEOUT": "Fatal"},
     "Number of related fatal serious events": {"AEREL": "Y", "AEOUT": "Fatal"},
 }
-table = safety.table(adae, where={"AESER": "Y"}, total=True)
 
 # All terms together
-table = table.add_part("Any serious adverse event")
-table = table.add_count(label="Number of subjects with serious events")
-table = table.add_count(rows=events, stats="events")
+together = safety.table(adae, where={"AESER": "Y"}, total=True)
+together = together.add_count(rows="Number of subjects with serious events")
+together = together.add_count(rows=events, stats="events")
 
 # The same rows for each term
-table = table.add_part("", sections=["AEBODSYS", "AEDECOD"])
-table = table.add_count(label="Number of subjects with serious events")
-table = table.add_count(rows=events, stats="events")
+each_term = safety.table(
+    adae, where={"AESER": "Y"}, total=True, sections=["AEBODSYS", "AEDECOD"]
+)
+each_term = each_term.add_count(rows="Number of subjects with serious events")
+each_term = each_term.add_count(rows=events, stats="events")
 
-table = table.row_labels(heading="System organ class, preferred term")
+table = ts.concat({"Any serious adverse event": together, "": each_term})
+table = table.column_labels(row_labels="System organ class, preferred term")
 table = table.title(
     "Table 14.3.2.2",
     "Serious adverse events by system organ class and preferred term",

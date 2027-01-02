@@ -59,7 +59,7 @@ def test_other_rows_stay(wanted, gone):
 
 def test_explain_names_who_has_no_value_for_the_condition_of_a_row():
     made = ts.subject_data(PEOPLE, id="id", by="arm").table()
-    made = made.add_count(label="White", where={"race": "White"})
+    made = made.add_count(rows="White", where={"race": "White"})
     text = str(made.explain("White", "A"))
     assert "1 subject of the 100 % without a value of race." in text
     assert "without a value" not in str(made.explain("White", "B"))

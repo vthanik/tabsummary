@@ -32,4 +32,4 @@ Bilirubin (umol/L)
 
   Week 16
 ──────────────────────────────────────────────────────────
-… and 54 more rows. A file from .save() holds all of them.
+… and 25 more rows. A file from .save() holds all of them.

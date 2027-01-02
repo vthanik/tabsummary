@@ -18,9 +18,12 @@ safety = ts.subject_data(
 )
 ```
 
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
 ## Mean of each group
 
-Vital signs hold several tests. `panels` names the column with the tests, here `PARAM`, so each test gets a
+Vital signs hold several tests. `panels` names the variable with the tests, here `PARAM`, so each test gets a
 panel:
 
 ```python
@@ -52,8 +55,8 @@ safety.plot.means(
 )
 ```
 
-`x` can be any column, not only a time. Here: the mean age of men and women in each treatment group. The
-subjects are the data, so only the columns are named:
+`x` can be any variable, not only a time. Here: the mean age of men and women in each treatment group. The
+subjects are the data, so only the variables are named:
 
 ```python
 safety.plot.means("AGE", x="SEX", labels={"AGE": "Age (years)", "SEX": "Sex"})
@@ -75,7 +78,7 @@ ts.plot.lines(
 ).x_axis(ticks="every 7")
 ```
 
-`by` colors the lines by the values of a column, and `panels` draws one panel per value, for example with
+`by` colors the lines by the values of a variable, and `panels` draws one panel per value, for example with
 `by="diet"` or `panels="diet"`. `stats="mean"` adds the mean as a thick line.
 
 ## Drug concentrations
@@ -113,20 +116,41 @@ Over several days, `.add_refline()` marks each dose:
 
 ## States over time
 
-A patient is in one state at a time, for example in treatment or already discontinued. The data have one row
-for each patient and period. Here, each patient of the safety population is followed for 26 weeks:
+A subject is in one state at a time, for example in treatment or already discontinued. The data have one row
+for each subject and period. Here, each subject of the safety population is followed for 26 weeks:
+
+=== "pandas"
+
+    ```python
+    days = adsl[["USUBJID"]].assign(treated=adsl["TRTDURD"].clip(upper=182))
+    stopped = days[days["treated"] < 182]
+    periods = pd.concat(
+        [
+            days.assign(state="In treatment", start=0, end=days["treated"]),
+            stopped.assign(state="Discontinued", start=stopped["treated"], end=182),
+        ]
+    )
+    periods = periods.dropna(subset=["start", "end"])
+    ```
+
+=== "Polars"
+
+    ```python
+    days = adsl.select("USUBJID", treated=pl.col("TRTDURD").clip(upper_bound=182))
+    stopped = days.filter(pl.col("treated") < 182)
+    periods = pl.concat(
+        [
+            days.with_columns(state=pl.lit("In treatment"), start=0, end="treated"),
+            stopped.with_columns(state=pl.lit("Discontinued"), start="treated", end=182),
+        ],
+        how="vertical_relaxed",
+    )
+    periods = periods.drop_nulls(["start", "end"])
+    ```
 
 ```python
-days = adsl[["USUBJID"]].assign(treated=adsl["TRTDURD"].clip(upper=182))
-stopped = days[days["treated"] < 182]
-periods = pd.concat(
-    [
-        days.assign(state="In treatment", start=0, end=days["treated"]),
-        stopped.assign(state="Discontinued", start=stopped["treated"], end=182),
-    ]
-)
 safety.plot.states(
-    periods.dropna(subset=["start", "end"]),
+    periods,
     "state",
     start="start",
     end="end",
@@ -134,7 +158,7 @@ safety.plot.states(
 ).x_axis(ticks="every 28", label="Days")
 ```
 
-The numbers below the axis are the patients who are followed at this time. They are the 100%.
+The numbers below the axis are the subjects who are followed at this time. They are the 100%.
 
 ## Parameters
 

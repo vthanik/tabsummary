@@ -3,16 +3,27 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Any, Self
+from copy import copy
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 import numpy as np
 from narwhals.stable.v2.typing import IntoDataFrame
 
 from ._ask import Ask, ask
 from ._cells import Records, _said
+from ._common_stats import check_common, stats_of
 from ._data import Data
 from ._errors import InputError, nearest, need_dictionary
-from ._groups import Level, People, levels_of, values_by_level
+from ._groups import Level, People, levels_of, unfit, values_by_level
+from ._missing import (
+    check_codes,
+    check_found,
+    columns_used,
+    note_on_codes,
+    without_codes,
+)
+from ._package_words import ColumnWord, IdWord, N, PercentWord
+from ._patterns import spread
 from ._table import (
     LABELS,
     LEVELS,
@@ -23,6 +34,9 @@ from ._table import (
 )
 
 if TYPE_CHECKING:
+    from tabreport import Report, Theme
+
+    from .plot._parts import Say
     from .plot._subjects import SubjectPlots
 
 _GROUPS = ("by", "levels", "total")
@@ -37,8 +51,14 @@ def _values(table: Data, name: str, level: Level) -> list[Any]:
 class SubjectData:
     """The subjects of a study, for its tables and figures: see `ts.subject_data`."""
 
-    _plot_theme: Any = None
-    """What ``.plot_theme()`` says, for all figures."""
+    _plot_theme: tuple[Say, ...] | None = None
+    """What ``.plot_theme()`` and ``.theme()`` say, for all figures."""
+    _figure_theme: Any = None
+    """The theme of ``.plot_theme()``. It lies on top of that of the study."""
+    _study_theme: Theme | None = None
+    """``.theme()``, for all tables, listings and figures."""
+    _call: Mapping[str, Any] | None = None
+    """All words of a figure, which name the variables that it uses."""
 
     def __init__(self, data: Data, options: Mapping[str, Any]) -> None:
         self._data, self._options = data, dict(options)
@@ -74,15 +94,18 @@ class SubjectData:
         data: IntoDataFrame | None = None,
         *,
         where: Mapping[str, Any] | None = None,
-        columns: str | Sequence[str] | bool | None = None,
+        columns: str | ColumnWord | Sequence[str | ColumnWord] | bool | None = None,
         sections: str | Sequence[str] | None = None,
         subgroups: str | Sequence[str] | None = None,
         pages: str | Sequence[str] | None = None,
         total: bool | str = False,
-        percent_of: str = "N",
+        percent_of: str | PercentWord = N,
         per_subject: Mapping[str, Any] | None = None,
+        count_stats: Any = None,
+        summary_stats: Any = None,
         levels: Mapping[str, Any] | None = None,
         labels: Mapping[str, str] | None = None,
+        missing: Mapping[str, Any] | None = None,
     ) -> Table:
         """Start a table of these subjects. The steps behind it add the rows.
 
@@ -94,15 +117,21 @@ class SubjectData:
                 Without it, the table is about the subject data themselves.
             where: Uses only these records. To count other subjects in N, write
                 ``where`` in `ts.subject_data`.
-            columns: Columns beside each other, the outer one first.
-            sections: Columns with a heading for each value above its rows.
-            subgroups: Columns of the subjects whose values repeat the rows.
-            pages: Columns with a page for each value, or for each combination.
-            total: Adds a column with all subjects: ``True``, or its heading.
+            columns: Variables beside each other, the outer one first.
+            sections: Variables with a label for each value above its rows.
+            subgroups: Variables of the subjects whose values repeat the rows.
+            pages: Variables with a page for each value, or for each combination.
+            total: Adds a column with all subjects: ``True``, or its label.
             percent_of: What 100 % is.
             per_subject: Chooses one value for each subject.
-            levels: Order, names and classes of the values of a column.
-            labels: Texts for your columns.
+            count_stats: The statistics of every ``add_count`` without ``stats=``, such
+                as ``"n (%) [events]"``. It replaces that of the subject data.
+            summary_stats: The statistics of every ``add_summary`` without ``stats=``,
+                such as ``["n", "mean (sd)"]``.
+            levels: Order, names and classes of the values of a variable.
+            labels: Texts for your variables.
+            missing: Values of these records that stand for a missing one, by variable:
+                ``{"AVAL": [999]}``. Those of the subjects stand in `ts.subject_data`.
 
         Returns:
             A `Table`. Add rows with ``.add_count()`` and ``.add_summary()``.
@@ -127,8 +156,9 @@ class SubjectData:
             "where": where, "columns": columns, "sections": sections,
             "subgroups": subgroups, "pages": pages, "total": total,
             "percent_of": percent_of, "per_subject": per_subject,
+            "count_stats": count_stats, "summary_stats": summary_stats,
         }  # fmt: skip
-        return study_table(self, data, words, levels, labels)
+        return study_table(self, data, words, levels, labels, missing)
 
     @property
     def n(self) -> int:
@@ -139,9 +169,9 @@ class SubjectData:
         return self._people.count
 
     def __counts__(self, columns: Mapping[str, Any]) -> int:
-        """N for a heading of a finished table: ``tr.Report(...)`` with ``n=safety``.
+        """N for a label of a finished table: ``tr.Report(...)`` with ``n=safety``.
 
-        ``columns``: the heading, with the name ``"by"``, and the values of the page.
+        ``columns``: the label, with the name ``"by"``, and the values of the page.
         """
         own, people = self._options, self._people
         records = Records(
@@ -184,7 +214,8 @@ class SubjectData:
                 "levels": levels,
             },
         )
-        new._plot_theme = self._plot_theme
+        new._plot_theme, new._call = self._plot_theme, self._call
+        new._study_theme = self._study_theme
         new._known = {**self._known, **known}
         return new
 
@@ -201,12 +232,19 @@ class SubjectData:
             people.table.other = self._data
         return people
 
+    def _called(self, words: Mapping[str, Any]) -> SubjectData:
+        """The same subjects, for a figure with these words."""
+        new = copy(self)
+        new._call = words
+        return new
+
     def _question(self, name: str, data: Any, said: Mapping[str, Any]) -> Ask:
         """The data, the subjects and the groups of a figure.
 
         ``said``: the words of the call, without those that say nothing.
         """
         options = dict(said)
+        codes = self._options["missing"]
         where, id = options.pop("where", None), options.pop("id", None)
         own = {k: options.pop(k) for k in _GROUPS if k in options}
         if not own.get("levels", True):  # None and {} say nothing new
@@ -234,7 +272,7 @@ class SubjectData:
             table = people.table
         else:
             self._need_id(name)
-            table = Data(data)
+            table = without_codes(Data(data), codes)
             table.labels = {
                 **self._data.labels, **table.labels,
                 **(self._options["labels"] or {}), **(labels or {}),
@@ -244,27 +282,34 @@ class SubjectData:
             table = table.chosen(where)
             people = self._groups_of(own, None) if own else self._people
             people = people.named(labels) if labels else people
+        if table.emptied:
+            used = columns_used(name, table, self._call, self._options["where"],
+                                people.by)  # fmt: skip
+            same, people, table = table is people.table, copy(people), copy(table)
+            table.emptied = {one: table.emptied[one] for one in used}
+            people.table = table if same else people.table
+            people.notes = [*people.notes, *note_on_codes(table)]
         return ask(name, table, people, id=id, levels=levels, **options)
 
     def _need_id(self, name: str) -> None:
         """Records of another data frame need a subject."""
         if self._people.id is None:
             raise InputError(
-                f'{name}(): the subject data have id="row", so nobody knows whose '
-                "records these are. Name the column with the subject in "
+                f"{name}(): the subject data have id=ts.ROW, so nobody knows whose "
+                "records these are. Name the variable with the subject in "
                 'ts.subject_data(), id="id". Both data frames must have it.'
             )
 
     def _check_names(
         self, table: Data, id: Any, own: Mapping[str, Any], where: Any
     ) -> None:
-        """A column can be in the other of the two tables. Then say so."""
+        """A variable can be in the other of the two tables. Then say so."""
         subject = self._options["id"]
         if id is None and subject not in table.names:
             raise InputError(
-                f"id=: this table has no column {subject!r}. If the subject has "
+                f"id=: this table has no variable {subject!r}. If the subject has "
                 'another name here, write it: id="...". '
-                + nearest(subject, table.names, "The columns are")
+                + nearest(subject, table.names, "The variables are")
             )
         by = own.get("by") or ()
         for name in [by] if isinstance(by, str) else by:
@@ -272,7 +317,7 @@ class SubjectData:
                 raise InputError(
                     f"by=: {name!r} is only in this table. The groups come from the "
                     "table of the subjects, so that subjects without a row here count "
-                    f"too. Name a column of that table, or add {name!r} to it, with "
+                    f"too. Name a variable of that table, or add {name!r} to it, with "
                     "one value for each subject. If a subject had several, as in a "
                     "crossover study, give ts.subject_data() one row for each subject "
                     f"and {name!r}, with crossover=True."
@@ -280,7 +325,7 @@ class SubjectData:
         for name in where if isinstance(where, Mapping) else ():
             if name in self._data.names and name not in table.names:
                 raise InputError(
-                    f"where=: {name!r} is a column of the subjects, and this where= "
+                    f"where=: {name!r} is a variable of the subjects, and this where= "
                     "picks rows of the other table. To pick subjects, write it in "
                     f"ts.subject_data(..., where={{{name!r}: {where[name]!r}}})."
                 )
@@ -292,20 +337,144 @@ class SubjectData:
 
         return SubjectPlots(self)
 
-    def plot_theme(self, theme: Any) -> Self:
-        """Give all figures of the study one look.
+    @known_words
+    def listing(
+        self,
+        data: IntoDataFrame | None = None,
+        *,
+        columns: str | Sequence[str | Sequence[str]] | None = None,
+        where: Mapping[str, Any] | None = None,
+        sections: str | Sequence[str | Sequence[str]] | None = None,
+        pages: str | Sequence[str] | None = None,
+        levels: Mapping[str, Any] | None = None,
+        labels: Mapping[str, str] | None = None,
+    ) -> Report:
+        """List the records of these subjects, one line for each. Nothing is counted.
+
+        Each record is joined with the data of its subject, so a variable can come from
+        both. The names of the variables and the values print as in ``.table()``. Pages
+        and sections stand in the order of their values, or in that of ``levels=``,
+        and an empty value comes last. Within them the lines keep the order of your
+        data.
+
+        Records of subjects that ``where=`` of ``ts.subject_data`` leaves out do not
+        print, and a footnote counts them. Decimals print as the data have them, so
+        round a calculated variable first.
+
+        Args:
+            data: Records such as adverse events, joined through ``id``. Without it,
+                the listing has one line for each row of the subject data.
+            columns: The columns that print, from left to right. A list in the list is
+                one column with several variables below each other:
+                ``[["class", "term"], "day"]``.
+            where: Prints only these records, ``{"AESER": "Y"}``. Here a variable of the
+                subjects works too, because a listing has no N.
+            sections: Variables whose values print once, each in a column of its own at
+                the left. A list in the list is one column, as in ``columns=``. For a
+                line above the rows add
+                ``.section_labels(own_column=False)``.
+            pages: Variables with a page for each value, or for each combination.
+            levels: Order and names of the values of a variable, as in ``.table()``.
+            labels: Texts for your variables.
+
+        Returns:
+            A ``tabreport.Report``. It has the steps for the title, the footnotes and
+            the look, and ``.save()``.
+
+        Raises:
+            InputError: A variable does not exist, or stands in two places.
+
+        Examples:
+            >>> import pandas as pd, tabsummary as ts
+            >>> people = pd.DataFrame({"id": [1, 2], "age": [54, 61]})
+            >>> events = pd.DataFrame({
+            ...     "id": [1, 1, 2], "term": ["Rash", "Cough", "Rash"],
+            ...     "serious": ["N", "Y", "Y"],
+            ... })
+            >>> study = ts.subject_data(people, id="id", labels={"age": "Age"})
+            >>> study.listing(
+            ...     events, columns=["id", "age", "term"], where={"serious": "Y"})
+            ──────────────
+            id  Age  term
+            ──────────────
+            1   54   Cough
+            2   61   Rash
+            ──────────────
+        """
+        from ._listing import listing
+
+        if data is not None:
+            self._need_id("listing")
+        places = {"columns": columns, "sections": sections, "pages": pages}
+        return listing(self, data, places, where, levels, labels)
+
+    def theme(self, theme: Theme | Literal["clinical", "journal"]) -> Self:
+        """Give all tables, listings and figures of the study one look.
+
+        Write it once, in place of ``.theme(ours)`` behind each table. What a table
+        does not have is skipped, such as the decimals of a mean.
+
+        Args:
+            theme: ``"clinical"``, ``"journal"``, or a ``tabreport.Theme`` with your
+                fonts, decimals, footnotes and names of statistics. ``.theme()`` and
+                the other steps of a table or a figure lie on top of it. A figure
+                prints its footnotes too, and its page header only in a report,
+                ``tr.Report(figure)``. A second ``.theme()`` of the study replaces the
+                first one.
+
+        Returns:
+            The same subjects, with this look.
+
+        Raises:
+            InputError: The theme names a statistic that does not exist, or nearly the
+                name of a treatment.
+
+        Examples:
+            >>> import pandas as pd, tabreport as tr, tabsummary as ts
+            >>> people = pd.DataFrame({"arm": ["A", "A", "B"], "age": [61, 70, 58]})
+            >>> ours = tr.Theme().precision(mean=".2f").add_footnote("Draft.")
+            >>> study = ts.subject_data(people, id=ts.ROW, by="arm").theme(ours)
+            >>> study.table().add_summary("age", stats="mean")
+            ─────────────────
+                   A      B
+                 (N=2)  (N=1)
+                 Mean   Mean
+            ─────────────────
+            age  65.50  58.00
+            ─────────────────
+            Draft.
+        """
+        from ._study_theme import checked
+        from .plot._theme import of_the_study
+
+        names = self._treatments
+        ours = checked(theme, stats_of(self._options), names, self._data.names)
+        own = self._figure_theme
+        said, below = (ours, None) if own is None else (own, ours)
+        look = of_the_study(self._plot_theme or (), said, None, names, below)
+        return self._copy(_study_theme=ours, _plot_theme=look)
+
+    def plot_theme(
+        self, theme: Any = None, *, colors: Mapping[str, str] | None = None
+    ) -> Self:
+        """Give all figures of the study one look, and each treatment its color.
+
+        It lies on top of ``.theme()``, in any order of the two.
 
         Args:
             theme: As in ``.theme(...)`` of a figure: ``"clinical"``, ``"journal"`` or
                 a theme of your own. What a figure itself says lies on top, and its own
                 ``.theme(...)`` takes the place of this one.
+            colors: A color for each treatment,
+                ``colors={"Placebo": "gray", "Drug": "#1D4E9E"}``. A figure without one
+                of them leaves it out. A treatment that you do not name keeps its color.
 
         Returns:
             The same subjects. Their figures, and the figures of their tables, have
             this look.
 
         Raises:
-            InputError: There is no such theme.
+            InputError: There is no such theme, treatment or color.
 
         Examples:
             >>> import pandas as pd, tabsummary as ts
@@ -313,13 +482,22 @@ class SubjectData:
             >>> study = ts.subject_data(people, id="id").plot_theme("journal")
             >>> plot = study.plot.boxplot("age")
         """
-        from .plot._theme import says_of
+        from .plot._theme import of_the_study
 
-        # A wrong theme is an error here, not in each figure.
-        says_of(theme, "plot_theme()")
+        names = self._treatments
+        ours = self._study_theme
+        look = of_the_study(self._plot_theme or (), theme, colors, names, ours)
+        own = self._figure_theme if theme is None else theme
+        return self._copy(_plot_theme=look, _figure_theme=own)
+
+    @property
+    def _treatments(self) -> list[str]:
+        people = self._people
+        return [", ".join(g.names) for g in people.groups] if people.by else []
+
+    def _copy(self, **changes: Any) -> Self:
         new = object.__new__(type(self))
-        new.__dict__.update(self.__dict__)
-        new._plot_theme = theme
+        new.__dict__.update(self.__dict__ | changes)
         return new
 
     def __repr__(self) -> str:
@@ -334,11 +512,14 @@ class SubjectData:
 def subject_data(
     data: IntoDataFrame,
     *,
-    id: str,
+    id: str | IdWord,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
     levels: Mapping[str, Any] | None = None,
     labels: Mapping[str, str] | None = None,
+    count_stats: Any = None,
+    summary_stats: Any = None,
+    missing: Mapping[str, Any] | None = None,
     crossover: bool = False,
 ) -> SubjectData:
     """Define the subjects of a study once, for all of its tables and figures.
@@ -351,24 +532,34 @@ def subject_data(
             contain every subject of the study, also those without an event or a visit,
             because N and the percentages are based on it. Two rows for the same subject
             raise an error.
-        id: Column that identifies the subject, for example ``id="USUBJID"``. The other
-            data frames are joined on this column. ``"row"`` if each row is one person
-            and there is no other data frame.
-        by: Column that defines the groups, for example the treatment. Each of its
-            values becomes a column of the table, with N in the heading.
+        id: Variable that identifies the subject, for example ``id="USUBJID"``. The
+            other data frames are joined on this variable. ``ts.ROW`` if each row is one
+            person and there is no other data frame.
+        by: Variable that defines the groups, for example the treatment. Each of its
+            values becomes a column of the table, with N in its label.
         where: Selects the subjects, for example the safety population, with
             ``where={"SAFFL": "Y"}``. Only these subjects count in N, and only their
             events and visits are used.
-        levels: Order and names of the values of a column, for the groups and for every
-            other column of the subjects. For example
+        levels: Order and names of the values of a variable, for the groups and for
+            every other variable of the subjects. For example
             ``{"TRT01A": ["Placebo", "Low Dose", "High Dose"]}``. The name of another
-            column sorts by it: ``{"TRT01A": "TRT01AN"}``. A class of several values can
-            stand beside them:
+            variable sorts by it: ``{"TRT01A": "TRT01AN"}``. A class of several values
+            can stand beside them:
             ``{"DOSE": {"Low": "Low", "High": "High", "Any": ["Low", "High"]}}``.
-        labels: Labels for your columns, for example ``labels={"AGE": "Age (years)"}``.
-            They apply to all tables, also to columns of events and visits. Names that a
-            table does not use are ignored. A label in the call of a table takes
-            precedence.
+        labels: Labels for your variables, for example
+            ``labels={"AGE": "Age (years)"}``. They apply to all tables, also to
+            variables of events and visits. Names that a table does not use are ignored.
+            A label in the call of a table takes precedence.
+        count_stats: The statistics of every ``add_count`` without ``stats=``, in all
+            tables: ``"n (%) [events]"``. The table can replace them, and ``stats=`` of
+            a step too.
+        summary_stats: The same for every ``add_summary``, ``["n", "mean (sd)"]``. In
+            both words, a dictionary gives a variable its own statistics:
+            ``{"AGE": "median", "*": "mean (sd)"}``.
+        missing: Values that stand for a missing one, by variable:
+            ``{"AGE": [999], "LB*": [-9]}``. A star stands for any letters. They become
+            empty before every ``where=``, in all tables and figures, and in other data
+            with the same variable. A note says how many.
         crossover: ``True`` if a subject gets several treatments. Then the data have one
             row for each subject and treatment, and a subject counts in each of them.
 
@@ -376,7 +567,7 @@ def subject_data(
         A `SubjectData` object with ``.table()``, ``.plot`` and ``.n``.
 
     Raises:
-        InputError: A column does not exist, or a subject has two rows.
+        InputError: A variable does not exist, or a subject has two rows.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -396,9 +587,17 @@ def subject_data(
     """
     need_dictionary(levels, "levels=", LEVELS)
     need_dictionary(labels, "labels=", LABELS)
-    table = Data(data, labels)
+    check_codes(missing)
+    table = without_codes(Data(data, labels), missing)
+    check_found(missing, [table])
+    common = {"count_stats": count_stats, "summary_stats": summary_stats}
+    check_common(common)
+    every = spread(levels or {}, table.names, "levels=") or levels
+    for _, text in unfit(levels, every or {}, [table]):
+        raise InputError(text)
     options = {
-        "id": person_column(table, id), "by": by, "where": where, "levels": levels,
-        "total": False, "labels": labels, "crossover": crossover,
+        "id": person_column(table, id), "by": by, "where": where, "levels": every,
+        "total": False, "labels": labels, "crossover": crossover, "missing": missing,
+        **common,
     }  # fmt: skip
     return SubjectData(table, options)

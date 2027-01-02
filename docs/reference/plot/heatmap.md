@@ -6,7 +6,7 @@
 |---|---|
 | [`plot.dots`](dots.md) | Percents of the groups, with the difference between them |
 | [`plot.bars`](bars.md) | Percent of subjects in each category, as bars |
-| [`plot.scatter`](scatter.md) | Two numeric columns against each other |
+| [`plot.scatter`](scatter.md) | Two numeric variables against each other |
 | [`correlations`](../correlations.md) | The same correlations as a table |
 | [Change a figure](../figure.md) | Colors, axes, texts and size: a method for each part |
 | [Counts and distributions](../../guide/figures/counts.md) | User guide |
@@ -25,23 +25,23 @@
     - Percentages: one row for each event or subject, for example `heatmap(adae, "AEBODSYS")` for the
       classes of adverse events. For events, all subjects are also needed, from
       [`ts.subject_data`](../subject_data.md) or `out_of`.
-    - Correlations: one row for each subject, one column for each measurement.
+    - Correlations: one row for each subject, one variable for each measurement.
 
 `value`
 :   What the cells show. It sets the type of heat map.
 
-    - A numeric column, together with `rows`: its mean in each cell.
-    - A column without `rows`: the percent of subjects with each of its values. Empty cells have the
+    - A numeric variable, together with `rows`: its mean in each cell.
+    - A variable without `rows`: the percent of subjects with each of its values. Empty cells have the
       row [`Missing`](bars.md#missing-values).
-    - A list of columns, for example `["AGE", "WEIGHT", "BMI"]`: their pairwise correlations.
+    - A list of variables, for example `["AGE", "WEIGHT", "BMI"]`: their pairwise correlations.
       `.numbers` also contains the p-value and the 95% confidence interval of each correlation.
 
 `rows`
-:   Column that defines the rows of a heat map of means: `rows="PARAM"`. The order comes from the
+:   Variable that defines the rows of a heat map of means: `rows="PARAM"`. The order comes from the
     data or from `levels`.
 
 `columns`
-:   Column that defines the columns of a heat map of means: `columns="AVISIT"`. Default: the groups
+:   Variable that defines the columns of a heat map of means: `columns="AVISIT"`. Default: the groups
     in `by`. With `columns`, a cell contains all groups together. For one heat map for each group,
     add `panels`.
 
@@ -60,12 +60,14 @@
 :   Order of the rows of a heat map of percentages. For means, use `levels`, which always takes
     precedence.
 
-    - `"subjects"`: most subjects first. This is the default.
-    - `"events"`: most rows first.
-    - `"alphabet"`: alphabetical.
+    - `ts.FREQUENCY`: most subjects first. This is the default.
+    - `ts.EVENTS`: most rows first.
+    - `ts.ALPHABET`: alphabetical.
     - The name of one of your groups, for example `"Placebo"`: the highest percent in this group first.
-    - The name of a numeric column of your data: the smallest value first.
-    - A list of these, for example `["Placebo", "alphabet"]`: the second rule breaks ties of the first.
+    - The name of a numeric variable of your data: the smallest value first.
+    - A list of these, for example `["Placebo", ts.ALPHABET]`: the second rule breaks ties of the first.
+
+    `ts.FREQUENCY` counts subjects, `ts.EVENTS` counts all events.
 
 `ascending`
 :   Direction of `sort`, as in pandas. By default, each value of `sort` has the direction described
@@ -112,9 +114,9 @@ safety = ts.subject_data(
 )
 ```
 
-### Percent of subjects
+### `value=`: the percent of subjects
 
-One column with events is enough. Each cell shows the percent of subjects in the group with the
+One variable with events is enough. Each cell shows the percent of subjects in the group with the
 event. `value` is the second parameter, so its name can be left out, as in the next examples.
 
 ```python
@@ -172,7 +174,7 @@ ts.plot.heatmap(
 )
 ```
 
-### `stat="median"`: the median
+### `stat=`: the median
 
 The default is `"mean"`. The median is less affected by single high values.
 
@@ -187,9 +189,9 @@ safety.plot.heatmap(
 )
 ```
 
-### Correlations: which columns go together?
+### Correlations: which variables go together?
 
-A list of columns shows their correlations. 1 is a perfect positive relation, -1 a perfect
+A list of variables shows their correlations. 1 is a perfect positive relation, -1 a perfect
 negative one, and 0 no linear relation. Each cell uses all subjects with both values, so the
 number of subjects can differ between the cells. The note gives the range.
 
@@ -205,7 +207,7 @@ ts.plot.heatmap(liver, values)
 ts.plot.heatmap(liver, values).numbers.query("row != column")
 ```
 
-The names come from the columns. `labels` writes them out:
+The names come from the variables. `labels` writes them out:
 
 ```python
 ts.plot.heatmap(
@@ -240,10 +242,10 @@ safety.plot.heatmap(adae, "AEDECOD", at_least=12)
 
 ### `sort=`: sort the rows
 
-The default is `"subjects"`, the number of subjects. `"alphabet"` sorts by name:
+The default is `ts.FREQUENCY`, the number of subjects. `ts.ALPHABET` sorts by name:
 
 ```python
-safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="alphabet")
+safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort=ts.ALPHABET)
 ```
 
 The name of a group sorts by this group:
@@ -252,10 +254,12 @@ The name of a group sorts by this group:
 safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="Placebo")
 ```
 
-`ascending=True` puts the smallest number at the top:
+### `ascending=`: turn the order around
+
+`ascending=True` puts the smallest first:
 
 ```python
-safety.plot.heatmap(adae, "AEDECOD", at_least=12, sort="Placebo", ascending=True)
+safety.plot.heatmap(adae, "AEDECOD", at_least=12, ascending=True)
 ```
 
 ### `per_page=`: several pictures
@@ -331,10 +335,10 @@ safety.plot.heatmap(adlb, "PCHG", columns="AVISIT")
 `sort` and `at_least` are for percentages:
 
 ```{.python .error}
-safety.plot.heatmap(adlb, "PCHG", rows="PARAM", sort="alphabet")
+safety.plot.heatmap(adlb, "PCHG", rows="PARAM", sort=ts.ALPHABET)
 ```
 
-A list needs at least two columns:
+A list needs at least two variables:
 
 ```{.python .error}
 ts.plot.heatmap(liver, ["bilirubin"])

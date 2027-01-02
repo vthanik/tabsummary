@@ -21,17 +21,17 @@
     times are in the data frame of the subjects.
 
 `time`
-:   Column with the time to the first event of any type, or to the last contact for subjects without
+:   Variable with the time to the first event of any type, or to the last contact for subjects without
     an event. A subject without a time is excluded, and a note counts them. A negative time raises an
     error.
 
-    - One column, for example `time="days"`. The axis shows the label of the column.
+    - One variable, for example `time="days"`. The axis shows the label of the variable.
     - A dictionary with your own label, for example `time={"days": "Days since the start"}`.
 
 `event`
 :   Condition that defines the event of interest. All other events belong in `competing`.
 
-    - A column and its value, for example `event={"outcome": "died"}`. The axis is labeled `With the
+    - A variable and its value, for example `event={"outcome": "died"}`. The axis is labeled `With the
       event (%)`.
     - The same with your own name, for example `event={"Death": {"outcome": "died"}}`. The axis is
       labeled `Death (%)`.
@@ -45,12 +45,12 @@
     - Several values, combined into one competing event, for example `competing={"DCSREAS": ["Death",
       "Lost to follow-up"]}`.
     - The same with your own name, for example `competing={"Transplant": {"outcome": "transplant"}}`. A
-      note then names the competing event. Give each event its own name if they are in different columns.
+      note then names the competing event. Give each event its own name if they are in different variables.
 
 `at`
 :   Time, or list of times, at which the figure prints the cumulative incidence with its interval, for
     example `at=12` or `at=[12, 24]`. The times are in the unit of the axis, so in months with
-    `show_in="months"`. `at` needs `time_unit`. Where no subject was followed for that long, it prints
+    `show_in="months"`. `at` needs `time_unit`. A group in which nobody was followed for that long shows
     `NE`. More than four times have no room beside the names: a warning says how to choose some of them.
 
 `competing_curves`
@@ -58,14 +58,14 @@
     the color of the group.
 
 `empty`
-:   Meaning of an empty cell in the columns of `event` and `competing`. Such a subject is censored,
+:   Meaning of an empty cell in the variables of `event` and `competing`. Such a subject is censored,
     and a note counts them. `"no"` confirms that no event occurred, for example for an empty reason
     for discontinuation, and removes the note.
 
 `time_unit`
 :   Unit of the time in the data: `"days"`, `"weeks"`, `"months"` or `"years"`. It labels the axis
     and sets suitable ticks, such as every 6 months. Default: the axis shows the label of the
-    column.
+    variable.
 
 `show_in`
 :   Unit to convert the times to, for example `time_unit="days", show_in="months"`. Requires
@@ -92,8 +92,10 @@ liver = pd.read_csv("data/liver.csv")
 adsl = pd.read_csv("data/adsl.csv")
 ```
 
-### `event=` and `competing=`: event and competing event
+### `time=`, `event=` and `competing=`: event and competing event
 
+`time` is the variable with the time, `event` the condition for the event, and `competing` the one for the
+competing event. Here, the event is the death.
 A subject with a transplant can no longer die with the original liver, so the transplant is a
 competing event. All other subjects were alive when last seen and are censored:
 
@@ -114,7 +116,22 @@ transplant = {"Transplant": {"outcome": "transplant"}}
 ts.plot.cumulative_incidence(liver, time="days", event=death, competing=transplant)
 ```
 
-### `time_unit=` and `show_in=`: convert days to years
+### `time_unit=` and `show_in=`: another unit of time
+
+`time_unit` is the unit in the data, and `show_in` the one in the figure:
+
+```python
+ts.plot.cumulative_incidence(
+    liver,
+    time="days",
+    event=death,
+    competing=transplant,
+    time_unit="days",
+    show_in="years",
+)
+```
+
+The next examples use the same words, so they stand in a dictionary once:
 
 ```python
 waiting = {
@@ -247,7 +264,7 @@ arms.axis_table("at risk (events)")
 ### `.add_stats()`: which results are printed
 
 Possible names are `"events"`, `"competing"` and `"p-value"`, after a comparison also `"hazard ratio"`, and with
-`at=[2, 5]` also `"at 2"` and `"at 5"`, in the order that you want. A dictionary sets your own headings:
+`at=[2, 5]` also `"at 2"` and `"at 5"`, in the order that you want. A dictionary sets your own labels:
 
 ```python
 stopped.add_stats({"events": "Adverse event / N", "competing": "Other reason"})

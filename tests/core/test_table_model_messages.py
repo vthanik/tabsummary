@@ -40,6 +40,40 @@ def test_a_reference_that_is_not_there(wanted: str, said: str) -> None:
     )
 
 
+def test_a_reference_without_subjects() -> None:
+    """The value exists, so a message may not say that the column has no such one."""
+    died = {"event": {"died": 1}, "reference": {"arm": "Placebo", "sex": "F"}}
+    levels = {"arm": ["Mid", "Placebo", "Drug"]}
+    made = ts.table(PEOPLE, id="id", levels=levels)
+    words = {**died, "reference": {"arm": "Mid", "sex": "F"}, **CLASSES}
+    assert said_by(lambda: made.add_model("logistic", **words)).endswith(
+        "reference=: no subject has 'Mid' in arm, so it cannot be the reference. "
+        "Write one of these: 'Placebo', 'Drug'."
+    )
+    gone = PEOPLE[~((PEOPLE["sex"] == "F") & (PEOPLE["arm"] == "Placebo"))]
+    made = ts.table(gone, id="id", sections="sex").add_model(
+        "logistic", event={"died": 1}, predictors="arm", reference={"arm": "Placebo"}
+    )
+    said = said_by(lambda: made)
+    assert "for F: reference=: no subject has 'Placebo' in arm, so" in said
+    assert said.endswith("Write one of these: 'Drug'.")
+    weighed = PEOPLE.assign(weight=PEOPLE["weight"].where(PEOPLE["arm"] != "Placebo"))
+    words = {"predictors": ["arm", "weight"], "reference": {"arm": "Placebo"}}
+    made = ts.table(weighed, id="id")
+    said = said_by(lambda: made.add_model("logistic", event={"died": 1}, **words))
+    assert "'Placebo'} has no complete row: each has an empty cell" in said
+
+
+def test_a_reference_that_is_empty_for_one_sex_stays_the_reference() -> None:
+    """No woman has Placebo: the others are not estimable, and it prints its word."""
+    gone = PEOPLE[~((PEOPLE["sex"] == "F") & (PEOPLE["arm"] == "Placebo"))]
+    words = {"predictors": "arm*sex", "reference": {"arm": "Placebo", "sex": "F"}}
+    table = ts.table(gone, id="id").add_model("linear", value="weight", **words)
+    below = row(only_page(table), "Placebo")
+    assert below == ["0", "reference", ""]
+    assert row(only_page(table), "Drug")[1:] == ["NE", "NE"]
+
+
 def test_a_value_has_one_class_in_a_model() -> None:
     levels = {"grade": {"A to C": ["A", "B", "C"], "B or C": ["B", "C"]}}
     made = ts.table(PEOPLE, id="id", levels=levels).add_model(
@@ -97,3 +131,20 @@ def test_an_ordinal_value_needs_its_order() -> None:
     words = {"predictors": ["arm"], "classes": ["arm"], "reference": {"arm": "Placebo"}}
     said = said_by(lambda: made.add_model("ordinal", value="race", **words))
     assert "say the order of race from low to high, for example levels=" in said
+
+
+def test_a_model_keeps_no_copy_of_the_data(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Of a large study each model kept its matrix until the table was gone."""
+    from tabsummary import _add_model
+
+    seen = []
+    usual = _add_model.known
+    monkeypatch.setattr(
+        _add_model, "known", lambda ask: seen.append((usual(ask), ask)) or seen[-1][0]
+    )
+    words = {"predictors": "arm", "reference": {"arm": "Placebo"}}
+    table = ts.table(PEOPLE, id="id").add_model("linear", value="weight", **words)
+    assert only_page(table).rows
+    (one, asked) = seen[0]
+    assert not {"full", "_basis"} & {*vars(one.fit._design)}
+    assert not _add_model.read(asked).columns

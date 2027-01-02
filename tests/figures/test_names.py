@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import re
 import xml.etree.ElementTree as ET
 
@@ -13,7 +14,7 @@ from looking import texts
 import tabsummary as ts
 from tabsummary import InputError
 from tabsummary.plot._callouts import _places
-from tabsummary.plot._nouns import NOUNS, SAYS
+from tabsummary.plot._nouns import COLORS, NOUNS, SAYS
 from tabsummary.plot._parts import PARTS, parts_of
 
 AREAS = ("graph_area", "layout_area", "cell", "plot_area", "data_area", "gutter")
@@ -157,6 +158,23 @@ def test_a_rule_of_the_drawing_does_not_reach_the_page_around_it():
     for rule in re.findall(r"([^{}]+)\{", plain):
         for one in rule.split(","):
             assert ".ts-" in one, one
+
+
+def test_the_bar_has_the_line_to_copy_and_the_words_stand_below():
+    """A long list of words would make the bar as high as the window."""
+    names = curves().show(names=True)
+    page = names._repr_html_()
+    assert '<div class="ts-parts-words">' in page
+    bar, words = page.split('<div class="ts-parts-about"')[1].split(
+        '<div class="ts-parts-words">'
+    )
+    assert "<dl>" not in bar and "<button" not in words
+    for item in names._items:
+        line = html.escape(f"plot = plot.{item.code}", quote=False)
+        assert (f"<code>{line}</code>" in bar) == bool(item.code), item.key
+        assert (f'<section data-key="{item.key}"' in words) == bool(item.words)
+    (style,) = re.findall(r"<style>(.*?)</style>", page, flags=re.S)
+    assert "pre-wrap" not in style and "anywhere" not in style
 
 
 def test_names_with_signs_of_html_stay_text():
@@ -476,3 +494,60 @@ def test_the_printed_names_come_in_two_groups_with_short_lines():
     assert "  .border" in hidden
     assert max(map(len, text.splitlines())) <= 88
     assert "``" not in text
+
+
+def test_the_keys_keep_the_figure_in_view() -> None:
+    """Only the rules for it: no test of this package has a browser.
+
+    The list for the keys is hidden. At the top of the page, and not below the figure,
+    it takes the page there when it gets the focus. Then the chosen name is scrolled to.
+    """
+    page = ts.plot.boxplot(PEOPLE, "weight").show(names=True)._repr_html_()
+    keys, narrow = re.findall(r"\.ts-parts-keys \{([^}]*)\}", page)
+    assert "position: static" in narrow
+    assert {"position: absolute", "top: 0"} <= {s.strip() for s in keys.split(";")}
+    assert page.count('if (input.matches(":focus-visible")) reveal();') == 2
+
+
+def test_each_name_has_the_color_of_its_part(tmp_path):
+    """All names were blue, as the first group, so a line to a name looked like data."""
+    shown = curves().show(names=True)
+    page = shown._repr_html_()
+    shown.save(tmp_path / "names.svg")
+    file = (tmp_path / "names.svg").read_text("utf-8")
+    keys = {*re.findall(r'class="ts-name(?: ts-place)?" data-key="(\w+)"', page)}
+    assert {"lines", "grid", "axis_lines"} <= keys
+    for key in keys:
+        color = COLORS[key]
+        assert f'.ts-name[data-key="{key}"]{{--main:light-dark({color},' in page, key
+        assert f'[data-key="{key}"] circle {{ fill: {color}; }}' in file, key
+
+
+def test_every_part_has_a_color():
+    assert {*NOUNS} == {*COLORS}
+
+
+def css(name):
+    from importlib.resources import files
+
+    return (files("tabsummary.plot") / name).read_text("utf-8")
+
+
+def test_on_a_narrow_page_the_names_stand_in_a_list():
+    """The figure is so small there that nobody can read the names beside it."""
+    narrow = css("parts.css").partition("@container (max-width: 35rem) {")[2]
+    (rule,) = re.findall(r"\.ts-parts\[data-on\] \.ts-parts-keys \{([^}]*)\}", narrow)
+    said = {*(one.strip() for one in rule.split(";"))}
+    for one in ("position: static", "width: auto", "height: auto", "clip-path: none"):
+        assert one in said
+    shown = FIGURES["boxplot"]().show(names=True)._repr_html_()
+    assert shown.index("<figure") < shown.index("ts-parts-keys>")
+
+
+def test_a_choice_is_read_aloud_and_a_tap_does_not_move_the_page():
+    shown = FIGURES["boxplot"]().show(names=True)._repr_html_()
+    assert '<div class="ts-parts-about" aria-live="polite">' in shown
+    script = css("parts.js")
+    change = script[script.index('"change", () => {') :].partition("});")[0]
+    assert 'if (input.matches(":focus-visible")) reveal();' in change
+    assert "scroll-margin-block: 12rem" in css("parts.css")

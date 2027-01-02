@@ -21,7 +21,7 @@ trials["ratio"] = [one.estimate for one in ratios]
 trials["low"] = [one.conf_low for one in ratios]
 trials["high"] = [one.conf_high for one in ratios]
 (
-    ts.table(columns="statistics")
+    ts.table(columns=ts.STATS)
     .add_numbers(
         trials,
         rows="study",
@@ -35,6 +35,7 @@ trials["high"] = [one.conf_high for one in ratios]
         "n/N = subjects with tuberculosis / all subjects. "
         "95% CI: normal approximation on the log scale."
     )
+    .theme("journal")
     .title("Table 17", "Trials of a vaccine against tuberculosis")
     .save(
         "review-studies.pdf",

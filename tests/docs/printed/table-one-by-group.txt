@@ -1,0 +1,20 @@
+Table 1. Patients in intensive care, by death in hospital
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                      Standardized difference
+                                            Survived               Died             All patients               Died
+                              Missing        (N=864)              (N=136)             (N=1000)            minus Survived       p-value
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Age (years), median [Q1, Q3]      0      66.0 [52.5, 78.0]    75.0 [62.0, 83.0]    68.0 [53.0, 79.0]                           <0.001
+SysABP (mmHg), mean (SD)        291    115.36 (38.34)       107.57 (49.43)       114.25 (40.16)                -0.18            0.13
+Height (cm), mean (SD)          475    170.33 (23.22)       168.51 (11.31)       170.09 (22.06)                -0.10            0.30
+Weight (kg), mean (SD)          302     83.04 (23.58)        82.29 (25.40)        82.93 (23.83)                -0.03            0.78
+ICU type, n (%)                   0                                                                                            <0.001
+  CCU                                     137 (15.86)           25 (18.38)          162 (16.20)                 0.07
+  CSRU                                    194 (22.45)            8 (5.88)           202 (20.20)                -0.49
+  MICU                                    318 (36.81)           62 (45.59)          380 (38.00)                 0.18
+  SICU                                    215 (24.88)           41 (30.15)          256 (25.60)                 0.12
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Standardized difference: difference in means or proportions divided by the pooled SD.
+p-value: Wilcoxon rank sum test for Age (years).
+p-value: Welch t test for SysABP (mmHg), Height (cm) and Weight (kg).
+p-value: chi-square test for ICU type.

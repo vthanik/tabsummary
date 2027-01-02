@@ -114,5 +114,5 @@ BILI  Week 8   Grade 0         53  52 ( 98.1)  1 (  1.9)  0           0        0
                Grade 2          1   0          1 (100)    0           0        0        0
                Any grade       30  27 ( 90.0)  3 ( 10.0)  0           0        0        0
 ────────────────────────────────────────────────────────────────────────────────────────────
-Percentages: 100 % is the subjects with a record of the same Baseline grade.
+Percentages: 100 % is the subjects with a record of the same Test, Visit and Baseline grade.
 ALT = alanine aminotransferase. BILI = total bilirubin.

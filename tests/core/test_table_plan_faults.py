@@ -30,19 +30,22 @@ import tabsummary as ts
 
 def test_two_different_100_percent_in_one_column_are_both_seen():
     table = (
-        safety().table().add_count("sex").add_count("race", percent_of="non-missing")
+        safety()
+        .table(count_stats="n/N (%)")
+        .add_count("sex")
+        .add_count("race", percent_of=ts.NON_MISSING)
     )
     page = only_page(table)
-    assert cell(page, "F", "Placebo") == "2/4 (50.0)"  # each says its 100 %
+    assert cell(page, "F", "Placebo") == "2/4 (50.0)"  # as written
     assert cell(page, "White", "Placebo") == "2/3 (66.7)"
 
 
 def test_subjects_without_events_are_in_n():
-    page = only_page(safety().table(EVENTS).add_count(label="Any"))
+    page = only_page(safety().table(EVENTS).add_count(rows="Any"))
     assert n_of(page)["Drug"] == 5  # S09 too
     assert cell(page, "Any", "Drug") == "4 (80.0)"
     adae, adsl = pilot("adae"), pilot("adsl")
-    page = only_page(pilot_safety().table(adae).add_count(label="Any"))
+    page = only_page(pilot_safety().table(adae).add_count(rows="Any"))
     ill = adsl[adsl["USUBJID"].isin(adae["USUBJID"])]["TRT01A"].value_counts()
     assert sum(ill) < sum(n_of(page).values()) == 254
     for arm, n in n_of(page).items():
@@ -67,10 +70,10 @@ def test_the_grade_columns_add_up_to_the_subjects_with_an_event():
     adsl, adae = pilot("cancer_adsl"), pilot("cancer_adae")
     subjects = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
     ask = {"columns": ["TRT01P", "AETOXGR"]}
-    stops(lambda: subjects.table(adae, **ask).add_count(label="Any"), "AETOXGR",
+    stops(lambda: subjects.table(adae, **ask).add_count(rows="Any"), "AETOXGR",
           "per_subject")  # fmt: skip
     table = subjects.table(adae, **ask, per_subject={"AETOXGR": "highest"})
-    page = only_page(table.add_count(label="Any", stats="n"))
+    page = only_page(table.add_count(rows="Any", stats="n"))
     sums = {"Chemotherapy": 0, "New drug": 0}
     for column, text in zip(page.columns, row(page, "Any"), strict=True):
         sums[column[0].split("\n")[0]] += int(text)
@@ -85,11 +88,11 @@ def test_the_highest_of_a_text_is_not_that_of_the_alphabet():
     stops(
         lambda: safety()
         .table(events, per_subject={"size": "highest"})
-        .add_count(label="High", where={"size": "High"}),
+        .add_count(rows="High", where={"size": "High"}),
         "size", "order",
     )  # fmt: skip
     table = safety().table(events, per_subject={"size": list(SIZE.values())})
-    page = only_page(table.add_count(label="High", where={"size": "High"}))
+    page = only_page(table.add_count(rows="High", where={"size": "High"}))
     assert row(page, "High") == ["1 (25.0)", "1 (20.0)"]  # S01 | S06
 
 
@@ -155,7 +158,7 @@ def test_a_value_0_stays_the_name_of_its_row():
 
 def test_a_subject_without_a_page_value_is_on_no_other_page():
     """``race`` of S04 is not known: the pages still hold all nine subjects."""
-    table = safety().table(EVENTS, pages="race").add_count(label="Any")
+    table = safety().table(EVENTS, pages="race").add_count(rows="Any")
     assert sum(sum(n_of(page).values()) for page in table.pages) == 9
 
 

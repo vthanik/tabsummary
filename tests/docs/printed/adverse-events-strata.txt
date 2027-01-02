@@ -1,0 +1,29 @@
+                                Table 14.3.1.56
+           Common adverse events, with a stratified risk difference
+                               Safety population
+───────────────────────────────────────────────────────────────────────────────
+                                    New drug   Chemotherapy       New drug
+                                     (N=80)       (N=80)     minus Chemotherapy
+Preferred term                        n (%)       n (%)           (95% CI)
+───────────────────────────────────────────────────────────────────────────────
+Any adverse event                   75 (93.8)   71 (88.8)     5.4 ( -3.3, 14.2)
+
+Diarrhoea                           29 (36.3)   14 (17.5)    18.0 (  4.7, 31.3)
+Fatigue                             29 (36.3)   22 (27.5)     8.8 ( -5.6, 23.2)
+Nausea                              26 (32.5)   23 (28.8)     3.2 (-11.1, 17.4)
+Anaemia                             18 (22.5)   17 (21.3)     1.4 (-11.4, 14.2)
+Neutropenia                         16 (20.0)   12 (15.0)     4.8 ( -6.9, 16.6)
+Vomiting                            14 (17.5)   14 (17.5)     0.2 (-11.6, 12.0)
+Pruritus                            11 (13.8)    5 ( 6.3)     7.5 ( -1.7, 16.8)
+Pyrexia                              9 (11.3)   12 (15.0)    -4.0 (-14.4,  6.4)
+Dyspnoea                             8 (10.0)   14 (17.5)    -8.0 (-18.5,  2.6)
+Rash                                 8 (10.0)    4 ( 5.0)     5.2 ( -2.9, 13.3)
+Thrombocytopenia                     7 ( 8.8)   12 (15.0)    -6.3 (-16.3,  3.8)
+Urinary tract infection              7 ( 8.8)    5 ( 6.3)     3.0 ( -5.0, 11.0)
+Alanine aminotransferase increased   5 ( 6.3)    9 (11.3)    -5.0 (-13.8,  3.7)
+Pneumonia                            3 ( 3.8)    7 ( 8.8)    -4.7 (-12.1,  2.7)
+───────────────────────────────────────────────────────────────────────────────
+Difference in proportions (percentage points): Mantel-Haenszel interval, Sato
+variance, stratified by stage of the disease.
+Rows with at least 5% in any group are shown.
+Each subject is counted once in each row and can be in more than one row.

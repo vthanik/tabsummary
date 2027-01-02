@@ -233,3 +233,32 @@ def test_errors(ages, figures, words, text):
     given = [ages, ages] if figures == "two" else figures
     with pytest.raises(InputError, match=text):
         ts.plot.combine(given, **words)
+
+
+def test_figures_without_a_note_go_into_a_report(tmp_path):
+    tr = pytest.importorskip("tabreport")
+    data = pd.DataFrame({"x": [1, 2, 3], "y": [3.0, 2.0, 1.0], "id": [1, 1, 1]})
+    one = ts.plot.lines(data, "y", x="x", id="id")
+    both = ts.plot.combine([one, one])
+    assert one.notes == both.notes == ()
+    tr.Report(both).title("Two figures").save(tmp_path / "both.pdf")
+    assert (tmp_path / "both.pdf").stat().st_size > 2000
+
+
+def test_notes_that_differ_in_their_numbers_say_of_which_figure():
+    people = pd.DataFrame({"who": range(6), "arm": [*"ABABAB"]})
+    study = ts.subject_data(people, id="who", by="arm")
+    lab = pd.DataFrame({"who": range(6), "value": [1.0, 2, 3, 4, None, None]})
+    one = study.plot.boxplot(lab, "value")
+    two = study.plot.boxplot(lab.assign(value=[1.0, 2, 3, 4, 5, None]), "value")
+
+    def missing(*parts, **how):
+        notes = ts.plot.combine([*parts], **how).notes
+        return [n.partition(" subjects")[0] for n in notes if "not shown" in n]
+
+    said = [n for n in one.notes if "not shown" in n]
+    assert len(said) == 1 and said[0].startswith("2 of 6 subjects are")
+    assert missing(one, two) == ["Figure 1: 2 of 6", "Figure 2: 1 of 6"]
+    assert missing(one.title("Early"), two) == ["Early: 2 of 6", "Figure 2: 1 of 6"]
+    assert missing(one, one) == ["2 of 6"]
+    assert missing(one, two, letters="A") == ["A: 2 of 6", "B: 1 of 6"]

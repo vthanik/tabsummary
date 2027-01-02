@@ -4,7 +4,7 @@
 
 Forest plot of Risk ratio, 13 estimates, 7.2 x 3.79 inches
 The size of the squares increases with the value of participants.
-panel | heading | label | estimate | low | high | weight
+panel | section | label | estimate | low | high | weight
  |  | Aronson, 1948 | 0.41094 | 0.1343 | 1.2574 | 262
  |  | Ferguson and Simes, 1949 | 0.20487 | 0.086297 | 0.48635 | 609
  |  | Stein and Aronson, 1953 | 0.45561 | 0.38713 | 0.5362 | 2992

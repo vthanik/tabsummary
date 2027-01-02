@@ -21,14 +21,14 @@
     is in one state at a time, so the periods of a subject must not overlap.
 
 `state`
-:   Column with the state, for example `state="state"`. `levels` sets the order: the first state is at
+:   Variable with the state, for example `state="state"`. `levels` sets the order: the first state is at
     the bottom. A state that is not in the list is not drawn, but its subjects still count in the 100%.
 
 `start`
-:   Column with the start of the period, a number or a date, for example `start="from"`.
+:   Variable with the start of the period, a number or a date, for example `start="from"`.
 
 `end`
-:   Column with the end of the period, for example `end="to"`. The next period of the subject starts at
+:   Variable with the end of the period, for example `end="to"`. The next period of the subject starts at
     the same time. After the last period, the subject is no longer followed and leaves the 100%. A
     period without a start or an end is not drawn, and a note counts it.
 
@@ -82,11 +82,11 @@ order = {"state": ["Dead", "Off treatment", "On treatment"]}
 The height of an area is the percent of the subjects who are in this state at this time. The numbers
 below the axis are the subjects who are followed at this time, so they are the 100%. If many subjects
 leave the study alive, the percent of deaths is too high. [`plot.survival`](survival.md) takes this into
-account:
+account. `state` is the second parameter, so its name can be left out, as in the next examples:
 
 ```python
 efficacy.plot.states(
-    periods, "state", start="start", end="end", levels=order, time_unit="months"
+    periods, state="state", start="start", end="end", levels=order, time_unit="months"
 )
 ```
 
@@ -108,12 +108,14 @@ ts.plot.states(
 ).x_axis(ticks=[0, 4, 4.5, 5, 10])
 ```
 
-### `show_in=`: another unit of time
+### `time_unit=` and `show_in=`: another unit of time
+
+`time_unit` is the unit in the data, and `show_in` the one in the figure:
 
 ```python
 efficacy.plot.states(
     periods,
-    state="state",
+    "state",
     start="start",
     end="end",
     levels=order,
@@ -139,7 +141,7 @@ efficacy.plot.states(
 
 ### Change the colors and the numbers below the axis
 
-[`group`](../figure.md) sets the color of a state. `axis_table` writes another heading for the numbers
+[`group`](../figure.md) sets the color of a state. `axis_table` writes another label for the numbers
 at risk, or removes them with `visible=False`:
 
 ```python
@@ -161,7 +163,7 @@ plot.areas(group="On treatment", color="white").axis_table(visible=False)
 
 ### Errors
 
-The columns with the start and the end are required:
+The variables with the start and the end are required:
 
 ```{.python .error}
 efficacy.plot.states(periods, "state", start="start")

@@ -16,8 +16,11 @@
 :   Data frame to describe, of pandas or Polars. Every row counts, even if a subject has several.
 
 `by`
-:   Column that defines the groups, for example `by="sex"`. A list of columns also works:
+:   Variable that defines the groups, for example `by="sex"`. A list of variables also works:
     `by=["sex", "smokes"]`. Rows without a group are the group `(missing)`.
+
+`labels`
+:   Texts for your variables, for example `labels={"age": "Age (years)"}`. Each stands below the name of its variable.
 
 ## What it returns
 
@@ -25,10 +28,12 @@ A `Description`. It prints itself, as text in a console and as a table in a note
 
 | Attribute | Content |
 |---|---|
-| `.frame` | Data frame with the statistics: one row for each column and group |
+| `.frame` | Data frame with the statistics: one row for each variable and group |
 | `.counts` | Data frame with the count of every value: one row for each value |
 
-Both are not rounded, and belong to the library of your data: pandas or Polars.
+`.save("overview.xlsx")` writes it [to a file](#save-a-file-for-others).
+
+Both data frames are not rounded, and belong to the library of your data: pandas or Polars.
 
 To describe only some rows, select them first with pandas or Polars: `ts.describe(data[data["sex"] == "F"])`.
 
@@ -44,15 +49,17 @@ births = pd.read_csv("data/births.csv")
 lung = pd.read_csv("data/lung.csv")
 ```
 
-### `data`: every column
+### `data`: every variable
+
+Without the name of a variable, you see all of them:
 
 ```python
 ts.describe(lung)
 ```
 
-What you see depends on the type of the column:
+What you see depends on the type of the variable:
 
-| Your column | What you see |
+| Your variable | What you see |
 |---|---|
 | Numbers | Mean, SD, min, median, max, quartiles and a small histogram |
 | Whole numbers with 10 or fewer different values, such as a rating | The statistics, and the count of each value |
@@ -60,7 +67,7 @@ What you see depends on the type of the column:
 | Dates, also as text | First and last date, and the days between them |
 | Values that never repeat, such as an id | First and last value |
 
-### `*columns`: one column in full
+### `*variables`: one variable in full
 
 For text, every value with its count, percent and cumulative percent:
 
@@ -81,7 +88,7 @@ screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
 ts.describe(screening, "RANDDT")
 ```
 
-Several columns, one below the other:
+Several variables, one below the other:
 
 ```python
 ts.describe(births, "race", "smokes")
@@ -101,19 +108,29 @@ For text, the groups are side by side, and each group is 100%:
 ts.describe(births, "race", by="smokes")
 ```
 
-Two columns that define the groups:
+Two variables that define the groups:
 
 ```python
 ts.describe(births, "birth_weight", by=["smokes", "race"])
 ```
 
-Every column by group:
+Every variable by group:
 
 ```python
 ts.describe(births[["age", "race", "smokes"]], by="smokes")
 ```
 
+### `labels=`: texts for your variables
+
+The text stands below the name of the variable:
+
+```python
+ts.describe(births[["age", "race"]], labels={"age": "Age of the mother (years)"})
+```
+
 ### `.frame`: the statistics as a data frame
+
+One row for each variable of the data. Here only some of the statistics:
 
 ```python
 ts.describe(lung).frame[["column", "n", "missing", "mean", "sd", "median"]]
@@ -123,7 +140,7 @@ These are all its columns. A statistic that does not apply is empty:
 
 | Columns | Content |
 |---|---|
-| `column`, `type` | Name of the column, type such as `number` or `text` |
+| `column`, `type` | Name of the variable, type such as `number` or `text` |
 | `group` | Group of `by`. Only there if you give `by` |
 | `rows`, `n`, `missing`, `missing_percent` | Rows, rows with a value, rows without, and their percent of all rows |
 | `distinct`, `infinite` | Different values, and infinite values |
@@ -133,6 +150,8 @@ These are all its columns. A statistic that does not apply is empty:
 | `incomplete`, `not_valid` | Only for dates that are text |
 
 ### `.counts`: the counts as a data frame
+
+One row for each value:
 
 ```python
 ts.describe(births, "race").counts
@@ -144,8 +163,41 @@ By group, for example for a chart of your own:
 ts.describe(births, "race", by="smokes").counts[["group", "value", "n", "percent"]]
 ```
 
-`group` is only there if you give `by`. `value` is text, because one column holds the values of all types. `order` sorts them. Missing values come last and have
-no percent.
+`group` is only there if you give `by`. `value` is text, because one column holds the values of all types. `order` sorts
+them. Missing values come last and have no percent.
+
+### `.save()`: a file for others
+
+The overview as one table, for Excel, Word, PDF or RTF. The ending of the name chooses the format:
+
+```{.python .skip}
+ts.describe(lung).save("overview.xlsx")
+```
+
+For a title and footnotes, make a report of it:
+
+```python
+import tabreport as tr
+
+names = {"age": "Age (years)", "sex": "Sex"}
+tr.Report(ts.describe(lung[["age", "sex"]], labels=names)).title("Overview of the data")
+```
+
+**The file has counts of 1 and the smallest and the largest value, so it is not anonymous. Check it before you give it
+to others.** It shows what the screen shows, without the bars. Only an id and free text print nothing but how many
+different values there are:
+
+| Variable | Printed as |
+|---|---|
+| Free text: more than 10 different values | How many different values |
+| Text with fewer values | As on the screen, but a text of four words or more that stands once is only counted: `other text, each once` |
+| An id: text that is different in every row, a name such as `id`, `USUBJID`, `patient_no`, `record_id` or `surname`, or numbers that only count the rows: 1, 2, 3 and so on | How many different values |
+| Whole numbers whose name ends in `id` | As text: no value if every one is different, or if there are more than 10 |
+| Whole numbers that all have the same number of digits, five or more, and do not all end in 0 | As text, and a note says so. An income can look like this too. Name the variable to see it: `ts.describe(data, "income")` |
+| Everything else | As on the screen, also a value that only one row has, such as a mistyped `f` |
+
+`by` stops at an id, free text and a date, because their values would be the labels. A site, such as `SITEID` with a few
+sites, works. Leave out what nobody else may see with `lung.drop(columns="age")`.
 
 ### "Look at": values that may be wrong
 
@@ -170,8 +222,45 @@ It names facts, and never changes your data:
 | A date that does not exist | `2024-02-30` |
 | A repeated 99, 999 or -9 far away from all other values | `1`, `3`, `4`, `99`, `99` |
 | Words for a missing value | `NA`, `N/A`, `null`, `.` |
+| Numbers far away from the others | A height of `13` cm among adults |
 
 An empty list does not mean that the data are correct. A wrong age of 45 looks like any other age.
+
+### "Look at": is mean (SD) a fair summary?
+
+Before you make a table, the same list says which numbers mean (SD) does not describe well:
+
+```python
+ts.describe(pd.read_csv("data/liver.csv")[["age", "albumin", "bilirubin"]])
+```
+
+| It says | When | What to do |
+|---|---|---|
+| Skewed | One side has a long tail, so the mean is far from the median | Show `"median (q1, q3)"` in [`.add_summary()`](table/add_summary.md) |
+| More than one peak | The values form two groups or more, such as three species, or measurements and a 0 for "unknown" | Look at the histogram, then at each group with `by` |
+| Far outlier | A value is more than 3 times Q3 - Q1 below Q1 or above Q3, the rule of Tukey | Check if the value is right |
+
+Three species of penguins have flippers of different lengths, and one mean for all hides this:
+
+```python
+penguins = pd.read_csv("data/penguins.csv")
+ts.describe(penguins, "flipper_length")
+```
+
+Now each species has its own line:
+
+```python
+ts.describe(penguins, "flipper_length", by="species")
+```
+
+- Each variable has one line at most. It needs 20 values or more. With 10 or fewer different values, the counts already
+  show the shape.
+- More than one peak: [`ts.stat.dip`](stat/means.md#dip) gives p < 0.05, and the peaks are large. Each value is first
+  spread over its rounding. Otherwise ages in whole years would have a peak at every year.
+- Skewed: mean and median are at least 0.2 times Q3 - Q1 apart, also without the far outliers at least 0.1 times, and the
+  test for skewness of D'Agostino gives p < 0.05. The p-value alone is not enough: with 1,000 rows it is small for
+  variables where mean (SD) is fine.
+- With `by`, the three are not checked. The groups can differ, so all rows together say nothing about the mean of each.
 
 ### Dates as text: incomplete and wrong dates
 
@@ -208,8 +297,8 @@ Guide:
 | `UNK`, `2003-UN-15`, `2003-12-15T` | Not a valid date |
 
 - No date is ever filled in or repaired. First, last and the counts use complete dates only.
-- A text column counts as dates if at least half of its rows look like a date and one of them is a complete day. Otherwise
-  it is text.
+- A text variable counts as dates if at least half of its rows look like a date and one of them is a complete day.
+  Otherwise it is text.
 - `01/02/2024` alone is text. Nobody can say if it is January or February.
 
 ### Time between two dates
@@ -255,7 +344,7 @@ A name that the data do not have:
 ts.describe(births, "weight")
 ```
 
-A column of `by` that is misspelled:
+A variable of `by` that is misspelled:
 
 ```{.python .error}
 ts.describe(births, "race", by="smoke")

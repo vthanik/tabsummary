@@ -12,6 +12,7 @@ from ._ask import Ask
 from ._data import Codes, Mask
 from ._errors import InputError, nearest
 from ._groups import SINGLE, many, natural
+from ._package_words import ALPHABET, EVENTS, FREQUENCY, SORT_WORDS, read_word
 
 Least = tuple[float, bool]
 """``at_least=``: the limit, and whether it is a percent."""
@@ -64,19 +65,19 @@ def turned(value: Any, up: bool) -> Any:
 
 
 def check_sort(ask: Ask, columns: Iterable[str]) -> None:
-    """A dictionary in ``sort=`` or ``ascending=`` names columns of the table."""
+    """A dictionary in ``sort=`` or ``ascending=`` names variables of the table."""
     sort, ascending, names = ask.options["sort"], ask.options["ascending"], [*columns]
     for word, said in {"sort": sort, "ascending": ascending}.items():
         for one in said if isinstance(said, Mapping) else ():
             if one not in names:
                 raise InputError(
-                    f"{word}=: {one!r} is not one of the columns of the table. "
+                    f"{word}=: {one!r} is not one of the variables of the table. "
                     + nearest(one, names, "They are")
                 )
     if isinstance(sort, Mapping) and not isinstance(ascending, Mapping | None):
         raise InputError(
-            "ascending=: sort= has a rule for each column, so write the column here "
-            f"too: ascending={{{next(iter(sort), names[0])!r}: True}}."
+            "ascending=: sort= has a rule for each variable, so write the variable "
+            f"here too: ascending={{{next(iter(sort), names[0])!r}: True}}."
         )
 
 
@@ -106,22 +107,27 @@ def not_a_direction(word: str) -> None:
 
 
 def words_of(ask: Ask, name: str) -> list[tuple[str, bool | None]]:
-    """What ``sort=`` and ``ascending=`` say for this column."""
+    """What ``sort=`` and ``ascending=`` say for this variable."""
     sort, ascending = ask.options["sort"], ask.options["ascending"]
     if isinstance(ascending, Mapping):
         ascending = ascending.get(name)
     if isinstance(sort, Mapping):
         sort = sort.get(name)
-    words = ["subjects"] if sort is None else sort
-    words = [*words] if isinstance(words, list | tuple) and words else [words]
+    said = [FREQUENCY] if sort is None else sort
+    said = [*said] if isinstance(said, list | tuple) and said else [said]
     groups = {g.key for g in ask.groups} | {g.names[-1] for g in ask.groups}
-    known = ["subjects", "events", "alphabet", *sorted(groups)]
+    columns = {*ask.data.names}
+    words: list[str] = [
+        read_word(w, SORT_WORDS, lambda w: w in groups | columns, "sort=:")
+        for w in said
+    ]
+    known = [*map(str, SORT_WORDS), *sorted(groups)]
     for one in words:
         if one not in known and one not in ask.data.names:
             not_a_direction(one)
             raise InputError(
-                f"sort=: {one!r} is not known. Write a group, 'subjects', 'events', "
-                "'alphabet', or a column with numbers. "
+                f"sort=: {one!r} is not known. Write a group, {FREQUENCY}, "
+                f"{EVENTS}, {ALPHABET}, or a variable with numbers. "
                 + nearest(one, known, "Known are")
             )
     return list(zip(words, directions(ascending, len(words)), strict=True))
@@ -133,12 +139,12 @@ def weight(ask: Ask, line: Counted, word: str, up: bool | None = None) -> Any:
     None: numbers of subjects and events with the largest first, all others with the
     smallest first. A line without a value stands last in both directions.
     """
-    if word == "alphabet":
+    if word == str(ALPHABET):
         return False, turned(natural(line.label), up is not False)
     size = None
-    if word == "subjects":
+    if word == str(FREQUENCY):
         size = sum(line.n[k] for k in single_groups(ask))
-    elif word == "events":
+    elif word == str(EVENTS):
         size = sum(line.events[k] for k in single_groups(ask))
     else:
         for g in ask.groups:
@@ -193,7 +199,7 @@ def least_text(value: Any) -> str:
 def least_note(ask: Ask, terms: str | None) -> str:
     """What ``at_least=`` left out.
 
-    ``terms`` is the column that the limit looks at, if there are classes above it.
+    ``terms`` is the variable that the limit looks at, if there are classes above it.
     """
     least = ask.options["at_least"]
     if least is None:

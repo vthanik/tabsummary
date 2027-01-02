@@ -43,6 +43,7 @@ def upset(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -60,8 +61,8 @@ def upset(
     Args:
         data: Data frame with one row for each subject, or several, such as one for each
             adverse event. With several rows, ``id`` is required.
-        sets: The sets, from 2 to 40: a column whose values are the sets, for example
-            ``sets="symptom"``, a list of columns with yes and no, or a condition for
+        sets: The sets, from 2 to 40: a variable whose values are the sets, for example
+            ``sets="symptom"``, a list of variables with yes and no, or a condition for
             each set, for example ``sets={"Smokers": {"smoker": "yes"}}``.
         most: Number of combinations to show, from 1 to 60, the largest first, for
             example ``most=6``. A note counts the others and their subjects.
@@ -70,21 +71,23 @@ def upset(
             A list such as ``["sets", "subjects"]`` has both. Default: ``"subjects"``.
         ascending: Direction of ``sort``. ``True``: smallest number first. It does not
             change which combinations ``most`` chooses.
-        id: Column that identifies the subject, for example ``id="patient"``.
-        by: Column with the groups, for example ``by="arm"``.
+        id: Variable that identifies the subject, for example ``id="patient"``.
+        by: Variable with the groups, for example ``by="arm"``.
         where: Selects rows, for example ``where={"country": "France"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Selection, order and names of the sets and groups, for example
             ``levels={"symptom": ["Rash", "Cough"]}``.
-        labels: Labels for your columns, for example ``labels={"arm": "Treatment"}``.
+        labels: Labels for your variables, for example ``labels={"arm": "Treatment"}``.
 
     Returns:
         A `Figure`. ``.numbers`` has a row for each part of each bar.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or the values of
+        InputError: A variable, a group or a value does not exist, or the values of
             ``sets`` cannot overlap.
 
     Examples:

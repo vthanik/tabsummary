@@ -18,7 +18,14 @@ import numpy as np
 
 from . import _compare
 from ._add_model import _few as few_whole
-from ._adjust import Way, columns_of, listed, without, without_stratum
+from ._adjust import (
+    Way,
+    columns_of,
+    first_ten,
+    listed,
+    without,
+    without_stratum,
+)
 from ._arrange import (
     ACROSS,
     WORDS,
@@ -32,9 +39,10 @@ from ._arrange import (
     RowStep,
     Side,
 )
+from ._arrange import VARIABLES as BESIDE
 from ._arrange import Asked as Places
 from ._board import NO_VALUE, Board, Column, Have
-from ._cells import Records
+from ._cells import Cut, Records
 from ._compare import (
     CORRECTIONS,
     MEASURES,
@@ -46,7 +54,7 @@ from ._compare import (
     Tested,
 )
 from ._compared import Question, question_of
-from ._comparison_notes import EVERYBODY, FEW, Notes, Spot, without_p
+from ._comparison_notes import EVERYBODY, FEW, Notes, Spot, of_counts, without_p
 from ._comparison_words import (
     EXAMPLE,
     INSIDE_STRATA,
@@ -64,13 +72,16 @@ from ._comparison_words import (
 from ._data import text_of
 from ._errors import InputError, nearest
 from ._explain import Behind
-from ._groups import SINGLE, many
+from ._groups import JOINED, SINGLE, many
 from ._interaction import beside, interaction, outside
 from ._paired import Paired
+from ._text_classes import check_text, is_text, used_as_classes
 from ._words import Pattern, ci, read
 from .stat._answer import AS_NUMBER, Answer
 
 ROW, VARIABLE = "row", "variable"
+TREATMENTS, VARIABLES = "treatments", "variables"
+"""``across=``: the p-values that are corrected together."""
 P, INTERACTION = "p-value", "interaction p-value"
 OF_INTERACTION = ("difference", "mean ratio", "odds ratio", "hazard ratio")
 RISK = "risk ratio"
@@ -91,14 +102,18 @@ class Comparison(ColumnStep):
 
     asked: Asked
     treatment: str
-    """The column whose values are compared."""
-    to: str | None = None
+    """The variable whose values are compared."""
+    to: tuple[str, ...] = ()
+    """The references."""
     groups: tuple[str, ...] | None = None
     tests: Tests = ()
     covariates: tuple[str, ...] = ()
     strata: tuple[str, ...] = ()
     correct_for: str | None = None
     each: str | None = None
+    across: str = TREATMENTS
+    inside: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    """The treatments that each class holds, ``{"Any dose": ("Low", "High")}``."""
 
     def start(self, table: Arranged) -> Beside:
         return _Comparison(table, self)
@@ -110,31 +125,56 @@ class Comparison(ColumnStep):
         found = [x for x in said if isinstance(x, str) and x in PAIRED_TESTS]
         return {PAIRED_TESTS[x]: x for x in found}
 
+    def pairs(self, names: Iterable[str]) -> list[tuple[str, str]]:
+        """Who of these is compared with whom. Each pair stands once.
+
+        A class is not compared with its own part, if it has another reference.
+        """
+        names, out = [*names], dict[tuple[str, str], None]()
+        for to in self.to:
+            for one in names:
+                wanted = self.groups is None or one in self.groups
+                inside = self.inside.get(one, ())
+                wanted = wanted and not (to in inside and {*self.to} - {*inside})
+                if wanted and one != to and to in names and (to, one) not in out:
+                    out[one, to] = None
+        return [*out]
+
 
 def read_comparison(
     words: Sequence[Any], records: Records, places: Places, sections: Sequence[str],
     by: Sequence[str], said: Mapping[str, Any],
 ) -> Comparison:  # fmt: skip
     """Check all words of the step."""
+    _check_across(said["across"])
     strata = _names(said["strata"], "strata=", records)
     covariates = _names(said["covariates"], "covariates=", records)
+    for name in dict.fromkeys(c for term in covariates for c in columns_of(term)):
+        if name not in records.levels and is_text(records, name, "covariates="):
+            check_text(records, name, "covariates=")
     asked = read_words(words, bool(strata))
-    to, groups = _one_name(said["to"]), _group_names(said["groups"])
+    to, groups = _references(said["to"]), _group_names(said["groups"])
     treatment = _treatment(records, places, sections, by, to)
     labels = _labels(records, treatment, places)
-    if to is not None:
-        _check_label(to, labels, "to=:")
+    cuts = records.cuts(treatment, "columns=")
+    for one in to:
+        _check_label(one, labels, "to=:")
     if groups is not None:
         for one in groups:
-            _check_label(one, labels, "groups=:")
-        if len({*groups} - {to}) < (2 if to is None else 1):
+            if labels.get(one) != JOINED:
+                _check_label(one, labels, "groups=:")
+        joined = [g for g in groups if labels[g] == JOINED]
+        _check_joined(joined, to, asked, cuts)
+        alone = len(to) < 2 and len({*groups} - {*to}) < (1 if to else 2)
+        if alone or not groups:
             raise InputError(
                 f"{STEP}: groups= names who is compared, and one treatment alone has "
                 'nobody beside it. Write to="Placebo" too, or two treatments.'
             )
     step = Comparison(
         asked, treatment, to, groups, read_tests(said["tests"]), covariates, strata,
-        said["correct_for"], said["each"],
+        said["correct_for"], said["each"], said["across"],
+        {k: one.parts for k, one in cuts.items() if one.kind == JOINED},
     )  # fmt: skip
     _check_to(step, labels)
     _check_model(step)
@@ -148,16 +188,21 @@ def read_comparison(
     return step
 
 
-def _one_name(said: Any) -> str | None:
-    """``to=["Placebo"]`` is the same as ``to="Placebo"``."""
-    if isinstance(said, list | tuple) and len(said) == 1:
-        said = said[0]
-    if said is None or isinstance(said, str):
-        return said
-    raise InputError(
-        f"{STEP}: to= is one treatment, the one to compare with, written as text: "
-        f'to="Placebo", not {said!r}.'
-    )
+def _references(said: Any) -> tuple[str, ...]:
+    """``to="Placebo"`` is the same as ``to=["Placebo"]``."""
+    names = (said,) if isinstance(said, str) else () if said is None else said
+    if not isinstance(names, list | tuple) or not all(
+        isinstance(one, str) for one in names
+    ):
+        raise InputError(
+            f"{STEP}: to= is the treatment to compare with, written as text: "
+            f'to="Placebo", or a list of several, not {said!r}.'
+        )
+    if said is not None and not names:
+        raise InputError(f'{STEP}: to= is an empty list. Write to="Placebo".')
+    if twice := [one for one in names if names.count(one) > 1]:
+        raise InputError(f"{STEP}: to= names {twice[0]!r} twice. Write it once.")
+    return tuple(names)
 
 
 def _group_names(said: Any) -> tuple[str, ...] | None:
@@ -179,7 +224,9 @@ def _names(said: Any, word: str, records: Records) -> tuple[str, ...]:
         return ()
     names = [said] if isinstance(said, str) else said
     if isinstance(names, Mapping) or not isinstance(names, Sequence):
-        raise InputError(f"{word}: write the name of a column or a list, not {said!r}.")
+        raise InputError(
+            f"{word}: write the name of a variable or a list, not {said!r}."
+        )
     for name in names:
         for one in columns_of(name) if isinstance(name, str) else [name]:
             records.need(one, word)
@@ -187,20 +234,20 @@ def _names(said: Any, word: str, records: Records) -> tuple[str, ...]:
             if not (file.codes(one, word)[0] >= 0).any():
                 raise InputError(
                     f"{word}: {one} has no values. Leave it out, or write another "
-                    "column."
+                    "variable."
                 )
     return tuple(names)
 
 
 def _treatment(
     records: Records, places: Places, sections: Sequence[str], by: Sequence[str],
-    to: Any,
+    to: Sequence[str],
 ) -> str:  # fmt: skip
-    """The column with the treatments. They must stand beside each other."""
-    if "variables" in places.columns:
+    """The variable with the treatments. They must stand beside each other."""
+    if BESIDE in places.columns:
         raise InputError(
-            f'{STEP}: with columns="variables" the numeric columns stand beside each '
-            "other, and no place is left for a comparison. Put the treatment into "
+            f"{STEP}: with columns=ts.VARIABLES the numeric variables stand beside "
+            "each other, and no place is left for a comparison. Put the treatment into "
             "columns=."
         )
     own = [n for n in places.columns if n not in WORDS and records.of_subject(n)]
@@ -231,7 +278,7 @@ def _treatment(
             f"{STEP}: no treatments stand beside each other in this table. Write the "
             'column with the treatment in table(columns="treatment").'
         )
-    holds = (n for n in found if to in records.cuts(n, "columns="))
+    holds = (n for n in found if {*to} <= {*records.cuts(n, "columns=")})
     return next(holds, found[0])
 
 
@@ -258,6 +305,28 @@ def _check_label(said: Any, labels: Mapping[str, str], word: str) -> None:
     )
 
 
+def _check_joined(
+    joined: Sequence[str], to: Sequence[str], asked: Asked, cuts: Mapping[str, Cut]
+) -> None:
+    """A class that holds other ones can only stand against the reference."""
+    if joined and not to:
+        inside = {part for name in joined for part in cuts[name].parts}
+        outside = [k for k, cut in cuts.items() if cut.kind == SINGLE]
+        outside = [k for k in outside if k not in inside]
+        raise InputError(
+            f"{STEP}: groups= names {joined[0]!r}, which holds the subjects of other "
+            "columns"
+            + (f'. Write what to compare it with: to="{outside[0]}".' if outside
+               else ", and no treatment is outside of it. Leave it out.")
+        )  # fmt: skip
+    if joined and asked.adjusted:
+        raise InputError(
+            f'{STEP}: an "adjusted mean" comes from one model with all treatments, '
+            f"and {joined[0]!r} holds the subjects of other columns. Leave it out of "
+            'groups=, or leave "adjusted mean" out.'
+        )
+
+
 def _check_to(step: Comparison, labels: Mapping[str, str]) -> None:
     """An effect needs to know what is subtracted."""
     asked, single = step.asked, [k for k, kind in labels.items() if kind == SINGLE]
@@ -266,7 +335,7 @@ def _check_to(step: Comparison, labels: Mapping[str, str]) -> None:
             f"{STEP}: {step.treatment} has only one treatment in this table, "
             f"{listed(map(repr, single))}. A comparison needs two."
         )
-    if step.to is not None:
+    if step.to:
         return
     first = next((one.said for one in asked.effects), None)
     first = first or (INTERACTION if asked.interaction else None)
@@ -275,22 +344,33 @@ def _check_to(step: Comparison, labels: Mapping[str, str]) -> None:
             f'{STEP}: {first!r} needs to=, the treatment to compare with: to="'
             f'{single[0]}".'
         )
-    if step.correct_for is not None:
+    if step.correct_for is not None and step.across != VARIABLES:
         raise InputError(
             f"{STEP}: correct_for= is for several treatments that are compared with "
-            f'one. Write to="{single[0]}", or leave correct_for= out.'
+            f'one. Write to="{single[0]}". To correct all p-values of the table write '
+            'across="variables".'
         )
 
 
 def _check_several(step: Comparison, labels: Mapping[str, str]) -> None:
     """One p-value needs no correction, and a note must not claim one."""
     single = [k for k, kind in labels.items() if kind == SINGLE]
-    others = [k for k in step.groups or single if k != step.to]
-    if step.correct_for is not None and len(others) == 1:
+    pairs = step.pairs([*single, *(g for g in step.groups or () if g not in single)])
+    if step.across == VARIABLES or step.correct_for is None:
+        return
+    if step.correct_for == "dunnett" and len(step.to) > 1:
+        raise InputError(
+            f'{STEP}: correct_for="dunnett" compares all treatments with one '
+            f'reference, and to= names {len(step.to)}. Write correct_for="holm", or '
+            f'to="{step.to[0]}".'
+        )
+    if len(pairs) == 1:
         raise InputError(
             f"{STEP}: correct_for= corrects the p-values of one row for the number of "
-            f"treatments, and here only {others[0]!r} is compared with {step.to!r}. "
-            "Leave correct_for= out. The rows are not corrected for each other."
+            f"treatments, and here only {pairs[0][0]!r} is compared with "
+            f"{pairs[0][1]!r}. "
+            "Leave correct_for= out. To correct all p-values of the table write "
+            'across="variables".'
         )
 
 
@@ -306,7 +386,7 @@ def _check_model(step: Comparison) -> None:
     way = "covariates=" if names else "strata="
     if step.asked.adjusted and not (names or step.strata):
         raise InputError(
-            f'{STEP}: an "adjusted mean" needs a model. Write the columns to adjust '
+            f'{STEP}: an "adjusted mean" needs a model. Write the variables to adjust '
             'for: covariates=["baseline"].'
         )
     for effect in step.asked.effects:
@@ -324,16 +404,32 @@ def _check_model(step: Comparison) -> None:
         )
 
 
+def _check_across(said: Any) -> None:
+    if said not in (TREATMENTS, VARIABLES):
+        raise InputError(
+            f'{STEP}: across= is "treatments" for the p-values of each row, or '
+            f'"variables" for all p-values of the table, not {said!r}.'
+        )
+
+
 def _check_p(step: Comparison) -> None:
     if step.each not in (None, ROW, VARIABLE):
         raise InputError(
             f'{STEP}: each= is "row" for a p-value in each row, or "variable" for one '
-            f"p-value for all values of a column, not {step.each!r}."
+            f"p-value for all values of a variable, not {step.each!r}."
         )
     if step.correct_for is not None and step.correct_for not in CORRECTIONS:
         raise InputError(
             f"{STEP}: there is no correct_for={step.correct_for!r}. "
             + nearest(step.correct_for, CORRECTIONS, "Write one of")
+        )
+    if step.across == VARIABLES and step.correct_for in (None, "dunnett"):
+        why = "says which p-values are corrected, and correct_for= how"
+        if step.correct_for:
+            why = 'does not go with "dunnett", which compares the means of one row'
+        raise InputError(
+            f'{STEP}: across="variables" {why}. Write correct_for="holm", '
+            'across="variables".'
         )
     if step.asked.p:
         return
@@ -356,16 +452,30 @@ class Among:
     """Treatments that stand beside each other, for example those of the women."""
 
     above: Pairs
-    """The other columns of the data and their values here."""
+    """The other variables of the data and their values here."""
     everybody: tuple[Side, ...]
+    """All treatments, without the classes that hold several of them."""
     sides: tuple[Side, ...]
     """Those that ``groups=`` and ``to=`` name."""
     pairs: tuple[tuple[Side, Side], ...]
 
+    @property
+    def whom(self) -> tuple[str, ...]:
+        """Whom the only p-value compares, if these are not all treatments.
+
+        ``("High", "against Placebo")``, or ``("Low and High",)`` without ``to=``.
+        """
+        sides = self.pairs[0] if self.pairs else self.sides
+        every = {side.key for side in self.everybody}
+        if len(self.pairs) > 1 or {side.key for side in sides} == every:
+            return ()
+        names = [side.names[0] for side in sides]
+        return (names[0], f"against {names[1]}") if self.pairs else (listed(names),)
+
 
 @dataclass
 class Thing:
-    """What one p-value is about: the rows of a numeric column, or one value."""
+    """What one p-value is about: the rows of a numeric variable, or one value."""
 
     source: Source
     lines: list[Line]
@@ -449,6 +559,8 @@ def _joined(things: Sequence[Thing], lines: list[Line]) -> list[Thing]:
     return out
 
 
+TOO_LARGE = "too large for these counts"
+"""So an exact method of ``ts.stat`` ends that would take too long."""
 ADVICE = re.compile(
     r"""\s*((Use (method=)?|method=)["'][^.]*|Name another one in reference=|"""
     r"""Write the window of time[^.]*|"""
@@ -487,7 +599,7 @@ class Here:
     def columns(self) -> dict[Pairs, str]:
         """The column of the table where each treatment stands."""
         both = zip(self.board.columns, self.body.leaves, strict=True)
-        return {leaf.splits: c.key for c, leaf in both if not leaf.whole}
+        return {leaf.splits: c.key for c, leaf in both if not leaf.is_whole}
 
     @property
     def is_part(self) -> bool:
@@ -502,13 +614,6 @@ class Attempt:
     failed: bool = False
 
 
-def _places(at: Iterable[str]) -> str:
-    """``"sex: F and sex: M"``, and a number instead of a long list."""
-    places = [one or EVERYBODY for one in at]
-    return listed(places if len(places) < 4 else [f"{len(places)} places"])
-
-
-
 class _Comparison(Beside):
     """What stands beside the rows of one table."""
 
@@ -516,7 +621,7 @@ class _Comparison(Beside):
         self.table, self.step, self.asked = table, step, step.asked
         if step.asked.adjusted and table.across:
             raise InputError(
-                f'{STEP}: an "adjusted mean" is a row, and with columns="statistics" '
+                f'{STEP}: an "adjusted mean" is a row, and with columns=ts.STATS '
                 "each statistic has a column. Leave one of them out."
             )
         self.below = not table.asked.subgroups and not table.across
@@ -543,11 +648,13 @@ class _Comparison(Beside):
         self.shares_subjects = False
         self.left_out: dict[str, None] = {}
         """Covariates that have rows of their own."""
+        self.most = 0
+        """The number of p-values on the page that has the most."""
         self.alone: set[str | None] = set()
-        """Columns with one value in the rows: yes against all others, not yes alone."""
+        """Variables with one value in the rows: yes against all others, never alone."""
 
     def _kinds(self) -> set[str]:
-        """``"table"`` only if one test looks at all values of a column."""
+        """``"table"`` only if one test looks at all values of a variable."""
         found: set[str] = set()
         for step in self.table.steps:
             whole = self._is_whole(step)
@@ -565,8 +672,12 @@ class _Comparison(Beside):
         they hold: ``"numbers"``."""
         self.has_p: dict[Spot, bool] = {}
         """Is the p-value of this cell known?"""
+        self.by_counts: dict[Spot, bool] = {}
+        """For "chi-square or fisher": has the cell an expected count below 5?"""
         self.named: dict[str, list[str]] = {}
-        """The rows of a column that ``tests=`` names."""
+        """The rows of a variable that ``tests=`` names."""
+        self.tested: list[tuple[Line, str, Here, Thing, Tested]] = []
+        """The p-values of the page, and where they stand."""
         self.notes = Notes(board)
         self.few: dict[str, dict[str, None]] = {}
         """Rows with small counts, and the sections and subgroups where it is so."""
@@ -580,31 +691,30 @@ class _Comparison(Beside):
         for leaf in table.leaves:
             splits = leaf.splits
             label = dict(splits).get(step.treatment)
-            if leaf.whole or label is None:
+            if leaf.is_whole or label is None:
                 continue
             cut = table.cut(table.first, step.treatment, label)
             above = tuple(p for p in splits if p[0] != step.treatment)
-            if cut.kind != SINGLE or label in own.get(above, {}):
+            asked = cut.kind == JOINED and label in (step.groups or ())
+            if not (cut.kind == SINGLE or asked) or label in own.get(above, {}):
                 continue
             names = (label, *(value for _, value in above))
             group = table.first.group(
-                names, SINGLE, table.who(page + table.subjects_only(splits))
+                names, cut.kind, table.who(page + table.subjects_only(splits))
             )
             own.setdefault(above, {})[label] = Side(
-                names, SINGLE, group.members, (), splits
+                names, cut.kind, group.members, (), splits
             )
         return [self._pairs(above, sides) for above, sides in own.items()]
 
     def _pairs(self, above: Pairs, own: dict[str, Side]) -> Among:
         step = self.step
         wanted = step.groups or tuple(own)
-        sides = [side for label, side in own.items() if label in {*wanted, step.to}]
-        pairs: list[tuple[Side, Side]] = []
-        if step.to is not None:
-            ref = own[step.to]
-            pairs = [(side, ref) for side in sides if side is not ref]
+        sides = [side for label, side in own.items() if label in {*wanted, *step.to}]
+        pairs = [(own[one], own[to]) for one, to in step.pairs(own)]
         self._check_apart(pairs or [*combinations(sides, 2)])
-        return Among(above, (*own.values(),), (*sides,), (*pairs,))
+        everybody = (*(side for side in own.values() if side.kind == SINGLE),)
+        return Among(above, everybody, (*sides,), (*pairs,))
 
     def _check_apart(self, pairs: Sequence[tuple[Side, Side]]) -> None:
         both = next((p for p in pairs if (p[0].members & p[1].members).any()), None)
@@ -612,6 +722,11 @@ class _Comparison(Beside):
             return
         self.shares_subjects = True
         g, ref = (side.names[0] for side in both)
+        if both[0].kind == JOINED:
+            raise InputError(
+                f"{STEP}: {g!r} holds subjects of {ref!r} too, so the two cannot be "
+                f"compared. Leave {g!r} out of groups=."
+            )
         if not self.step.paired:
             raise InputError(
                 f"{STEP}: {g!r} and {ref!r} share subjects, as in a crossover, so "
@@ -619,7 +734,7 @@ class _Comparison(Beside):
                 'tests="paired t test" for means, "signed rank" for their ranks, or '
                 '"mcnemar" for percentages.'
             )
-        if self.step.to is None:
+        if not self.step.to:
             raise InputError(
                 f'{STEP}: a paired test compares two treatments. Write to="{ref}".'
             )
@@ -627,7 +742,7 @@ class _Comparison(Beside):
     # ---- the rows
 
     def _per_variable(self, name: str | None) -> bool:
-        """One p-value for all values of a column?"""
+        """One p-value for all values of a variable?"""
         if name is None:
             return False
         if self.step.each is not None:
@@ -637,7 +752,7 @@ class _Comparison(Beside):
         return self.table.is_subject(name) and not self.step.paired
 
     def _ordered_test(self, name: str) -> str | None:
-        """The test of this column, if it compares all categories in their order."""
+        """The test of this variable, if it compares all categories in their order."""
         said = self.step.tests
         if isinstance(said, Mapping):
             own = [said[x] for x in (name, self._label(name)) if x in said][:1]
@@ -665,7 +780,7 @@ class _Comparison(Beside):
         return self.asked.p and any(map(self._is_whole, part.steps))
 
     def _is_whole(self, step: RowStep) -> bool:
-        """Does one test look at all values of the column of this step?"""
+        """Does one test look at all values of the variable of this step?"""
         return step.by_value and self._per_variable(step.variables[0])
 
     def rows(
@@ -678,7 +793,8 @@ class _Comparison(Beside):
         self.shown |= {name for one in found for name in one.names}
         self.alone = {
             one.source.column for one in found
-            if one.source.kind == "table" and len(_values(one.lines[0])) < 2
+            if one.source.kind == "table" and not one.source.hides
+            and len(_values(one.lines[0])) < 2
         }  # fmt: skip
         kept = self.found.setdefault(scope, [])
         look = body.board.look
@@ -704,8 +820,8 @@ class _Comparison(Beside):
         ):
             return
         raise InputError(
-            f'{STEP}: with percent_of="row" the percentages of a row add up over the '
-            'treatments, so a difference of them says nothing. Write percent_of="N", '
+            f"{STEP}: with percent_of=ts.ROW the percentages of a row add up over the "
+            "treatments, so a difference of them says nothing. Write percent_of=ts.N, "
             'or only "p-value".'
         )
 
@@ -716,7 +832,9 @@ class _Comparison(Beside):
             way = without(way, name)  # inside the women, sex explains nothing
         people = replace(ask.people, by=(step.treatment,))
         about = (id(step), scope, among.above)
-        ask = replace(ask, people=people, groups=among.everybody, about=about)
+        joined = [side for side in among.sides if side.kind == JOINED]
+        groups = (*among.everybody, *joined)
+        ask = replace(ask, people=people, groups=groups, about=about)
         return Here(body, scope, among, ask, way)
 
     def _is_covariate(self, thing: Thing) -> bool:
@@ -752,7 +870,7 @@ class _Comparison(Beside):
                 own = self.measures.setdefault(effect.said, {})
                 own[name] = MEASURES[thing.source.kind][name]
         if not homes and not self.asked.p and thing.source.kind == "share":
-            if self.refused and here.way.adjust:
+            if self.refused and here.way.adjust and "percent" in thing.names:
                 here.board.note(
                     f"{_compare._name(here.ask, thing.source)}: not compared. With "
                     "covariates a percentage has an odds ratio only."
@@ -812,7 +930,7 @@ class _Comparison(Beside):
             raise InputError(
                 f"{STEP}: a standardized difference is not adjusted, so it does not "
                 "fit to strata= or covariates=. Give it a step of its own: "
-                f'.add_comparison("standardized difference", to="{self.step.to}").'
+                f'.add_comparison("standardized difference", to="{self.step.to[0]}").'
             )
         if name == "median difference" and kind == "numbers":
             if here.way.strata or here.way.adjust or self.step.paired:
@@ -919,12 +1037,23 @@ class _Comparison(Beside):
         try:
             yield part
         except InputError as error:
+            if TOO_LARGE in str(error):  # not too small, so no part hides it
+                raise InputError(self._too_large(source, str(error))) from None
             if not here.is_part:
                 raise
             part.failed = True
             self.failed.setdefault(key, error)
         else:
             self.answered.add(key)
+
+    def _too_large(self, source: Source, said: str) -> str:
+        """Name the row, and the test as ``tests=`` has it."""
+        name, tests = _compare._row_name(self.table.asked, source), self.step.tests
+        keys = (source.column, source.label, source.level)
+        key = next((k for k in keys if k in tests), source.column or source.label)
+        said = said.replace(TOO_LARGE, f"too large for the counts of {name}")
+        write = f'Write tests={{"{key}": "chi-square"}}'
+        return f"{STEP}: {said.replace('Use chi_square() instead', write)}"
 
     @staticmethod
     def _no_value(board: Board) -> str:
@@ -965,7 +1094,7 @@ class _Comparison(Beside):
             )
 
     def _add_adjusted(self, here: Here, thing: Thing) -> None:
-        """The rows ``Adjusted mean (SE)`` below the statistics of a column."""
+        """The rows ``Adjusted mean (SE)`` below the statistics of a variable."""
         patterns = self.asked.adjusted
         if not patterns or thing.source.kind != "numbers":
             return
@@ -1062,10 +1191,47 @@ class _Comparison(Beside):
     def _write_p(
         self, row: Line, key: str, here: Here, thing: Thing, one: Tested
     ) -> None:
+        self._write_cell_of_p(row, key, here, thing, one)
+        self._remember(here, one)
+        self.tested.append((row, key, here, thing, one))
+
+    def _write_cell_of_p(
+        self, row: Line, key: str, here: Here, thing: Thing, one: Tested
+    ) -> None:
         sides = [x for x in (one.group, one.ref) if isinstance(x, Side)]
         cell = self._cell_of_p(here, one)
         self._write(row, key, cell, here, thing, sides or here.among.sides)
-        self._remember(here, one)
+
+    def _correct_page(self, board: Board) -> None:
+        """``across="variables"``: all p-values of the page, when all are known."""
+        correct = self.step.correct_for
+        assert correct is not None
+        tested = [x for x in self.tested if not x[-1].source.above]
+        self.most = max(self.most, len(tested))
+        found = [one for *_, one in tested]
+        _compare._correct(None, found, correct, Plan(Way()))
+        look = board.look
+        for row, key, here, thing, one in tested:
+            start, end = row.numbers[key]
+            self._write_cell_of_p(row, key, here, thing, one)
+            board.numbers[start:end] = [board.numbers.pop()]
+            row.numbers[key] = start, end
+        board.look = look
+        known = sum(one.value is not None and one.value == one.value for one in found)
+        if known < 2:
+            return
+        above = dict.fromkeys(
+            one.source.level for *_, one in self.tested if one.source.above
+        )
+        others = ["Intervals"] * any("ci" in e.text for e in self.asked.effects)
+        others += ["Interaction p-values"] * (INTERACTION in self.has)
+        board.note(
+            f"p-values are adjusted for multiple testing across the {known} p-values "
+            f"of this {'page' if self.table.asked.pages else 'table'} "
+            f"({_compare.name_of_correction(correct)})."
+            + "".join(f" {one} are not adjusted." for one in others)
+            + "".join(f" The p-value of {x} is not adjusted." for x in above)
+        )
 
     @staticmethod
     def _home_of_p(thing: Thing) -> Line:
@@ -1152,6 +1318,8 @@ class _Comparison(Beside):
         source, method = one.source, one.answer.method or ""
         if one.corrected is not None and self.step.correct_for:
             method += f", {_compare.name_of_correction(self.step.correct_for)}"
+        if _compare._few(one.answer):
+            method += ", small expected counts"
 
         def cell() -> str:
             return here.board.write(
@@ -1175,9 +1343,14 @@ class _Comparison(Beside):
         if by_name and level is not None and level in tests:
             self.named.setdefault(name, []).append(level)
             name = level
+        if one.source.hides and one.answer.method != NO_TEST:
+            here.board.note(f"The p-value of {name} uses all its values.")
         self.has_p[spot] = one.value is not None and one.value == one.value
         if one.answer.method != NO_TEST:
-            used = self.used.setdefault((one.answer.method or "", way or ""), {})
+            method = one.answer.method or ""
+            if (small := one.answer.more.get("small")) is not None:
+                method, self.by_counts[spot] = _compare.EITHER, small
+            used = self.used.setdefault((method, way or ""), {})
             used[name, spot.kind] = one.source.kind
         if _compare._few(one.answer):
             self.few.setdefault(level or name, {})[spot.where] = None
@@ -1190,13 +1363,16 @@ class _Comparison(Beside):
     def _add_below(self, here: Here, thing: Thing) -> None:
         """Two curves: a hazard ratio stands in the column of the treatment."""
         at = here.columns
-        rows: dict[str, Line] = {}
+        rows: dict[tuple[str, str], Line] = {}
+        """By the reference and the text of the row."""
         section = here.body.section
 
-        def row(label: str, kind: str) -> Line:
-            if label not in rows:
-                rows[label] = Line(label, kind=kind, line=f"{section}|{label}")
-            return rows[label]
+        def row(ref: Any, label: str, kind: str) -> Line:
+            to = ref.names[0] if ref else ""
+            if (to, label) not in rows:
+                line = [section, *[to] * (len(self.step.to) > 1), label]
+                rows[to, label] = Line(label, kind=kind, line="|".join(line))
+            return rows[to, label]
 
         for effect in self.asked.effects:
             if (name := self._measure(effect, thing, here)) is None:
@@ -1206,27 +1382,26 @@ class _Comparison(Beside):
                 if inside := _in_brackets(effect):
                     label += f" ({inside})"
                 cell = self._effect(here, thing, thing.lines[0], effect, name, g, ref)
-                own = row(label, "effect")
+                own = row(ref, label, "effect")
                 self._write(own, at[g.splits], cell, here, thing, (g, ref))
         among = here.among
         several = len(among.sides) > 2 and not among.pairs
         for one in self._tested(here, thing):
             side = one.group if isinstance(one.group, Side) else among.sides[-1]
-            own = row("p-value, all groups" if several else P, "p")
+            own = row(one.ref, "p-value, all groups" if several else P, "p")
             self._write_p(own, at[side.splits], here, thing, one)
-        if not rows:
-            return
         special = "".join(f", {text[:1].lower()}{text[1:]}" for text in self._title())
-        around = thing.around
-        if among.pairs:
-            to = f"Compared with {self.step.to}{special}"
-            head = next((x for x in around if x.label == to), None)
-            if head is None:
-                head = Line(to, kind="heading")
-                around.append(head)
-            around, special = head.below, ""
-        for new in rows.values():
-            new.label += special
+        for (to, _), new in rows.items():
+            around = thing.around
+            if to:
+                text = f"Compared with {to}{special}"
+                head = next((x for x in around if x.label == text), None)
+                if head is None:
+                    head = Line(text, kind="heading")
+                    around.append(head)
+                around = head.below
+            else:
+                new.label += special
             _join(around, new)
 
     # ---- does the effect depend on a subgroup?
@@ -1301,7 +1476,7 @@ class _Comparison(Beside):
         instead = 'or leave "interaction p-value" out'
         if source.kind == "numbers":
             instead = (
-                f'and this row compares the {measure.removesuffix(" difference")} of '
+                f"and this row compares the {measure.removesuffix(' difference')} of "
                 f"{source.column}. Show its mean, "
                 f'.add_summary("{source.column}", stats="mean"), {instead}'
             )
@@ -1339,9 +1514,12 @@ class _Comparison(Beside):
             c for term in self.step.covariates for c in columns_of(term)
         ):
             records = self._records(name)
-            if name in records.levels or not records.origin(name).is_number(name):
+            if name in records.levels:
                 continue
-            if few_whole(records, name):
+            if is_text(records, name, "covariates="):
+                if note := used_as_classes(records, name):
+                    board.note(note)
+            elif few_whole(records, name):
                 board.note(
                     f"{self._label(name)} is used as a number. For classes name it in "
                     "levels=."
@@ -1355,23 +1533,39 @@ class _Comparison(Beside):
                 if not (names := self.measures.get(effect.said)):
                     continue
                 key = self._key(effect, g, ref)
-                label = self._label_of_effect(effect, g, ref, names)
-                yield Column(key, label, group=g, role="effect", ref=ref)
+                signs = {m.sign for m in names.values()}
+                sign = signs.pop() if len(signs) == 1 else "against"
+                whom = f"{g.names[0]}\n{sign} {ref.names[0]}"
+                label = self._label_of_effect(effect, whom, names)
+                yield Column(
+                    key, label, group=g, role="effect", ref=ref, said=(effect.said,),
+                    whom=whom,
+                )  # fmt: skip
                 alone = False
             for word in (P, INTERACTION):
                 if word not in self.has:
                     continue
-                label = "Interaction\np-value" if word == INTERACTION else P
-                if (alone or word == INTERACTION) and len(pairs) > 1:
-                    label = f"{g.names[0]}\nagainst {ref.names[0]}\n{label}"
+                label, whom = "Interaction\np-value" if word == INTERACTION else P, ""
+                hides = alone or word == INTERACTION or len(self.step.to) > 1
+                if among.whom or (hides and len(pairs) > 1):
+                    whom = f"{g.names[0]}\nagainst {ref.names[0]}"
+                    label = f"{whom}\n{label}"
                 yield Column(
-                    self._key(word, g, ref, among), label, role="p", about=g.key
+                    self._key(word, g, ref, among),
+                    label,
+                    role="p",
+                    about=f"{g.key} against {ref.key}",
+                    said=(word,),
+                    whom=whom,
                 )
         if not pairs and P in self.has:
-            yield Column(self._key(P, None, None, among), P, role="p")
+            whom = "\n".join(among.whom)
+            label = "\n".join([*among.whom, P])
+            key = self._key(P, None, None, among)
+            yield Column(key, label, role="p", said=(P,), whom=whom)
 
     def _label_of_effect(
-        self, effect: Effect, g: Side, ref: Side, names: Mapping[str, Measure]
+        self, effect: Effect, whom: str, names: Mapping[str, Measure]
     ) -> str:
         """The treatments, the interval, and the name of the effect if it is needed."""
         first = next(iter(names.values()))
@@ -1379,8 +1573,7 @@ class _Comparison(Beside):
         own = first.sign == "/" or first.name == "standardized difference"
         own = (own and len(signs) == 1) or len(self.asked.effects) > 1
         name = f"{_compare._capital(effect.called(first.name))}\n" if own else ""
-        sign = first.sign if len(signs) == 1 else "against"
-        label = f"{name}{g.names[0]}\n{sign} {ref.names[0]}"
+        label = f"{name}{whom}"
         around = _in_brackets(effect)
         return f"{label}\n({around})" if around else label
 
@@ -1413,7 +1606,7 @@ class _Comparison(Beside):
 
     def _title(self) -> tuple[str, ...]:
         """Several comparisons stand beside each other: say what is special here."""
-        if len(self.table.beside) < 2:
+        if sum(isinstance(one, _Comparison) for one in self.table.beside) < 2:
             return ()
         text = Way(self.step.strata, self.step.covariates).text(self._label)
         return (_compare._capital(text),) if text else ()
@@ -1433,22 +1626,31 @@ class _Comparison(Beside):
                 ):  # fmt: skip
                     label = column.label.replace("\n", " ")
                     raise InputError(
-                        f"{STEP}: two columns would have the heading {label!r}. "
+                        f"{STEP}: two columns would have the label {label!r}. "
                         "Leave one of them out."
                     )
 
     def _add_notes(self, board: Board) -> None:
         """Name the test of each kind of row."""
         used = {key: names for key, names in self.used.items() if key[0]}
+        whom = dict.fromkeys(" ".join(one.whom) for one in self.among)
+        which = ", ".join(filter(None, ["p-value", *(whom if len(whom) == 1 else ())]))
         for (method, way), at in used.items():
             others = [own for key, own in used.items() if key != (method, way)]
             place, what = self._about(at, others)
             how = f", {way}" if way else ""
             if "stratified by" in how:
                 method = method.removeprefix("stratified ")
+            if method == _compare.EITHER:
+                rows = "the other percentages"
+                if what and any({*own.values()} & {"share", "table"} for own in others):
+                    rows = f"the other rows of {what.removeprefix(' for ')}"
+                text = of_counts(self.by_counts, what, rows)
+                board.note(f"{which}{place}: {text}.")
+                continue
             text = _compare.name_in_note(method)
             tails = ", twice the smaller tail" * (method == "Exact Poisson test")
-            board.note(f"p-value{place}: {text}{what}{how}{tails}.")
+            board.note(f"{which}{place}: {text}{what}{how}{tails}.")
         if lost := without_p(self.has_p):
             board.note(lost)
         exact = any(method == "Exact Poisson test" for method, _ in used)
@@ -1462,18 +1664,24 @@ class _Comparison(Beside):
             )
         places = {one.where for one in self.notes.spots}
         few = [
-            label if {*at} == places else f"{label} ({_places(at)})"
+            label
+            if {*at} == places
+            else f"{label} ({first_ten(one or EVERYBODY for one in at)})"
             for label, at in self.few.items()
         ]
         if few:
-            rest = f" and {len(few) - 3} others" if len(few) > 4 else ""
-            whom = ", ".join(few[:3]) + rest if rest else listed(few)
+            named = [few, *(at for at in self.few.values() if {*at} != places)]
+            long = any(len(one) > 10 for one in named)
+            rest = " table.numbers names all of them." if long else ""
             board.note(
-                f"{whom}: more than 20% of the cells have an expected count below 5; "
-                "an exact test may be more appropriate."
+                f"{first_ten(few)}: more than 20% of the cells have an expected count "
+                f"below 5; an exact test may be more appropriate.{rest}"
             )
-        if self.step.correct_for is not None and used:
-            board.note(_compare._correction_note(self.step.correct_for))
+        if self.step.across == VARIABLES:
+            self._correct_page(board)
+        elif self.step.correct_for is not None and used:
+            several = len(self.step.to) > 1 and len(self.among[0].pairs)
+            board.note(_compare._correction_note(self.step.correct_for, several))
         if INTERACTION in self.has:
             both = ", based on the two compared groups"
             both = both if len(self.among[0].everybody) > 2 else ""
@@ -1512,7 +1720,7 @@ class _Comparison(Beside):
         return [x for x in self.table.steps if id(x) not in self.table.has_rows]
 
     def _waits_for(self, name: str) -> bool:
-        """Is this a column of a step without rows, or one of its values?"""
+        """Is this a variable of a step without rows, or one of its values?"""
         for step in self._without_rows:
             for own in step.variables:
                 values = self._records(own).codes(own)[1]
@@ -1549,9 +1757,14 @@ class _Comparison(Beside):
             )
         if step.each and not any(one.by_value for one in self.table.steps):
             raise InputError(
-                f"{STEP}: each= chooses between a p-value for each value of a column "
+                f"{STEP}: each= chooses between a p-value for each value of a variable "
                 "and one for all its values, and this table has no rows of values, as "
                 'add_count("sex") gives them. Leave each= out.'
+            )
+        if step.across == VARIABLES and self.most == 1 and not absent:
+            raise InputError(
+                f'{STEP}: correct_for= with across="variables" corrects all p-values '
+                "of the table together, and this one has a single one. Leave both out."
             )
         if self.asked.p and P not in self.done and not absent:
             raise InputError(f"{STEP}: no row of this table can be tested. {_ROWS}")
@@ -1560,7 +1773,7 @@ class _Comparison(Beside):
                 if f"test of {name}" not in self.done and not self._waits_for(name):
                     raise InputError(
                         f"{STEP}: tests= names {name!r}, and no row of this table "
-                        "belongs to it. Write a column of .add_count() or "
+                        "belongs to it. Write a variable of .add_count() or "
                         ".add_summary(), or the text of a row."
                     )
             return
@@ -1632,12 +1845,12 @@ def _fitting(kinds: Iterable[str]) -> list[str]:
 
 
 def _of_all_rows(source: Source, test: Any) -> str:
-    """A test of ordered categories needs all values of a column, and not one row."""
+    """A test of ordered categories needs all values of a variable, and not one row."""
     if None in (source.column, source.level) or test not in _compare.ORDERED:
         return ""
     return (
         f" To compare all categories of {source.column} in their order, name the "
-        f'column: tests={{"{source.column}": "{test}"}}.'
+        f'variable: tests={{"{source.column}": "{test}"}}.'
     )
 
 

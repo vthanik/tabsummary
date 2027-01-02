@@ -12,6 +12,7 @@ from .._ask import Ask
 from .._data import Data, text_of
 from .._errors import InputError, nearest
 from .._groups import many
+from .._missing import note_on_codes
 from . import _levels, _read
 from ._colors import EDGE, Style
 from ._events import Clock
@@ -48,7 +49,7 @@ def subjects_of(asked: Ask, said: Any) -> list[int]:
     """The numbers of the subjects that were named."""
     name = asked.name
     if asked.people.id is None:
-        raise InputError(f"{name}(): name the column with the subject, id=.")
+        raise InputError(f"{name}(): name the variable with the subject, id=.")
     names = _read.subject_names(asked)
     if said is None:
         if len(names) == 1:
@@ -78,6 +79,11 @@ def title_of(asked: Ask, subject: int) -> str:
     split = _read.group_split(asked)
     group = split.of(subject) if split else None
     return f"{text}, {group}" if group else text
+
+
+def codes_of(asked: Ask, subject: int) -> list[str]:
+    """The note on ``missing=``, for the picture of one subject."""
+    return note_on_codes(asked.data.keep(asked.rows.subject == subject))
 
 
 def rows_of(asked: Ask, said: Mapping[str, Any], word: str) -> tuple[Data, Any]:
@@ -111,7 +117,7 @@ def read_section(
     """
     check_keys(said, known, word)
     if said.get("start") is None and said.get("end") is None:
-        raise InputError(f'{word}: name the columns with the "start" and the "end".')
+        raise InputError(f'{word}: name the variables with the "start" and the "end".')
     table, subject = rows_of(asked, said, word)
     keep = np.isin(subject, who)
     table, subject = table.keep(keep), subject[keep]

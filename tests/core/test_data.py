@@ -139,17 +139,17 @@ def test_a_value_that_looks_like_a_rule_is_a_value_first():
 @pytest.mark.parametrize(
     ("where", "say"),
     [
-        ({"SEX": "F"}, "no column 'SEX'. Did you mean 'sex'"),
+        ({"SEX": "F"}, "no variable 'SEX'. Did you mean 'sex'"),
         ("sex", "is a dictionary"),
         ({"sex": {"F": 1}}, "not a dictionary"),
-        ({"sex": ">=65"}, "needs a numeric column"),
+        ({"sex": ">=65"}, "needs a numeric variable"),
         ({"age": ">=sixty"}, "is no rule for age"),
         ({"age": "≥65"}, "is no rule for age"),
         ({"age": "=65"}, "is no rule for age"),
         ({"when": ">=January"}, "is no rule for when.*'>=2024-01-31'"),
         ({"when": ">=65"}, "is no rule for when.*'>=2024-01-31'"),
-        ({"sex": ">=2024-01-01"}, "needs a column of dates, but sex holds 'F'"),
-        ({"age": ">=2024-01-01"}, "needs a column of dates, but age holds"),
+        ({"sex": ">=2024-01-01"}, "needs a variable of dates, but sex holds 'F'"),
+        ({"age": ">=2024-01-01"}, "needs a variable of dates, but age holds"),
         ({"sex": ["F", "!=M"]}, "either the values that you want, or"),
         ({"sex": ["!=F", None]}, "either the values that you want, or"),
     ],
@@ -252,10 +252,10 @@ def test_a_limit_can_be_a_time_of_the_day(kind: str) -> None:
 def test_a_limit_of_a_time_needs_a_column_of_times() -> None:
     data = Data(pd.DataFrame({"DAY": ["2024-01-31"], "AT": ["2024-01-31T08:30"]}))
     for name in ("DAY", "AT"):
-        with pytest.raises(InputError, match="needs a column of times"):
+        with pytest.raises(InputError, match="needs a variable of times"):
             data.where({name: ">=08:30"})
     clock = Data(pd.DataFrame({"ATM": ["08:30"]}))
-    with pytest.raises(InputError, match="needs a column of dates"):
+    with pytest.raises(InputError, match="needs a variable of dates"):
         clock.where({"ATM": ">=2024-01-31"})
 
 
@@ -310,7 +310,7 @@ def test_a_limit_that_is_no_date_stops(day):
     with pytest.raises(InputError, match=say):
         _ = (
             ts.table(data, id="id")
-            .add_count(label="Late", where={"day": f">={day}"})
+            .add_count(rows="Late", where={"day": f">={day}"})
             .numbers
         )
 
@@ -319,6 +319,6 @@ def test_a_time_that_no_clock_shows_is_no_limit():
     data = Data(frame(t=["08:30", "23:10", "25:10"]))
     with pytest.warns(SummaryWarning, match="1 value of t is no valid time"):
         assert data.where({"t": ">=09:00"}, "where=").tolist() == [False, True, False]
-    table = ts.table(data.native, id="row")
+    table = ts.table(data.native, id=ts.ROW)
     with pytest.raises(InputError, match="25:00"):
-        _ = table.add_count(label="Late", where={"t": ">=25:00"}).numbers
+        _ = table.add_count(rows="Late", where={"t": ">=25:00"}).numbers

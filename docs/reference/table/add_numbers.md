@@ -9,38 +9,45 @@ The numbers stand beside rows that are calculated here, or alone in a table that
 |---|---|
 | [`table`](../table.md) | Start a table |
 | [`Table.numbers`](numbers.md) | Which numbers were calculated outside |
-| [`Table.column_headings`](look.md#column_headings) | Write N below the headings of finished numbers |
+| [`Table.column_labels`](look.md#column_labels) | Write N below the labels of finished numbers |
 | [Tables from finished numbers](../../guide/numbers.md) | User guide |
 
 ## Parameters
 
 `frame`
-:   Data frame with one row for each cell of the table, and a column for each number. A cell that has no row stays
+:   Data frame with one row for each cell of the table, and a variable for each number. A cell that has no row stays
     empty, and a missing number prints NE.
 
-    If the table has `sections`, `pages` or `subgroups`, the frame needs their columns too, with the same names.
-    For subgroups, the rows for all subjects have an empty cell in this column.
+    If the table has `sections`, `pages` or `subgroups`, the frame needs their variables too, with the same names.
+    For subgroups, the rows for all subjects have an empty cell in this variable.
 
 `rows`
-:   Column with the text of the rows, for example `rows="label"`. Needed. Of two columns, for example
+:   Variable with the text of the rows, for example `rows="label"`. Needed. Of two variables, for example
     `rows=["status", "reason"]`, the second stands inside the first. If the second is empty, the numbers belong to
     the row of the first.
 
     The rows keep the order of the frame.
 
 `columns`
-:   Column that says in which column of the table a number stands, for example `columns="arm"`. Its values are the
-    headings of the table, such as `"Placebo"`. Not needed if it has the same name as in the table, or if each
+:   Variable that says in which column of the table a number stands, for example `columns="arm"`. Its values are the
+    labels of the table, such as `"Placebo"`. Not needed if it has the same name as in the table, or if each
     row of the frame is a whole row of the table.
 
 `stats`
-:   What stands in a cell, with your columns in braces, for example `"{mean:.1f} ({sd:.2f})"`. `:.1f` prints one
+:   What stands in a cell, with your variables in braces, for example `"{mean:.1f} ({sd:.2f})"`. `:.1f` prints one
     decimal. Needed.
 
     - A list gives one row for each text.
     - A dictionary has your labels, for example `{"Mean (SD)": "{mean:.1f} ({sd:.2f})"}`.
 
-    With `ts.table(columns="statistics")` each entry becomes a column.
+    With `ts.table(columns=ts.STATS)` each entry becomes a column.
+
+`sections`
+:   Variables with a label for each value inside this step, for example `sections="AVISIT"`. `[]` is a step without the
+    sections of the table. Default: the sections of the table.
+
+`label`
+:   A line without numbers above the rows of this step, for example `label="Exposure"`. Default: no line.
 
 ## Examples
 
@@ -68,12 +75,17 @@ results = pd.DataFrame({
         columns="arm",
         stats="{estimate:.1f} ({low:.1f}, {high:.1f})",
     )
-    .column_headings(n={"Drug": 96, "Placebo": 86})
+    .column_labels(n={"Drug": 96, "Placebo": 86})
     .title("Months to relapse, with 95% confidence interval")
 )
 ```
 
-### `rows=`: two columns
+Each row of `results` is one cell: `rows` names the variable with the text of the row, and `columns` the one with the
+treatment.
+
+### `rows=`: the text of the rows
+
+Of two variables, the second stands inside the first. A row with an empty reason belongs to the status itself:
 
 ```python
 left = pd.DataFrame({
@@ -88,9 +100,33 @@ ts.table().add_numbers(
 )
 ```
 
+### `columns=`: the variable of the table
+
+`columns` names the variable of the frame that says where a number belongs. Its values become the labels:
+
+```python
+ts.table().add_numbers(
+    results, rows="quartile", columns="arm", stats="{estimate:.1f}"
+)
+```
+
+### `stats=`: what stands in a cell
+
+The names in braces are variables of the frame. A dictionary gives one row for each entry, with your own labels:
+
+```python
+ts.table().add_numbers(
+    results,
+    rows="quartile",
+    columns="arm",
+    stats={"Months": "{estimate:.1f}", "95% CI": "{low:.1f} to {high:.1f}"},
+)
+```
+
 ### One column for each statistic
 
-Without `columns=`, each row of the frame is a row of the table:
+Without `columns`, each row of the frame is a row of the table. `ts.table(columns=ts.STATS)` puts the entries of
+`stats` beside each other:
 
 ```python
 model = pd.DataFrame({
@@ -99,7 +135,7 @@ model = pd.DataFrame({
     "se": [0.041, 0.612, 0.022],
     "p": [0.0041, 0.0029, 0.0243],
 })
-ts.table(columns="statistics").add_numbers(
+ts.table(columns=ts.STATS).add_numbers(
     model,
     rows="term",
     stats={"Estimate (SE)": "{estimate:.2f} ({se:.3f})", "p-value": "{p:.3f}"},
@@ -108,7 +144,8 @@ ts.table(columns="statistics").add_numbers(
 
 ### Beside rows that are calculated here
 
-The column `arm` of the frame holds the treatments of the table:
+The variable `arm` of the frame holds the treatments of the table. Placebo has no row in the frame, so its cell stays
+empty:
 
 ```python
 adsl = pd.read_csv("data/adsl.csv")
@@ -127,9 +164,47 @@ exposure = pd.DataFrame({
 
 The note below the table names the rows that were brought in.
 
+### `label=`: the line above the rows
+
+`label` is the text above the rows of a step. This line has no numbers:
+
+```python
+(
+    safety.table()
+    .add_summary("AGE", stats="mean (sd)")
+    .add_numbers(
+        exposure, rows="label", columns="arm", stats="{auc:.1f}", label="Exposure"
+    )
+)
+```
+
+### `sections=`: a label for each value
+
+The first step has one block for all visits. The finished numbers have a label for each visit. Both the data of the
+table and the frame need this variable, here `AVISIT`:
+
+```python
+adlb = pd.read_csv("data/adlb.csv")
+at_visits = pd.DataFrame({
+    "label": "AUC (h*ug/mL), geometric mean",
+    "AVISIT": ["Week 8", "Week 8", "Week 24", "Week 24"],
+    "arm": ["Low Dose", "High Dose"] * 2,
+    "auc": [9.8, 20.1, 14.2, 28.4],
+})
+(
+    safety.table(adlb, where={"PARAMCD": "ALT"}, labels={"AVAL": "Highest ALT (U/L)"})
+    .add_summary("AVAL", stats="mean (sd)", per_subject={"AVAL": "highest"})
+    .add_numbers(
+        at_visits, rows="label", columns="arm", stats="{auc:.1f}", sections="AVISIT"
+    )
+)
+```
+
+If the table has sections and these numbers need none, write `sections=[]`.
+
 ### Errors
 
-A name in `stats` that is no column of the frame:
+A name in `stats` that is no variable of the frame:
 
 ```{.python .error}
 ts.table().add_numbers(results, rows="quartile", columns="arm", stats="{mean:.1f}")

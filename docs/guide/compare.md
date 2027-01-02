@@ -26,10 +26,8 @@ safety = ts.subject_data(
     where={"SAFFL": "Y"},
     labels={"AGE": "Age (years)", "AGEGR1": "Age group", "SEX": "Sex", "WEIGHTBL": "Weight (kg)"},
 )
-events = (
-    safety.table(adae, where={"TRTEMFL": "Y"})
-    .add_count(label="Any adverse event")
-    .add_count(label="Severe", where={"AESEV": "SEVERE"})
+events = safety.table(adae, where={"TRTEMFL": "Y"}).add_count(
+    rows={"Any adverse event": {}, "Severe": {"AESEV": "SEVERE"}}
 )
 baseline = (
     safety.table()
@@ -37,6 +35,9 @@ baseline = (
     .add_count("SEX")
 )
 ```
+
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
 
 ## Show the difference
 
@@ -121,10 +122,11 @@ These are the methods for each result. The first one is the default:
 | Rate difference | `miettinen-nurminen`, `normal` |
 | Difference of percentages of [the same subjects](#compare-treatments-of-the-same-subjects) | `newcombe`, `tango`, `wald` |
 
-Two levels of one result can stand in one step: `"difference (90% ci)", "difference (95% ci)"`. Two methods with the same
-level would have the same heading, so they stop with a message.
+Two levels of one result can stand in one step: `"difference (90% ci)", "difference (95% ci)"`. Two methods with the
+same level would have the same label, so they stop with a message.
 
-The method changes only the interval. The p-value comes from its own test, see [Choose the test](#choose-the-test). So an interval can include 0 while the p-value is below 0.05.
+The method changes only the interval. The p-value comes from its own test, see [Choose the test](#choose-the-test). So
+an interval can include 0 while the p-value is below 0.05.
 
 ## Add p-values
 
@@ -153,8 +155,10 @@ The default test depends on what the row shows:
 
 A subject whose value is missing takes no part in the test of that variable.
 
-The package never chooses a test from the data, for example after a test for normality, because this can distort the
-p-values. If the expected counts are too small for the chi-square test, a note says so.
+The package never chooses a test from the data by itself, for example after a test for normality, because this can
+distort the p-values. If the expected counts are too small for the chi-square test, a note says so. If your analysis plan
+says "Fisher where an expected count is below 5", write `tests="chi-square or fisher"`, and a note names the rows of each
+test.
 
 A difference needs the group to compare with. Without it, the table stops and says what to write:
 
@@ -170,7 +174,7 @@ Give `tests` one name for all rows:
 events.add_comparison("difference (ci)", "p-value", to="Placebo", tests="fisher")
 ```
 
-Or give a dictionary with the column, or the text of the row. `False` leaves the p-value out:
+Or give a dictionary with the variable, or the text of the row. `False` leaves the p-value out:
 
 ```python
 baseline.add_comparison("p-value", tests={"WEIGHTBL": "kruskal-wallis", "SEX": "fisher"})
@@ -180,18 +184,19 @@ baseline.add_comparison("p-value", tests={"WEIGHTBL": "kruskal-wallis", "SEX": "
 |---|---|
 | `"t test"` | Means of two groups |
 | `"anova"` | Means of three groups or more. It is always the analysis of variance, also for two groups, where it gives the p-value of the t test with equal variances |
-| `"wilcoxon"`, `"kruskal-wallis"` | Skewed numbers, or ordered categories, two groups or more. [One p-value for the whole column](#compare-ordered-categories) |
+| `"wilcoxon"`, `"kruskal-wallis"` | Skewed numbers, or ordered categories, two groups or more. [One p-value for the whole variable](#compare-ordered-categories) |
 | `"chi-square"` | Percentages in large groups |
 | `"fisher"` | Percentages with small expected counts, below 5 |
+| `"chi-square or fisher"` | Each row by its counts: Fisher if an expected count is below 5, else chi-square |
 | `"trend"` | A yes-or-no result in ordered groups, such as increasing doses (Cochran-Armitage) |
-| `"row means"` | Ordered categories, such as mild, moderate and severe (Cochran-Mantel-Haenszel, mean scores). [One p-value for the whole column](#compare-ordered-categories) |
+| `"row means"` | Ordered categories, such as mild, moderate and severe (Cochran-Mantel-Haenszel, mean scores). [One p-value for the whole variable](#compare-ordered-categories) |
 | `"log-rank"`, `"wilcoxon"`, `"tarone-ware"`, `"peto"`, `"wald"` | Time to an event |
 | `"paired t test"`, `"signed rank"`, `"mcnemar"` | [Each subject in every group](#compare-treatments-of-the-same-subjects) |
 
 ### Compare ordered categories
 
-`"row means"`, `"wilcoxon"` and `"kruskal-wallis"` compare all categories of a column in their order. So the column gets
-one p-value, beside its name:
+`"row means"`, `"wilcoxon"` and `"kruskal-wallis"` compare all categories of a variable in their order. So the variable
+gets one p-value, beside its name:
 
 ```python
 worst = safety.table(
@@ -206,7 +211,7 @@ worst.add_comparison("p-value", tests="row means")
 
 Numbers are in their order already. For text, `levels` of the table names the categories from the lowest to the highest.
 A single category has no order, so `each="row"` stops with these tests. If the table also has rows of numbers, such as
-the median age, `"wilcoxon"` is their test. Then name the column: `tests={"AESEV": "wilcoxon"}`.
+the median age, `"wilcoxon"` is their test. Then name the variable: `tests={"AESEV": "wilcoxon"}`.
 
 ### Use a test of your own
 
@@ -231,9 +236,9 @@ The note below the table prints the name of the function, so give it a name that
 
 ### One p-value for each row
 
-A column of the subject data, such as race, gets one p-value for all its values, and so does every column with a
+A variable of the subject data, such as race, gets one p-value for all its values, and so does every variable with a
 [test for ordered categories](#compare-ordered-categories). An adverse event gets one in each row.
-With `each="row"`, every value of a column is tested against all its other values. In a table without rows of values,
+With `each="row"`, every value of a variable is tested against all its other values. In a table without rows of values,
 `each` stops with a message, because it has nothing to choose:
 
 ```python
@@ -251,7 +256,8 @@ events.add_comparison("difference (ci)", "p-value", to="Placebo", correct_for="h
 
 The methods are `"bonferroni"`, `"holm"`, `"hochberg"`, `"hommel"`, `"sidak"`, `"fdr"` (Benjamini-Hochberg), `"by"`
 (Benjamini-Yekutieli) and, for means, `"dunnett"`. The intervals are not corrected, and the note says so. The rows are
-not corrected for each other: in a table with hundreds of adverse events, some p-values are small by chance.
+not corrected for each other: in a table with hundreds of adverse events, some p-values are small by chance. To correct
+all p-values of the table together, add `across="variables"`.
 
 ## Adjust for other variables
 
@@ -262,7 +268,7 @@ Two words adjust a comparison:
 | `covariates` | Linear model (ANCOVA) | Logistic model, for the odds ratio | Cox model |
 | `strata` | Linear model with the strata | Cochran-Mantel-Haenszel | Stratified Cox model and log-rank test |
 
-**Covariates** are columns of a model, such as the baseline value. The efficacy analysis below uses the efficacy
+**Covariates** are variables of a model, such as the baseline value. The efficacy analysis below uses the efficacy
 population and the planned treatment. A lower score is better:
 
 ```python
@@ -284,8 +290,9 @@ change.add_comparison(
 )
 ```
 
-All treatments are in one model. A text column becomes a factor, and a column with numbers enters the model as a number.
-If its numbers are codes, such as the number of a study site, list them in `levels` of the table. They are classes then.
+All treatments are in one model. A text variable becomes a factor, and a variable with numbers enters the model as a
+number. If its numbers are codes, such as the number of a study site, list them in `levels` of the table. They are
+classes then.
 
 To show the plain and the adjusted comparison side by side, write two steps:
 
@@ -324,7 +331,7 @@ whether the effect differs between the subgroups:
 ```python
 (
     safety.table(adae, where={"TRTEMFL": "Y"}, subgroups=["SEX", "AGEGR1"])
-    .add_count(label="Pruritus", where={"AEDECOD": "Pruritus"})
+    .add_count(rows="Pruritus", where={"AEDECOD": "Pruritus"})
     .add_comparison("difference (ci)", "interaction p-value", to="Placebo", groups="High Dose")
 )
 ```
@@ -337,7 +344,7 @@ is nothing to compare within one part:
 
 ```{.python .error}
 safety.table(adae, columns="SEX", subgroups=["TRT01A"]).add_count(
-    label="Any adverse event"
+    rows="Any adverse event"
 ).add_comparison("difference (ci)", to="Placebo")
 ```
 
@@ -358,17 +365,29 @@ volunteers = ts.subject_data(
 )
 ```
 
-For ranks use `"signed rank"`, for percentages `"mcnemar"`. McNemar tests each row. For one p-value of a column with more
-than two values, such as mild, moderate and severe, add `each="variable"`: this is the test of Bowker. A model with subject, period and
-treatment is on the page [Regression models](models.md#a-ratio-of-geometric-means).
+For ranks use `"signed rank"`, for percentages `"mcnemar"`. McNemar tests each row. For one p-value of a variable with
+more than two values, such as mild, moderate and severe, add `each="variable"`: this is the test of Bowker. A model with
+subject, period and treatment is on the page [Regression models](models.md#a-ratio-of-geometric-means).
 
 ## Run a single test
 
 Every method is also a function in `ts.stat`. It takes the values and returns the complete result:
 
+=== "pandas"
+
+    ```python
+    high = adsl.query("TRT01A == 'High Dose'")["WEIGHTBL"]
+    placebo = adsl.query("TRT01A == 'Placebo'")["WEIGHTBL"]
+    ```
+
+=== "Polars"
+
+    ```python
+    high = adsl.filter(TRT01A="High Dose")["WEIGHTBL"]
+    placebo = adsl.filter(TRT01A="Placebo")["WEIGHTBL"]
+    ```
+
 ```python
-high = adsl.query("TRT01A == 'High Dose'")["WEIGHTBL"]
-placebo = adsl.query("TRT01A == 'Placebo'")["WEIGHTBL"]
 ts.stat.t_test(high, placebo)
 ```
 

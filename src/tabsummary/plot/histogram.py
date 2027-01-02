@@ -15,7 +15,7 @@ from .._groups import many
 from . import _dates, _read
 from ._cells import Cells, read_cells
 from ._colors import styles
-from ._own import Source
+from ._own import Source, inside
 from ._parts import parts_of
 from ._spec import Axis, Mark, Panel, PartNote, Spec, no_values
 from ._visits import Cell, Visits, group_name
@@ -34,13 +34,15 @@ HEIGHT = 100.0
 @of_study
 def histogram(
     data: IntoDataFrame | None = None,
-    x: str | None = None,
+    x: str | Sequence[str] | None = None,
     *,
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     binwidth: float | str | None = None,
     curve: Literal["normal", "kernel"] | None = None,
     stats: Literal["percent", "n"] = "percent",
@@ -49,7 +51,7 @@ def histogram(
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw a histogram of a column of numbers or dates, one plot for each group.
+    """Draw a histogram of a variable of numbers or dates, one plot for each group.
 
     The plots of the groups stand below each other and have the same bars and axes, so
     a shift can be seen. To change a part, call the method with its name:
@@ -58,16 +60,21 @@ def histogram(
     Args:
         data: Data frame with one row for each subject. If a subject has several rows,
             choose one with ``where``.
-        x: Column of numbers or dates, for example ``"AGE"``. Missing values are
-            excluded, and a note counts them.
-        by: Column with the groups, for example ``"TRT01A"``. Each gets a plot.
-        id: Column that identifies the subject, for example ``"USUBJID"``. It is then
+        x: Variable of numbers or dates, for example ``"AGE"``. Missing values are
+            excluded, and a note counts them. A list of variables draws a plot for each,
+            ``["AGE", "WEIGHT"]``.
+        by: Variable with the groups, for example ``"TRT01A"``. Each gets a plot.
+        id: Variable that identifies the subject, for example ``"USUBJID"``. It is then
             checked that a subject has one value. Without it, each row counts as one.
         where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
-        panels: Column that splits the figure once more, for example ``"SEX"``. Its
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure once more, for example ``"SEX"``. Its
             values stand side by side.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         binwidth: Width of a bar in the unit of the data. With ``10``, the ages 60 to 69
             are one bar: a value at an edge belongs to the bar at its right. For dates
             ``"month"``, ``"2 weeks"`` or a number of days. Default: a round number that
@@ -80,13 +87,13 @@ def histogram(
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a plot for all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"AGE": "Age (years)"}``.
+        labels: Labels for your variables, for example ``{"AGE": "Age (years)"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, a subject has two
+        InputError: A variable, a group or a value does not exist, a subject has two
             values, or the bars would be too many.
 
     Examples:
@@ -151,7 +158,7 @@ class _Bars(Cells):
         x = Axis(
             seen.label, "date" if self.dates else "number", float(self.edges[0]),
             float(self.edges[-1]), exact=True,
-            no_log="the bars are equally wide. Make a column with the logarithm and "
+            no_log="the bars are equally wide. Make a variable with the logarithm and "
             "draw that.",
         )  # fmt: skip
         share = self.stats == "percent"
@@ -195,12 +202,12 @@ class _Bars(Cells):
 
     def _rows(self) -> Source:
         """Where ``add_points`` finds the plot of a row."""
-        asked, several = self.seen.asked, len(self.names) > 1
-        split = [*(asked.people.by if several else ())]
-        split += [asked.panels] if asked.panels else []
-        known = [c for c in split if c in asked.data.names]
-        return Source(asked.data, None, None, known[0] if len(split) == 1 and known
-                      else None)  # fmt: skip
+        asked = self.seen.asked
+        own = {asked.panels: ""} if asked.panels else {}
+        return Source(asked.data, None, None, None, inside={
+            self._name(c): inside(asked.people, c.group) | dict.fromkeys(own, c.panel)
+            for c in self.parts
+        })  # fmt: skip
 
     def _name(self, cell: Cell) -> str:
         group = group_name(cell.group) if len(self.names) > 1 else ""

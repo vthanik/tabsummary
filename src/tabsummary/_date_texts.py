@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from calendar import monthrange
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -135,15 +136,11 @@ def _time(parts: Sequence[int | None], rest: int) -> dt.time:
 
 def _end(year: int, month: int, day: int | None) -> dt.datetime:
     """The last second of this day, or of the month."""
-    if day is not None:
-        return dt.datetime(year, month, day, 23, 59, 59)
-    ahead = dt.date(year, month, 28) + dt.timedelta(days=4)
-    last = (ahead - dt.timedelta(days=ahead.day)).day
-    return dt.datetime(year, month, last, 23, 59, 59)
+    return dt.datetime(year, month, day or monthrange(year, month)[1], 23, 59, 59)
 
 
 def forms_of(texts: Sequence[str], counts: Sequence[int]) -> list[Form] | None:
-    """The form of each text, or ``None`` if the column does not hold dates.
+    """The form of each text, or ``None`` if the variable does not hold dates.
 
     At least half of the rows look like a date, and one of them is a whole day of our
     time. Otherwise the numbers of patients, such as 1001-01, would be dates.

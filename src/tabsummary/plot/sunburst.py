@@ -54,6 +54,7 @@ def sunburst(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     out_of: Any = None,
     levels: Mapping[str, Any] | None = None,
@@ -71,7 +72,7 @@ def sunburst(
     Args:
         data: Data frame to divide. **Every row counts once**, so a subject with several
             rows counts several times.
-        rings: Two or three columns, from the innermost to the outermost ring, for
+        rings: Two or three variables, from the innermost to the outermost ring, for
             example ``rings=["system", "symptom"]``. The inner ring shows up to 8
             categories; the others are combined into "Other". Empty cells are shown as
             "Not recorded".
@@ -81,26 +82,28 @@ def sunburst(
         unit: What a row represents, for example ``unit="events"``. The word is shown in
             the center and in the notes. Default: "subjects" if each subject has one
             row, otherwise "rows".
-        id: Column that identifies the subject, for example ``id="patient"``.
-        by: Column with the groups, for example ``by="arm"``. Each group has its own
+        id: Variable that identifies the subject, for example ``id="patient"``.
+        by: Variable with the groups, for example ``by="arm"``. Each group has its own
             picture, with the same colors.
         where: Selects rows, for example ``where={"country": "France"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         out_of: Data frame with all subjects, or ``ts.subject_data(...)``.
         levels: Selection, order and names of the categories and groups, for example
             ``levels={"system": ["Heart", "Skin"]}``. Without it, the largest is first.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a picture for all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"system": "Organ"}``. That of
+        labels: Labels for your variables, for example ``{"system": "Organ"}``. That of
             the first ring is the title of the legend.
 
     Returns:
         A `Figure`. ``.numbers`` has a row for each segment.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a column is listed
-            twice.
+        InputError: A variable, a group or a value does not exist, or a variable is
+            listed twice.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -119,9 +122,9 @@ def sunburst(
     }  # fmt: skip
     asked = _read.question("sunburst", data, words)
     if not isinstance(rings, list | tuple) or not 2 <= len(rings) <= 3:
-        raise InputError('sunburst(): write two or three columns, ["class", "term"].')
+        raise InputError('sunburst(): write two or three variables, ["class", "term"].')
     if len(set(rings)) < len(rings):
-        raise InputError("sunburst(): a column is listed twice.")
+        raise InputError("sunburst(): a variable is listed twice.")
     if smallest is None:
         smallest = 0.01 if len(rings) == 2 else 0.02
     known = isinstance(smallest, int | float) and not isinstance(smallest, bool)

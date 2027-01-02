@@ -155,7 +155,7 @@ def test_the_band_is_there_when_it_is_asked_for():
 def test_the_number_of_values_stands_once():
     assert "n = 59." in " ".join(figure(made(60), "y").notes)
     plot = figure(made(60), "y", panels="arm")
-    assert "Group 1 (n = 29)" in texts(plot._layout_of(), "panel_headings")
+    assert "Group 1 (n = 29)" in texts(plot._layout_of(), "panel_labels")
     assert "n = " not in " ".join(plot.notes)
     page = figure(made(60), "y").add_stats("n", "mean", "sd")._layout_of()
     y = made(60)["y"]
@@ -228,7 +228,7 @@ def test_several_values_of_a_subject():
 
 
 def test_errors_say_what_to_write():
-    with pytest.raises(InputError, match="name a column with y"):
+    with pytest.raises(InputError, match="name a variable with y"):
         figure(made(5))
     with pytest.raises(InputError, match="must be numeric"):
         figure(made(5), "arm")

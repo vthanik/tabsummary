@@ -28,20 +28,24 @@ def table_of(kind, name):
             changes,
             total=True,
             levels={"TIMES": {"0": 0, "1": 1, "2 or more": ">=2"}, "REASON": reasons},
-            labels={"LONGEST": ""},
+            count_stats="n/N (%)",
         )
-        .add_count(label=f"Subjects with a dose {name}")
-        .add_count(label=f"Dose {name}s", stats="events")
-        .add_part(f"Dose {name}s for each subject", data=people)
-        .add_count("TIMES", label="")
+        .add_count(rows=f"Subjects with a dose {name}")
+        .add_count(rows=f"Dose {name}s", stats="events")
+        .add_count("TIMES", label=f"Dose {name}s for each subject", data=people)
     )
     if name == "delay":
-        table = table.add_part("Longest delay (days)", data=people).add_summary(
-            "LONGEST", stats=["n", "median", "min, max"]
+        table = table.add_summary(
+            "LONGEST",
+            label="Longest delay (days)",
+            data=people,
+            stats=["n", "median", "min, max"],
         )
-    return table.add_part(
-        f"Reason (% of subjects with a dose {name})", data=changes
-    ).add_count("REASON", percent_of="with a record", label="")
+    return table.add_count(
+        "REASON",
+        label=f"Reason (% of subjects with a dose {name})",
+        percent_of=ts.WITH_RECORD,
+    )
 
 
 kinds = {

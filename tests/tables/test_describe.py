@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
+from scipy import stats
 
 import tabsummary as ts
 
@@ -65,10 +66,10 @@ def finding(data: Any, column: str) -> str:
 @LIBRARIES
 def test_every_column_has_its_own_details(make: Any) -> None:
     out = text(make(ROWS))
-    assert out.startswith("12 rows, 8 columns, 0 duplicate rows")
+    assert out.startswith("12 rows, 8 variables, 0 duplicate rows")
     assert '"F " (1)' in out.split("\n\n")[1]  # Look at
-    assert re.search(r"\nColumn +Type, missing +Summary\n-+\nname ", out)
-    overview = out.split("\nColumn")[1].split("\n", 2)[2]
+    assert re.search(r"\nVariable +Type, missing +Summary\n-+\nname ", out)
+    overview = out.split("\nVariable")[1].split("\n", 2)[2]
     blocks = {b.split()[0]: b for b in overview.split("\n\n")}
     assert [*blocks] == [*ROWS]
     assert re.search(r"mean \(SD\) +71\.3 \(10\.\d\)", blocks["weight"])
@@ -128,7 +129,7 @@ def test_repeated_rows_and_complete_rows() -> None:
     data = pd.DataFrame({"a": [1, 1, 1, 2, None], "b": ["x", "x", "x", "y", "z"]})
     first = text(data).splitlines()[0]
     assert first == (
-        "5 rows, 2 columns, 2 duplicate rows, 4 complete rows"
+        "5 rows, 2 variables, 2 duplicate rows, 4 complete rows"
     )
 
 
@@ -339,7 +340,7 @@ def test_look_at_finds_the_planted_mistake_and_nothing_else(
     "values",
     [
         [1, 2, 3, 4, 99] * 3 + [80, 60, 40],  # 99 lies among the others
-        [1, 2, 3, 4] * 5 + [99],  # once is no code
+        [1, 2, 3, 4] * 4 + [99],  # once is no code
         [95, 96, 97, 98, 99, 99, 99],
         [-9, -9, -8, -4, 0, 5, 9],
         [0.0, 99.0] * 10,  # only one other value: nothing says that 99 is odd
@@ -412,7 +413,7 @@ def test_no_rows_no_columns_and_one_value() -> None:
     assert "no rows" in text(data[:0], "weight") and "no rows" in text(
         data[:0], by="arm"
     )
-    assert "0 columns" in text(pd.DataFrame())
+    assert "0 variables" in text(pd.DataFrame())
     assert len(ts.describe(data[:0]).frame) == 8 and not len(
         ts.describe(data[:0]).counts
     )
@@ -468,7 +469,7 @@ def test_it_is_a_table_in_a_notebook() -> None:
         (lambda d: ts.describe(d, by="amr"), "Did you mean 'arm'"),
         (lambda d: ts.describe([1, 2]), "data frame"),
         (lambda d: ts.describe(d, by="tags"), "holds lists"),
-        (lambda d: ts.describe(d, 3), "there is no column 3"),
+        (lambda d: ts.describe(d, 3), "there is no variable 3"),
     ],
 )
 def test_what_does_not_fit_stops_with_help(ask: Any, say: str) -> None:
@@ -670,3 +671,151 @@ def test_the_line_below_a_heading_is_as_wide_as_the_name() -> None:
         "\n"
     )[:2]
     assert first == "体重 (number)" and len(second) == len(first) + 2
+
+
+# ---- is mean (SD) a fair summary?
+
+
+def shape(values: Any) -> str:
+    return finding(pd.DataFrame({"x": values}), "x")
+
+
+def drawn(kind: str, n: int) -> Any:
+    """Random values of a known shape."""
+    rng = np.random.default_rng([n, *kind.encode()])
+    normal = rng.normal(size=n)
+    half = rng.random(n) < 0.5
+    return {
+        "normal": normal,
+        "even": rng.random(n),
+        "whole years": np.round(55 + 12 * normal),
+        "inches in cm": np.round(np.round(67 + 4 * normal) * 2.54, 1),
+        "one decimal": np.round(36.7 + 0.4 * normal, 1),
+        "often tens": np.where(rng.random(n) < 0.3, 10 * np.round(13 + 1.7 * normal),
+                               np.round(130 + 17 * normal)),
+        "two peaks": normal + 4 * half,
+        "zero for unknown": np.round(120 + 20 * normal) * (rng.random(n) > 0.07),
+        "long tail": np.round(np.exp(2 + 0.9 * normal), 1),
+        "long tail down": 100 - np.exp(2 + 0.9 * normal),
+    }[kind]  # fmt: skip
+
+
+@pytest.mark.parametrize("n", [20, 200, 1000, 20_000])
+@pytest.mark.parametrize(
+    "kind",
+    ["normal", "even", "whole years", "inches in cm", "one decimal", "often tens"],
+)
+def test_one_peak_and_no_tail_is_silent_also_after_rounding(kind: str, n: int) -> None:
+    """Hartigan's test alone calls every rounded column of 1,000 rows multimodal."""
+    found = shape(drawn(kind, n))
+    assert "peak" not in found and "skewed" not in found
+    if n == 20_000 and kind in ("whole years", "inches in cm", "one decimal"):
+        assert ts.stat.dip(drawn(kind, n)).p_value == 0.001
+
+
+@pytest.mark.parametrize("n", [500, 20_000])
+def test_each_shape_is_named_with_what_to_do(n: int) -> None:
+    for kind in ("two peaks", "zero for unknown"):
+        assert shape(drawn(kind, n)).startswith("more than one peak")
+    up, down = (shape(drawn(k, n)) for k in ("long tail", "long tail down"))
+    assert re.fullmatch(
+        r"skewed, with [\d,]+ far outliers \(up to [\d.]+\): "
+        r"median \(Q1, Q3\) describes it better than mean \(SD\)", up
+    )  # fmt: skip
+    assert "(down to -" in down
+
+
+def test_far_outliers_follow_the_rule_of_tukey() -> None:
+    """Q1 is 5.5 and Q3 is 15.5, so the limits are -24.5 and 45.5."""
+    values = [*range(1, 21)]
+    inside, outside = [*values[1:-1], -24.5, 45.5], [*values[1:-1], -24.6, 46]
+    assert shape(inside) == ""
+    assert shape(outside) == (
+        "2 far outliers: 46 (1), -24.6 (1). Check if they are right"
+    )
+    assert shape([*values, 300]) == "1 far outlier: 300 (1). Check if it is right"
+    assert shape([1, 2, 3, 4] * 5 + [99]).startswith("1 far outlier: 99 (1)")
+    assert shape([*range(18), 300]) == ""  # 19 values are too few
+    assert shape([5] * 18 + [1, 90]) == ""  # Q1 is Q3: no measure of far
+
+
+def test_few_far_values_do_not_make_a_column_skewed() -> None:
+    values = [*drawn("normal", 60), 300, 300.5]
+    assert shape(values).startswith("2 far outliers: 300.5 (1), 300 (1)")
+
+
+def test_outliers_against_the_tail_do_not_make_a_column_skewed() -> None:
+    values = [*drawn("long tail", 500), *[-5000, -5001] * 10]
+    assert re.match(r"\d+ far outliers: -5001 \(10\), -5000 \(10\), ", shape(values))
+
+
+def test_small_rounded_columns_rarely_have_several_peaks() -> None:
+    """The test without the spread says it of most of them."""
+    rng = np.random.default_rng(4)
+    drawn_ = [rng.poisson(8, 60).astype(float) for _ in range(200)]
+    found = ["peak" in shape(x) for x in drawn_]
+    alone = [(ts.stat.dip(x).p_value or 0) < 0.05 for x in drawn_]
+    assert np.mean(found) <= 0.03 and np.mean(alone) > 0.5
+
+
+def test_a_second_peak_at_one_value_is_found_among_many_rows() -> None:
+    rng, n = np.random.default_rng(2), 50_000
+    u = rng.random(n)
+    others = np.where(u < 0.1, rng.uniform(20, 30, n), rng.normal(size=n))
+    assert shape(np.where(u < 0.07, 8, others)).startswith("more than one peak")
+
+
+def test_a_code_is_named_once_and_does_not_count_for_the_rest() -> None:
+    found = text(pd.DataFrame({"x": [*range(1, 41), 999, 999]}))
+    assert "2 rows have 999, all others are 1 to 40" in found
+    assert "far outlier" not in found
+
+
+def test_the_shape_is_that_of_all_rows_so_by_group_says_nothing() -> None:
+    data = pd.DataFrame({"x": drawn("two peaks", 500), "g": ["a", "b"] * 250})
+    assert "Look at" in text(data, "x") and "Look at" not in text(data, "x", by="g")
+
+
+def test_ten_or_fewer_different_values_have_no_shape() -> None:
+    data = [0] * 50 + [1] * 30 + [2] * 20 + [3] * 10
+    assert shape(data) == ""
+    assert shape([0.5, 1.5, 9.5] * 20) == ""
+
+
+@pytest.mark.parametrize("size", [1e-300, 1, 1e300])
+def test_the_unit_does_not_matter(size: float) -> None:
+    assert shape(drawn("two peaks", 500) * size).startswith("more than one peak")
+    assert shape(drawn("long tail", 500) * size).startswith("skewed")
+    assert shape(drawn("normal", 500) * size) == ""
+
+
+@pytest.mark.parametrize("far", [1e16, 1e17, 1e300])
+def test_a_very_far_outlier_is_written_with_an_exponent(far):
+    values = [*drawn("normal", 200), far]
+    assert shape(values) == f"1 far outlier: {far:.15g} (1). Check if it is right"
+
+
+def test_a_sentence_has_no_fifteen_digits():
+    values = np.exp(2 + 0.9 * drawn("normal", 1000))
+    found = re.search(r"up to ([\d.]+)\)", shape(values))
+    assert found and len(found[1]) <= 5
+    assert float(found[1]) == pytest.approx(values.max(), rel=0.01)
+
+
+def quantiles(n):
+    """A normal distribution without chance."""
+    return stats.norm.ppf((np.arange(n) + 0.5) / n)
+
+
+def test_the_limits_of_the_page():
+    """Mean and median 0.2 IQR apart, and 0.1 without the far outliers."""
+    assert shape(np.exp(0.5 * quantiles(400))).startswith("3 far outliers")  # 0.19
+    assert shape(np.exp(0.6 * quantiles(400))).startswith("skewed")  # 0.24
+    values = [*np.exp(0.2 * quantiles(400)), 100, 200]  # 0.075 without these two
+    assert shape(values).startswith("2 far outliers")
+
+
+def test_two_peaks_need_some_distance():
+    near, apart = ([*quantiles(500), *(quantiles(500) + d)] for d in (3.2, 3.4))
+    assert "peak" not in shape(near)
+    assert shape(apart).startswith("more than one peak")

@@ -68,14 +68,14 @@ def test_the_bars_are_the_counts_of_pandas():
 def test_the_heading_says_how_many_and_the_name_is_the_group():
     plot = draw()
     sizes = PEOPLE["group"].value_counts()
-    assert texts(plot._layout_of(), "panel_headings") == [
+    assert texts(plot._layout_of(), "panel_labels") == [
         f"{a} (n = {sizes[a]})" for a in ARMS
     ]
     assert plot.x_axis(ticks=[60, 80], panel="Placebo").add_refline(
         x=65, panel="Placebo"
     )
     new = plot.texts({"Placebo": "Control"})
-    assert texts(new._layout_of(), "panel_headings")[0].startswith("Control (n = ")
+    assert texts(new._layout_of(), "panel_labels")[0].startswith("Control (n = ")
 
 
 def test_numbers_of_subjects():
@@ -250,7 +250,7 @@ def test_an_empty_selection_is_a_figure():
 def test_panels_and_groups():
     plot = draw(panels="sex", binwidth=5)
     sizes = PEOPLE.groupby(["group", "sex"]).size()
-    assert texts(plot._layout_of(), "panel_headings") == [
+    assert texts(plot._layout_of(), "panel_labels") == [
         f"{s}, {g} (n = {sizes[g, s]})" for g in ARMS for s in "FM"
     ]
     page = plot._layout_of()
@@ -372,9 +372,9 @@ def test_few_values(n, kind):
         ({"curve": "line"}, "curve"),
         ({"stats": "mean"}, "stats"),
         ({"x": "agee"}, "age"),
-        ({"x": None}, "column with the values"),
+        ({"x": None}, "variable with the values"),
         ({"x": "sex"}, "sex"),
-        ({"panels": ["sex"]}, "one column"),
+        ({"panels": ["sex"]}, "one variable"),
     ],
 )
 def test_errors_of_the_call_say_what_to_write(more, says):
@@ -405,11 +405,11 @@ def test_two_rows_of_a_subject_are_an_error_with_our_words():
 
 
 def test_a_column_that_is_missing_or_wrong_names_the_argument():
-    with pytest.raises(InputError, match=r"name the column with the values, x="):
+    with pytest.raises(InputError, match=r"name the variable with the values, x="):
         one(x=None)
-    with pytest.raises(InputError, match=r"^x=: there is no column 'agee'"):
+    with pytest.raises(InputError, match=r"^x=: there is no variable 'agee'"):
         one(x="agee")
-    with pytest.raises(InputError, match=r"^y=: there is no column 'agee'"):
+    with pytest.raises(InputError, match=r"^y=: there is no variable 'agee'"):
         ts.plot.boxplot(PEOPLE, "agee")
 
 

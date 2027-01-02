@@ -99,7 +99,7 @@ def test_each_group_has_its_own_circles(engine: str) -> None:
     page = plot._layout_of()
     for arm in ("Drug", "Placebo"):
         who = {*PEOPLE.loc[PEOPLE["arm"] == arm, "id"]}
-        assert f"{arm} (N = {len(who)})" in texts(page, "panel_headings")
+        assert f"{arm} (N = {len(who)})" in texts(page, "panel_labels")
         want = counted(KINDS, who)
         nobody = want.pop(frozenset())
         found = regions(page, arm)
@@ -116,7 +116,7 @@ def test_each_group_has_its_own_circles(engine: str) -> None:
 
 def test_a_total_has_circles_too() -> None:
     page = draw(out_of=PEOPLE, by="arm", total="All")._layout_of()
-    assert "All (N = 100)" in texts(page, "panel_headings")
+    assert "All (N = 100)" in texts(page, "panel_labels")
     want = counted(KINDS, {*PEOPLE["id"]})
     del want[frozenset()]
     assert {k: n for k, n in regions(page, "All").items() if n} == want
@@ -199,7 +199,7 @@ def test_the_methods_change_what_they_name() -> None:
     assert not texts(page, "tick_labels") and len(regions(page)) == 7
     assert not draw().areas(visible=False)._layout_of().marks
     page = draw(out_of=PEOPLE, by="arm").layout(columns=1)._layout_of()
-    tops = {t.y for t in page.texts if t.part == "panel_headings"}
+    tops = {t.y for t in page.texts if t.part == "panel_labels"}
     assert len(tops) == 2
 
 

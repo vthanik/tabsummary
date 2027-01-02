@@ -50,7 +50,9 @@ def warn_once(heard: set[str]) -> Iterator[None]:
 def warn(text: str) -> None:
     """Warn, and point at the line of the user, not at one of our two packages."""
     heard = _heard.get()
-    if heard is not None and text in heard:
+    said = text.removeprefix("rows=: ").removeprefix("where=: ")
+    # A condition of rows= is checked in the step, and is one of where= at the print.
+    if heard is not None and said in heard:
         return
     level, frame = 1, sys._getframe()
     # contextlib stands between a "with" of ours and the code after its "yield".
@@ -59,7 +61,7 @@ def warn(text: str) -> None:
         level, frame = level + 1, frame.f_back
     warnings.warn(text, SummaryWarning, stacklevel=level)
     if heard is not None:
-        heard.add(text)
+        heard.add(said)
 
 
 OTHER_NAMES = {

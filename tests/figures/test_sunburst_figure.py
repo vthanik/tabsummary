@@ -189,7 +189,7 @@ def test_each_group_has_a_picture_with_its_own_rows(tmp_path: Any) -> None:
         page, own = one._layout_of(), both[both["arm"] == arm]
         counts = own["system"].value_counts()
         assert [b - a for a, b in rings(page)[0]] == pytest.approx([*counts / len(own)])
-        assert arm in texts(page, "panel_headings") and str(len(own)) in texts(page)
+        assert arm in texts(page, "panel_labels") and str(len(own)) in texts(page)
         colors.append({m.group: m.own["color"] for m in segments(page)})
     assert len(plot._pages()) == 2 and colors[0] == colors[1]
     trial = ts.subject_data(PEOPLE, id="id", by="arm")
@@ -372,10 +372,10 @@ def test_the_legend_has_a_title_if_the_column_has_a_label() -> None:
 @pytest.mark.parametrize(
     ("rings", "more", "say"),
     [
-        ("system", {}, "write two or three columns"),
-        (["system"], {}, "write two or three columns"),
-        (["system", "term", "grade", "id"], {}, "write two or three columns"),
-        (["system", "system"], {}, "a column is listed twice"),
+        ("system", {}, "write two or three variables"),
+        (["system"], {}, "write two or three variables"),
+        (["system", "term", "grade", "id"], {}, "write two or three variables"),
+        (["system", "system"], {}, "a variable is listed twice"),
         (["system", "trem"], {}, "Did you mean 'term'"),
         (["system", "term"], {"smallest": 2}, "proportion from 0 to 0.5, not 2"),
         (["system", "term"], {"smallest": True}, "write a proportion from 0 to 0.5"),

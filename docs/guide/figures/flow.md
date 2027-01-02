@@ -1,6 +1,6 @@
 # Patient flow, overlap and missing data
 
-These figures show how patients move through a study, which characteristics they share, and which values
+These figures show how subjects move through a study, which characteristics they share, and which values
 are missing.
 
 ```python
@@ -22,8 +22,8 @@ safety = ts.subject_data(
 
 ## CONSORT flow diagram
 
-CONSORT recommends a flow diagram for every randomized trial. The data need one row per patient. Here they
-contain only randomized patients, so the numbers assessed and excluded are given as counts:
+CONSORT recommends a flow diagram for every randomized trial. The data need one row per subject. Here they
+contain only randomized subjects, so the numbers assessed and excluded are given as counts:
 
 ```python
 ts.plot.flow(
@@ -39,7 +39,7 @@ ts.plot.flow(
 )
 ```
 
-`stopped` names the column with the reason for discontinuation, here `DCSREAS`. It is empty for patients
+`stopped` names the variable with the reason for discontinuation, here `DCSREAS`. It is empty for subjects
 who completed the study. The counts must be consistent. If they are not, an error shows where they
 differ.
 
@@ -47,7 +47,7 @@ All texts and colors can be changed, see [the page of the figure](../../referenc
 
 ## Sankey diagram: changes between categories
 
-Each bar is a category at a visit, and each band shows the patients who move to a category at the next
+Each bar is a category at a visit, and each band shows the subjects who move to a category at the next
 visit:
 
 ```python
@@ -60,12 +60,12 @@ safety.plot.sankey(
 )
 ```
 
-Patients without a value at a visit are shown as `Missing`, so every visit has the same total.
+Subjects without a value at a visit are shown as `Missing`, so every visit has the same total.
 
 ## Sunburst chart: parts of a whole
 
 The inner ring shows the system organ classes and the outer ring the preferred terms. `unit="events"`
-counts every row, so these are events and not patients:
+counts every row, so these are events and not subjects:
 
 ```python
 ts.plot.sunburst(
@@ -77,12 +77,13 @@ ts.plot.sunburst(
 )
 ```
 
-Parts smaller than 2% of the whole are combined as `Other`. The default limit is 1%, or
-2% with three rings, and `smallest=0` shows all parts. `by` creates one picture for each group.
+Parts smaller than 2% of the whole are combined as `Other`. The default limit is 1%, or 2% with three rings.
+`smallest=0` shows all parts of the outer ring, and the inner ring still shows at most 8 categories and `Other`. `by`
+creates one picture for each group.
 
 ## Venn diagram: two or three sets
 
-How many patients had both adverse events? Each patient is counted once, in exactly one area:
+How many subjects had both adverse events? Each subject is counted once, in exactly one area:
 
 ```python
 safety.plot.venn(
@@ -116,7 +117,7 @@ safety.plot.upset(
 
 ## Patterns of missing values
 
-Each row is a pattern: the visits at which patients have a value, and the number of patients with this
+Each row is a pattern: the visits at which subjects have a value, and the number of subjects with this
 pattern:
 
 ```python
@@ -129,7 +130,7 @@ safety.plot.missing(
 )
 ```
 
-Without `x`, the figure compares the columns of one data set, for example
+Without `x`, the figure compares the variables of one data set, for example
 `ts.plot.missing(adsl)`.
 
 ## Parameters

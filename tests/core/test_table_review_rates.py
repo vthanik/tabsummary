@@ -230,7 +230,7 @@ def test_numbers_as_text_cannot_get_decimals() -> None:
     def table(stats: str) -> Any:
         return ts.table().add_numbers(own, rows="row", columns="arm", stats=stats)
 
-    said = "mean holds numbers as text. Convert the column first"
+    said = "mean holds numbers as text. Convert the variable first"
     stops(lambda: table("{mean:.1f}"), "add_numbers\\(\\)", said)
     stops(lambda: table("{mean}").precision(mean=".1f"), said)
     assert row(only_page(table("{mean}")), "AUC") == ["0.125", "2"]
@@ -252,7 +252,7 @@ def test_a_call_that_python_would_stop_says_what_to_write() -> None:
     stops(lambda: table.add_model(value="days"), 'add_model\\("linear"')
     stops(lambda: table.add_numbers(), "add_numbers\\(\\)", "data frame", "rows=")
     stops(lambda: table.add_numbers({"a": [1]}), "add_numbers\\(\\)", "'dict'")
-    stops(lambda: table.add_part(), 'add_part\\("Safety"\\)')
+    stops(lambda: table.add_part("Safety"), "no .*add_part", r"ts\.concat")
     stops(lambda: ts.table(ADSL, "id"), "table\\(\\)", "'id'", "id=")
     stops(lambda: study().table(TTE, ADSL), "table\\(\\)", "DataFrame", "where=")
 
@@ -304,7 +304,7 @@ def test_the_kind_of_a_model_and_statistics_in_capitals() -> None:
             "reference": {"arm": "A"}}  # fmt: skip
 
     def table(kind: str, stats: Any) -> str:
-        return str(ts.table(data, id="row").add_model(kind, stats=stats, **said))
+        return str(ts.table(data, id=ts.ROW).add_model(kind, stats=stats, **said))
 
     small = table("linear", ["n", "estimate (90% ci)", "estimate (se)", "p-value"])
     assert table(
@@ -324,7 +324,7 @@ def test_the_name_of_a_survival_step_stands_there_once() -> None:
     assert names(rows) == ["age, mean", "days", "Events, n (%)", "Median", "Q1, Q3"]
     alone = first.add_survival(**SURVIVAL, stats=["median"])
     assert names(alone) == ["age, mean", "days", "Median"]
-    across = study().table(TTE, columns=["arm", "statistics"]).add_summary(
+    across = study().table(TTE, columns=["arm", ts.STATS]).add_summary(
         "age", stats="mean").add_survival(
         **SURVIVAL, at=3, stats=["median", "at risk"])  # fmt: skip
     assert names(across) == ["age", "days", "At 3 days"]
@@ -369,7 +369,7 @@ def test_one_statistic_is_named_once(stats: Any) -> None:
 def test_a_dictionary_in_stats_has_labels_and_no_columns() -> None:
     """Else each column would silently get the statistics of all of them."""
     data = pd.DataFrame({"age": [61, 70], "weight": [70.5, 81], "sex": ["F", "M"]})
-    table = ts.table(data, id="row")
+    table = ts.table(data, id=ts.ROW)
     each = {"age": "mean (sd)", "weight": "median (q1, q3)"}
     stops(
         lambda: table.add_summary("age", "weight", stats=each),
@@ -387,6 +387,6 @@ def test_a_dictionary_with_a_function_shows_a_step_to_write() -> None:
     data = pd.DataFrame({"age": [61, 70], "weight": [70.5, 81]})
     each = {"age": lambda x: x.max(), "weight": "mean"}
     stops(
-        lambda: ts.table(data, id="row").add_summary("age", "weight", stats=each),
+        lambda: ts.table(data, id=ts.ROW).add_summary("age", "weight", stats=each),
         re.escape('.add_summary("weight", stats="mean")'),
     )

@@ -31,7 +31,7 @@ Add a row that counts the subjects with a value:
 ```python
 (
     patients.table()
-    .add_count(label="n", stats="n", where={"ecog": "not missing"})
+    .add_count(rows="n", stats="n", where={"ecog": "not missing"})
     .add_count("ecog")
 )
 ```
@@ -50,7 +50,7 @@ patients.table().add_summary("weight_loss", stats=["mean (sd)", "missing"])
 together are 100%. To count only the subjects with a value, write so:
 
 ```python
-patients.table().add_count("ecog", percent_of="non-missing")
+patients.table().add_count("ecog", percent_of=ts.NON_MISSING)
 ```
 
 In a table of adverse events, the percents add up to more than 100, because a subject can have several events.
@@ -90,7 +90,7 @@ patients.table().add_summary("age").precision(mean=".2f", sd=".3f")
 
 ## How do I leave out one p-value?
 
-Write `False` for the test of this column:
+Write `False` for the test of this variable:
 
 ```python
 (
@@ -104,7 +104,7 @@ Write `False` for the test of this column:
 ## How do I put the most frequent category first?
 
 ```python
-safety.table().add_count("RACE", sort="frequency")
+safety.table().add_count("RACE", sort=ts.FREQUENCY)
 ```
 
 ## How do I count each subject once for each adverse event?
@@ -154,7 +154,7 @@ safety.plot.boxplot("BMIBL").y_axis(label=tr.markdown("BMI (kg/m^2^)"))
 The package stops with an error when the input can be read in two ways or the table could be wrong. The message says
 what is wrong and what to write.
 
-### A column name is not in the data
+### A variable name is not in the data
 
 ```{.python .error}
 patients.table().add_summary("Age")
@@ -176,7 +176,7 @@ patients.table().add_summary("age", stats="mean (stdev)")
 safety.table().add_summary("AGE").add_comparison("difference", to="placebo")
 ```
 
-Write the group exactly as it stands in the heading, here `"Placebo"`.
+Write the group exactly as it stands in the label, here `"Placebo"`.
 
 ### Two numbers for one subject
 
@@ -185,7 +185,7 @@ adlb = pd.read_csv("data/adlb.csv")
 safety.table(adlb, where={"PARAMCD": "ALT"}).add_summary("AVAL")
 ```
 
-The patients have a value at each visit, and a mean over all of them would count some patients more often than
+The subjects have a value at each visit, and a mean over all of them would count some subjects more often than
 others. Show each visit with `sections="AVISIT"`, or choose one with `where`.
 
 ### Several rows for one subject

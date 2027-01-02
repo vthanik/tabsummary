@@ -32,8 +32,10 @@ def ecdf(
     by: str | Sequence[str] | None = None,
     id: str | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     panels: str | None = None,
     pages: str | Sequence[str] | None = None,
+    per_page: int | None = None,
     at: Any = None,
     count: Literal["at or below", "at or above"] = "at or below",
     out_of: Any = None,
@@ -41,7 +43,7 @@ def ecdf(
     total: bool | str = False,
     labels: Mapping[str, str] | None = None,
 ) -> Figure:
-    """Draw the cumulative distribution of a column (ECDF), one curve for each group.
+    """Draw the cumulative distribution of a variable (ECDF), one curve for each group.
 
     The height of the curve is the percent of subjects at or below each value, so every
     possible cutoff can be read from it. ``at`` marks a value and prints how many reach
@@ -51,16 +53,20 @@ def ecdf(
     Args:
         data: Data frame with one row for each subject. If a subject has several rows,
             choose one with ``where``, or draw a plot for each visit with ``panels``.
-        x: Column of numbers or dates, for example ``"CHG"``. The percents are based on
-            the subjects with a value. A note counts the others.
-        by: Column with the groups, for example ``"TRT01P"``. Each gets a curve.
-        id: Column that identifies the subject, for example ``"USUBJID"``. It is then
+        x: Variable of numbers or dates, for example ``"CHG"``. The percents are based
+            on the subjects with a value. A note counts the others.
+        by: Variable with the groups, for example ``"TRT01P"``. Each gets a curve.
+        id: Variable that identifies the subject, for example ``"USUBJID"``. It is then
             checked that a subject has one value. Without it, each row counts as one.
         where: Selects rows, for example ``where={"AVISIT": "Week 24"}``.
-        panels: Column that splits the figure, one plot for each value, for example
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        panels: Variable that splits the figure, one plot for each value, for example
             ``"AVISIT"``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
+        per_page: So many plots in one picture. The others are in the next pictures,
+            with the same axes.
         at: A value that matters, for example ``-4``. A line marks it, and beside the
             names stands how many subjects of each group reach it. With a text at the
             line: ``{"4 points better": -4}``. Several: ``[-7, -4]``.
@@ -70,13 +76,13 @@ def ecdf(
         levels: Order and names of the groups and panels.
             One group may contain others: ``"Any dose": ["Low Dose", "High Dose"]``.
         total: Adds a curve for all subjects, for example ``"All patients"``.
-        labels: Labels for your columns, for example ``{"CHG": "Change in score"}``.
+        labels: Labels for your variables, for example ``{"CHG": "Change in score"}``.
 
     Returns:
         A `Figure`.
 
     Raises:
-        InputError: A column, a group or a value does not exist, or a subject has two
+        InputError: A variable, a group or a value does not exist, or a subject has two
             values in a plot.
 
     Examples:
@@ -161,8 +167,7 @@ class _Curves(Cells):
     def _rows(self) -> Source:
         """Where ``add_points`` finds the plot of a row."""
         asked = self.seen.asked
-        panels = asked.panels if asked.panels in asked.data.names else None
-        return Source(asked.data, None, None, panels)
+        return Source(asked.data, None, None, asked.panels)
 
     def _own_look(self, group: str) -> dict[str, Any]:
         look = self.look[group]

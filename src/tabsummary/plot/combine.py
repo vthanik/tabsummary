@@ -6,10 +6,12 @@ import base64
 import html
 import math
 import os
+import re
 import string
+from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 import numpy as np
 
@@ -17,8 +19,12 @@ from .._abbreviations import HEADS, read_line
 from .._errors import InputError, warn
 from .._table import Table
 from ._layout import PAD, Layout, Page, Text, TooSmall, arrange, middle
+from ._pages import title_lines
 from ._paint import Placed
+from ._parts import Looks, Say
+from ._report import _journal, below_it, smaller, turned
 from ._spec import Entry
+from ._theme import on_top, says_of
 from .figure import (
     WIDE,
     Figure,
@@ -59,8 +65,8 @@ def combine(
             Default: each row is as high as its figures need.
 
     Returns:
-        A figure with ``save()`` and ``layout()``. Change a part, such as an axis,
-        before you combine the figures.
+        A figure with ``theme()``, ``font()``, ``title()``, ``layout()`` and ``save()``
+        for the whole. Change a part, such as an axis, before you combine the figures.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -92,11 +98,19 @@ def combine(
                 f"combine(): each one must be a figure of ts.plot, not a "
                 f"{type(one).__name__}."
             )
-        if one._spec.others:
+        if len(pages := one._pages()) > 1:
             raise InputError(
                 f"combine(): a {one._spec.name} plot here has "
-                f"{len(one._pages())} pictures. Choose one, with where= or subject=."
+                f"{len(pages)} pictures. Choose one, with where= or subject=."
             )
+    themes = [f._study_theme for row in rows for f in row if f._study_theme]
+    if any((x.base, x.steps) != (themes[0].base, themes[0].steps) for x in themes):
+        raise InputError(
+            "combine(): the figures come from studies with different themes, and one "
+            "figure has one. Begin all of them with the same subjects, such as "
+            "safety = ts.subject_data(...).theme(ours), or leave the theme out there "
+            "and write ts.plot.combine(...).theme(ours)."
+        )
     most = max(map(len, rows))
     wide = _numbers("widths", widths, {*map(len, rows)}, "figure of a row", most)
     high = _numbers("heights", heights, {len(rows)}, "row", len(rows))
@@ -108,7 +122,15 @@ def combine(
             "widths= and heights= share the room between the figures, and .layout() of "
             "the combined figure sets the size of the whole.",
         )  # fmt: skip
-    return Combined(rows, letters, wide, high)
+    parts = tuple(tuple(map(_title_above, row)) for row in rows)
+    return Combined(parts, letters, wide, high)
+
+
+def _title_above(figure: Figure) -> Figure:
+    """The title of a part is its letter, which stands above it in articles too."""
+    if not figure._looks().words("title").get("below"):
+        return figure
+    return figure._say("title", {"below": False, "bold": True})
 
 
 def _numbers(
@@ -137,7 +159,109 @@ class Combined(Saved):
     _widths: tuple[float, ...] = ()
     _heights: tuple[float, ...] = ()
     _size: tuple[float | None, float | None] = field(default=(None, None))
-    _foot: bool = True
+    _all_notes: bool = True
+    """``False``: only those that depend on the size. A report has the others."""
+    _told: Any = None
+    """The theme of the study, if the page of a report prints its notes."""
+    _title: tuple[Say, ...] = ()
+    _theme: Any = None
+    _font: Mapping[str, Any] = field(default_factory=dict)
+    """What ``.font()`` of the whole said."""
+    _given: tuple[tuple[Figure, ...], ...] = ()
+    """The figures as they came, without the look of the whole."""
+
+    def _with_look(self, **new: Any) -> Combined:
+        """Each figure gets the look of the whole, below what it says itself."""
+        out = replace(self, _given=self._given or self._rows, **new)
+
+        def dressed(f: Figure) -> Figure:
+            own = f._theme if f._themed else ()
+            if out._theme is not None and not f._themed:
+                f = f.theme(out._theme)
+            said = {w for s in own if s.part == "font" for w in s.words}
+            font = {w: v for w, v in out._font.items() if w not in said}
+            return _title_above(f._with(_says=(Say("font", font), *f._says)))
+
+        rows = tuple(tuple(map(dressed, row)) for row in out._given)
+        return replace(out, _rows=rows)
+
+    @known_words
+    def theme(self, theme: Literal["clinical", "journal"] | Any = None) -> Combined:
+        """Give all figures one look. What a figure says itself lies on top.
+
+        This is true for its own ``.theme()`` and ``.font()`` too. The title, the
+        letters and the notes of the whole always have the look that you set here. If
+        you set none, they have that of the study.
+
+        Args:
+            theme: As in ``.theme(...)`` of a figure: ``"clinical"``, ``"journal"`` or
+                a theme of your own. With ``"journal"``, the title of the whole stands
+                below the figures.
+        """
+        says_of(theme)  # a wrong one stops, also if no figure takes it
+        return self._with_look(_theme=theme)
+
+    @known_words
+    def font(
+        self, *names: str, fontsize: float | None = None, color: str | None = None
+    ) -> Combined:
+        """Set the font of all texts in all figures.
+
+        A figure with a ``.font()`` or ``.theme()`` of its own keeps what that says.
+
+        Args:
+            *names: One or more fonts. The first that is installed is used.
+            fontsize: Size in points. Title, notes and letters follow in proportion.
+            color: Color of all texts.
+        """
+        said = self._rows[0][0].font(*names, fontsize=fontsize, color=color)._says[-1]
+        return self._with_look(_font={**self._font, **said.words})
+
+    @known_words
+    def title(
+        self, *lines: str, color: str | None = None, fontsize: float | None = None,
+        bold: bool | None = None, italic: bool | None = None,
+        underline: bool | None = None,
+    ) -> Combined:  # fmt: skip
+        """Write a title for the whole. The title of a single figure stays above it.
+
+        A second title replaces the first. Without a text only its look changes.
+
+        Args:
+            *lines: The lines of the title, for example
+                ``.title("Figure 1", "Overall survival")``.
+            color: A name such as ``"gray"``, or a code such as ``"#1D4E9E"``.
+            fontsize: Size of the letters in points.
+            bold: ``True`` writes bold letters, ``False`` normal ones.
+            italic: ``True`` writes italic letters.
+            underline: ``True`` draws a line below the letters.
+        """
+        made = self._rows[0][0].title(
+            *lines, color=color, fontsize=fontsize, bold=bold, italic=italic,
+            underline=underline,
+        )  # fmt: skip
+        return replace(self, _title=(*self._title, made._says[-1]))
+
+    def _looks(self) -> Looks:
+        """The look of what stands around the figures: of the whole, then the study.
+
+        The first figure gives only what the legend of all figures needs: the colors of
+        the groups, and its words. They are the same in every figure then.
+        """
+        every = [f for row in self._rows for f in row]
+        theme = next(filter(None, (f._study_look for f in every)), ())
+        if self._theme is not None:
+            theme = on_top(self._study(), self._theme)
+        first = every[0]._looks()
+        around = ("font", "title", "add_footnote")
+        says = [say for say in first.says if say.part not in around]
+        says += [say for say in theme if say.part in around]
+        return replace(first, says=(*says, Say("font", self._font), *self._title))
+
+    def _study(self) -> Any:
+        """The theme of the study, of the first figure that has one."""
+        every = (f._study_theme for row in self._rows for f in row)
+        return next(filter(None, every), None)
 
     @known_words
     def layout(
@@ -166,8 +290,9 @@ class Combined(Saved):
             if name[0] == "_" or not hasattr(Figure, name):
                 return object.__getattribute__(self, name)
             raise AttributeError(
-                f"Combined figures have no .{name}(). Change each figure first, then "
-                f"combine them: ts.plot.combine([a.{name}(...), b])."
+                f"Combined figures have no .{name}(), only .theme(), .font() and "
+                ".title() for the whole. Change each figure first, then combine them: "
+                f"ts.plot.combine([a.{name}(...), b])."
             )
 
     # ---- to read
@@ -215,9 +340,7 @@ class Combined(Saved):
                     "figures in a row."
                 ) from None
             out = self._arranged(*enough)
-        for text in {t: 0 for p in out[1] for t in p.page.warnings}:
-            warn(text)
-        return out
+        return _warned(out)
 
     def _enough(
         self, size: tuple[float, float | None], error: TooSmall
@@ -258,12 +381,16 @@ class Combined(Saved):
         raise InputError(f"combine(): {error.what}. Put fewer figures in a row.")
 
     def _arranged(self, wide: float, high: float | None) -> tuple[Page, list[Placed]]:
-        rows, legend = self._bare(wide)
+        rows, legend = self._bare()
         lead = rows[0][0]
-        # The notes of all figures come from `_notes`, with the look of the first one.
-        looks = lead._say("add_footnote", {"visible": True})._looks().without_notes()
+        # The notes of all figures come from `_notes`.
+        shown = Say("add_footnote", {"visible": True})
+        looks = self._looks()
+        looks = replace(looks, says=(*looks.says, shown)).without_notes()
         base = looks.base()
-        sheet = Layout(replace(lead._spec, notes=()), looks, wide, None)
+        spec = replace(lead._spec, notes=(), page={}, file={}, heading="")
+        sheet = Layout(spec, looks, wide, None)
+        title = sheet._title()
         mark = replace(base, size=base.size + 2, bold=True)
         strip = mark.line + 2 if self._letters else 0.0
         block = None
@@ -274,6 +401,7 @@ class Combined(Saved):
             )
         fixed = strip * len(rows) + GAP * (len(rows) - 1)
         fixed += block.high + 8 + PAD if block else 0.0
+        fixed += title.high + PAD if title.high else 0.0
         shares, room = [0.0] * len(rows), None
         if self._heights or high is not None:
             shares, room = self._shares(rows, wide)
@@ -286,14 +414,17 @@ class Combined(Saved):
                 for row, share in zip(rows, shares, strict=True)
             ]
             those = [p for line, _ in made for p in line]
-            now = self._notes(those)
+            now = self._notes(those)[0]
             if now == notes:
                 break
             notes = now
-            foot = sheet._foot(self._notes(those, True)) if self._foot else foot
+            foot = sheet._foot(self._notes(those, True)[0 if self._all_notes else 1])
         total = sum(h for _, h in made) + fixed + foot.high + PAD
         page = Page(wide, total if high is None else high, notes=notes)
         placed, y, names = [], page.height, iter(self._named(sum(map(len, rows))))
+        if title.high:
+            sheet._put(page, title, PAD, y - PAD)
+            y -= title.high + PAD
         for line, h in made:
             for one in line:
                 name = next(names)
@@ -309,7 +440,7 @@ class Combined(Saved):
         sheet._put(page, foot, PAD, PAD + foot.high)
         return page, placed
 
-    def _bare(self, wide: float) -> tuple[tuple[tuple[Figure, ...], ...], bool]:
+    def _bare(self) -> tuple[tuple[tuple[Figure, ...], ...], bool]:
         """Without notes. With one legend for all, if all would show the same one."""
         rows = tuple(
             tuple(f._say("add_footnote", {"visible": False}) for f in row)
@@ -368,26 +499,66 @@ class Combined(Saved):
             x += w + GAP
         return out, h
 
-    def _notes(self, placed: Sequence[Placed], drawn: bool = False) -> tuple[str, ...]:
-        """Once each. With letters, a note of only some figures says of which."""
+    def _names(self) -> list[str]:
+        """What a note calls each figure: its letter, its title, or its number."""
+        every = [*self._each()]
+        if self._letters:
+            return [letter for letter, _ in every]
+        names = []
+        for i, (_, f) in enumerate(every, 1):
+            lines = f._looks().words("title").get("lines", ())
+            names.append([*title_lines(lines, f._spec), f"Figure {i}"][0])
+        if len({*names}) < len(names):  # equal titles tell nothing apart
+            return [f"Figure {i}" for i, _ in enumerate(every, 1)]
+        return names
+
+    def _notes(
+        self, placed: Sequence[Placed], drawn: bool = False
+    ) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        """Once each, and those that depend on the size once more.
+
+        With letters, a note of only some figures says of which.
+
+        So does one that differs from another one in nothing but its numbers. A number
+        that depends on the size, or counts what was added, holds for each figure:
+        "A, B: 4 segments are ...".
+        """
         of: dict[str, list[str]] = {}
-        for (name, figure), one in zip(self._each(), placed, strict=True):
+        last: list[tuple[str, str]] = []  # the notes of the themes
+        figures = [f for _, f in self._each()]
+        by_size = {note for one in placed for note in one.page.by_size}
+        each = by_size.copy()
+        for name, figure, one in zip(self._names(), figures, placed, strict=True):
             looks = figure._looks()
+            each |= {*map(str, figure._spec.missed)}
             if drawn and not looks.visible("add_footnote"):
                 continue
             for note in filter(None, (*one.page.notes, *looks.notes())):
                 of.setdefault(note, []).append(name)
-        return tuple(
-            f"{', '.join(names)}: {note}"
-            if self._letters and len(names) < len(placed) else note
+            last += [(x, name) for x in looks.last_notes(without=self._told)]
+        for note, name in last:
+            of.setdefault(note, []).append(name)
+        shape = {note: re.sub(r"\d+|\bis\b|\bare\b", "", note) for note in of}
+        alike = Counter(shape.values())
+
+        def named(note: str, names: Sequence[str]) -> bool:
+            if len(names) > 1 and note in each and re.search(r"\d", note):
+                return True
+            some = len(names) < len(placed)
+            return some and (bool(self._letters) or alike[shape[note]] > 1)
+
+        every = {
+            note: f"{', '.join(names)}: {note}" if named(note, names) else note
             for note, names in of.items()
-        )  # fmt: skip
+        }
+        sized = tuple(text for note, text in every.items() if note in by_size)
+        return tuple(every.values()), sized
 
     def _bytes(self, kind: str, dpi: float = 300, page: Any = None) -> bytes:
         from ._paint import as_bytes
 
         page, placed = page or self._sheet()
-        looks = self._rows[0][0]._looks()
+        looks = self._looks()
         return as_bytes(page, looks, kind, dpi, self.alt, placed=placed)
 
     def pipe(self, function: Callable[..., Any], /, *args: Any, **words: Any) -> Any:
@@ -419,11 +590,21 @@ class Combined(Saved):
 
     def __tabreport__(self) -> dict[str, Any]:
         """The figures for `tabreport`: ``tr.Report(figure)``."""
-        lines = [n for n in self.notes if not n.startswith(HEADS)]
-        short = [read_line(n) for n in self.notes if n.startswith(HEADS)]
-        drawing = Sheet(replace(self, _foot=False))
+        study = self._study()
+        held = replace(self, _told=study)
+        every, sized = held._notes(held._sheet()[1], drawn=True)
+        notes = [n for n in every if n not in sized]
+        lines = [n for n in notes if not n.startswith(HEADS)]
+        short = [read_line(n) for n in notes if n.startswith(HEADS)]
+        drawing = Sheet(replace(held, _all_notes=False, _title=()))
         said: dict[str, Any] = {"data": drawing, "alt": self.alt}
-        return said | {"add_footnote": [*lines, *short]}
+        words = (looks := self._looks()).words("title")
+        if words.get("below") and (self._title or self._theme is not None):
+            said["theme"] = _journal(looks)
+        if title := [line for line in words.get("lines", ()) if line.strip()]:
+            said["title"] = title
+        said |= {"add_footnote": [*lines, *short]} if notes else {}
+        return below_it(said, study, looks)
 
     def _layout_of(self) -> Page:
         return self._sheet()[0]
@@ -449,18 +630,35 @@ class Combined(Saved):
         return "\n".join([f"{sum(map(len, self._rows))} figures, {size}", *page.notes])
 
 
+def _warned(sheet: tuple[Page, list[Placed]]) -> tuple[Page, list[Placed]]:
+    for text in {t: 0 for p in sheet[1] for t in p.page.warnings}:
+        warn(text)
+    return sheet
+
+
+def _in_rows(figures: Sequence[Figure], each: int) -> tuple[tuple[Figure, ...], ...]:
+    """So many in a row, in the same order."""
+    return tuple(tuple(figures[i : i + each]) for i in range(0, len(figures), each))
+
+
 class Sheet:
     """A combined figure on a page of `tabreport`, without its notes."""
 
     def __init__(self, combined: Combined) -> None:  # noqa: D107
         self.combined = combined
+        self.room: tuple[float, float] | None = None
+        """What the page has for it, in inches."""
 
     def fit(self, width: float, height: float) -> tuple[float, float]:
         """As wide as the page, or as ``layout()`` said."""
-        own = self.combined._size
-        wide = min(width, own[0] or width)
-        high = own[1] or self.combined._sheet(wide)[0].height / 72
-        return wide, min(high, height)
+        self.room = width, height
+        try:
+            wide, high = _fitted(self.combined, width, height)
+            if self.combined._size[1] or high >= height:  # not the height it asks for
+                self.combined._arranged(wide * 72, high * 72)
+        except TooSmall as error:
+            raise self._stop(error, self.room) from None
+        return wide, high
 
     def least(self, width: float | None = None) -> tuple[float, float]:
         """The first width that is enough, or this one, and the height it needs."""
@@ -477,12 +675,83 @@ class Sheet:
         from ._measure import settings
         from ._paint import drawn
 
-        page, placed = self.combined._sheet(width, height)
-        looks = self.combined._rows[0][0]._looks()
+        try:
+            page, placed = _warned(self.combined._arranged(width * 72, height * 72))
+        except TooSmall as error:
+            raise self._stop(error, self.room or (width, height)) from None
+        looks = self.combined._looks()
         with settings(looks.base().names):
             out = drawn(page, looks, (), placed).figure
             out.draw_without_rendering()
         return out
+
+    # ---- if the page is too small
+
+    def _stop(self, error: TooSmall, room: tuple[float, float]) -> InputError:
+        """Say what helps in a report. Another size does not: the page decides it."""
+        ways = self._ways(*room) or ["save it as a file of its own with .save()"]
+        help_ = ", or ".join(ways)
+        return InputError(
+            f"combine(): {error.what} on this page of the report. "
+            f"{help_[0].upper()}{help_[1:]}."
+        )
+
+    def _ways(self, wide: float, high: float) -> list[str]:
+        """What would do. It is tried, so that the answer is true."""
+        out, whole = [], self.combined
+        figures = [f for row in whole._rows for f in row]
+        most, count = max(map(len, whole._rows)), len(figures)
+        way, other = turned(wide, high)
+        if min(other) > 0 and _fits(whole, *other):
+            out.append(f'write .page(orientation="{way}") on the report')
+        if not (whole._widths or whole._heights):  # they are for these rows
+            for each in sorted({*range(1, count + 1)} - {most},
+                               key=lambda n: abs(n - most)):  # fmt: skip
+                if _fits(replace(whole, _rows=_in_rows(figures, each)), wide, high):
+                    one = "figure" if each == 1 else "figures"
+                    out.append(f"put {each} {one} in a row")
+                    break
+        for size in smaller(whole._looks().base().size):
+            if _fits(whole.font(fontsize=size), wide, high):
+                out.append(f"write .font(fontsize={size:g}) on the combined figure")
+                break
+        if (own := whole._size) != (None, None):
+            full = math.floor(wide * 10) / 10
+            for new, said in (
+                ((own[0], None), 'height="auto"'), ((full, own[1]), f"width={full}"),
+                ((full, None), f'width={full}, height="auto"'),
+            ):  # fmt: skip
+                if new != own and _fits(replace(whole, _size=new), wide, high):
+                    out.append(f"write .layout({said}) on the combined figure")
+                    break
+        if out or whole._widths or whole._heights:
+            return out
+        for some in range(count - 1, 0, -1):
+            if all(
+                _fits(replace(whole, _rows=_in_rows(part, most)), wide, high)
+                for part in _in_rows(figures, some)
+            ):
+                one = "figure" if some == 1 else "figures"
+                return [f"put at most {some} {one} in one combine()"]
+        return out
+
+
+def _fitted(whole: Combined, width: float, height: float) -> tuple[float, float]:
+    """The size on a page with this room, in inches."""
+    own = whole._size
+    wide = min(width, own[0] or width)
+    high = own[1] or whole._arranged(wide * 72, None)[0].height / 72
+    return wide, min(high, height)
+
+
+def _fits(whole: Combined, width: float, height: float) -> bool:
+    """Can it be drawn on a page with this room?"""
+    try:
+        wide, high = _fitted(whole, width, height)
+        whole._arranged(wide * 72, high * 72)
+    except TooSmall:
+        return False
+    return True
 
 
 def _above(page: Page) -> float:

@@ -157,7 +157,7 @@ def test_intervals_stand_at_the_ticks_and_beside_each_other():
 def test_printed_results_are_those_of_the_table():
     asked = "hazard ratio (ci)", "p-value"
     table = (
-        ts.table(PEOPLE, id="row", columns="arm", levels={"arm": ARMS})
+        ts.table(PEOPLE, id=ts.ROW, columns="arm", levels={"arm": ARMS})
         .add_survival(time="days", time_unit="days", event={"died": 1})
         .add_comparison(*asked, to="Placebo")
     )
@@ -179,7 +179,7 @@ def test_printed_results_are_those_of_the_table():
 
 
 def test_a_finished_table_is_not_the_data_of_a_figure():
-    table = ts.table(PEOPLE, id="row", columns="arm").add_survival(
+    table = ts.table(PEOPLE, id=ts.ROW, columns="arm").add_survival(
         time="days", time_unit="days", event={"died": 1}
     )
     says = r"survival\(\): a figure needs your data.*ts\.plot\.survival\(data"
@@ -223,7 +223,7 @@ def test_limits_zoom_and_say_so():
 def test_panels_and_one_group():
     plot = draw(panels="sex")
     page = plot._layout_of()
-    assert texts(page, "panel_headings") == ["Men", "Women"]
+    assert texts(page, "panel_labels") == ["Men", "Women"]
     assert faults(page) == []
     alone = draw(by=None, levels=None)._layout_of()
     assert texts(alone, "axis_table")[0] == "Number at risk"
@@ -380,7 +380,7 @@ def test_curves_are_compared_with_one_group():
 
 
 def test_a_figure_without_its_event_asks_for_it():
-    with pytest.raises(InputError, match="name the columns"):
+    with pytest.raises(InputError, match="name the variables"):
         ts.plot.survival(PEOPLE, time="days")
 
 
@@ -419,7 +419,7 @@ def test_an_error_names_the_words_of_the_figure():
     assert "panels=" in str(said.value)
     assert "within=" not in str(said.value) and "unit=" not in str(said.value)
     assert len(draw(twice, id="subject", panels="kind")._spec.panels) == 2
-    with pytest.raises(InputError, match="panels=: there is no column 'kinds'"):
+    with pytest.raises(InputError, match="panels=: there is no variable 'kinds'"):
         draw(twice, id="subject", panels="kinds")
 
 

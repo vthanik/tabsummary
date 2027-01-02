@@ -19,4 +19,4 @@ Planned entries that were made (%)
   Median                            97.6          97.6
   Min, Max                           0.0, 100.0   47.6, 100.0
 ──────────────────────────────────────────────────────────────
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record of the same Dose.

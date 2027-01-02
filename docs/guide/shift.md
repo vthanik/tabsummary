@@ -9,9 +9,9 @@ columns. Each subject is counted in one cell.
 | [One visit](#baseline-against-one-visit) | `where={"AVISIT": "Week 8"}` |
 | [Each visit](#baseline-against-each-visit) | `sections=["PARAM", "AVISIT"]` |
 | [The worst value of all visits](#baseline-against-the-worst-value) | `per_subject={"ANRIND": [...]}` |
-| [The lowest and the highest value](#low-and-high-values) | Two parts with `add_part` |
+| [The lowest and the highest value](#low-and-high-values) | Two steps, each with its own `per_subject` |
 | [Toxicity grades](#toxicity-grades) | Numbers in `levels` |
-| [Only subjects who got worse](#only-subjects-who-got-worse) | A column with the worse grade |
+| [Only subjects who got worse](#only-subjects-who-got-worse) | A variable with the worse grade |
 
 ```python
 import pandas as pd
@@ -30,9 +30,12 @@ safety = ts.subject_data(
 order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
 ```
 
+Polars works the same: write `import polars as pl` and `pl.read_csv`. Where the programs differ, you
+see two tabs.
+
 The laboratory data have one row for each subject, test and visit:
 
-| Column | Meaning |
+| Variable | Meaning |
 |---|---|
 | `PARAM`, `PARAMCD` | The laboratory test, with its full name and its short name |
 | `AVISIT`, `AVISITN` | The visit, as text and as a number. Baseline is 1 |
@@ -60,7 +63,8 @@ the category at baseline:
 )
 ```
 
-100% is all subjects of the treatment, also those without a result at Week 8.
+100% is all subjects of the treatment, also those without a result at Week 8. So it is the N below the treatment, and the
+table needs no column N. [With a column N](#toxicity-grades)
 
 ## One page for each treatment
 
@@ -130,12 +134,24 @@ stands in a column `Missing`. Unscheduled visits count too, as long as their row
 
 ## Low and high values
 
-For calcium and potassium, a low and a high value are both abnormal, so there is no single worst value. Make one
-part with the lowest value and one with the highest. `"lowest"` and `"highest"` need numbers, so give
+For calcium and potassium, a low and a high value are both abnormal, so there is no single worst value. Write one
+step for the lowest value and one for the highest. `"lowest"` and `"highest"` need numbers, so give
 the categories a number first:
 
+=== "pandas"
+
+    ```python
+    adlb["RANGE"] = adlb["ANRIND"].map({"LOW": 1, "NORMAL": 2, "HIGH": 3})
+    ```
+
+=== "Polars"
+
+    ```python
+    numbers = {"LOW": 1, "NORMAL": 2, "HIGH": 3}
+    adlb = adlb.with_columns(RANGE=pl.col("ANRIND").replace_strict(numbers, default=None))
+    ```
+
 ```python
-adlb["RANGE"] = adlb["ANRIND"].map({"LOW": 1, "NORMAL": 2, "HIGH": 3})
 (
     safety.table(
         adlb,
@@ -145,16 +161,14 @@ adlb["RANGE"] = adlb["ANRIND"].map({"LOW": 1, "NORMAL": 2, "HIGH": 3})
         levels={"BNRIND": order, "RANGE": {"Low": 1, "Normal": 2, "High": 3}},
         labels={"RANGE": "value after baseline"},
     )
-    .add_part("Lowest value", per_subject={"RANGE": "lowest"})
-    .add_count("BNRIND")
-    .add_part("Highest value", per_subject={"RANGE": "highest"})
-    .add_count("BNRIND")
+    .add_count("BNRIND", label="Lowest value, by baseline", per_subject={"RANGE": "lowest"})
+    .add_count("BNRIND", label="Highest value, by baseline", per_subject={"RANGE": "highest"})
 )
 ```
 
-A subject with a low value at one visit and a high value at another is counted in both parts. If your data
-have one grade for low and one for high values, such as `ATOXGRL` and `ATOXGRH`, use these columns in two
-tables.
+A subject with a low value at one visit and a high value at another is counted in both blocks. `label` also says that
+the rows are the baseline, because it prints in place of the name of the variable. If your data have one grade for low
+and one for high values, such as `ATOXGRL` and `ATOXGRH`, use these variables in two tables.
 
 ## Toxicity grades
 
@@ -176,28 +190,47 @@ grades = {"Grade 0": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}
         labels={"BTOXGR": "Baseline grade", "ATOXGR": "Worst grade after baseline"},
     )
     .add_count("BTOXGR")
+    .add_denominator()
     .precision(percent=".0f")
 )
 ```
 
-`percent_of="BTOXGR"` takes the subjects with the same grade at baseline as 100%, so each row adds up to
-100%. `.precision(percent=".0f")` prints the percentages without decimals.
+`percent_of="BTOXGR"` takes the subjects with the same grade at baseline as 100%, so each row adds up to 100%.
+`.add_denominator()` prints this number in the column N. It needs `percent_of` with a variable, because the package
+takes the number from there. A subject whose later value is empty counts in N and stands in a column `Missing`. A
+subject without a record does not count. For another text above the column, write `.add_denominator(label="Patients")`.
+`.precision(percent=".0f")` prints the percentages without decimals.
+
+The table has two kinds of N. N beside the treatment counts all its subjects. The column N counts only the subjects of
+this row: those with a result of this test and with this grade at baseline.
 
 The same table with more tests and its files: [Laboratory shift by grade](../examples/lab-shift-grade.md).
 
 ## Only subjects who got worse
 
-A shift table has many cells with 0. If only a worsening matters, make a column that holds the grade if it is
+A shift table has many cells with 0. If only a worsening matters, make a variable that holds the grade if it is
 higher than at baseline, and 0 if it is not. Then count it:
 
+=== "pandas"
+
+    ```python
+    adlbgr["WORSE"] = adlbgr["ATOXGR"].where(adlbgr["ATOXGR"] > adlbgr["BTOXGR"], 0)
+    ```
+
+=== "Polars"
+
+    ```python
+    higher = pl.col("ATOXGR") > pl.col("BTOXGR")
+    adlbgr = adlbgr.with_columns(WORSE=pl.when(higher).then("ATOXGR").otherwise(0))
+    ```
+
 ```python
-adlbgr["WORSE"] = adlbgr["ATOXGR"].where(adlbgr["ATOXGR"] > adlbgr["BTOXGR"], 0)
 (
     safety.table(
         adlbgr,
         where={"PARAMCD": ["ALT", "WBC"]},
         sections="PARAM",
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
         per_subject={"WORSE": "highest"},
         levels={"WORSE": {"Not worse": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}},
         labels={"WORSE": "Worst grade"},
@@ -210,13 +243,13 @@ adlbgr["WORSE"] = adlbgr["ATOXGR"].where(adlbgr["ATOXGR"] > adlbgr["BTOXGR"], 0)
 
 | `percent_of` | 100% is |
 |---|---|
-| `"N"` | All subjects of the treatment, including those without a value. The default |
-| `"row"`, or the column in the rows, such as `"BNRIND"` | The subjects with the same category at baseline. `"BNRIND"` prints their number in a column N, `"row"` in each cell |
-| The column beside the treatment, such as `"ANRIND"` | The subjects with the same category later |
-| The innermost column in `sections`, such as `"AVISIT"` | The subjects of the treatment with a row in this section |
+| `ts.N` | All subjects of the treatment, including those without a value. The default |
+| `ts.ROW`, or the variable in the rows, such as `"BNRIND"` | The subjects with the same category at baseline. `"BNRIND"` prints their number in a column N, `ts.ROW` in each cell |
+| The variable beside the treatment, such as `"ANRIND"` | The subjects with the same category later |
+| The innermost variable in `sections`, such as `"AVISIT"` | The subjects of the treatment with a row in this section |
 
-`"with a record"` and `"non-missing"` look at one column of the table. With the later category in the columns, that is the
-same as `"ANRIND"`, so in a shift table write the name of the section.
+`ts.WITH_RECORD` and `ts.NON_MISSING` look at one variable of the table. With the later category in the columns, that is
+the same as `"ANRIND"`, so in a shift table write the name of the section.
 
 A subject without any row after baseline is not in the cells of the table. To count these subjects as
 `Missing`, add a row for them to the data, with an empty category:
@@ -224,8 +257,8 @@ A subject without any row after baseline is not in the cells of the table. To co
 
 ## Use it for an article
 
-Any two categorical columns work. Without two data sets, start with `ts.table` and name the column with the
-subjects in `id`. `percent_of="row"` makes each row add up to 100%:
+Any two categorical variables work. Without two data sets, start with `ts.table` and name the variable with the
+subjects in `id`. `percent_of=ts.ROW` makes each row add up to 100%:
 
 ```python
 births = pd.read_csv("data/births.csv")
@@ -234,7 +267,7 @@ births = pd.read_csv("data/births.csv")
         births,
         id="mother",
         columns="low_weight",
-        percent_of="row",
+        percent_of=ts.ROW,
         labels={"race": "Race", "low_weight": "Low birth weight"},
     )
     .add_count("race")

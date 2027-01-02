@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| [`plot.scatter`](scatter.md) | Two numeric columns against each other, with the correlation |
+| [`plot.scatter`](scatter.md) | Two numeric variables against each other, with the correlation |
 | [`stat.bland_altman`](../stat/correlation-and-agreement.md#bland_altman) | The mean difference and the limits as numbers |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
 | [Relationship between two variables](../../guide/figures/two-numbers.md) | User guide |
@@ -16,15 +16,15 @@
 ## Parameters
 
 `data`
-:   Data frame with one row for each subject and one column for each method. If your data have one row for
+:   Data frame with one row for each subject and one variable for each method. If your data have one row for
     each method, [reshape them first](#one-row-for-each-method).
 
 `first`
-:   Column of the first method, usually the new one. The figure shows `first` minus `second`, so a point
+:   Variable of the first method, usually the new one. The figure shows `first` minus `second`, so a point
     above 0 means that the first method measured more.
 
 `second`
-:   Column of the second method, usually the reference, in the same unit. Rows without `first` or `second`
+:   Variable of the second method, usually the reference, in the same unit. Rows without `first` or `second`
     are excluded, and a note counts them.
 
 `percent`
@@ -33,11 +33,11 @@
     of 0 are excluded, and a note counts them.
 
 `by`
-:   Column with the groups, for example `by="SEX"`. Each group has its own color and symbol. The lines are
+:   Variable with the groups, for example `by="SEX"`. Each group has its own color and symbol. The lines are
     calculated from all subjects together. For separate lines, use `panels`.
 
 `id`
-:   Column that identifies the subject. The column `subject` of `plot.numbers` then says whose point it is.
+:   Variable that identifies the subject. The variable `subject` of `plot.numbers` then says whose point it is.
     If a subject has several rows, a note says that the intervals are too narrow.
 
 `confidence`
@@ -47,7 +47,7 @@
 ## Examples
 
 `pressure` has the blood pressure of 15 subjects, measured on the arm and with a new device on the wrist. The
-values are simulated. There is one row for each subject and one column for each device.
+values are simulated. There is one row for each subject and one variable for each device.
 
 ```python
 import pandas as pd
@@ -95,7 +95,7 @@ devices.add_stats("mean difference", "sd")
 devices.results
 ```
 
-### `percent=True`: differences in percent
+### `percent=`: differences in percent
 
 `pk` has the exposure to a drug (AUC) of 48 subjects, up to the last sample and extrapolated to infinity.
 The larger the exposure, the larger the difference between the two:
@@ -186,9 +186,18 @@ The level applies to the bands. The limits of agreement always contain about 95%
 ts.plot.bland_altman(pressure, "wrist", "arm", confidence=0.9, labels=names)
 ```
 
+### `id`: the variable that identifies the subject
+
+`plot.numbers` has the values of each point. With `id`, its column `subject` says whose point it is:
+
+```python
+known = ts.plot.bland_altman(pressure, "wrist", "arm", id="person", labels=names)
+known.numbers.head()
+```
+
 ### One row for each method
 
-`advs` has one row for each subject and visit. `pivot` makes a column for each visit. The figure then shows how
+`advs` has one row for each subject and visit. `pivot` makes a variable for each visit. The figure then shows how
 much the pulse of a subject differs between two visits:
 
 ```python
@@ -202,13 +211,13 @@ ts.plot.bland_altman(wide, "Week 8", "Baseline").x_axis(
 
 ### Errors
 
-A figure of agreement compares two columns:
+A figure of agreement compares two variables:
 
 ```{.python .error}
 ts.plot.bland_altman(pressure, "wrist")
 ```
 
-A column that does not exist:
+A variable that does not exist:
 
 ```{.python .error}
 ts.plot.bland_altman(pressure, "wrist", "arms")

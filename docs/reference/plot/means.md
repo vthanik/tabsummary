@@ -22,11 +22,11 @@
     holds several tests, select one with `where`, or use `panels` for one plot each.
 
 `y`
-:   Numeric column with the values, for example `"AVAL"`, or with the change from baseline, for example
+:   Numeric variable with the values, for example `"AVAL"`, or with the change from baseline, for example
     `"CHG"`. The change is not calculated for you.
 
 `x`
-:   Column with the places on the x axis, for example `x="AVISIT"`. Any column works, also an age group.
+:   Variable with the places on the x axis, for example `x="AVISIT"`. Any variable works, also an age group.
     Default: one mean for each group.
 
     - Numbers, dates and names with a time, such as `"Week 8"`: drawn to scale.
@@ -34,6 +34,17 @@
 
     Use the planned visit, not the actual day: each point would then be the mean of very few subjects.
     [Order and distance of the visits](#order-and-distance-of-the-visits).
+
+`low`
+:   Lower limit of normal: a variable of `data`, or a number for all values, for example `low=3.5`. Each panel
+    gets a dashed line at its own limit, and a note explains it. Values that are not shown do not count.
+    If some of the values have no limit, a note says how many.
+
+`high`
+:   Upper limit of normal, written as in `low`, for example `high="ANRHI"`.
+
+    A panel can show only one lower and one upper limit. If its values have several, for example by sex, this
+    is an error: a single line would be wrong for some of them.
 
 `stats`
 :   Estimate, and in parentheses what the error bar shows. A note below the figure says it too.
@@ -99,7 +110,7 @@ adeg = pd.read_csv("data/adeg.csv")
 
 ### `y=`, `x=` and `by=`: the mean over time
 
-`y` is the column with the values, `x` the column with the times, and `by` the column with the groups. With
+`y` is the variable with the values, `x` the variable with the times, and `by` the variable with the groups. With
 `id`, it is checked that a subject has one value at each time:
 
 ```python
@@ -136,7 +147,7 @@ pressure = {
 safety.plot.means(advs, "AVAL", x="AVISIT", **pressure)
 ```
 
-For the change from baseline, name the column with the change. A line marks the zero:
+For the change from baseline, name the variable with the change. A line marks the zero:
 
 ```python
 change = {
@@ -150,7 +161,7 @@ safety.plot.means(adeg, **change)
 
 ### Categories instead of times
 
-`x` can be any column. Here: the albumin of 312 patients by the stage of their disease. The column `stage`
+`x` can be any variable. Here: the albumin of 312 patients by the stage of their disease. The variable `stage`
 holds numbers, so the means are joined. `.lines(visible=False)` leaves out the lines:
 
 ```python
@@ -300,10 +311,33 @@ safety.plot.means(
 ).y_axis(shared=True)
 ```
 
+### `low=` and `high=`: the limits of normal
+
+Each test gets the upper limit that stands in its rows:
+
+```python
+limits = {"where": {"PARAMCD": ["BILI", "CA", "K"]}, "panels": "PARAM"}
+safety.plot.means(adlb, "AVAL", x="AVISIT", high="ANRHI", labels={"AVAL": "Value"}, **limits)
+```
+
+Numbers are limits too, if there is one test:
+
+```python
+potassium = {"where": {"PARAMCD": "K"}, "labels": {"AVAL": "Potassium (mmol/L)"}}
+safety.plot.means(adlb, "AVAL", x="AVISIT", low=3.5, high=5.4, **potassium)
+```
+
+The laboratory has four limits for ALT, by age and sex. One line for all would be wrong, so this is an error. `where`
+chooses subjects with the same limit, and `panels` or `pages` can separate them:
+
+```{.python .error}
+safety.plot.means(adlb, "AVAL", x="AVISIT", where={"PARAMCD": "ALT"}, high="ANRHI")
+```
+
 ### Order and distance of the visits
 
-The order comes from `levels`. Without `levels`, it is the order stored in the column, then the order of a
-numeric column with the same name and an N, such as `AVISITN` for `AVISIT`, then the alphabet, with
+The order comes from `levels`. Without `levels`, it is the order stored in the variable, then the order of a
+numeric variable with the same name and an N, such as `AVISITN` for `AVISIT`, then the alphabet, with
 Week 2 before Week 10 ([details](../../guide/order.md)).
 
 A name has a time if it contains a number and a unit. The figure reads the places from the names:
@@ -374,7 +408,7 @@ gap
 gap.lines(missing="join")
 ```
 
-### `intervals="upper"`: only the upper half of the error bars
+### `intervals=`: only the upper half of the error bars
 
 ```python
 safety.plot.means(adeg, **change, stats="mean (sd)", intervals="upper")
@@ -437,12 +471,26 @@ ts.plot.means(
 ).add_points(teeth, y="length", by="given_as", marker="open circle", alpha=0.5)
 ```
 
-### `total=` and `levels=`: add groups
+### `total=`: a line for all subjects
 
-`total` adds a line for all subjects. A group of `levels` that contains others has its own line too:
+`adqs` holds a cognitive score, the ADAS-Cog, at each visit:
 
 ```python
 adqs = pd.read_csv("data/adqs.csv")
+safety.plot.means(
+    adqs,
+    "AVAL",
+    x="AVISIT",
+    total="All patients",
+    labels={"AVAL": "ADAS-Cog (11)"},
+)
+```
+
+### `levels=`: combine groups
+
+A group of `levels` that contains others has its own line, beside theirs:
+
+```python
 safety.plot.means(
     adqs,
     "AVAL",
@@ -455,7 +503,6 @@ safety.plot.means(
             "Any dose": ["Low Dose", "High Dose"],
         }
     },
-    total="All patients",
     labels={"AVAL": "ADAS-Cog (11)"},
 )
 ```

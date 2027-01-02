@@ -141,5 +141,5 @@ Liver function
     Grade 2          1   0         0          1 (100)       0
     Grade 3          0   0         0          0             0
 ────────────────────────────────────────────────────────────────
-Percentages: 100 % is the subjects with a record of the same Baseline
-grade.
+Percentages: 100 % is the subjects with a record of the same Panel,
+Parameter and Baseline grade.

@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| [`plot.histogram`](histogram.md) | Distribution of a numeric column |
+| [`plot.histogram`](histogram.md) | Distribution of a numeric variable |
 | [`plot.boxplot`](boxplot.md) | Median, quartiles and outliers |
 | [`plot.waterfall`](waterfall.md) | One bar for each subject, sorted by height |
 | [Change a figure](../figure.md) | Legend, axes, colors, texts and size: a method for each part |
@@ -23,7 +23,7 @@
     error. Without `id`, each row counts as one subject.
 
 `x`
-:   Column with the values, for example `"CHG"`, the change from baseline. It contains numbers or dates.
+:   Variable with the values, for example `"CHG"`, the change from baseline. It contains numbers or dates.
     The percents are based on the subjects with a value, and a note counts the others.
 
 `at`
@@ -59,16 +59,16 @@ adsl = pd.read_csv("data/adsl.csv")
 adqs = pd.read_csv("data/adqs.csv")
 ```
 
-### `x=`: the column with the values
+### `x=`: the variable with the values
 
-`x` is the column that you want to see. Here: the birth weight.
+`x` is the variable that you want to see. Here: the birth weight.
 
 ```python
 ts.plot.ecdf(births, x="birth_weight")
 ```
 
 The height of the curve at a value is the percent of the children with this weight or a lower one.
-`x` is the second parameter, so you can leave out its name. `labels` gives the column a better label:
+`x` is the second parameter, so you can leave out its name. `labels` gives the variable a better label:
 
 ```python
 weight = {"birth_weight": "Birth weight (g)"}
@@ -77,7 +77,7 @@ ts.plot.ecdf(births, "birth_weight", labels=weight)
 
 ### `by=`: one curve for each group
 
-`by` is the column with the groups. A curve further to the right belongs to a group with higher values.
+`by` is the variable with the groups. A curve further to the right belongs to a group with higher values.
 Here: the weight of three species of penguins.
 
 ```python
@@ -158,7 +158,7 @@ efficacy.plot.ecdf(
 
 ### Dates
 
-A column of dates gives a calendar axis. Here: how many patients were randomized until a day.
+A variable of dates gives a calendar axis. Here: how many patients were randomized until a day.
 
 ```python
 screening = pd.read_csv("data/adscreen.csv", parse_dates=["RANDDT"])
@@ -175,7 +175,7 @@ enrolled.y_axis(label="Patients randomized (%)")
 ### `.add_stats()`: the numbers beside the names
 
 `"n"` is the number of subjects. `"at or below -7"` and `"at or below 0"` are the numbers at the values of
-`at`. Name only those that you want, and write your own heading if you like:
+`at`. Name only those that you want, and write your own label if you like:
 
 ```python
 two.add_stats({"at or below -7": "Responders"})

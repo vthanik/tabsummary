@@ -34,7 +34,7 @@ PEOPLE = pd.DataFrame(
 
 def draw(data=ROWS, **more):
     said = {"label": "name", "estimate": "hr", "low": "low", "high": "high",
-            "heading": "part", "measure": "Hazard ratio"}  # fmt: skip
+            "sections": "part", "measure": "Hazard ratio"}  # fmt: skip
     return ts.plot.forest(data, **{**said, **more})
 
 
@@ -165,7 +165,9 @@ def test_an_estimate_that_cannot_be_calculated():
     assert found.loc[("Ache", "risk ratio"), "value"] == 1
     assert np.isnan(found.loc[("Rash", "risk ratio ci low"), "value"])
     assert found.loc[("Rash", "risk ratio"), "text"] == "NE"
-    assert found.loc[("Rash", "p-value"), "method"] == "Chi-square test"
+    # 3 of 40 subjects, so 1.5 are expected in each arm: fewer than 5
+    method = found.loc[("Rash", "p-value"), "method"]
+    assert method == "Chi-square test, small expected counts"
 
 
 def test_the_p_values_in_the_results_are_those_of_the_chosen_test():

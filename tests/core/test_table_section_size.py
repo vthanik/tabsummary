@@ -3,8 +3,11 @@
 "(N=3)" below the heading "0" would read as if three subjects had a value at hour 0.
 """
 
+import re
+
 import pandas as pd
 import pytest
+from tabreport import markdown
 
 import tabsummary as ts
 
@@ -43,5 +46,94 @@ def test_one_column_and_treatments_keep_n_in_the_column():
 
 def test_great_tables_keeps_it():
     pytest.importorskip("great_tables")
-    made = table(columns="hour", sections="arm").to_great_tables()
+    made = table(columns="hour", sections="arm").to_gt()
     assert "A (N=3)" in made.as_raw_html()
+
+
+# ---- how N is printed: ``n_text=`` and ``section_labels(n=)``
+
+
+def lines(made):
+    return [" ".join(line.split()) for line in repr(made).splitlines()]
+
+
+def by_arm(**words):
+    """N of each section below the headings "Hour 0" and "Hour 1"."""
+    return table(columns="hour", **words)
+
+
+@pytest.mark.parametrize("where", ["sections", "subgroups"])
+@pytest.mark.parametrize(
+    ("step", "words", "behind"),
+    [
+        ("column_labels", {"n_text": "N = {n}\nn (%)"}, "A N = 3"),
+        ("section_labels", {"n_text": "[{n}]"}, "A [3]"),
+        ("section_labels", {"n": False}, "A"),
+        ("column_labels", {"n": False}, "A (N=3)"),
+    ],
+)
+def test_n_behind_a_name_takes_the_text(where, step, words, behind):
+    made = getattr(by_arm(**{where: "arm"}), step)(**words)
+    assert behind in lines(made)
+    if behind != "A (N=3)":
+        assert "(N=" not in repr(made)
+
+
+SEXES = PEOPLE.assign(sex=["F", "M", "F", "F", "M"])
+
+
+def by_sex(**words):
+    study = ts.subject_data(SEXES, id="id", by="arm")
+    return study.table(**words).add_summary("id", stats="n")
+
+
+@pytest.mark.parametrize("where", ["sections", "subgroups"])
+def test_n_in_the_columns_takes_the_text(where):
+    made = by_sex(**{where: "sex"})
+    assert "F (N=2) (N=1)" in lines(made)
+    assert "F N = 2 N = 1" in lines(made.column_labels(n_text="N = {n}"))
+    own = made.section_labels(n_text="{n}")
+    assert "F 2 1" in lines(own)
+    assert "(N=3)" in repr(own)  # above the columns nothing changes
+    assert "F" in lines(made.section_labels(n=False))
+
+
+def test_n_of_a_part_with_its_own_unit_is_a_number_too():
+    made = by_sex(sections="sex")
+    said = made.__tabreport__()
+    assert said["section_cells"]["sex"]["A"][0] == 2
+    flat = by_sex(subgroups="sex").__tabreport__()
+    assert 2 in flat["row_n"]["A"]
+    assert not any("(N=" in str(one) for one in flat["data"]["A"])
+
+
+def test_a_section_in_a_column_takes_the_text():
+    made = by_arm(sections="arm").section_labels(own_column=True)
+    assert "A (N=3)" in repr(made)
+    assert "A 3" in repr(made.section_labels(n_text="{n}"))
+
+
+def test_levels_in_a_column_leave_n_to_the_sections():
+    made = by_sex(sections="sex").add_summary("id", stats=["n", "mean"])
+    made = made.level_labels(own_column=True)
+    assert "F 2 1" in lines(made.section_labels(n_text="{n}", bold=True))
+    assert "F" in lines(made.section_labels(n=False))
+
+
+def test_other_steps_still_find_the_rows():
+    made = by_sex(subgroups="sex").section_labels(n_text="{n}")
+    assert made.explain("F", "A") is not None
+    assert "F 9 9" in lines(made.cells(rows="F", columns=["A", "B"], text="9"))
+    assert "Women 2 1" in lines(made.texts({"F": "Women"}))
+    names = by_arm(subgroups="arm").texts({"A (N=3)": "Arm A"})
+    assert "Arm A" in lines(names)
+
+
+@pytest.mark.parametrize("where", ["sections", "subgroups"])
+@pytest.mark.parametrize("make", [by_sex, by_arm])
+def test_n_text_can_be_markdown(make, where, tmp_path):
+    made = make(**{where: "sex" if make is by_sex else "arm"})
+    made = made.section_labels(n_text=markdown("*N* = {n}"))
+    made.save(tmp_path / "t.html")
+    printed = (tmp_path / "t.html").read_text()
+    assert len(re.findall(r"<(?:em|i|span)[^>]*>N</(?:em|i|span)> = 2", printed)) == 1

@@ -13,6 +13,7 @@ import numpy as np
 
 from ._board import Board, Column, Row, paths, rows_called
 from ._cells import MISSING, Records
+from ._column_words import name_of, with_names
 from ._comma import Say, as_it_is
 from ._data import Data, same_value
 from ._errors import InputError, nearest
@@ -70,26 +71,32 @@ def in_words(rules: Mapping[str, Any] | None, records: Records) -> list[str]:
 
 
 class Changed:
-    """The words that print after ``.column_headings()`` and ``.texts()``."""
+    """The words that print after ``.column_labels()`` and ``.texts()``."""
 
     def __init__(self, steps: Iterable[Any], say: Say = as_it_is) -> None:
         """``say``: gives our own words as they are printed, with a decimal comma."""
         self.say = say
-        self.headings: dict[str, tuple[tuple[str, ...], str]] = {}
+        self.headings: dict[str, tuple[tuple[str, ...], str | None]] = {}
         self.texts: list[Mapping[str, str]] = []
         for name, args, words in steps:
             if name == "texts":
                 new = args[0] if args else words.get("changes") or {}
                 self.texts.append({say(k): v for k, v in new.items()})
-            elif name == "column_headings":
-                self._read(args[0] if args else words.get("headings"), ())
+            elif name == "column_labels":
+                self._read(args[0] if args else words.get("labels"), ())
 
     def _read(self, headings: Any, above: tuple[str, ...]) -> None:
+        """A label keeps what stands above it, and what stands above keeps the label."""
         for name, new in headings.items() if isinstance(headings, Mapping) else ():
             if isinstance(new, Mapping):
                 self._read(new, (*above, name))
-            else:
-                self.headings[_one_line(name)] = above, str(new)
+                continue
+            many = isinstance(new, list | tuple)
+            for one in new if many else (name,):
+                over, old = self.headings.get(_one_line(one), ((), None))
+                self.headings[_one_line(one)] = (
+                    ((*above, name), old) if many else (above or over, str(new))
+                )
 
     def text(self, old: str) -> str:
         """The whole text, or some of its lines."""
@@ -101,9 +108,9 @@ class Changed:
 
     def column(self, old: Column) -> Column:
         spanners, label = old.spanners, old.label
-        name = " > ".join(filter(None, old.path or (*spanners, label)))
-        if new := self.headings.get(_one_line(name)):
-            spanners, label = new[0] or spanners, new[1]
+        if new := self.headings.get(_one_line(name_of(old))):
+            spanners = new[0] or spanners
+            label = label if new[1] is None else new[1]
         above = tuple(self.text(one) for one in spanners)
         return replace(old, label=self.text(label), spanners=above)
 
@@ -128,7 +135,7 @@ def with_rows(
     difference. Then ``statistic`` has the words that only the heading of its column
     has.
     """
-    changed = Changed(steps, say)
+    changed = Changed(with_names(steps, pages[0][1].columns), say)
     out = []
     for _, board in changed.pages(pages):
         numbers = [{**one, "row": ""} for one in board.numbers]
@@ -175,7 +182,7 @@ def of_records(text: str, own: Iterable[str] = ()) -> str:
 
     ``own``: the words of the user, which stay as they are.
     """
-    text = text.replace("subjects with a record", "records of this column and section")
+    text = text.replace("subjects with a record", "records")
     keep = [re.escape(x) for x in {*own} if "ubject" in x]
     keep.sort(key=len, reverse=True)
     ours = r"\b(?P<first>[Ss])ubject(?P<more>s?)\b(?!-| data)"  # "subject-years" stays
@@ -193,7 +200,7 @@ def explain(
     say: Say = as_it_is,
 ) -> Explanation:  # fmt: skip
     """``steps``: what the user changes in the printed table, by name."""
-    changed = Changed(steps, say)
+    changed = Changed(with_names(steps, pages[0][1].columns), say)
     board, own, path = _find_row(pages, row, changed)
     at = _find_column(board, own, column, changed)
     heading = _one_line(" > ".join((*at.spanners, at.label)))
@@ -222,9 +229,7 @@ def _mask(count: int, rows: Any) -> Any:
     return out
 
 
-def _find_row(
-    original: Pages, row: str, changed: Changed
-) -> tuple[Board, Row, str]:
+def _find_row(original: Pages, row: str, changed: Changed) -> tuple[Board, Row, str]:
     pages = changed.pages(original)
     found = rows_called(pages, row, lambda one: one.why)
     found = found or rows_called(original, row, lambda one: one.why)
@@ -232,7 +237,13 @@ def _find_row(
         path, board, own = found[0]
         return board, own, changed.say(path)
     if found:
-        some = " or ".join(repr(path) for path, _, _ in found[:3])
+        different = dict.fromkeys(path for path, _, _ in found)
+        if len(different) < 2:
+            raise InputError(
+                f"explain(): there are {len(found)} rows {row!r} with the same text. "
+                'Give the rows of one step another text above them, label="...".'
+            )
+        some = " or ".join(map(repr, [*different][:3]))
         raise InputError(
             f"explain(): there are {len(found)} rows {row!r}. Say which one: {some}."
         )
@@ -253,8 +264,8 @@ def _find_column(
 ) -> Column:
     if column is not None and not isinstance(column, str):
         raise InputError(
-            f'explain(): write the heading as text, "Drug" or "Drug > Grade 1", not '
-            f"{column!r}."
+            'explain(): write the column label as text, "Drug" or "Drug > Grade 1", '
+            f"not {column!r}."
         )
     here = [c for c in board.columns if c.key in row.why]
     printed = _Headings([(c, changed.column(c)) for c in here])
@@ -263,7 +274,7 @@ def _find_column(
         if len(known) == 1:
             return next(iter(known.values()))
         raise InputError(
-            "explain(): the table has several columns. Write the heading too: "
+            "explain(): the table has several columns. Write the column label too: "
             f'.explain("{row.label}", "{next(iter(known))}").'
         )
     ends = printed.called(column) or _Headings([(c, c) for c in here]).called(column)

@@ -233,7 +233,7 @@ def largest_t_tails(
 def _factors(cov: Floats, own: Floats) -> tuple[Floats, Floats]:
     """Slopes on independent normal factors, one column each, and what stays.
 
-    That is the share of the SD of each difference that no factor explains.
+    That is the proportion of the SD of each difference that no factor explains.
     """
     size = np.sqrt(own)
     values, vectors = np.linalg.eigh(cov / np.outer(size, size))
@@ -406,7 +406,7 @@ def dunnett(groups: Groups, control: Any, confidence: float = 0.95) -> list[Answ
 
     ``dunnett({"Placebo": [...], "Low": [...], "High": [...]}, "Placebo")`` gives low
     minus placebo and high minus placebo. ``more["group"]`` and ``more["reference"]``
-    hold the names. All groups share one variance: ``MEANS / DUNNETT`` or
+    hold the names. All groups have one variance: ``MEANS / DUNNETT`` or
     ``LSMEANS / ADJUST=DUNNETT`` of PROC GLM. The groups may differ in size. For groups
     without names ``control`` is a place, 0 for the first.
     """

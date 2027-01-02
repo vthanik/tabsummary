@@ -44,10 +44,8 @@ def test_two_parts_with_the_same_rows() -> None:
     table = (
         safety()
         .table(EVENTS)
-        .add_part("All events")
-        .add_count(rows=own)
-        .add_part("Serious events", where={"serious": "Y"})
-        .add_count(rows=own)
+        .add_count(rows=own, label="All events")
+        .add_count(rows=own, label="Serious events", where={"serious": "Y"})
     )
     assert rows(table) == [
         "All events > Any event", "All events > Related",
@@ -63,8 +61,8 @@ def test_two_blocks_of_one_column_with_another_where() -> None:
     table = (
         safety()
         .table(EVENTS)
-        .add_count("term", label="All")
-        .add_count("term", label="Severe", where={"sev": "SEVERE"})
+        .add_count("term", rows="All")
+        .add_count("term", rows="Severe", where={"sev": "SEVERE"})
     )
     # Rash: S01 | S05 S08. Severe is only the one of S01.
     assert values(table, "All > Rash") == {"Placebo": 1, "Drug": 2}
@@ -180,7 +178,7 @@ def test_each_row_can_be_explained_by_its_name() -> None:
         safety()
         .table(EVENTS, sections="class", pages="sex")
         .add_count("term")
-        .add_count(label="Any event")
+        .add_count(rows="Any event")
     )
     found = table.numbers
     for page, row, group, text in zip(
@@ -196,7 +194,7 @@ def test_the_kind_of_a_rate() -> None:
     study = ts.subject_data(data, id="id", by="arm", where={"safe": "Y"})
     table = study.table(EVENTS).add_rate(
         count="events", time="years", time_unit="years", per="100 years",
-        label="Any event",
+        rows="Any event",
     )  # fmt: skip
     assert {*table.numbers["kind"]} == {"rate"}
     assert {*study.table(EVENTS).add_count("term").numbers["kind"]} == {"count"}

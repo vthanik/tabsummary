@@ -19,4 +19,5 @@ Protein
   Increase to 1+          4/83 ( 4.8)   4/93 ( 4.3)   2/70 ( 2.9)
   Increase to 2+          6/83 ( 7.2)   6/93 ( 6.5)   1/70 ( 1.4)
 ─────────────────────────────────────────────────────────────────
-Percentages: 100 % is the subjects with a record.
+Percentages: 100 % is the subjects with a record for the label above
+the rows.

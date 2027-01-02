@@ -5,6 +5,8 @@ Tables, listings and figures of a clinical study report, in the order of the
 the tables come first, then the figures. The examples for journal articles follow, in the order of a
 paper: participants, group comparisons, regression models. The last section shows page layout.
 [Which table do I need?](../guide/which-table.md)
+[Tables of the FDA safety guide](../guide/fda-tables.md)
+[Displays of the PHUSE papers](../guide/phuse-displays.md)
 
 Each page shows the code, the output, and the files to download. The examples read small files, most
 of them public: [download the data](../data.md) to run any example as it is. The numbers in the

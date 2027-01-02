@@ -37,7 +37,7 @@ _ESTIMABLE = 1e-7
 
 
 def as_list(values: Any, name: str) -> list[Any]:
-    """The values of one column, whatever kind of column it is."""
+    """The values of one variable, whatever kind of variable it is."""
     if hasattr(values, "to_list"):
         out = values.to_list()
     elif hasattr(values, "tolist"):
@@ -45,15 +45,15 @@ def as_list(values: Any, name: str) -> list[Any]:
     else:
         out = values
     if isinstance(out, str | bytes) or not isinstance(out, Iterable):
-        raise InputError(f"{name} needs a column of values, not {values!r}.")
+        raise InputError(f"{name} needs a variable of values, not {values!r}.")
     return list(out)
 
 
 def by_column(data: Any) -> dict[str, Any]:
-    """The columns by name, from a dict or any kind of data frame."""
+    """The variables by name, from a dict or any kind of data frame."""
     names = data.columns if hasattr(data, "columns") else data
     if not isinstance(data, Mapping) and not hasattr(data, "columns"):
-        raise InputError("Give the columns by name: {'age': [...], 'sex': [...]}.")
+        raise InputError("Give the variables by name: {'age': [...], 'sex': [...]}.")
     return {str(name): data[name] for name in names}
 
 
@@ -97,12 +97,12 @@ def parse_terms(predictors: Iterable[str], known: Iterable[str]) -> tuple[Term, 
         for part in parts:
             if part not in names:
                 raise InputError(
-                    f"The predictor {part!r} is not among the columns. "
-                    f"{nearest(part, names, 'The columns are')}"
+                    f"The predictor {part!r} is not among the variables. "
+                    f"{nearest(part, names, 'The variables are')}"
                 )
         if len(set(parts)) < len(parts):
             raise InputError(
-                f"{text!r} names a column twice. For a curve, make a column with "
+                f"{text!r} names a variable twice. For a curve, make a variable with "
                 "the square and add it to predictors=."
             )
         sizes = [len(parts)] if ":" in text and text not in names else None
@@ -226,6 +226,11 @@ class Design:
         rank = int((s > _RANK * size).sum())
         root = math.sqrt(max(len(full), 1))
         return u[:, :rank] * root, s[:rank] / root, vt[:rank]
+
+    def let_go(self) -> None:
+        """Give back the memory of the matrices. They are made again if needed."""
+        for name in ("full", "_basis"):
+            vars(self).pop(name, None)
 
     @property
     def x(self) -> Floats:
@@ -469,7 +474,7 @@ class Design:
         needed = [c for t in self.terms for c in t]
         for name in needed:
             if name not in data:
-                raise InputError(f"The new data need the column {name!r}.")
+                raise InputError(f"The new data need the variable {name!r}.")
         columns = {c: as_list(data[c], c) for c in dict.fromkeys(needed)}
         n = max((len(v) for v in columns.values()), default=1)
         ok = np.ones(n, dtype=bool)
@@ -477,7 +482,7 @@ class Design:
         values: dict[str, Floats] = {}
         for name, column in columns.items():
             if len(column) != n:
-                raise InputError("The columns of the new data differ in length.")
+                raise InputError("The variables of the new data differ in length.")
             gone = np.array([is_missing(v) for v in column], dtype=bool)
             ok &= ~gone
             if name in self.levels:
@@ -609,9 +614,9 @@ def make_design(
     """The design of a model.
 
     data
-        The columns by name.
+        The variables by name.
     predictors
-        ``["TRT01A", "AGE", "TRT01A*SEX"]``. Without it, every column of ``data``.
+        ``["TRT01A", "AGE", "TRT01A*SEX"]``. Without it, every variable of ``data``.
     reference
         The level that the others are compared with. A number that is named here
         is a category. Without it: the first level.
@@ -623,7 +628,7 @@ def make_design(
     complete
         Rows that are complete in the outcome. The others are left out.
     categories
-        More columns that are categories, for example the visit.
+        More variables that are categories, for example the visit.
     """
     data = by_column(data)
     names = list(data)
@@ -672,7 +677,8 @@ def make_design(
                 ):
                     raise InputError(
                         f"reference={{{name!r}: {reference[name]!r}}} has no "
-                        "complete row."
+                        "complete row: each has an empty cell in another variable. "
+                        "Write another reference, or leave that variable out."
                     )
                 base[name] = find_level(reference[name], order, name, "reference=")
             if len(order) == 1:

@@ -19,7 +19,7 @@ figure = ts.plot.roc(
 )
 
 (
-    tr.Report(figure)
+    tr.Report(figure.theme("journal"))
     .title("Figure 5", "Discrimination of two laboratory values for cirrhosis")
     .save("figure-roc.pdf", "figure-roc.docx", "figure-roc.rtf", "figure-roc.xlsx")
 )

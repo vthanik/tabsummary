@@ -23,25 +23,42 @@ table = safety.table(
         "RESOLVED": "Resolved",
         "RESTART": "Treatment started again",
     },
+    count_stats="n/N (%)",
 )
 
 # 100% is all subjects of the treatment
-table = table.add_part("Subjects with an event")
-table = table.add_count(label="Any liver event")
-table = table.add_count(label="Stopping event", where={"KIND": "Stopping"})
-table = table.add_count(label="Monitoring event only", where={"KIND": "Monitoring"})
+subjects = table.add_count(rows="Any liver event")
+subjects = subjects.add_count(rows="Stopping event", where={"KIND": "Stopping"})
+subjects = subjects.add_count(
+    rows="Monitoring event only", where={"KIND": "Monitoring"}
+)
 
 # 100% is the subjects with a stopping event and a value
-table = table.add_part("Stopping events", where={"KIND": "Stopping"})
-table = table.add_count("STARTED", percent_of="non-missing")
-table = table.add_count("RESOLVED", percent_of="non-missing")
-table = table.add_count("RESTART", percent_of="non-missing")
+stopping = table.add_count(
+    "STARTED", where={"KIND": "Stopping"}, percent_of=ts.NON_MISSING
+)
+stopping = stopping.add_count(
+    "RESOLVED", where={"KIND": "Stopping"}, percent_of=ts.NON_MISSING
+)
+stopping = stopping.add_count(
+    "RESTART", where={"KIND": "Stopping"}, percent_of=ts.NON_MISSING
+)
 
 # 100% is the subjects with a monitoring event and a value
-table = table.add_part("Monitoring events", where={"KIND": "Monitoring"})
-table = table.add_count("STARTED", percent_of="non-missing")
-table = table.add_count("RESOLVED", percent_of="non-missing")
+monitoring = table.add_count(
+    "STARTED", where={"KIND": "Monitoring"}, percent_of=ts.NON_MISSING
+)
+monitoring = monitoring.add_count(
+    "RESOLVED", where={"KIND": "Monitoring"}, percent_of=ts.NON_MISSING
+)
 
+table = ts.concat(
+    {
+        "Subjects with an event": subjects,
+        "Stopping events": stopping,
+        "Monitoring events": monitoring,
+    }
+)
 table = table.title("Table 14.3.4.20", "Liver events", "Safety population")
 table.save(
     "liver-events.pdf", "liver-events.docx", "liver-events.rtf", "liver-events.xlsx"

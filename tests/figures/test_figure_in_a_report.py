@@ -111,3 +111,16 @@ def test_the_title_of_a_part_of_a_page_knows_its_value(tmp_path: Path) -> None:
     assert b"Age, F" in pictures(page, tmp_path / "a.docx")[-1]
     with pytest.raises(tr.ReportError, match="part 1 has 2 pages of its own"):
         tr.one_page([tr.Report(by_sex()).title("Age, {sex}"), table])
+
+
+def test_the_error_says_how_many_plots_fit_on_a_page(tmp_path: Path) -> None:
+    people = pd.DataFrame({
+        "id": range(240), "value": [i * 7 % 50 for i in range(240)],
+        "site": [f"Site {i % 24:02}" for i in range(240)],
+    })  # fmt: skip
+    words = {"id": "id", "panels": "site"}
+    with pytest.raises(tr.ReportError) as error:
+        on_paper(ts.plot.boxplot(people, "value", **words), tmp_path)
+    fewer = int(re.findall(r"per_page=(\d+) in boxplot\(\)", str(error.value))[0])
+    assert 3 < fewer < 24
+    on_paper(ts.plot.boxplot(people, "value", per_page=fewer, **words), tmp_path)

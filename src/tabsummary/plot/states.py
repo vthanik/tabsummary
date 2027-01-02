@@ -34,6 +34,7 @@ def states(
     id: str | None = None,
     by: str | Sequence[str] | None = None,
     where: Mapping[str, Any] | None = None,
+    missing: Mapping[str, Any] | None = None,
     pages: str | Sequence[str] | None = None,
     time_unit: Literal["days", "weeks", "months", "years"] | None = None,
     show_in: Literal["days", "weeks", "months", "years"] | None = None,
@@ -55,16 +56,18 @@ def states(
         data: Data frame with one row for each subject and period: the state, its start
             and its end. A subject is in one state at a time, so the periods must not
             overlap.
-        state: Column with the state. ``levels`` sets the order: the first state is at
+        state: Variable with the state. ``levels`` sets the order: the first state is at
             the bottom.
-        start: Column with the start of the period, a number or a date.
-        end: Column with the end of the period. The next period of the subject starts at
-            the same time.
-        id: Column that identifies the subject, for example ``"USUBJID"``.
-        by: Column with the groups, for example ``"TRT01P"``. Each has a panel.
+        start: Variable with the start of the period, a number or a date.
+        end: Variable with the end of the period. The next period of the subject starts
+            at the same time.
+        id: Variable that identifies the subject, for example ``"USUBJID"``.
+        by: Variable with the groups, for example ``"TRT01P"``. Each has a panel.
         where: Selects rows, for example ``where={"ITTFL": "Y"}``.
-        pages: One picture for each value of this column, or for each combination of a
-            list of columns: ``pages=["SEX", "AGEGR1"]``.
+        missing: Values that stand for a missing one, by variable: ``{"AVAL": [-9]}``.
+            They become empty before every ``where=``, and a note says how many.
+        pages: One picture for each value of this variable, or for each combination of a
+            list of variables: ``pages=["SEX", "AGEGR1"]``.
         time_unit: Unit of the time in the data: ``"days"``, ``"weeks"``, ``"months"``
             or ``"years"``. It labels the axis and sets suitable ticks. With ``"days"``,
             the period from day 5 to day 7 has three days, and the next one starts at
@@ -75,15 +78,15 @@ def states(
         levels: Order and names of the states and groups, for example
             ``{"state": ["Dead", "Off treatment", "On treatment"]}``. A state that is
             not in the list is not drawn, but its subjects still count in the 100%.
-        labels: Labels for your columns, for example ``{"start": "Months"}``.
+        labels: Labels for your variables, for example ``{"start": "Months"}``.
 
     Returns:
         A `Figure`. ``.numbers`` has a row for each state at each time when something
         changes.
 
     Raises:
-        InputError: A column, a group or a value does not exist, a period ends before it
-            starts, or a subject is in two states at the same time.
+        InputError: A variable, a group or a value does not exist, a period ends before
+            it starts, or a subject is in two states at the same time.
 
     Examples:
         >>> import pandas as pd, tabsummary as ts
@@ -103,7 +106,7 @@ def states(
     data, state = _read.split_first(data, state)
     if state is None or start is None or end is None:
         raise InputError(
-            'states(): name three columns: the state, start="..." and end="...".'
+            'states(): name three variables: the state, start="..." and end="...".'
         )
     words = {
         "id": id, "by": by, "where": where, "out_of": out_of, "levels": levels,
@@ -112,7 +115,7 @@ def states(
     asked = _read.question("states", data, words)
     if asked.people.id is None:
         raise InputError(
-            "states(): id=: name the column with the subject. The data have several "
+            "states(): id=: name the variable with the subject. The data have several "
             "rows for each subject."
         )
     state = _read.column(asked, state, "the state.")

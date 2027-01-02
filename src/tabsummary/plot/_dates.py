@@ -1,4 +1,4 @@
-"""Dates on an axis: read a column, find the marks of a calendar, and print them.
+"""Dates on an axis: read a variable, find the marks of a calendar, and print them.
 
 Between these functions a date is a number, the days since 1 January 1970. So the
 figures draw, compare and sort dates as they do with all other numbers.
@@ -87,7 +87,7 @@ def objects(values: Sequence[float | None]) -> list[dt.date | None]:
 
 
 def read(data: Data, name: str, word: str) -> tuple[Floats, bool | None]:
-    """A column for an axis, and if it holds dates. ``None``: it holds nothing."""
+    """A variable for an axis, and if it holds dates. ``None``: it holds nothing."""
     codes, values = data.codes(name, word)
     if not values:
         return np.full(data.count, np.nan), None

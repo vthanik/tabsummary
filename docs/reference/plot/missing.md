@@ -20,21 +20,22 @@
     After [`ts.subject_data`](../subject_data.md), a subject without any row counts as missing.
 
 `columns`
-:   Columns to check. Only empty cells are missing, not codes such as 999 or `Unknown`.
+:   Variables to check. Only empty cells are missing. Name codes such as 999 in
+    [`missing`](index.md#missing-values-that-stand-for-a-missing-one): `missing={"AGE": [999]}`.
 
-    - Default: all columns with missing values. A note counts the others.
-    - One column, together with `x`, for example `columns="AVAL"`.
-    - A list of columns, for example `columns=["cholesterol", "triglycerides"]`. They are shown even if
+    - Default: all variables with missing values. A note counts the others.
+    - One variable, together with `x`, for example `columns="AVAL"`.
+    - A list of variables, for example `columns=["cholesterol", "triglycerides"]`. They are shown even if
       no value is missing.
 
 `x`
-:   Column with the visit, for example `x="AVISIT"`. The figure then shows at which visits the value
-    is missing. A visit without a row counts as missing. Needs a single column in `columns`. Select
+:   Variable with the visit, for example `x="AVISIT"`. The figure then shows at which visits the value
+    is missing. A visit without a row counts as missing. Needs a single variable in `columns`. Select
     the visits with `levels`. A note counts the subjects without any value from some visit on, who
     usually left the study. Subjects without a value at any visit are part of this number.
 
 `by`
-:   Column with the groups, for example `by="TRT01A"`. Each group has its own column of numbers at the
+:   Variable with the groups, for example `by="TRT01A"`. Each group has its own column of numbers at the
     right and its own row of percents below. If they have no room, the figure counts the patterns in
     all subjects together, and a note says so.
 
@@ -75,17 +76,17 @@ adeg = pd.read_csv("data/adeg.csv")
 adqs = pd.read_csv("data/adqs.csv")
 ```
 
-### All columns of a table
+### All variables of a table
 
 Each row is a pattern. A dark cell means that the value is missing. The number of subjects with
-the pattern is on the right, and the percent of missing values of each column is below. Columns
+the pattern is on the right, and the percent of missing values of each variable is below. Variables
 without missing values are not shown.
 
 ```python
 ts.plot.missing(liver, id="patient")
 ```
 
-### `columns`: select columns
+### `columns=`: select variables
 
 The values of these two are often missing together:
 
@@ -93,9 +94,9 @@ The values of these two are often missing together:
 ts.plot.missing(liver, columns=["cholesterol", "triglycerides"], id="patient")
 ```
 
-### `x`: one value at each visit
+### `x=`: one value at each visit
 
-Write one column, and the column with the visits in `x`. A subject without a row at
+Write one variable, and the variable with the visits in `x`. A subject without a row at
 a visit counts as missing:
 
 ```python
@@ -109,7 +110,7 @@ everybody.plot.missing(
 )
 ```
 
-### `by`: count within each group
+### `by=`: count within each group
 
 Each group has its own column at the right, with the percent of its subjects. The rows `Missing (%)`
 below show how the missing values increase from visit to visit. At week 24, 31.4% are missing with
@@ -128,10 +129,24 @@ safety.plot.missing(
 )
 ```
 
-### `levels` and `total`: more groups
+### `total=`: a group with all subjects
 
-In the next figure, a row with only dark cells stands for subjects who never had the test. The note
-counts them as missing from one visit onward:
+A row with only dark cells stands for subjects who never had the test. The note counts them as missing from one
+visit onward:
+
+```python
+safety.plot.missing(
+    adqs,
+    "AVAL",
+    x="AVISIT",
+    total="All subjects",
+    labels={"AVISIT": "Visit", "AVAL": "ADAS-Cog (11)"},
+)
+```
+
+### `levels=`: combine groups
+
+A group that contains others has its own column at the right and its own row below:
 
 ```python
 safety.plot.missing(
@@ -146,12 +161,11 @@ safety.plot.missing(
             "Any dose": ["Low Dose", "High Dose"],
         }
     },
-    total=True,
     labels={"AVISIT": "Visit", "AVAL": "ADAS-Cog (11)"},
 )
 ```
 
-### `levels`: choose the visits
+### `levels=`: choose the visits
 
 The key is the new name, and the value the one in the data:
 
@@ -166,7 +180,7 @@ safety.plot.missing(
 )
 ```
 
-### `most`: frequent patterns only
+### `most=`: frequent patterns only
 
 By default, 15 patterns have their own row. The rarer ones are combined in the last row:
 
@@ -174,17 +188,34 @@ By default, 15 patterns have their own row. The rarer ones are combined in the l
 ts.plot.missing(liver, id="patient", most=3)
 ```
 
-### `sort`: the order of the patterns
+### `sort=`: the order of the patterns
 
-The subjects with the most missing values first:
+`sort="missing"` puts the pattern without missing values first, then those with one, two and more. Among
+patterns with the same number, the most common one is first:
+
+```python
+ts.plot.missing(liver, id="patient", sort="missing")
+```
+
+### `ascending=`: turn the order around
+
+`ascending=True` puts the smallest first:
+
+```python
+ts.plot.missing(liver, id="patient", ascending=True)
+```
+
+`sort="missing"` starts with the smallest number, so `ascending=False` puts the subjects with the most missing
+values first:
 
 ```python
 ts.plot.missing(liver, id="patient", sort="missing", ascending=False)
 ```
 
-### `labels`: label the columns
+### `labels=`: label the variables
 
-`by` accepts a column of the same data frame:
+Each variable of the data gets the name that the figure shows. Without `ts.subject_data`, `by` is a variable of the
+same data frame:
 
 ```python
 ts.plot.missing(
@@ -217,7 +248,7 @@ ts.plot.missing(
 
 ### Get the numbers
 
-In the result, the column `missing` lists the columns without a value:
+In the result, the column `missing` lists the variables without a value:
 
 ```python
 figure = ts.plot.missing(liver, id="patient")

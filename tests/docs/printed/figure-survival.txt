@@ -3,7 +3,7 @@
   Overall survival
   Full analysis set
 
-Kaplan-Meier curves of AVAL, months, 2 groups, 7.2 x 4.97 inches
+Kaplan-Meier curves, Time (months), 2 groups: Chemotherapy, New drug, 7.2 x 4.97 inches
 Kaplan-Meier estimates with 95% CI (log-log method).
 Hazard ratio: Cox model, Efron method for ties, Wald interval.
 p-value: log-rank test.

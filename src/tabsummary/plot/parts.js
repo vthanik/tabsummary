@@ -111,8 +111,17 @@ for (const root of document.querySelectorAll(".ts-parts:not([data-on])")) {
   });
   figure.addEventListener("click", (e) => { const i = under(e); if (i) pin(i); });
   figure.addEventListener("pointerleave", () => show(chosen));
+  // With the keys, the name in the figure stays in view, clear of the bar.
+  const reveal = () =>
+    figure.querySelector(".ts-name.ts-lit")?.scrollIntoView({ block: "nearest" });
   for (const input of inputs) {
-    input.addEventListener("change", () => pin(input));
+    input.addEventListener("change", () => {
+      pin(input);
+      if (input.matches(":focus-visible")) reveal();  // a tap leaves the page where it is
+    });
+    input.addEventListener("focus", () => {
+      if (input.matches(":focus-visible")) reveal();
+    });
     input.parentElement.addEventListener("pointerenter", (e) => {
       if (e.pointerType === "mouse") show(input);
     });

@@ -102,8 +102,6 @@ uv lock --upgrade-package tabsummary --upgrade-package tabreport
 uv sync
 ```
 
-The [list of changes](changelog.md) shows what is new.
-
 ## If something goes wrong
 
 | Message | What to do |

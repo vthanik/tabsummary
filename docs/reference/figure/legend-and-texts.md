@@ -203,16 +203,28 @@ Without any notes. `plot.notes` still has them:
 plot.add_footnote(visible=False)
 ```
 
-## `panel_headings`
+## `panel_labels`
 
-{{method panel_headings}}
+{{method panel_labels}}
 
-**Example**
+**Examples**
+
+Blue labels that are not bold:
 
 ```python
 ts.plot.survival(
     lung, time="days", event={"died": 1}, by="sex", panels="ecog"
-).panel_headings(color="#1D4E9E", bold=False)
+).panel_labels(color="#1D4E9E", bold=False)
+```
+
+### Left, center or right
+
+`align="center"` is the default. The label stands above the middle of its panel.
+`align="left"` starts it at the left edge, which is the default of
+`.theme("journal")`. `align="right"` ends it at the right edge:
+
+```python
+ts.plot.histogram(lung, "age", panels="sex").panel_labels(align="left")
 ```
 
 ## `add_stats`
@@ -227,7 +239,7 @@ Which results, in this order. Those of `.add_comparison()` always stay:
 plot.add_stats("hazard ratio", "p-value")
 ```
 
-With your own heading, in a corner of the plot:
+With your own label, in a corner of the plot:
 
 ```python
 plot.add_stats({"events": "Deaths / N"}, "median", loc="upper right")
@@ -269,7 +281,7 @@ Three numbers for each group, once a year:
 plot.axis_table("at risk", "events", "censored", at=[0, 12, 24])
 ```
 
-Your own heading:
+Your own label:
 
 ```python
 plot.axis_table({"at risk": "Patients still followed"})
@@ -292,7 +304,7 @@ ts.plot.boxplot(
 ```
 
 P-values below each place, after [`.add_comparison()`](put-something-in.md#add_comparison), here with your
-own heading:
+own label:
 
 ```python
 compared = box.add_comparison("p-value", to="Placebo")
@@ -335,7 +347,7 @@ forest = ts.plot.forest(
 forest
 ```
 
-The order of the columns, and your own heading:
+The order of the columns, and your own label:
 
 ```python
 forest.text_columns({"estimate": "HR (95% CI)"}, "patients")

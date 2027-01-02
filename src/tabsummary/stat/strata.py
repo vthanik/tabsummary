@@ -1,4 +1,4 @@
-"""Shares and scores compared inside strata, such as centres or age groups.
+"""Proportions and scores compared inside strata, such as centres or age groups.
 
 Tables are given as a list, one for each stratum, one row for each group:
 ``cmh([[[16, 11], [5, 20]], [[12, 16], [7, 19]]])``. For yes and no you can write
@@ -469,8 +469,8 @@ def common_risk_difference(
       Biometrics 45:1323. SAS: ``COMMONRISKDIFF(CL=MH)``, the default there.
     - ``"miettinen-nurminen"``: the score method of Miettinen and Nurminen 1985
       with their own weights, 1 / (v / n1 + 1 / n2). v is R1 (1 - R1) divided by
-      R2 (1 - R2); R1 and R2 are the weighted means of the most likely shares under
-      the tested difference, so the weights are found by repetition, at each
+      R2 (1 - R2); R1 and R2 are the weighted means of the most likely proportions
+      under the tested difference, so the weights are found by repetition, at each
       limit again. The estimate is where the score is 0.
     - ``"miettinen-nurminen cmh weights"``: the same score, but always with the
       weights n1 n2 / (n1 + n2). Most analysis plans mean this one. The estimate
@@ -861,8 +861,8 @@ def gail_simon(
 
     Is one group better in some strata and worse in others?
 
-    ``gail_simon(tables)`` uses the difference of shares in each stratum. For any
-    other effect give ``estimates=`` and ``std_errors=``, one for each stratum. A
+    ``gail_simon(tables)`` uses the difference of proportions in each stratum. For
+    any other effect give ``estimates=`` and ``std_errors=``, one for each stratum. A
     small p-value says that the direction really changes (a qualitative
     interaction). SAS: ``TABLES / GAILSIMON``. ``more`` holds the two one-sided
     statistics. Gail and Simon 1985, Biometrics 41:361.

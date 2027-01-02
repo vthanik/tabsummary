@@ -1,4 +1,4 @@
-"""Numbers of one column, and tests for means, spread, shape and relation.
+"""Numbers of one variable, and tests for means, spread, shape and relation.
 
 The definitions are those of the SAS procedures MEANS, UNIVARIATE, TTEST, GLM and
 CORR. Formulas: "Base SAS 9.4 Procedures Guide: Statistical Procedures" and
@@ -77,7 +77,7 @@ Groups = Mapping[Any, ArrayLike] | Sequence[ArrayLike]
 
 
 class _Column:
-    """One column. Each number is calculated when it is first asked for."""
+    """One variable. Each number is calculated when it is first asked for."""
 
     def __init__(self, values: Any, name: str = "x") -> None:
         everything = numbers(values, name, keep_missing=True)
@@ -370,7 +370,7 @@ WORDS: dict[str, str] = {
     "geometric mean ci": "CI of the geometric mean",
     "sd ci": "CI of the SD",
 }
-"""Every word for a number of one column, and its short label.
+"""Every word for a number of one variable, and its short label.
 
 Any other percentile works too: ``"p2.5"``, ``"p33"``.
 """
@@ -449,7 +449,7 @@ def calculate(
 
 
 def describe(x: ArrayLike, confidence: float = 0.95) -> dict[str, float | Pair]:
-    """Calculate all descriptive statistics of a column.
+    """Calculate all descriptive statistics of a variable.
 
     The result is a dictionary. Its keys are the lines that it prints, and the same
     words work in ``stats=`` of a table. ``mean ci``, ``median ci``,
@@ -501,7 +501,7 @@ def variance(x: ArrayLike) -> float:
 def total(x: ArrayLike) -> float:
     """Calculate the sum.
 
-    ``nan`` for an empty column, as in SAS.
+    ``nan`` for an empty variable, as in SAS.
     """
     return _Column(x).sum
 
@@ -512,7 +512,7 @@ def median(x: ArrayLike) -> float:
 
 
 def quantile(x: ArrayLike, p: float) -> float:
-    """Calculate a quantile, the value below which the share ``p`` lies.
+    """Calculate a quantile, the value below which the proportion ``p`` lies.
 
     For example ``quantile(x, 0.9)``.
 
@@ -751,11 +751,11 @@ def finite(value: Any, name: str) -> float:
 
 
 def read_pairs(x: Any, y: Any) -> tuple[Floats, Floats]:
-    """Two columns of the same subjects. A pair with a missing value is excluded."""
+    """Two variables of the same subjects. A pair with a missing value is excluded."""
     a, b = numbers(x, "x", keep_missing=True), numbers(y, "y", keep_missing=True)
     if len(a) != len(b):
         raise InputError(
-            f"Paired data need the same subjects in both columns. x has {len(a)} "
+            f"Paired data need the same subjects in both variables. x has {len(a)} "
             f"values and y has {len(b)}. Write a missing value where one is missing."
         )
     both = ~(np.isnan(a) | np.isnan(b))
@@ -783,7 +783,7 @@ def t_test(
     - ``t_test(after, before, paired=True)``: the same subjects twice.
     - ``t_test(x, mean=80)``: one group against a value.
 
-    ``mean=`` is the value to test against, ``H0=`` in SAS. With two columns it is the
+    ``mean=`` is the value to test against, ``H0=`` in SAS. With two variables it is the
     difference to test against.
 
     ``not_worse_by=5, higher_is_better=True`` asks if the first mean is higher than the
@@ -796,7 +796,7 @@ def t_test(
     agrees with the 90% interval that is shown.
 
     ``more["met"]`` is ``True`` if the interval stays inside the margins. Both need two
-    columns.
+    variables.
     """
     limits = _margins(not_worse_by, higher_is_better, equal_within, shares=False)
     if confidence is None:
@@ -806,7 +806,7 @@ def t_test(
     if limits is not None:
         if y is None or mean != 0:
             raise InputError(
-                "not_worse_by= and equal_within= compare two columns: "
+                "not_worse_by= and equal_within= compare two variables: "
                 "t_test(new, old, not_worse_by=5, higher_is_better=True)."
             )
         out = t_test(
@@ -815,7 +815,7 @@ def t_test(
         return margin_of_mean(out, limits)
     if y is None:
         if paired:
-            raise InputError("paired=True needs two columns: t_test(after, before).")
+            raise InputError("paired=True needs two variables: t_test(after, before).")
         return _one_mean(_Column(x), mean, level, "mean", "One-sample t test")
     if paired:
         a, b = read_pairs(x, y)
@@ -961,7 +961,7 @@ def read_groups(groups: Groups) -> tuple[list[Any], list[Floats]]:
         names, values = list(groups), list(groups.values())
     elif isinstance(groups, str) or not isinstance(groups, Iterable):
         raise InputError(
-            "groups needs several columns of numbers: "
+            "groups needs several variables of numbers: "
             '{"Placebo": [...], "High": [...]} or [[...], [...]].'
         )
     else:
@@ -1320,9 +1320,9 @@ def standardized_difference_shares(
     Give the counts of every category in both groups.
 
     ``standardized_difference_shares([20, 55], [35, 35])`` for 20 yes and 55 no
-    against 35 yes and 35 no. Two categories: the first share minus the second. More
-    than two: one distance over all categories, always positive (Yang and Dalton
-    2012).
+    against 35 yes and 35 no. Two categories: the first proportion minus the
+    second. More than two: one distance over all categories, always positive (Yang and
+    Dalton 2012).
     """
     level = confidence_level(confidence)
     a, b = numbers(x), numbers(y, "y")
@@ -1389,7 +1389,7 @@ def smaller_before(values: Floats, equal: bool = False) -> Floats:
 
 
 def _agreement(a: Floats, b: Floats) -> tuple[Floats, Floats, Floats]:
-    """Both columns in a new order, and the agreement of each subject.
+    """Both variables in a new order, and the agreement of each subject.
 
     This is the number of others that differ in the same direction minus the number that
     differ in the opposite one.
@@ -1431,9 +1431,9 @@ def correlation(
     bias_adjusted: bool = True,
     confidence: float = 0.95,
 ) -> Answer:
-    """Calculate the correlation of two columns, with interval and p-value.
+    """Calculate the correlation of two variables, with interval and p-value.
 
-    From -1 to 1: how strongly two columns go together.
+    From -1 to 1: how strongly two variables go together.
 
     - ``"pearson"``: how close the points are to a straight line. The default.
     - ``"spearman"``: the same for the ranks. It is 1 for every curve that only rises,
@@ -1655,8 +1655,8 @@ CATALOGUE: tuple[Entry, ...] = (
           "Are the groups balanced at baseline in a categorical variable?",
           "ts.stat.standardized_difference_shares([20, 55], [35, 35])", "", "",
           "smd::smd", ("SMD", "balance", "propensity")),
-    Entry("All numbers of one column",
-          "What are the descriptive statistics of a column?",
+    Entry("All numbers of one variable",
+          "What are the descriptive statistics of a variable?",
           "ts.stat.describe(x)", "", "PROC UNIVARIATE", "summary(x)",
           ("summary", "descriptive statistics")),
     Entry("Correlation", "How strongly are two measurements correlated?",

@@ -66,6 +66,18 @@ ts.plot.combine([linear, linear.y_axis(scale="log")])
 
 These are the same concentrations twice, first on a linear and then on a logarithmic axis.
 
+## Set the title and the look
+
+`.title()`, `.theme()` and `.font()` of the combined figure are for the whole. With `"journal"`, the title stands below:
+
+```python
+both = ts.plot.combine([[curves, change]], letters=True)
+both.title("Figure 1", "Survival and change in tumor size").theme("journal")
+```
+
+A figure that has its own `.theme()` or `.font()` keeps it. Change anything else, such as an axis, in the single figure
+before you combine them.
+
 ## Set the size
 
 `.layout()` sets the size of the whole figure. The letters keep their size. A journal page is often 183 mm wide:
@@ -75,8 +87,8 @@ both = ts.plot.combine([[curves, change]], letters=True, widths=[3, 2])
 both.layout(width="183mm").save("figure-1.pdf")
 ```
 
-`widths=[3, 2]` makes the first figure wider than the second, 3 to 2. `heights=[2, 1]` does the same for the rows. If the figures have no room, the message says
-which width is enough.
+`widths=[3, 2]` makes the first figure wider than the second, 3 to 2. `heights=[2, 1]` does the same for the rows. If
+the figures have no room, the message says which width is enough.
 
 ## Put it in a report
 

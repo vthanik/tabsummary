@@ -1,7 +1,8 @@
 """Laboratory shift at each visit, one page for each treatment
 
-The rows show the category at baseline and the columns the category at the visit. Both have a total. 100% is
-the patients with a value of this test at the visit, so the percentages of one visit add up to 100.
+The rows show the category at baseline and the columns the category at the visit. `Total` is Low, Normal and High
+together. It stands in `levels` as one more category, once for the rows and once for the columns. 100% is the
+patients with a value of this test at the visit, so Low, Normal and High of one visit add up to 100.
 """
 
 import pandas as pd
@@ -14,7 +15,12 @@ arms = ["Placebo", "Low Dose", "High Dose"]
 safety = ts.subject_data(
     adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"}, levels={"TRT01A": arms}
 )
-order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
+categories = {
+    "Low": "LOW",
+    "Normal": "NORMAL",
+    "High": "HIGH",
+    "Total": ["LOW", "NORMAL", "HIGH"],
+}
 (
     safety.table(
         adlb,
@@ -29,8 +35,8 @@ order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
         percent_of="AVISIT",
         levels={
             "AVISIT": "AVISITN",
-            "BNRIND": order,
-            "ANRIND": {**order, "Total": [*order.values()]},
+            "BNRIND": categories,
+            "ANRIND": categories,
         },
         labels={
             "TRT01A": "Treatment",
@@ -39,11 +45,10 @@ order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
             "BNRIND": "Baseline",
             "ANRIND": "At the visit",
         },
+        count_stats="n/N (%)",
     )
     .add_count("BNRIND")
-    .add_count(label="Total")
-    .section_headings("column")
-    .blank_lines(after="AVISIT")
+    .section_labels(own_column=True)
     .page_breaks(keep_together="PARAM")
     .title(
         "Table 14.3.4.12",

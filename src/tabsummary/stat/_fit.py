@@ -150,6 +150,9 @@ class Solution:
     def __init__(self, beta: Floats, cov: Floats, df: float | None = None) -> None:
         self.beta, self.cov, self.df = beta, cov, df
 
+    def estimate(self, c: Floats) -> float:
+        return float(c @ self.beta)
+
     def error(self, c: Floats) -> tuple[float, float | None]:
         """Standard error and degrees of freedom of one contrast."""
         return math.sqrt(max(float(c @ self.cov @ c), 0.0)), self.df
@@ -714,7 +717,7 @@ def estimate_row(
     estimate = error = low = high = statistic = p = NAN
     df: float | None = solution.df
     if c is not None:
-        estimate = float(c @ solution.beta)
+        estimate = solution.estimate(c)
         error, df = solution.error(c)
         if df is not None and not df > 0:
             error = NAN
@@ -853,12 +856,12 @@ def subject_count(id_: Any, design: Design, data: Mapping[str, Any]) -> int:
 
 
 def subjects(id_: Any, design: Design, data: Mapping[str, Any]) -> list[Any]:
-    """The subject of each row that was used. ``id_`` is a column, or its name."""
+    """The subject of each row that was used. ``id_`` is a variable, or its name."""
     if isinstance(id_, str):
         if id_ not in data:
             raise InputError(
-                f"id= names {id_!r}, which is not a column. "
-                f"{nearest(id_, data, 'The columns are')}"
+                f"id= names {id_!r}, which is not a variable. "
+                f"{nearest(id_, data, 'The variables are')}"
             )
         id_ = data[id_]
     values = as_list(id_, "id")
