@@ -12,8 +12,8 @@ statistics = {"Number of subjects, n (%)": "n (%)", "Number of events": "events"
 (
     safety.table(frequent, count_stats=statistics)
     .add_count(rows="Any of these events")
-    .add_count("AEDECOD", sections="AEBODSYS", label=False)
-    .column_labels(row_labels="System organ class, preferred term")
+    .add_count("AEDECOD", row_groups="AEBODSYS", label=False)
+    .row_labels(header="System organ class, preferred term")
     .row_labels(width="45%")
     .title(
         "Table 14.3.1.3",

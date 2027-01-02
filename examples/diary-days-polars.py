@@ -21,17 +21,17 @@ for number, dose in enumerate(["Dose 1", "Dose 2"], 28):
     tables.append(
         subjects.table(
             diary.filter(pl.col("DOSE") == dose),
-            sections="REACTION",
+            row_groups="REACTION",
             per_subject={"DAY": "each"},
             levels={
                 "REACTION": reactions,
                 "DAY": {f"Day {day}": day for day in range(1, 8)},
             },
             labels={"REACTION": "Reaction", "DAY": "Day"},
+            layout="tabular",
         )
         .add_count("DAY")
         .add_count(rows="All 7 days", where={"ALLDAYS": True})
-        .section_labels(own_column=True)
         .page_breaks(keep_together="REACTION")
         .title(
             f"Table 14.3.1.{number}",

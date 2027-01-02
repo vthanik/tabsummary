@@ -37,11 +37,11 @@ safety = ts.subject_data(
         "AVAL": "Calcium (mmol/L)",
     },
 )
-figure = safety.plot.shift(later, "AVAL", baseline="BASE", take="lowest", low=2.1)
+figure = safety.plot.shift(later, "AVAL", baseline="BASE", per_subject="lowest", lln=2.1)
 shift = (
     safety.table(columns="LOWEST")
     .add_count("START", inside="TRT01A", stats="n")
-    .column_labels({"Lowest value after baseline": [*ranges]}, n=False)
+    .column_headers({"Lowest value after baseline": [*ranges]}, n=False)
 )
 could = {"START": ">=2.1", "LOWEST": "not missing"}
 became_low = (
@@ -52,7 +52,7 @@ became_low = (
         stats="n/N (%)",
         at_risk={"Became low": could},
     )
-    .add_comparison("p-value", to="Placebo", tests="fisher")
+    .add_comparison("p-value", reference="Placebo", tests="fisher")
 )
 (
     tr.one_page([figure, shift, became_low])

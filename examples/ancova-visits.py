@@ -19,7 +19,7 @@ efficacy = ts.subject_data(
 (
     efficacy.table(
         adqs,
-        sections="AVISIT",
+        row_groups="AVISIT",
         where={"AVISIT": visits},
         levels={"AVISIT": visits},
         labels={
@@ -34,7 +34,7 @@ efficacy = ts.subject_data(
         "adjusted mean (se)",
         "difference (ci)",
         "p-value",
-        to="Placebo",
+        reference="Placebo",
         covariates=["BASE", "SITEGR1"],
     )
     .title("Table 14.2.5", "ADAS-Cog (11): change from baseline", "Efficacy population")

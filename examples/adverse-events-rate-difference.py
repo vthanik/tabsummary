@@ -35,7 +35,7 @@ def compared(levels=None, at_least=None):
             stats="{n} ({rate:.1f})",
             at_least=at_least,
         )
-        .add_comparison("rate difference (ci)", to="Placebo")
+        .add_comparison("rate difference (ci)", reference="Placebo")
         .precision(difference=".1f")
     )
 

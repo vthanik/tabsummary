@@ -15,7 +15,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 limits = {f"Above {k} x ULN": {"R2ANRHI": f">{k}"} for k in (1.5, 2, 3, 5)}
 (
     safety.table(
-        adlbhy, sections="PARAM", percent_of=ts.WITH_RECORD, labels={"PARAM": "Test"}
+        adlbhy, row_groups="PARAM", denominator="with_record", labels={"PARAM": "Test"}
     )
     .add_count(rows=limits, stats="n/N")
     .add_footnote({"ULN": "upper limit of normal"})

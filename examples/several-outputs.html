@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../style.css?91db8013">
+      <link rel="stylesheet" href="../style.css?47ffaca7">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -14793,7 +14793,7 @@ page numbers continue. <code>save</code> then writes all of them to one file. To
 <span class="p">)</span>
 <span class="n">events</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">table</span><span class="p">(</span>
     <span class="n">adae</span><span class="p">,</span> <span class="n">where</span><span class="o">=</span><span class="p">{</span><span class="s2">"TRTEMFL"</span><span class="p">:</span> <span class="s2">"Y"</span><span class="p">},</span> <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"AEDECOD"</span><span class="p">:</span> <span class="s2">"Preferred term"</span><span class="p">}</span>
-<span class="p">)</span><span class="o">.</span><span class="n">add_count</span><span class="p">(</span><span class="s2">"AEDECOD"</span><span class="p">,</span> <span class="n">at_least</span><span class="o">=</span><span class="s2">"12%"</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="n">ts</span><span class="o">.</span><span class="n">FREQUENCY</span><span class="p">)</span>
+<span class="p">)</span><span class="o">.</span><span class="n">add_count</span><span class="p">(</span><span class="s2">"AEDECOD"</span><span class="p">,</span> <span class="n">at_least</span><span class="o">=</span><span class="s2">"12%"</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="s2">"frequency"</span><span class="p">)</span>
 <span class="n">bars</span> <span class="o">=</span> <span class="n">safety</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">dots</span><span class="p">(</span>
     <span class="n">adae</span><span class="p">,</span>
     <span class="s2">"AEDECOD"</span><span class="p">,</span>
@@ -14801,7 +14801,7 @@ page numbers continue. <code>save</code> then writes all of them to one file. To
     <span class="n">levels</span><span class="o">=</span><span class="p">{</span><span class="s2">"TRT01A"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Placebo"</span><span class="p">,</span> <span class="s2">"High Dose"</span><span class="p">]},</span>
     <span class="n">at_least</span><span class="o">=</span><span class="s2">"12%"</span><span class="p">,</span>
     <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"AEDECOD"</span><span class="p">:</span> <span class="s2">"Adverse event"</span><span class="p">},</span>
-<span class="p">)</span><span class="o">.</span><span class="n">add_comparison</span><span class="p">(</span><span class="s2">"difference (ci)"</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"Placebo"</span><span class="p">)</span>
+<span class="p">)</span><span class="o">.</span><span class="n">add_comparison</span><span class="p">(</span><span class="s2">"difference (ci)"</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="s2">"Placebo"</span><span class="p">)</span>
 <span class="n">reports</span> <span class="o">=</span> <span class="p">[</span>
     <span class="n">people</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Table 14.1.9"</span><span class="p">,</span> <span class="s2">"Age and sex"</span><span class="p">,</span> <span class="s2">"Safety population"</span><span class="p">),</span>
     <span class="n">events</span><span class="o">.</span><span class="n">title</span><span class="p">(</span>

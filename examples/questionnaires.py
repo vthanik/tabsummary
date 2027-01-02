@@ -34,7 +34,7 @@ def percentage(complete):
 (
     efficacy.table(
         adcoa,
-        sections="AVISIT",
+        row_groups="AVISIT",
         per_subject={"COMPLETE": "each"},
         levels={"AVISIT": visits},
         labels={"COMPLETE": "Questionnaires"},
@@ -47,7 +47,7 @@ def percentage(complete):
     .add_count(
         label="Subjects, by percentage completed",
         data=share,
-        sections=[],
+        row_groups=[],
         rows={
             "Less than 50%": {"COMPLETE": "<0.5"},
             "50% to less than 80%": {"COMPLETE": ">=0.5, <0.8"},

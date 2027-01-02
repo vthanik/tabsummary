@@ -17,8 +17,8 @@ made = cards.group_by("USUBJID").agg(PERCENT=100 * pl.col("ENTRIES").mean() / pl
 (
     vaccinated.table(
         cards,
-        sections="DOSE",
-        percent_of=ts.WITH_RECORD,
+        row_groups="DOSE",
+        denominator="with_record",
         labels={"DOSE": "Dose"},
         count_stats="n/N (%)",
     )
@@ -32,7 +32,7 @@ made = cards.group_by("USUBJID").agg(PERCENT=100 * pl.col("ENTRIES").mean() / pl
         "PERCENT",
         label="Planned entries that were made (%)",
         data=made,
-        sections=[],
+        row_groups=[],
     )
     .precision(".1f")
     .title("Table 14.3.1.27", "Completeness of the diary cards", "Vaccinated subjects")

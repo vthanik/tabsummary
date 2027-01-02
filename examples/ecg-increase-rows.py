@@ -15,9 +15,9 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
     safety.table(
         adeg,
         columns="CHG",
-        sections="AVISIT",
+        row_groups="AVISIT",
         where={"AVISITN": ">1", "CHG": "not missing"},
-        percent_of=ts.ROW,
+        denominator="row_total",
         levels={
             "TRT01A": ["Placebo", "Low Dose", "High Dose"],
             "AVISIT": "AVISITN",
@@ -29,10 +29,10 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         },
         labels={"TRT01A": "Treatment", "AVISIT": "Visit", "CHG": "Increase in QTcF"},
         count_stats="n/N (%)",
+        layout="tabular",
     )
     .add_count("TRT01A")
-    .section_labels(own_column=True)
-    .column_labels(n=False)
+    .column_headers(n=False)
     .add_footnote(
         "QTcF = QT interval corrected for heart rate by Fridericia's formula."
     )

@@ -15,7 +15,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 # The result after baseline if it is higher, otherwise "None"
 adur["INCREASE"] = adur["AVALC"].where(adur["AVALN"] > adur["BASEN"], "None")
 (
-    safety.table(adur, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    safety.table(adur, denominator="with_record", count_stats="n/N (%)")
     .add_count(
         label="Occult blood",
         where={"PARAM": "Occult blood"},

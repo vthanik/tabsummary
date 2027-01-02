@@ -23,8 +23,8 @@ made["PERCENT"] = 100 * made["ENTRIES"] / planned
 (
     vaccinated.table(
         cards,
-        sections="DOSE",
-        percent_of=ts.WITH_RECORD,
+        row_groups="DOSE",
+        denominator="with_record",
         labels={"DOSE": "Dose"},
         count_stats="n/N (%)",
     )
@@ -38,7 +38,7 @@ made["PERCENT"] = 100 * made["ENTRIES"] / planned
         "PERCENT",
         label="Planned entries that were made (%)",
         data=made,
-        sections=[],
+        row_groups=[],
     )
     .precision(".1f")
     .title("Table 14.3.1.27", "Completeness of the diary cards", "Vaccinated subjects")

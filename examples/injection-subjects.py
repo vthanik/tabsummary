@@ -30,7 +30,7 @@ with_event = (
             "Any event leading to discontinuation": {"STOPPED": "Y"},
         }
     )
-    .add_count("AEDECOD", label="Kind of event", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", label="Kind of event", sort="frequency")
     .add_count("AETOXGR", label="Highest grade", per_subject={"AETOXGR": "highest"})
 )
 number_of_events = (

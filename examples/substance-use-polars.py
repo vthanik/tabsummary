@@ -11,7 +11,7 @@ use = ["Never", "Former", "Current"]
 (
     safety.table(
         total=True,
-        percent_of=ts.NON_MISSING,
+        denominator="with_value",
         summary_stats=["n", "mean (sd)", "median (min, max)"],
         levels={"TOBACCO": use, "ALCOHOL": use, "CAFFEINE": use},
         labels={

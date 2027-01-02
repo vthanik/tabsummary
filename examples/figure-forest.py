@@ -22,7 +22,7 @@ efficacy = ts.subject_data(
 table = (
     efficacy.table(adtte, where={"PARAMCD": "OS"}, subgroups=["SEX", "STAGE", "ECOG"])
     .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0})
-    .add_comparison("hazard ratio (ci)", to="Chemotherapy")
+    .add_comparison("hazard ratio (ci)", reference="Chemotherapy")
 )
 figure = ts.plot.forest(table, favors=("New drug better", "Chemotherapy better"))
 (

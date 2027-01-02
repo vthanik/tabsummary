@@ -19,7 +19,7 @@ names = {"AVAL": "ALT (U/L)", "AVISIT": "Visit"}
 
 figure = safety.plot.boxplot(alt, "AVAL", x="AVISIT", levels=visits, labels=names)
 figure = figure.axis_table(visible=False)  # the table below has the numbers
-table = safety.table(alt, sections="AVISIT", levels=visits, labels=names).add_summary(
+table = safety.table(alt, row_groups="AVISIT", levels=visits, labels=names).add_summary(
     "AVAL", stats=["n", "mean (sd)", "median (min, max)"]
 )
 (

@@ -31,8 +31,8 @@ words = {
 (
     safety.table(adae, where={"TRTEMFL": "Y", "AEDECOD": skin})
     .add_rate(rows="Any of the four events", **words)
-    .add_rate("AEDECOD", sort=ts.FREQUENCY, **words)
-    .add_comparison("rate difference (ci)", to="Placebo")
+    .add_rate("AEDECOD", sort="frequency", **words)
+    .add_comparison("rate difference (ci)", reference="Placebo")
     .precision(difference=".1f")
     .title(
         "Table 14.3.1.54",

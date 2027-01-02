@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Several comparisons in one study need adjusted p-values. In a table, use the parameter correct_for of .add_comparison().">
+        <meta name="description" content="Several comparisons in one study need adjusted p-values. In a table, use the parameter p_adjust of .add_comparison().">
       
       
       
@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../../style.css?91db8013">
+      <link rel="stylesheet" href="../../style.css?47ffaca7">
     
     <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -14327,10 +14327,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#adjust_p" class="md-nav__link">
+  <a href="#p_adjust" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>adjust_p</code>
+        <code>p_adjust</code>
       </span>
     </span>
   </a>
@@ -14650,10 +14650,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#adjust_p" class="md-nav__link">
+  <a href="#p_adjust" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>adjust_p</code>
+        <code>p_adjust</code>
       </span>
     </span>
   </a>
@@ -14831,7 +14831,7 @@
 
 
 <h1 id="multiple-comparisons">Multiple comparisons<a class="headerlink" href="#multiple-comparisons" title="Permanent link">&para;</a></h1>
-<p>Several comparisons in one study need adjusted p-values. In a table, use the parameter <code>correct_for</code>
+<p>Several comparisons in one study need adjusted p-values. In a table, use the parameter <code>p_adjust</code>
 of <a href="../table/add_comparison.html"><code>.add_comparison()</code></a>.</p>
 <p>The examples on this page use these data:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
@@ -14840,8 +14840,8 @@ of <a href="../table/add_comparison.html"><code>.add_comparison()</code></a>.</p
 <span class="n">adsl</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/adsl.csv"</span><span class="p">)</span>
 <span class="n">groups</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">values</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">adsl</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"TRT01A"</span><span class="p">)[</span><span class="s2">"WEIGHTBL"</span><span class="p">]}</span>
 </code></pre></div>
-<h2 id="adjust_p"><code>adjust_p</code><a class="headerlink" href="#adjust_p" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>adjust_p</strong>(<span><b>p_values</b>: <i>Iterable[Any]</i>,</span><span><b>method</b>: <i>str</i> = "holm",</span>) → <i>list[float]</i></code></div>
+<h2 id="p_adjust"><code>p_adjust</code><a class="headerlink" href="#p_adjust" title="Permanent link">&para;</a></h2>
+<div class="call"><code>tabsummary.stat.<strong>p_adjust</strong>(<span><b>p_values</b>: <i>Iterable[Any]</i>,</span><span><b>method</b>: <i>str</i> = "holm",</span>) → <i>list[float]</i></code></div>
 
 <p>Adjust the p-values of several tests for multiple comparisons.</p>
 <p>Five methods limit the chance of any false finding:</p>
@@ -14871,18 +14871,18 @@ count. As PROC MULTTEST and <code>p.adjust</code> of R.</p>
 </dl>
 </div>
 <p><strong>Examples</strong></p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">adjust_p</span><span class="p">([</span><span class="mf">0.010</span><span class="p">,</span> <span class="mf">0.030</span><span class="p">,</span> <span class="mf">0.040</span><span class="p">],</span> <span class="s2">"holm"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">p_adjust</span><span class="p">([</span><span class="mf">0.010</span><span class="p">,</span> <span class="mf">0.030</span><span class="p">,</span> <span class="mf">0.040</span><span class="p">],</span> <span class="s2">"holm"</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">[0.03, 0.06, 0.06]</pre>
 <p>All methods for these three p-values:</p>
 <div class="highlight"><pre><span></span><code><span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"holm"</span><span class="p">,</span> <span class="s2">"bonferroni"</span><span class="p">,</span> <span class="s2">"hochberg"</span><span class="p">,</span> <span class="s2">"hommel"</span><span class="p">,</span> <span class="s2">"sidak"</span><span class="p">,</span> <span class="s2">"fdr"</span><span class="p">,</span> <span class="s2">"by"</span><span class="p">]</span>
 <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
-    <span class="p">[</span><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">adjust_p</span><span class="p">([</span><span class="mf">0.010</span><span class="p">,</span> <span class="mf">0.030</span><span class="p">,</span> <span class="mf">0.040</span><span class="p">],</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">methods</span><span class="p">],</span> <span class="n">index</span><span class="o">=</span><span class="n">methods</span>
+    <span class="p">[</span><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">p_adjust</span><span class="p">([</span><span class="mf">0.010</span><span class="p">,</span> <span class="mf">0.030</span><span class="p">,</span> <span class="mf">0.040</span><span class="p">],</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">methods</span><span class="p">],</span> <span class="n">index</span><span class="o">=</span><span class="n">methods</span>
 <span class="p">)</span>
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.830in"><col style="width:0.919in"><col style="width:0.919in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">1</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">2</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.03</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.06</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.06</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.03</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.09</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.12</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.03</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.04</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.04</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.03</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.04</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.04</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.029701</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.087327</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.115264</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.03</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.04</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.04</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.055</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.0733333</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.0733333</td></tr></tbody></table></div></div></div>
 <h2 id="dunnett"><code>dunnett</code><a class="headerlink" href="#dunnett" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>dunnett</strong>(<span><b>groups</b>: <i>Groups</i>,</span><span><b>control</b>: <i>Any</i>,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>list[Answer]</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>dunnett</strong>(<span><b>groups</b>: <i>Groups</i>,</span><span><b>reference</b>: <i>Any</i>,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>list[Answer]</i></code></div>
 
 <p>Compare every group with one control group (Dunnett).</p>
 <p>The p-values and intervals are adjusted for all comparisons together.</p>
@@ -14890,12 +14890,12 @@ count. As PROC MULTTEST and <code>p.adjust</code> of R.</p>
 minus placebo and high minus placebo. <code>more["group"]</code> and <code>more["reference"]</code>
 hold the names. All groups have one variance: <code>MEANS / DUNNETT</code> or
 <code>LSMEANS / ADJUST=DUNNETT</code> of PROC GLM. The groups may differ in size. For groups
-without names <code>control</code> is a place, 0 for the first.</p>
+without names <code>reference</code> is a place, 0 for the first.</p>
 <div class="parameters">
 <dl>
 <dt><code>groups</code> <span class="kind"><code>Groups</code></span></dt>
 <dd>The values of each group: a dictionary with the names of the groups, or a list of lists.</dd>
-<dt><code>control</code> <span class="kind">any value</span></dt>
+<dt><code>reference</code> <span class="kind">any value</span></dt>
 <dd>The name of the control group. For groups without names its position, <code>0</code> for the first.</dd>
 <dt><code>confidence</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.95</code></span></dt>
 <dd>The confidence level of the interval. <code>0.90</code> gives a 90% interval.</dd>

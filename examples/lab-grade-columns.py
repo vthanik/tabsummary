@@ -28,9 +28,9 @@ adlbgr["LBCAT"] = adlbgr["PARAMCD"].map(group_of)
     safety.table(
         adlbgr,
         columns="ATOXGR",
-        sections="LBCAT",
+        row_groups="LBCAT",
         pages="TRT01A",
-        percent_of="PARAM",
+        denominator_by="PARAM",
         per_subject={"ATOXGR": "highest"},
         levels={"ATOXGR": {f"Grade {grade}": grade for grade in range(5)}},
         labels={"LBCAT": "Panel", "PARAM": "Laboratory test"},

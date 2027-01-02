@@ -24,7 +24,7 @@ figure = safety.plot.upset(
         "Nausea": {"AEDECOD": "Nausea"},
     },
     where={"TRTEMFL": "Y"},
-    most=12,
+    top=12,
 )
 
 (

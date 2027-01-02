@@ -13,9 +13,14 @@ adsl = pd.read_csv("data/adsl.csv")
 deaths = adsl[adsl["DTHFL"] == "Y"].sort_values(["TRT01AN", "USUBJID"]).copy()
 deaths["DEATHDAY"] = deaths["TRTDURD"] + deaths["LDDTHELD"]
 (
-    tr.Report(deaths, row_labels="USUBJID", sections="TRT01A")
-    .column_labels(row_labels="Patient")
-    .column_labels(
+    tr.Report(
+        deaths,
+        row_labels="USUBJID",
+        row_groups="TRT01A",
+        columns=["AGE", "SEX", "RACE", "TRTDURD", "DEATHDAY", "DTHCAUS"],
+    )
+    .row_labels(header="Patient")
+    .column_headers(
         {
             "AGE": "Age",
             "SEX": "Sex",

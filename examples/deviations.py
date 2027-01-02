@@ -18,7 +18,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         rows="Any deviation",
         stats={"Patients, n (%)": "n (%)", "Number of deviations": "events"},
     )
-    .add_count("DVTERM", inside="DVCAT", label=False, sort=ts.FREQUENCY)
+    .add_count("DVTERM", inside="DVCAT", label=False, sort="frequency")
     .title("Table 14.1.3", "Protocol deviations", "Safety population")
     .save("deviations.pdf", "deviations.docx", "deviations.rtf", "deviations.xlsx")
 )

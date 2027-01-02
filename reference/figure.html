@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../style.css?91db8013">
+      <link rel="stylesheet" href="../style.css?47ffaca7">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -14895,7 +14895,7 @@
 
 <span class="n">lung</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"data/lung.csv"</span><span class="p">)</span>
 <span class="n">plot</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">survival</span><span class="p">(</span>
-    <span class="n">lung</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="s2">"days"</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s2">"died"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="n">by</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">,</span> <span class="n">time_unit</span><span class="o">=</span><span class="s2">"days"</span><span class="p">,</span> <span class="n">show_in</span><span class="o">=</span><span class="s2">"months"</span>
+    <span class="n">lung</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="s2">"days"</span><span class="p">,</span> <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s2">"died"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span> <span class="n">by</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">,</span> <span class="n">time_unit</span><span class="o">=</span><span class="s2">"days"</span><span class="p">,</span> <span class="n">display_unit</span><span class="o">=</span><span class="s2">"months"</span>
 <span class="p">)</span>
 <span class="n">plot</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">plot</span><span class="o">.</span><span class="n">x_axis</span><span class="p">(</span><span class="n">ticks</span><span class="o">=</span><span class="s2">"every 6"</span><span class="p">)</span>
@@ -14979,7 +14979,7 @@ numbers</a>.</p>
 <td>Choose the place of the legend.</td>
 </tr>
 <tr>
-<td><a href="figure/legend-and-texts.html#color_bar"><code>color_bar</code></a></td>
+<td><a href="figure/legend-and-texts.html#colorbar"><code>colorbar</code></a></td>
 <td>Set the colors that stand for numbers, and the strip that explains them.</td>
 </tr>
 <tr>
@@ -15019,8 +15019,12 @@ numbers</a>.</p>
 <td>Set what the numbers at the data show, and how the texts look.</td>
 </tr>
 <tr>
-<td><a href="figure/legend-and-texts.html#texts"><code>texts</code></a></td>
-<td>Write other words: <code>.texts({"Number at risk": "Patients at risk"})</code>.</td>
+<td><a href="figure/legend-and-texts.html#replace_text"><code>replace_text</code></a></td>
+<td>Print another text in place of one in the figure.</td>
+</tr>
+<tr>
+<td><a href="figure/legend-and-texts.html#formats"><code>formats</code></a></td>
+<td>Print numbers with a decimal comma.</td>
 </tr>
 </tbody>
 </table>
@@ -15088,8 +15092,8 @@ numbers</a>.</p>
 <td>Set how the values beyond the whiskers look.</td>
 </tr>
 <tr>
-<td><a href="figure/lines-symbols-and-areas.html#intervals"><code>intervals</code></a></td>
-<td>Show the confidence intervals as lines.</td>
+<td><a href="figure/lines-symbols-and-areas.html#error_bars"><code>error_bars</code></a></td>
+<td>Show the confidence intervals, or what the figure asks for, as lines.</td>
 </tr>
 <tr>
 <td><a href="figure/lines-symbols-and-areas.html#censored"><code>censored</code></a></td>
@@ -15195,7 +15199,7 @@ numbers</a>.</p>
 </tr>
 <tr>
 <td><a href="figure/the-whole-figure.html#precision"><code>precision</code></a></td>
-<td>Set the number of decimals of the p-values, as in a table.</td>
+<td>Set the number of decimals, as in a table.</td>
 </tr>
 <tr>
 <td><a href="figure/the-whole-figure.html#pipe"><code>pipe</code></a></td>

@@ -46,33 +46,33 @@ table = (
     .add_count(rows="Number of events", stats="events")
 )
 for words, base in {
-    "% of all subjects": ts.N,
-    "% of subjects with the event": ts.WITH_RECORD,
+    "% of all subjects": "column_n",
+    "% of subjects with the event": "with_record",
 }.items():
     table = (
         table.add_count(
             label=f"Event characteristics ({words})",
             rows=characteristics,
-            percent_of=base,
+            denominator=base,
         )
         .add_count(
             "AEOUT",
             label=f"Worst outcome ({words})",
             per_subject={"AEOUT": outcomes},
-            percent_of=base,
+            denominator=base,
         )
         .add_count(
             "AETOXGR",
             label=f"Highest grade ({words})",
             per_subject={"AETOXGR": "highest"},
-            percent_of=base,
+            denominator=base,
         )
-        .add_count("AEACN", label=f"Action taken ({words})", percent_of=base)
+        .add_count("AEACN", label=f"Action taken ({words})", denominator=base)
     )
 # The labels of the blocks say what 100% is, so the note about it is removed.
-table.texts({"Where 100 % is not N, it is the subjects with a record.": ""}).title(
-    "Table 14.3.1.12", "Immune-mediated adverse events", "Safety population"
-).save(
+table.replace_text(
+    {"Where 100 % is not N, it is the subjects with a record.": ""}
+).title("Table 14.3.1.12", "Immune-mediated adverse events", "Safety population").save(
     "adverse-events-of-interest.pdf",
     "adverse-events-of-interest.docx",
     "adverse-events-of-interest.rtf",

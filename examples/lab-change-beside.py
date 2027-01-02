@@ -1,6 +1,6 @@
 """Laboratory values by visit, change beside the value
 
-With `ts.VARIABLES` in `columns`, the value and its change from baseline stand side by side below each treatment,
+With `variables_in_columns=True`, the value and its change from baseline stand side by side below each treatment,
 and each visit is one row. [By visit](lab-by-visit.md) prints the same numbers with the change below the value.
 """
 
@@ -14,8 +14,9 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(
         adlb,
-        columns=["TRT01A", ts.VARIABLES],
-        sections=["PARAM", "AVISIT"],
+        columns="TRT01A",
+        variables_in_columns=True,
+        row_groups=["PARAM", "AVISIT"],
         levels={"AVISIT": "AVISITN"},
         labels={
             "AVISIT": "Visit",

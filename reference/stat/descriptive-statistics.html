@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../../style.css?91db8013">
+      <link rel="stylesheet" href="../../style.css?47ffaca7">
     
     <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -15833,19 +15833,19 @@ is <code>math.exp(se(logs))</code>.</p>
 </code></pre></div>
 <pre class="says">20.482707426001443</pre>
 <h2 id="frequencies"><code>frequencies</code><a class="headerlink" href="#frequencies" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>frequencies</strong>(<span><b>events</b>: <i>ArrayLike</i>,</span><span><b>out_of</b>: <i>ArrayLike | None</i> = None,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>frequencies</strong>(<span><b>events</b>: <i>ArrayLike</i>,</span><span><b>denominator</b>: <i>ArrayLike | None</i> = None,</span>) → <i>Answer</i></code></div>
 
 <p>Calculate percentages and cumulative percentages of counts.</p>
 <p>Cumulative numbers are added up from the first to the last.</p>
-<p><code>frequencies([1861, 1405, 1791])</code>. <code>out_of</code> is 100%, the sum of the counts if
-you write nothing. <code>more</code> holds <code>"n"</code>, <code>"percent"</code>, <code>"cumulative n"</code> and
+<p><code>frequencies([1861, 1405, 1791])</code>. <code>denominator</code> is 100%, the sum of the counts
+if you write nothing. <code>more</code> holds <code>"n"</code>, <code>"percent"</code>, <code>"cumulative n"</code> and
 <code>"cumulative percent"</code>, each a list. A cumulative percent is the sum of the counts
 divided once, so the last one is 100 and not a sum of rounded numbers.</p>
 <div class="parameters">
 <dl>
 <dt><code>events</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>The count of each category.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>The number that is 100%. Without it, the sum of the counts.</dd>
 </dl>
 </div>

@@ -42,12 +42,12 @@ adice = adice.with_columns(YEARS=(pl.col("AENDY") - pl.col("ASTDY") + 1) / 365.2
         inside="FIRST",
         label="First event, and the event after it",
         data=order,
-        sort=ts.FREQUENCY,
+        sort="frequency",
     )
     .add_summary(
         "YEARS",
         label="Patient-years in each state",
-        sections="STATE",
+        row_groups="STATE",
         per_subject={"YEARS": "each"},
         stats={"": "{sum:.1f}"},
     )

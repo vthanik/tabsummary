@@ -16,9 +16,9 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
     safety.table(
         advs,
         columns="CHG",
-        sections=["PARAM", "AVISIT"],
+        row_groups=["PARAM", "AVISIT"],
         where={"PARAMCD": ["SYSBP", "DIABP"], "AVISITN": ">1", "CHG": "not missing"},
-        percent_of=ts.ROW,
+        denominator="row_total",
         levels={
             "PARAM": {
                 "Systolic blood pressure": "Systolic Blood Pressure (mmHg)",
@@ -37,10 +37,10 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
             "CHG": "Change from baseline (mmHg)",
         },
         count_stats="n/N (%)",
+        layout="tabular",
     )
     .add_count("TRT01A")
-    .section_labels(own_column=True)
-    .column_labels(n=False)
+    .column_headers(n=False)
     .title(
         "Table 14.3.6.6", "Change in blood pressure by category", "Safety population"
     )

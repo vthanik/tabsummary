@@ -24,7 +24,7 @@ figure = safety.plot.shift(
     "AVAL",
     baseline={"AVISIT": "Baseline"},
     where={"PARAMCD": "ALT"},
-    high="ANRHI",
+    uln="ANRHI",
     labels={"AVAL": "ALT (U/L)"},
 ).x_axis(scale="log")
 

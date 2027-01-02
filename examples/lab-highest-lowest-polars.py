@@ -19,7 +19,7 @@ safety = ts.subject_data(
 (
     safety.table(
         both,
-        sections=["PARAM", "TAKE"],
+        row_groups=["PARAM", "TAKE"],
         where={"PARAMCD": ["ALT", "CA", "CREAT"]},
         labels={
             "PARAM": "Test",
@@ -31,7 +31,7 @@ safety = ts.subject_data(
     )
     .add_count(rows="Patients with a value", stats="n")
     .add_summary("BASE", "AVAL", "CHG", stats="mean (sd)")
-    .add_comparison("difference (ci)", to="Placebo", covariates="BASE")
+    .add_comparison("difference (ci)", reference="Placebo", covariates="BASE")
     .page_breaks(keep_together="PARAM")
     .title(
         "Table 14.3.4.25",

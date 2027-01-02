@@ -24,7 +24,7 @@ everybody = (
         },
         labels={"KIND": "Group", "REASON": "Reason"},
     )
-    .add_count("REASON", inside="KIND", sort=ts.FREQUENCY)
+    .add_count("REASON", inside="KIND", sort="frequency")
     .title(
         "Table 14.1.4.1",
         "From the safety population to the efficacy population",

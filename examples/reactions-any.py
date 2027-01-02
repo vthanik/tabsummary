@@ -29,7 +29,8 @@ for number, dose in enumerate(["Dose 1", "Dose 2"], 24):
     )
     table = with_diary.table(
         of_dose,
-        columns=["TRT01A", ts.STATS],
+        columns="TRT01A",
+        stats_in_columns=True,
         where={"GRADE": ">0"},
         per_subject={"GRADE": "highest"},
         levels={"REACTION": kinds, "GRADE": {"Grade 1": 1, "Grade 2": 2, "Grade 3": 3}},

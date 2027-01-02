@@ -43,7 +43,7 @@ erythema = (
     .table()
     .add_summary("AREA", "AREADAYS", "DURATION")
     .add_count("ACTIVITY")
-    .column_labels(n_text="{n} events")
+    .column_headers(n_text="{n} events")
     .title(
         "Table 14.3.1.33", "Size of erythema at the injection site", "Safety population"
     )
@@ -53,7 +53,7 @@ nodules = (
     .table()
     .add_summary("DIAMETER", "DURATION")
     .add_count("VISIBLE")
-    .column_labels(n_text="{n} events")
+    .column_headers(n_text="{n} events")
     .title(
         "Table 14.3.1.34", "Size of nodules at the injection site", "Safety population"
     )

@@ -1,7 +1,7 @@
 """Elevated liver tests
 
 Patients above several limits after baseline. 100% is the patients with a value of this test. The last
-section needs two conditions: ALT or AST above its limit, and bilirubin above its own limit at most one day
+row group needs two conditions: ALT or AST above its limit, and bilirubin above its own limit at most one day
 apart. pandas puts the two values into one row, and the last step gets these rows as its own `data`.
 """
 
@@ -21,7 +21,7 @@ both = enzyme.merge(bilirubin, on="USUBJID", suffixes=("", "_BILI"))
 both = both[(both["ADY"] - both["ADY_BILI"]).abs() <= 1]
 
 (
-    safety.table(limits, total=True, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    safety.table(limits, total=True, denominator="with_record", count_stats="n/N (%)")
     .add_count(
         label="ALT or AST",
         where={"PARAMCD": ["ALT", "AST"]},

@@ -13,15 +13,16 @@ days = present.group_by("USUBJID", "REACTION", "DOSE").len("DAYS")
 (
     vaccinated.table(
         days,
-        columns=["TRT01A", ts.STATS],
-        sections=["REACTION", "DOSE"],
+        columns="TRT01A",
+        stats_in_columns=True,
+        row_groups=["REACTION", "DOSE"],
         levels={
             "REACTION": ["Pain", "Redness", "Swelling", "Fatigue", "Headache", "Fever"]
         },
         labels={"DAYS": "", "REACTION": "Reaction", "DOSE": "Dose"},
+        layout="tabular",
     )
     .add_summary("DAYS", stats=["n", "mean (sd)", "median", "min, max"])
-    .section_labels(own_column=True)
     .title(
         "Table 14.3.1.26",
         "Days with a reaction in the 7 days after vaccination",

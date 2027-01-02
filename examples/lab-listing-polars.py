@@ -16,10 +16,10 @@ table = (
 (
     tr.Report(
         table.select("USUBJID", "TRT01A", "AVISIT", "ADY", "ANRHI", "AVAL", "FLAG"),
-        sections=["USUBJID", "TRT01A"],
+        row_groups=["USUBJID", "TRT01A"],
+        layout="tabular",
     )
-    .section_labels(own_column=True)
-    .column_labels(
+    .column_headers(
         {
             "USUBJID": "Patient",
             "TRT01A": "Treatment",

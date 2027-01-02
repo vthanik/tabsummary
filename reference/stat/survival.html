@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../../style.css?91db8013">
+      <link rel="stylesheet" href="../../style.css?47ffaca7">
     
     <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -15968,7 +15968,7 @@ More
   q3           27.4
 ───────────────────────────────</pre>
 <h2 id="mean_events"><code>mean_events</code><a class="headerlink" href="#mean_events" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>mean_events</strong>(<span><b>start</b>: <i>ArrayLike</i>,</span><span><b>stop</b>: <i>ArrayLike</i>,</span><span><b>event</b>: <i>ArrayLike</i>,</span><span><b>subject</b>: <i>ArrayLike</i>,</span><span>*,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>MeanCurve</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>mean_events</strong>(<span><b>start</b>: <i>ArrayLike</i>,</span><span><b>stop</b>: <i>ArrayLike</i>,</span><span><b>event</b>: <i>ArrayLike</i>,</span><span><b>id</b>: <i>ArrayLike</i>,</span><span>*,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>MeanCurve</i></code></div>
 
 <p>Estimate the mean number of events for each subject over time.</p>
 <p>This is the mean cumulative function.</p>
@@ -15985,8 +15985,8 @@ the log scale. As SAS <code>PROC PHREG</code> with <code>BASELINE CMF=</code> an
 <dd>The end of each time interval.</dd>
 <dt><code>event</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd><code>1</code> if an event ends the interval, else <code>0</code>.</dd>
-<dt><code>subject</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>The subject of each row.</dd>
+<dt><code>id</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>The subject of each interval. Several intervals of one subject belong together.</dd>
 <dt><code>confidence</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.95</code></span></dt>
 <dd>The confidence level of the interval. <code>0.90</code> gives a 90% interval.</dd>
 </dl>
@@ -16012,7 +16012,7 @@ Estimate
   conf_method  log
 ─────────────────────────────────────────────</pre>
 <h2 id="recurrent_ratio"><code>recurrent_ratio</code><a class="headerlink" href="#recurrent_ratio" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>recurrent_ratio</strong>(<span><b>start</b>: <i>ArrayLike</i>,</span><span><b>stop</b>: <i>ArrayLike</i>,</span><span><b>event</b>: <i>ArrayLike</i>,</span><span><b>treated</b>: <i>ArrayLike</i>,</span><span><b>subject</b>: <i>ArrayLike</i>,</span><span>*,</span><span><b>covariates</b>: <i>ArrayLike | Mapping[str, ArrayLike] | None</i> = None,</span><span><b>strata</b>: <i>ArrayLike | None</i> = None,</span><span><b>ties</b>: <i>str</i> = "efron",</span><span><b>method</b>: <i>str</i> = "lwyy",</span><span><b>reference</b>: <i>Any</i> = None,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>recurrent_ratio</strong>(<span><b>start</b>: <i>ArrayLike</i>,</span><span><b>stop</b>: <i>ArrayLike</i>,</span><span><b>event</b>: <i>ArrayLike</i>,</span><span><b>treated</b>: <i>ArrayLike</i>,</span><span><b>id</b>: <i>ArrayLike</i>,</span><span>*,</span><span><b>covariates</b>: <i>ArrayLike | Mapping[str, ArrayLike] | None</i> = None,</span><span><b>strata</b>: <i>ArrayLike | None</i> = None,</span><span><b>ties</b>: <i>str</i> = "efron",</span><span><b>method</b>: <i>str</i> = "lwyy",</span><span><b>reference</b>: <i>Any</i> = None,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
 
 <p>Compare the rate of repeated events in two groups by their ratio.</p>
 <p>The rate in the treated group divided by that in the other group.</p>
@@ -16035,8 +16035,8 @@ Estimate
 <dd><code>1</code> if an event ends the interval, else <code>0</code>.</dd>
 <dt><code>treated</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>The group of each subject: <code>1</code> for the treated and <code>0</code> for the others, or names together with <code>reference</code>.</dd>
-<dt><code>subject</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>The subject of each row.</dd>
+<dt><code>id</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>The subject of each interval. Several intervals of one subject belong together.</dd>
 <dt><code>covariates</code> <span class="kind"><code>ArrayLike</code> or <code>dict</code></span></dt>
 <dd>More columns for the model: a data frame, or a dictionary of columns with numbers.</dd>
 <dt><code>strata</code> <span class="kind"><code>ArrayLike</code></span></dt>

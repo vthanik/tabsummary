@@ -1,7 +1,7 @@
 """Vaccine reactions by highest grade, after each dose
 
 For each reaction and dose, the highest grade that a subject reached within 7 days. `Any dose` takes the highest
-grade over both doses. With `percent_of=ts.WITH_RECORD`, 100% is the subjects with a diary for this reaction and
+grade over both doses. With `denominator="with_record"`, 100% is the subjects with a diary for this reaction and
 this dose. The data are simulated.
 """
 
@@ -22,10 +22,11 @@ def reactions(names):
     return (
         vaccinated.table(
             diary,
-            columns=["TRT01A", ts.STATS],
-            sections=["REACTION", "DOSE"],
+            columns="TRT01A",
+            stats_in_columns=True,
+            row_groups=["REACTION", "DOSE"],
             where={"REACTION": names},
-            percent_of=ts.WITH_RECORD,
+            denominator="with_record",
             per_subject={"GRADE": "highest"},
             levels={
                 "REACTION": names,
@@ -36,6 +37,7 @@ def reactions(names):
                 },
             },
             labels={"REACTION": "Reaction", "DOSE": "Dose"},
+            layout="tabular",
         )
         .add_count(
             rows={
@@ -46,8 +48,7 @@ def reactions(names):
             },
             stats=["n/N (%)", "exact ci"],
         )
-        .section_labels(own_column=True)
-        .column_labels(row_labels="Highest grade")
+        .row_labels(header="Highest grade")
         .page_breaks(keep_together="DOSE")
     )
 

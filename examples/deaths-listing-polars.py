@@ -8,9 +8,14 @@ deaths = (
     .with_columns(DEATHDAY=pl.col("TRTDURD") + pl.col("LDDTHELD"))
 )
 (
-    tr.Report(deaths, row_labels="USUBJID", sections="TRT01A")
-    .column_labels(row_labels="Patient")
-    .column_labels(
+    tr.Report(
+        deaths,
+        row_labels="USUBJID",
+        row_groups="TRT01A",
+        columns=["AGE", "SEX", "RACE", "TRTDURD", "DEATHDAY", "DTHCAUS"],
+    )
+    .row_labels(header="Patient")
+    .column_headers(
         {
             "AGE": "Age",
             "SEX": "Sex",

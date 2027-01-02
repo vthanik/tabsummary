@@ -13,7 +13,7 @@ adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(adae, where={"TRTEMFL": "Y"}, labels={"AEDECOD": "Preferred term"})
-    .add_count("AEDECOD", at_least="10%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", at_least="10%", sort="frequency")
     .cells(when={"percent": ">=20"}, bold=True, background="#F6C9C0")
     .add_footnote("Colored: 20% of the group or more.")
     .title("Table 14.3.1.14", "Frequent adverse events", "Safety population")

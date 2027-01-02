@@ -10,7 +10,7 @@ import tabreport as tr
 patients = pd.read_csv("data/intensive_care.csv")
 (
     tr.Report(patients.head(5))
-    .column_labels(
+    .column_headers(
         {
             "Age": "Age\n(years)",
             "SysABP": "SysABP\n(mmHg)",

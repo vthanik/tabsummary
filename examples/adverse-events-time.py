@@ -22,7 +22,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         labels={"AEDECOD": "Preferred term"},
     )
     .add_count(rows="Any adverse event")
-    .add_count("AEDECOD", at_least="12%", sort=ts.FREQUENCY)
+    .add_count("AEDECOD", at_least="12%", sort="frequency")
     .title("Table 14.3.1.8", "Adverse events by time on treatment", "Safety population")
     .save(
         "adverse-events-time.pdf",

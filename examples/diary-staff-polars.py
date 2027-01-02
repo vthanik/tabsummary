@@ -9,18 +9,18 @@ reasons = ["Forgot the entry", "Device problem", "Reaction became worse later", 
 (
     ts.table(
         entries,
-        id=ts.ROW,
+        count_rows=True,
         columns="TRT01A",
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
         levels={"TRT01A": ["Vaccine", "Placebo"], "REASON": reasons},
         labels={"ENTRYBY": "Entries made by"},
         count_stats="n/N (%)",
     )
-    .add_count("ENTRYBY", sort=ts.FREQUENCY)
+    .add_count("ENTRYBY", sort="frequency")
     .add_count(
         "REASON", label="Reason for an entry by the staff", where={"ENTRYBY": "Staff"}
     )
-    .column_labels(n_text="{n} entries")
+    .column_headers(n_text="{n} entries")
     .title("Table 14.3.1.30", "Diary entries made by the staff", "Vaccinated subjects")
     .save("diary-staff.pdf", "diary-staff.docx", "diary-staff.rtf", "diary-staff.xlsx")
 )

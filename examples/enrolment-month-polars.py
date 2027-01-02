@@ -12,7 +12,7 @@ months = pl.date_range(first, last, "1mo", eager=True)
     ts.table(
         randomized,
         id="USUBJID",
-        columns=ts.STATS,
+        stats_in_columns=True,
         levels={"MONTH": {month.strftime("%B %Y"): str(month) for month in months}},
         labels={"MONTH": "Month"},
     )

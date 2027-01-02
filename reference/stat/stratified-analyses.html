@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../../style.css?91db8013">
+      <link rel="stylesheet" href="../../style.css?47ffaca7">
     
     <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -14994,14 +14994,14 @@ results. Each stratum is one row: the events of the first group, then those of t
 <p>The subjects who stopped treatment early, on the high dose and on placebo. The first row holds the women, the second
 row the men:</p>
 <div class="highlight"><pre><span></span><code><span class="n">events</span> <span class="o">=</span> <span class="p">[[</span><span class="mi">22</span><span class="p">,</span> <span class="mi">19</span><span class="p">],</span> <span class="p">[</span><span class="mi">23</span><span class="p">,</span> <span class="mi">9</span><span class="p">]]</span>
-<span class="n">out_of</span> <span class="o">=</span> <span class="p">[[</span><span class="mi">35</span><span class="p">,</span> <span class="mi">53</span><span class="p">],</span> <span class="p">[</span><span class="mi">37</span><span class="p">,</span> <span class="mi">33</span><span class="p">]]</span>
+<span class="n">denominator</span> <span class="o">=</span> <span class="p">[[</span><span class="mi">35</span><span class="p">,</span> <span class="mi">53</span><span class="p">],</span> <span class="p">[</span><span class="mi">37</span><span class="p">,</span> <span class="mi">33</span><span class="p">]]</span>
 </code></pre></div>
 <h2 id="cmh"><code>cmh</code><a class="headerlink" href="#cmh" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>cmh</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>out_of</b>: <i>ArrayLike | None</i> = None,</span><span><b>kind</b>: <i>str</i> = "any difference",</span><span><b>scores</b>: <i>str</i> = "table",</span><span>*,</span><span><b>row_scores</b>: <i>ArrayLike | None</i> = None,</span><span><b>column_scores</b>: <i>ArrayLike | None</i> = None,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>cmh</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>denominator</b>: <i>ArrayLike | None</i> = None,</span><span><b>kind</b>: <i>str</i> = "any difference",</span><span><b>scores</b>: <i>str</i> = "table",</span><span>*,</span><span><b>row_scores</b>: <i>ArrayLike | None</i> = None,</span><span><b>column_scores</b>: <i>ArrayLike | None</i> = None,</span>) → <i>Answer</i></code></div>
 
 <p>Compare groups within strata with the Cochran-Mantel-Haenszel test.</p>
 <p><code>cmh(tables)</code>: a list of tables, one for each stratum, any size. One row for
-each group. Or <code>cmh(events, out_of)</code> for yes and no.</p>
+each group. Or <code>cmh(events, denominator)</code> for yes and no.</p>
 <p><code>kind</code> is the question, as the three lines of SAS <code>TABLES s*g*r / CMH</code>:</p>
 <ul>
 <li><code>"any difference"</code> (general association): do the groups differ in any way? It
@@ -15030,8 +15030,8 @@ values of the categories themselves when they are numbers. Landis, Heyman and Ko
 <div class="parameters">
 <dl>
 <dt><code>tables</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>One table for each stratum, with one row for each group. With <code>out_of</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>One table for each stratum, with one row for each group. With <code>denominator</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects there are, in the same shape as <code>tables</code>: one row for each stratum, one column for each group. Then <code>tables</code> holds only the numbers of events.</dd>
 <dt><code>kind</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"any difference"</code></span></dt>
 <dd>The question: <code>"any difference"</code>, <code>"row means"</code> or <code>"correlation"</code>, as explained above.</dd>
@@ -15044,7 +15044,7 @@ values of the categories themselves when they are numbers. Landis, Heyman and Ko
 </dl>
 </div>
 <p><strong>Examples</strong></p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">cmh</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">cmh</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Cochran-Mantel-Haenszel test
 ────────────────────────────
@@ -15105,11 +15105,11 @@ Test
   n          254
 ───────────────────────────────────────────</pre>
 <h2 id="common_risk_difference"><code>common_risk_difference</code><a class="headerlink" href="#common_risk_difference" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>common_risk_difference</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>out_of</b>: <i>ArrayLike | None</i> = None,</span><span><b>method</b>: <i>str</i> = "mantel-haenszel",</span><span><b>confidence</b>: <i>float | None</i> = None,</span><span>*,</span><span><b>not_worse_by</b>: <i>float | None</i> = None,</span><span><b>higher_is_better</b>: <i>bool | None</i> = None,</span><span><b>equal_within</b>: <i>float | Sequence[float] | None</i> = None,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>common_risk_difference</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>denominator</b>: <i>ArrayLike | None</i> = None,</span><span><b>method</b>: <i>str</i> = "mantel-haenszel",</span><span><b>confidence</b>: <i>float | None</i> = None,</span><span>*,</span><span><b>not_worse_by</b>: <i>float | None</i> = None,</span><span><b>higher_is_better</b>: <i>bool | None</i> = None,</span><span><b>equal_within</b>: <i>float | Sequence[float] | None</i> = None,</span>) → <i>Answer</i></code></div>
 
 <p>Estimate one difference of two proportions for all strata.</p>
 <p>First group minus second.</p>
-<p><code>common_risk_difference([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code>.</p>
+<p><code>common_risk_difference([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])</code>.</p>
 <p><code>method</code>, with n1 and n2 the group sizes of a stratum:</p>
 <ul>
 <li><code>"mantel-haenszel"</code>: weights n1 n2 / (n1 + n2), variance of Sato 1989,
@@ -15138,8 +15138,8 @@ Test
 <div class="parameters">
 <dl>
 <dt><code>tables</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>One table for each stratum, with one row for each group. With <code>out_of</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>One table for each stratum, with one row for each group. With <code>denominator</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects there are, in the same shape as <code>tables</code>: one row for each stratum, one column for each group. Then <code>tables</code> holds only the numbers of events.</dd>
 <dt><code>method</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"mantel-haenszel"</code></span></dt>
 <dd>The weights of the strata and the interval: one of the methods above.</dd>
@@ -15154,7 +15154,7 @@ Test
 </dl>
 </div>
 <p><strong>Examples</strong></p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_risk_difference</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_risk_difference</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Mantel-Haenszel test
 ─────────────────────────────────────────────
@@ -15176,12 +15176,12 @@ More
 <p>All methods:</p>
 <div class="highlight"><pre><span></span><code><span class="n">methods</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"mantel-haenszel"</span><span class="p">,</span> <span class="s2">"miettinen-nurminen"</span><span class="p">,</span> <span class="s2">"miettinen-nurminen cmh weights"</span><span class="p">]</span>
 <span class="n">methods</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"newcombe"</span><span class="p">,</span> <span class="s2">"minimum risk"</span><span class="p">,</span> <span class="s2">"minimum risk uncorrected"</span><span class="p">,</span> <span class="s2">"summary score"</span><span class="p">]</span>
-<span class="n">answers</span> <span class="o">=</span> <span class="p">[</span><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_risk_difference</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">methods</span><span class="p">]</span>
+<span class="n">answers</span> <span class="o">=</span> <span class="p">[</span><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_risk_difference</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">methods</span><span class="p">]</span>
 <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">answers</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">methods</span><span class="p">)[[</span><span class="s2">"estimate"</span><span class="p">,</span> <span class="s2">"conf_low"</span><span class="p">,</span> <span class="s2">"conf_high"</span><span class="p">,</span> <span class="s2">"p_value"</span><span class="p">]]</span>
 </code></pre></div>
 <div class="made"><div><div class="tabreport" style="overflow-x:auto;scrollbar-width:none;padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><table class="is-made" data-quarto-disable-processing="true" style="display:table;border-collapse:collapse;border:0;margin:0 auto;width:auto;table-layout:auto;line-height:1.2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Noto Sans','Liberation Sans','Helvetica Neue',Arial,sans-serif;font-size:10pt;font-variant-numeric:tabular-nums"><colgroup><col style="width:0.830in"><col style="width:0.856in"><col style="width:0.927in"><col style="width:1.096in"></colgroup><thead style="border:0;"><tr style="background:none"><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">estimate</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">conf_low</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">conf_high</th><th scope="col" style="padding:3pt 5.4pt 3pt 5.4pt;border:0;text-align:left;vertical-align:bottom;font-weight:bold;white-space:pre-wrap;border-top:0.75pt solid light-dark(#212529,#CACFD4);border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">p_value</th></tr></thead><tbody><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.305767</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.155802</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.455733</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">6.43671e-05</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.305945</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.14914</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.447283</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.000155234</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.305767</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.149031</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.4471</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.000155234</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.305767</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.148707</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.44289</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;height:1.2em"></td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.306737</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.152277</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.461197</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.000171812</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.306737</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.157144</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.45633</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap">0.000134647</td></tr><tr style="background:none"><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.291952</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.144754</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.439151</td><td style="padding:1pt 5.4pt 1pt 5.4pt;border:0;text-align:left;vertical-align:top;font-weight:normal;white-space:pre-wrap;border-bottom:0.75pt solid light-dark(#212529,#CACFD4)">0.000101332</td></tr></tbody></table></div></div></div>
 <h2 id="common_risk_ratio"><code>common_risk_ratio</code><a class="headerlink" href="#common_risk_ratio" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>common_risk_ratio</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>out_of</b>: <i>ArrayLike | None</i> = None,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>common_risk_ratio</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>denominator</b>: <i>ArrayLike | None</i> = None,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
 
 <p>Estimate one risk ratio for all strata, first group divided by second.</p>
 <p>Mantel-Haenszel with the variance of Greenland and Robins 1985, Biometrics
@@ -15189,15 +15189,15 @@ More
 <div class="parameters">
 <dl>
 <dt><code>tables</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>One table for each stratum, with one row for each group. With <code>out_of</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>One table for each stratum, with one row for each group. With <code>denominator</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects there are, in the same shape as <code>tables</code>: one row for each stratum, one column for each group. Then <code>tables</code> holds only the numbers of events.</dd>
 <dt><code>confidence</code> <span class="kind"><code>float</code></span> <span class="default">Default: <code>0.95</code></span></dt>
 <dd>The confidence level of the interval. <code>0.90</code> gives a 90% interval.</dd>
 </dl>
 </div>
 <p><strong>Example</strong></p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_risk_ratio</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_risk_ratio</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Cochran-Mantel-Haenszel test
 ──────────────────────────────────
@@ -15217,7 +15217,7 @@ More
   log_std_error  0.184398
 ──────────────────────────────────</pre>
 <h2 id="common_odds_ratio"><code>common_odds_ratio</code><a class="headerlink" href="#common_odds_ratio" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>common_odds_ratio</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>out_of</b>: <i>ArrayLike | None</i> = None,</span><span><b>method</b>: <i>str</i> = "mantel-haenszel",</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>common_odds_ratio</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>denominator</b>: <i>ArrayLike | None</i> = None,</span><span><b>method</b>: <i>str</i> = "mantel-haenszel",</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
 
 <p>Estimate one odds ratio for all strata, first group against second.</p>
 <ul>
@@ -15233,8 +15233,8 @@ still gives <code>conf_low</code>.</p>
 <div class="parameters">
 <dl>
 <dt><code>tables</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>One table for each stratum, with one row for each group. With <code>out_of</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>One table for each stratum, with one row for each group. With <code>denominator</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects there are, in the same shape as <code>tables</code>: one row for each stratum, one column for each group. Then <code>tables</code> holds only the numbers of events.</dd>
 <dt><code>method</code> <span class="kind"><code>str</code></span> <span class="default">Default: <code>"mantel-haenszel"</code></span></dt>
 <dd>How the interval and the p-value are calculated: <code>"mantel-haenszel"</code> or <code>"exact"</code>, as explained above.</dd>
@@ -15243,7 +15243,7 @@ still gives <code>conf_low</code>.</p>
 </dl>
 </div>
 <p><strong>Examples</strong></p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_odds_ratio</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_odds_ratio</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Cochran-Mantel-Haenszel test
 ──────────────────────────────────
@@ -15263,7 +15263,7 @@ More
   log_std_error  0.339684
 ──────────────────────────────────</pre>
 <p>With exact limits, for small counts:</p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_odds_ratio</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"exact"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">common_odds_ratio</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"exact"</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Exact test of the common odds ratio
 ─────────────────────────────────────────
@@ -15281,10 +15281,10 @@ More
   conditional_estimate  3.50273
 ─────────────────────────────────────────</pre>
 <h2 id="stratified_proportion"><code>stratified_proportion</code><a class="headerlink" href="#stratified_proportion" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>stratified_proportion</strong>(<span><b>events</b>: <i>ArrayLike</i>,</span><span><b>out_of</b>: <i>ArrayLike</i>,</span><span><b>weights</b>: <i>ArrayLike | None</i> = None,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>stratified_proportion</strong>(<span><b>events</b>: <i>ArrayLike</i>,</span><span><b>denominator</b>: <i>ArrayLike</i>,</span><span><b>weights</b>: <i>ArrayLike | None</i> = None,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span>) → <i>Answer</i></code></div>
 
 <p>Estimate one proportion over strata, with a stratified Wilson interval.</p>
-<p><code>stratified_proportion([20, 35, 12], out_of=[50, 60, 20])</code>, one number for
+<p><code>stratified_proportion([20, 35, 12], denominator=[50, 60, 20])</code>, one number for
 each stratum. Without <code>weights</code> they are those of Yan and Su 2010, Stat
 Biopharm Res 2:329, that make the interval narrow: proportional to
 (1 + z^2/n)^2 / (p (1 - p) / n + z^2 / (4 n^2)), where z is the quantile of
@@ -15294,7 +15294,7 @@ sum. The estimate is the weighted mean; <code>more["weights"]</code> holds the w
 <dl>
 <dt><code>events</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects have the event in each stratum.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects each stratum has.</dd>
 <dt><code>weights</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>Your own weights of the strata, one for each, such as the sizes of the strata in the population.</dd>
@@ -15304,7 +15304,7 @@ sum. The estimate is the weighted mean; <code>more["weights"]</code> holds the w
 </div>
 <p><strong>Examples</strong></p>
 <p>One group only, here the high dose: 22 of 35 women and 23 of 37 men.</p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">stratified_proportion</span><span class="p">([</span><span class="mi">22</span><span class="p">,</span> <span class="mi">23</span><span class="p">],</span> <span class="n">out_of</span><span class="o">=</span><span class="p">[</span><span class="mi">35</span><span class="p">,</span> <span class="mi">37</span><span class="p">])</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">stratified_proportion</span><span class="p">([</span><span class="mi">22</span><span class="p">,</span> <span class="mi">23</span><span class="p">],</span> <span class="n">denominator</span><span class="o">=</span><span class="p">[</span><span class="mi">35</span><span class="p">,</span> <span class="mi">37</span><span class="p">])</span>
 </code></pre></div>
 <pre class="says">Stratified proportion
 ────────────────────────────────────
@@ -15321,7 +15321,7 @@ More
   shares       0.628571, 0.621622
 ────────────────────────────────────</pre>
 <p>With your own weights, for a population with 60% women:</p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">stratified_proportion</span><span class="p">([</span><span class="mi">22</span><span class="p">,</span> <span class="mi">23</span><span class="p">],</span> <span class="n">out_of</span><span class="o">=</span><span class="p">[</span><span class="mi">35</span><span class="p">,</span> <span class="mi">37</span><span class="p">],</span> <span class="n">weights</span><span class="o">=</span><span class="p">[</span><span class="mi">60</span><span class="p">,</span> <span class="mi">40</span><span class="p">])</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">stratified_proportion</span><span class="p">([</span><span class="mi">22</span><span class="p">,</span> <span class="mi">23</span><span class="p">],</span> <span class="n">denominator</span><span class="o">=</span><span class="p">[</span><span class="mi">35</span><span class="p">,</span> <span class="mi">37</span><span class="p">],</span> <span class="n">weights</span><span class="o">=</span><span class="p">[</span><span class="mi">60</span><span class="p">,</span> <span class="mi">40</span><span class="p">])</span>
 </code></pre></div>
 <pre class="says">Stratified proportion
 ────────────────────────────────────
@@ -15338,7 +15338,7 @@ More
   shares       0.628571, 0.621622
 ────────────────────────────────────</pre>
 <h2 id="breslow_day"><code>breslow_day</code><a class="headerlink" href="#breslow_day" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>breslow_day</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>out_of</b>: <i>ArrayLike | None</i> = None,</span><span><b>tarone</b>: <i>bool</i> = True,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>breslow_day</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>denominator</b>: <i>ArrayLike | None</i> = None,</span><span><b>tarone</b>: <i>bool</i> = True,</span>) → <i>Answer</i></code></div>
 
 <p>Test whether the odds ratio is the same in all strata (Breslow-Day).</p>
 <p><code>breslow_day(tables)</code>. <code>tarone=True</code> is the adjusted statistic (SAS:
@@ -15349,15 +15349,15 @@ Breslow and Day 1980, page 142; Tarone 1985, Biometrika 72:91.</p>
 <div class="parameters">
 <dl>
 <dt><code>tables</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>One table for each stratum, with one row for each group. With <code>out_of</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>One table for each stratum, with one row for each group. With <code>denominator</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects there are, in the same shape as <code>tables</code>: one row for each stratum, one column for each group. Then <code>tables</code> holds only the numbers of events.</dd>
 <dt><code>tarone</code> <span class="kind"><code>bool</code></span> <span class="default">Default: <code>True</code></span></dt>
 <dd><code>True</code> uses the adjustment of Tarone. <code>False</code> leaves it out, as the line that SAS prints without an option.</dd>
 </dl>
 </div>
 <p><strong>Examples</strong></p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">breslow_day</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">breslow_day</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Breslow-Day test with Tarone&#x27;s adjustment
 ─────────────────────────────────────────
@@ -15371,7 +15371,7 @@ More
   odds_ratio  3.55684
 ─────────────────────────────────────────</pre>
 <p>Without the adjustment of Tarone:</p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">breslow_day</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">,</span> <span class="n">tarone</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">breslow_day</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">,</span> <span class="n">tarone</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Breslow-Day test
 ───────────────────────────────
@@ -15385,7 +15385,7 @@ More
   odds_ratio  3.55684
 ───────────────────────────────</pre>
 <h2 id="zelen"><code>zelen</code><a class="headerlink" href="#zelen" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>zelen</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>out_of</b>: <i>ArrayLike | None</i> = None,</span><span><b>limit</b>: <i>int</i> = 30000000,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>zelen</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>denominator</b>: <i>ArrayLike | None</i> = None,</span><span><b>limit</b>: <i>int</i> = 30000000,</span>) → <i>Answer</i></code></div>
 
 <p>Test exactly whether the odds ratio is the same in all strata (Zelen).</p>
 <p>The chance of all sets of tables that are not more likely than yours, with all
@@ -15393,15 +15393,15 @@ margins and the total number of events in the first group fixed. SAS: <code>EXAC
 <div class="parameters">
 <dl>
 <dt><code>tables</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>One table for each stratum, with one row for each group. With <code>out_of</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>One table for each stratum, with one row for each group. With <code>denominator</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects there are, in the same shape as <code>tables</code>: one row for each stratum, one column for each group. Then <code>tables</code> holds only the numbers of events.</dd>
 <dt><code>limit</code> <span class="kind"><code>int</code></span> <span class="default">Default: <code>30000000</code></span></dt>
 <dd>How many steps to calculate before the function stops with an error. The default is about ten seconds.</dd>
 </dl>
 </div>
 <p><strong>Example</strong></p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">zelen</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">zelen</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Zelen exact test of equal odds ratios
 ─────────────────────────────────────
@@ -15411,7 +15411,7 @@ Test
   n        158
 ─────────────────────────────────────</pre>
 <h2 id="gail_simon"><code>gail_simon</code><a class="headerlink" href="#gail_simon" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>gail_simon</strong>(<span><b>tables</b>: <i>ArrayLike | None</i> = None,</span><span><b>out_of</b>: <i>ArrayLike | None</i> = None,</span><span>*,</span><span><b>estimates</b>: <i>ArrayLike | None</i> = None,</span><span><b>std_errors</b>: <i>ArrayLike | None</i> = None,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>gail_simon</strong>(<span><b>tables</b>: <i>ArrayLike | None</i> = None,</span><span><b>denominator</b>: <i>ArrayLike | None</i> = None,</span><span>*,</span><span><b>estimates</b>: <i>ArrayLike | None</i> = None,</span><span><b>std_errors</b>: <i>ArrayLike | None</i> = None,</span>) → <i>Answer</i></code></div>
 
 <p>Test whether the direction of an effect differs between strata (Gail-Simon).</p>
 <p>Is one group better in some strata and worse in others?</p>
@@ -15423,8 +15423,8 @@ statistics. Gail and Simon 1985, Biometrics 41:361.</p>
 <div class="parameters">
 <dl>
 <dt><code>tables</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>One table for each stratum, with one row for each group. With <code>out_of</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>One table for each stratum, with one row for each group. With <code>denominator</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects there are, in the same shape as <code>tables</code>: one row for each stratum, one column for each group. Then <code>tables</code> holds only the numbers of events.</dd>
 <dt><code>estimates</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>The effect in each stratum, instead of <code>tables</code>.</dd>
@@ -15433,7 +15433,7 @@ statistics. Gail and Simon 1985, Biometrics 41:361.</p>
 </dl>
 </div>
 <p><strong>Examples</strong></p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">gail_simon</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">gail_simon</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Gail-Simon test
 ─────────────────────────────────
@@ -15464,7 +15464,7 @@ More
   p_negative  0.0223881
 ─────────────────────────────────</pre>
 <h2 id="mantel_fleiss"><code>mantel_fleiss</code><a class="headerlink" href="#mantel_fleiss" title="Permanent link">&para;</a></h2>
-<div class="call"><code>tabsummary.stat.<strong>mantel_fleiss</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>out_of</b>: <i>ArrayLike | None</i> = None,</span>) → <i>Answer</i></code></div>
+<div class="call"><code>tabsummary.stat.<strong>mantel_fleiss</strong>(<span><b>tables</b>: <i>ArrayLike</i>,</span><span><b>denominator</b>: <i>ArrayLike | None</i> = None,</span>) → <i>Answer</i></code></div>
 
 <p>Check whether the counts are large enough for the CMH test (Mantel-Fleiss).</p>
 <p>The statistic is the criterion of Mantel and Fleiss 1980, Am J Epidemiol
@@ -15475,13 +15475,13 @@ SAS: <code>TABLES / CMH(MANTELFLEISS)</code>.</p>
 <div class="parameters">
 <dl>
 <dt><code>tables</code> <span class="kind"><code>ArrayLike</code></span></dt>
-<dd>One table for each stratum, with one row for each group. With <code>out_of</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
-<dt><code>out_of</code> <span class="kind"><code>ArrayLike</code></span></dt>
+<dd>One table for each stratum, with one row for each group. With <code>denominator</code>: the events of the two groups in each stratum, such as <code>[[16, 5], [12, 7]]</code>.</dd>
+<dt><code>denominator</code> <span class="kind"><code>ArrayLike</code></span></dt>
 <dd>How many subjects there are, in the same shape as <code>tables</code>: one row for each stratum, one column for each group. Then <code>tables</code> holds only the numbers of events.</dd>
 </dl>
 </div>
 <p><strong>Example</strong></p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">mantel_fleiss</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">out_of</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">mantel_fleiss</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Mantel-Fleiss criterion
 ────────────────────────────────────

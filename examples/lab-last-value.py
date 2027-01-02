@@ -23,7 +23,7 @@ safety = ts.subject_data(
     levels={"TRT01A": arms},
 )
 (
-    safety.table(last, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    safety.table(last, denominator="with_record", count_stats="n/N (%)")
     .add_count(
         label="Potassium (mmol/L)",
         where={"PARAMCD": "K"},
@@ -44,7 +44,7 @@ safety = ts.subject_data(
         where={"PARAMCD": "ALT"},
         rows={"Above the upper limit": {"AVAL": ">1*ANRHI"}},
     )
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_comparison("difference (ci)", reference="Placebo")
     .title(
         "Table 14.3.4.26",
         "Last laboratory value on treatment, beyond the limits",

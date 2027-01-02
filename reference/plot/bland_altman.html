@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../../style.css?91db8013">
+      <link rel="stylesheet" href="../../style.css?47ffaca7">
     
     <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -15231,7 +15231,7 @@
 
 
 <h1 id="tabsummaryplotbland_altman"><code>tabsummary.plot.bland_altman</code><a class="headerlink" href="#tabsummaryplotbland_altman" title="Permanent link">&para;</a></h1>
-<div class="call"><code>tabsummary.plot.<strong>bland_altman</strong>(<span><b>data</b>: <i>IntoDataFrame | None</i> = None,</span><span><b>first</b>: <i>str | None</i> = None,</span><span><b>second</b>: <i>str | None</i> = None,</span><span>*,</span><span><b>percent</b>: <i>bool</i> = False,</span><span><b>by</b>: <i>str | Sequence[str] | None</i> = None,</span><span><b>id</b>: <i>str | None</i> = None,</span><span><b>where</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>missing</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>panels</b>: <i>str | None</i> = None,</span><span><b>pages</b>: <i>str | Sequence[str] | None</i> = None,</span><span><b>per_page</b>: <i>int | None</i> = None,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span><span><b>out_of</b>: <i>Any</i> = None,</span><span><b>levels</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>labels</b>: <i>Mapping[str, str] | None</i> = None,</span>) → <i>Figure</i></code></div>
+<div class="call"><code>tabsummary.plot.<strong>bland_altman</strong>(<span><b>data</b>: <i>IntoDataFrame | None</i> = None,</span><span><b>first</b>: <i>str | None</i> = None,</span><span><b>second</b>: <i>str | None</i> = None,</span><span>*,</span><span><b>percent</b>: <i>bool</i> = False,</span><span><b>by</b>: <i>str | Sequence[str] | None</i> = None,</span><span><b>id</b>: <i>str | None</i> = None,</span><span><b>where</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>na_values</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>panels</b>: <i>str | None</i> = None,</span><span><b>pages</b>: <i>str | Sequence[str] | None</i> = None,</span><span><b>per_page</b>: <i>int | None</i> = None,</span><span><b>confidence</b>: <i>float</i> = 0.95,</span><span><b>subject_data</b>: <i>Any</i> = None,</span><span><b>levels</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>labels</b>: <i>Mapping[str, str] | None</i> = None,</span>) → <i>Figure</i></code></div>
 
 <p>Draw a Bland-Altman plot of the agreement between two methods.</p>
 <p>Each point is a pair of measurements: the difference against the mean of the two. The lines show the mean difference and the limits of agreement, which contain about 95% of the differences. The bands are their confidence intervals. To change a part, call the method with its name: <code>.lines(color="black")</code>, <code>.bands(visible=False)</code>, <code>.points(marker="open circle")</code>.</p>
@@ -15274,7 +15274,7 @@ If a subject has several rows, a note says that the intervals are too narrow.</p
 </dd>
 <dt><code>where</code> <span class="kind"><code>dict</code></span></dt>
 <dd>Selects rows, for example <code>where={"AVISIT": "Week 8"}</code>. <a href="index.html#shared-parameters">All ways to write it</a></dd>
-<dt><code>missing</code> <span class="kind"><code>dict</code></span></dt>
+<dt><code>na_values</code> <span class="kind"><code>dict</code></span></dt>
 <dd>Values that stand for a missing one, by variable: <code>{"AVAL": [-9]}</code>. They become empty before every <code>where=</code>, and a note says how many. <a href="index.html#shared-parameters">All ways to write it</a></dd>
 <dt><code>panels</code> <span class="kind"><code>str</code></span></dt>
 <dd>
@@ -15291,7 +15291,7 @@ If a subject has several rows, a note says that the intervals are too narrow.</p
 always the mean difference plus and minus 1.96 SD.</p>
 <p><a href="#confidence-the-confidence-level">See the example</a></p>
 </dd>
-<dt><code>out_of</code> <span class="kind">any value</span></dt>
+<dt><code>subject_data</code> <span class="kind">any value</span></dt>
 <dd>Data frame with all subjects, or <code>ts.subject_data(...)</code>. <a href="index.html#shared-parameters">All ways to write it</a></dd>
 <dt><code>levels</code> <span class="kind"><code>dict</code></span></dt>
 <dd>Order and names of the groups and panels. <a href="index.html#shared-parameters">All ways to write it</a></dd>

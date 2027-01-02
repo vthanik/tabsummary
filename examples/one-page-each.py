@@ -21,8 +21,9 @@ tests = {
 (
     safety.table(
         adlb,
-        columns=["TRT01A", ts.VARIABLES],
-        sections="AVISIT",
+        columns="TRT01A",
+        variables_in_columns=True,
+        row_groups="AVISIT",
         pages="PARAMCD",
         levels={"PARAMCD": tests},
         labels={

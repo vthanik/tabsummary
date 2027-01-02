@@ -18,7 +18,7 @@ figure = safety.plot.profile(
             "value": "R2ANRHI",
             "day": "ADY",
             "color": "TEST",
-            "high": 1,
+            "uln": 1,
         },
         "Treatment": {
             "data": adsl,

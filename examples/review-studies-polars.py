@@ -16,7 +16,7 @@ trials = trials.with_columns(
     high=pl.Series([one.conf_high for one in ratios]),
 )
 (
-    ts.table(columns=ts.STATS)
+    ts.table(stats_in_columns=True)
     .add_numbers(
         trials,
         rows="study",

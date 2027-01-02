@@ -19,7 +19,7 @@ safety = ts.subject_data(
     safety.table(
         adliver,
         where={"RESTART": "Yes"},
-        percent_of=ts.NON_MISSING,
+        denominator="with_value",
         levels={
             "RESTDOSE": ["Same dose", "Reduced dose"],
             "PEAK": {
@@ -38,7 +38,7 @@ safety = ts.subject_data(
         },
         count_stats="n/N (%)",
     )
-    .add_count(rows="Subjects who started again", percent_of=ts.N)
+    .add_count(rows="Subjects who started again", denominator="column_n")
     .add_count("RESTDOSE", "PEAK", "PEAKBILI", "RESULT")
     .add_footnote({"ALT": "alanine aminotransferase", "ULN": "upper limit of normal"})
     .title(

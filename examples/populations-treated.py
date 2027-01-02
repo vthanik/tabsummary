@@ -32,7 +32,7 @@ everybody = ts.subject_data(
             "Efficacy population": {"EFFFL": "Y"},
         }
     )
-    .column_labels(row_labels="Population")
+    .row_labels(header="Population")
     .title("Table 14.1.4.2", "Analysis populations", "All screened subjects")
     .save(
         "populations-treated.pdf",

@@ -44,7 +44,7 @@ def table_of(kind, name):
     return table.add_count(
         "REASON",
         label=f"Reason (% of subjects with a dose {name})",
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
     )
 
 

@@ -25,10 +25,10 @@ grades = {"Grade 0": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}
     safety.table(
         adlbgr,
         columns="ATOXGR",
-        sections=["PANEL", "PARAM"],
+        row_groups=["PANEL", "PARAM"],
         pages="TRT01A",
         where={"PARAMCD": [*panels]},
-        percent_of="BTOXGR",
+        denominator_by="BTOXGR",
         levels={"BTOXGR": grades, "ATOXGR": grades},
         labels={
             "PANEL": "Panel",

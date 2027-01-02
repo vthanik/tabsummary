@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../../style.css?91db8013">
+      <link rel="stylesheet" href="../../style.css?47ffaca7">
     
     <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -15189,7 +15189,7 @@
 
 
 <h1 id="tabsummaryplotecdf"><code>tabsummary.plot.ecdf</code><a class="headerlink" href="#tabsummaryplotecdf" title="Permanent link">&para;</a></h1>
-<div class="call"><code>tabsummary.plot.<strong>ecdf</strong>(<span><b>data</b>: <i>IntoDataFrame | None</i> = None,</span><span><b>x</b>: <i>str | None</i> = None,</span><span>*,</span><span><b>by</b>: <i>str | Sequence[str] | None</i> = None,</span><span><b>id</b>: <i>str | None</i> = None,</span><span><b>where</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>missing</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>panels</b>: <i>str | None</i> = None,</span><span><b>pages</b>: <i>str | Sequence[str] | None</i> = None,</span><span><b>per_page</b>: <i>int | None</i> = None,</span><span><b>at</b>: <i>Any</i> = None,</span><span><b>count</b>: <i>Literal["at or below", "at or above"]</i> = "at or below",</span><span><b>out_of</b>: <i>Any</i> = None,</span><span><b>levels</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>total</b>: <i>bool | str</i> = False,</span><span><b>labels</b>: <i>Mapping[str, str] | None</i> = None,</span>) → <i>Figure</i></code></div>
+<div class="call"><code>tabsummary.plot.<strong>ecdf</strong>(<span><b>data</b>: <i>IntoDataFrame | None</i> = None,</span><span><b>x</b>: <i>str | None</i> = None,</span><span>*,</span><span><b>by</b>: <i>str | Sequence[str] | None</i> = None,</span><span><b>id</b>: <i>str | None</i> = None,</span><span><b>where</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>na_values</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>panels</b>: <i>str | None</i> = None,</span><span><b>pages</b>: <i>str | Sequence[str] | None</i> = None,</span><span><b>per_page</b>: <i>int | None</i> = None,</span><span><b>at</b>: <i>Any</i> = None,</span><span><b>count</b>: <i>Literal["at or below", "at or above"]</i> = "at or below",</span><span><b>subject_data</b>: <i>Any</i> = None,</span><span><b>levels</b>: <i>Mapping[str, Any] | None</i> = None,</span><span><b>total</b>: <i>bool | str</i> = False,</span><span><b>labels</b>: <i>Mapping[str, str] | None</i> = None,</span>) → <i>Figure</i></code></div>
 
 <p>Draw the cumulative distribution of a variable (ECDF), one curve for each group.</p>
 <p>The height of the curve is the percent of subjects at or below each value, so every possible cutoff can be read from it. <code>at</code> marks a value and prints how many reach it. To change a part, call the method with its name: <code>.legend("right")</code>, <code>.group("Placebo", linestyle="dashed")</code>, <code>.add_stats("n")</code>.</p>
@@ -15222,7 +15222,7 @@ The percents are based on the subjects with a value, and a note counts the other
 <p>Selects rows, for example <code>where={"AVISIT": "Week 24"}</code>. <a href="index.html#shared-parameters">All ways to write it</a></p>
 <p><a href="#change-from-baseline-with-tssubject_data">See the example</a></p>
 </dd>
-<dt><code>missing</code> <span class="kind"><code>dict</code></span></dt>
+<dt><code>na_values</code> <span class="kind"><code>dict</code></span></dt>
 <dd>Values that stand for a missing one, by variable: <code>{"AVAL": [-9]}</code>. They become empty before every <code>where=</code>, and a note says how many. <a href="index.html#shared-parameters">All ways to write it</a></dd>
 <dt><code>panels</code> <span class="kind"><code>str</code></span></dt>
 <dd>
@@ -15256,7 +15256,7 @@ group stands how many subjects reach it.</p>
 </ul>
 <p><a href="#count-at-or-below-at-or-above">See the example</a></p>
 </dd>
-<dt><code>out_of</code> <span class="kind">any value</span></dt>
+<dt><code>subject_data</code> <span class="kind">any value</span></dt>
 <dd>Data frame with all subjects, or <code>ts.subject_data(...)</code>. <a href="index.html#shared-parameters">All ways to write it</a></dd>
 <dt><code>levels</code> <span class="kind"><code>dict</code></span></dt>
 <dd>

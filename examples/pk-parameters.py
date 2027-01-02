@@ -23,7 +23,7 @@ def sd_of_logs(values):
 (
     treated.table(
         adpp,
-        sections="PARAM",
+        row_groups="PARAM",
         where={"PARAMCD": ["AUCLST", "CMAX", "LAMZHL"]},
         labels={"AVAL": "", "PARAM": "Parameter"},
     )

@@ -11,7 +11,7 @@ adur = adur.with_columns(
     INCREASE=pl.when(higher).then(pl.col("AVALC")).otherwise(pl.lit("None"))
 )
 (
-    safety.table(adur, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    safety.table(adur, denominator="with_record", count_stats="n/N (%)")
     .add_count(
         label="Occult blood",
         where={"PARAM": "Occult blood"},

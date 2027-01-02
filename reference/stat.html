@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../style.css?91db8013">
+      <link rel="stylesheet" href="../style.css?47ffaca7">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -15111,8 +15111,8 @@ More
 <p><strong>Input.</strong> <code>x</code>, <code>y</code>, <code>time</code>, <code>event</code>, <code>group</code> and similar parameters are lists of values: a Python
 list, a NumPy array, or a variable of a data frame. Missing values are left out. The functions for
 percentages take counts instead: <code>events</code> is the number of subjects with the event in each group, and
-<code>out_of</code> the number of all subjects.</p>
-<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">risk_difference</span><span class="p">(</span><span class="n">events</span><span class="o">=</span><span class="p">[</span><span class="mi">28</span><span class="p">,</span> <span class="mi">12</span><span class="p">],</span> <span class="n">out_of</span><span class="o">=</span><span class="p">[</span><span class="mi">75</span><span class="p">,</span> <span class="mi">75</span><span class="p">])</span>
+<code>denominator</code> the number of all subjects.</p>
+<div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">risk_difference</span><span class="p">(</span><span class="n">events</span><span class="o">=</span><span class="p">[</span><span class="mi">28</span><span class="p">,</span> <span class="mi">12</span><span class="p">],</span> <span class="n">denominator</span><span class="o">=</span><span class="p">[</span><span class="mi">75</span><span class="p">,</span> <span class="mi">75</span><span class="p">])</span>
 </code></pre></div>
 <pre class="says">Risk difference
 ──────────────────────────────
@@ -15260,8 +15260,8 @@ ts.stat.find() with one of these names shows its calls.</pre>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"compare two percents"</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says wide">Risk difference: What is the difference between two percentages?
-  in a table  .add_comparison(&quot;difference (ci)&quot;, to=&quot;Placebo&quot;)
-  direct      ts.stat.risk_difference([28, 12], out_of=[75, 75])
+  in a table  .add_comparison(&quot;difference (ci)&quot;, reference=&quot;Placebo&quot;)
+  direct      ts.stat.risk_difference([28, 12], denominator=[75, 75])
   SAS         PROC FREQ; TABLES / RISKDIFF(CL=(NEWCOMBE MN));
   R           prop.test, DescTools::BinomDiffCI
 
@@ -15271,13 +15271,13 @@ Weighted difference of percents: What is the difference between two percentages 
   R           survey::svycontrast
 
 Common risk difference: What is the difference between two percentages over all strata?
-  in a table  .add_comparison(&quot;difference (ci)&quot;, to=&quot;Placebo&quot;, strata=[&quot;center&quot;])
-  direct      ts.stat.common_risk_difference([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])
+  in a table  .add_comparison(&quot;difference (ci)&quot;, reference=&quot;Placebo&quot;, strata=[&quot;center&quot;])
+  direct      ts.stat.common_risk_difference([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])
   SAS         PROC FREQ; TABLES s*g*r / COMMONRISKDIFF(CL=MH);
   R           ratesci::scoreci(stratified = TRUE)
 
 Difference of survival at a time: How do the event-free percentages of two groups differ at a given time?
-  in a table  .add_comparison(&quot;difference at 12 (ci)&quot;, to=&quot;Placebo&quot;)
+  in a table  .add_comparison(&quot;difference at 12 (ci)&quot;, reference=&quot;Placebo&quot;)
   direct      ts.stat.survival_difference(time, event, treated, at=365)
   R           summary(survival::survfit(), times = 365)</pre>
 <h2 id="descriptive-statistics">Descriptive statistics<a class="headerlink" href="#descriptive-statistics" title="Permanent link">&para;</a></h2>
@@ -15839,7 +15839,7 @@ Difference of survival at a time: How do the event-free percentages of two group
 </thead>
 <tbody>
 <tr>
-<td><a href="stat/multiple-comparisons.html#adjust_p"><code>adjust_p</code></a></td>
+<td><a href="stat/multiple-comparisons.html#p_adjust"><code>p_adjust</code></a></td>
 <td>Adjust the p-values of several tests for multiple comparisons.</td>
 </tr>
 <tr>

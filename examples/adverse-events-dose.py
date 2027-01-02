@@ -24,16 +24,17 @@ events = {
 (
     vaccinated.table(
         doses,
-        columns=["TRT01A", ts.STATS],
-        sections="DOSE",
+        columns="TRT01A",
+        stats_in_columns=True,
+        row_groups="DOSE",
         total=True,
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
         labels={"DOSE": "Dose"},
         count_stats=["n/N (%)", "exact ci"],
     )
     .add_count(rows=events)
-    .add_count(label="Per subject", rows=events, sections=[])
-    .add_count(label="Per dose", rows=events, id="DOSEID", sections=[])
+    .add_count(label="Per subject", rows=events, row_groups=[])
+    .add_count(label="Per dose", rows=events, id="DOSEID", row_groups=[])
     .title(
         "Table 14.3.1.13",
         "Adverse events within 7 days after each dose",

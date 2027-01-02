@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../style.css?91db8013">
+      <link rel="stylesheet" href="../style.css?47ffaca7">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -15215,8 +15215,8 @@ page helps with both.</p>
 <span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"PROC FREQ RISKDIFF"</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Risk difference: What is the difference between two percentages?
-  in a table  .add_comparison(&quot;difference (ci)&quot;, to=&quot;Placebo&quot;)
-  direct      ts.stat.risk_difference([28, 12], out_of=[75, 75])
+  in a table  .add_comparison(&quot;difference (ci)&quot;, reference=&quot;Placebo&quot;)
+  direct      ts.stat.risk_difference([28, 12], denominator=[75, 75])
   SAS         PROC FREQ; TABLES / RISKDIFF(CL=(NEWCOMBE MN));
   R           prop.test, DescTools::BinomDiffCI</pre>
 <div class="highlight"><pre><span></span><code><span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"wilcox.test"</span><span class="p">)</span>
@@ -15233,7 +15233,7 @@ Wilcoxon signed rank test: Did the values change within the same subjects?
   R           wilcox.test(x, y, paired = TRUE)
 
 Hodges-Lehmann shift: How large is the shift between two groups?
-  in a table  .add_comparison(&quot;median difference (ci)&quot;, to=&quot;Placebo&quot;)
+  in a table  .add_comparison(&quot;median difference (ci)&quot;, reference=&quot;Placebo&quot;)
   direct      ts.stat.hodges_lehmann(high, placebo)
   SAS         PROC NPAR1WAY HL
   R           wilcox.test(x, y, conf.int = TRUE)</pre>
@@ -15428,7 +15428,7 @@ documentation of each function says which option gives the same result.</p>
 </tr>
 <tr>
 <td><strong>t test</strong><br>Do two means differ, and by how much?</td>
-<td><code>.add_comparison("difference (ci)", "p-value", to="Placebo")</code><br><code>ts.stat.t_test(high, placebo)</code></td>
+<td><code>.add_comparison("difference (ci)", "p-value", reference="Placebo")</code><br><code>ts.stat.t_test(high, placebo)</code></td>
 <td>PROC TTEST</td>
 <td>t.test(x, y)</td>
 </tr>
@@ -15440,7 +15440,7 @@ documentation of each function says which option gives the same result.</p>
 </tr>
 <tr>
 <td><strong>Ratio of geometric means</strong><br>What is the ratio of the geometric means of two groups?</td>
-<td><code>.add_summary("auc", stats="geometric mean (geometric cv)").add_comparison("mean ratio (ci)", to="Placebo")</code><br><code>ts.stat.geometric_mean_ratio(test, reference, confidence=0.90)</code></td>
+<td><code>.add_summary("auc", stats="geometric mean (geometric cv)").add_comparison("mean ratio (ci)", reference="Placebo")</code><br><code>ts.stat.geometric_mean_ratio(test, reference, confidence=0.90)</code></td>
 <td>PROC TTEST DIST=LOGNORMAL</td>
 <td>exp(t.test(log(x), log(y))$conf.int)</td>
 </tr>
@@ -15521,7 +15521,7 @@ documentation of each function says which option gives the same result.</p>
 </tr>
 <tr>
 <td><strong>Hodges-Lehmann shift</strong><br>How large is the shift between two groups?</td>
-<td><code>.add_comparison("median difference (ci)", to="Placebo")</code><br><code>ts.stat.hodges_lehmann(high, placebo)</code></td>
+<td><code>.add_comparison("median difference (ci)", reference="Placebo")</code><br><code>ts.stat.hodges_lehmann(high, placebo)</code></td>
 <td>PROC NPAR1WAY HL</td>
 <td>wilcox.test(x, y, conf.int = TRUE)</td>
 </tr>
@@ -15644,43 +15644,43 @@ documentation of each function says which option gives the same result.</p>
 </tr>
 <tr>
 <td><strong>risk_difference</strong><br>What is the difference between two percentages?</td>
-<td><code>.add_comparison("difference (ci)", to="Placebo")</code><br><code>ts.stat.risk_difference([28, 12], out_of=[75, 75])</code></td>
+<td><code>.add_comparison("difference (ci)", reference="Placebo")</code><br><code>ts.stat.risk_difference([28, 12], denominator=[75, 75])</code></td>
 <td>PROC FREQ; TABLES / RISKDIFF(CL=(NEWCOMBE MN));</td>
 <td>prop.test, DescTools::BinomDiffCI</td>
 </tr>
 <tr>
 <td><strong>risk_ratio</strong><br>What is the ratio of two percentages?</td>
-<td><code>.add_comparison("risk ratio (ci)", to="Placebo")</code><br><code>ts.stat.risk_ratio([28, 12], out_of=[75, 75])</code></td>
+<td><code>.add_comparison("risk ratio (ci)", reference="Placebo")</code><br><code>ts.stat.risk_ratio([28, 12], denominator=[75, 75])</code></td>
 <td>PROC FREQ; TABLES / RELRISK;</td>
 <td>DescTools::RelRisk</td>
 </tr>
 <tr>
 <td><strong>odds_ratio</strong><br>What is the ratio of the odds in two groups?</td>
-<td><code>.add_comparison("odds ratio (ci)", to="Placebo")</code><br><code>ts.stat.odds_ratio([28, 12], out_of=[75, 75])</code></td>
+<td><code>.add_comparison("odds ratio (ci)", reference="Placebo")</code><br><code>ts.stat.odds_ratio([28, 12], denominator=[75, 75])</code></td>
 <td>PROC FREQ; TABLES / OR; EXACT OR;</td>
 <td>fisher.test, DescTools::OddsRatio</td>
 </tr>
 <tr>
 <td><strong>number_needed</strong><br>How many subjects must be treated for one additional favorable outcome?</td>
-<td><code>ts.stat.number_needed([28, 12], out_of=[75, 75])</code></td>
+<td><code>ts.stat.number_needed([28, 12], denominator=[75, 75])</code></td>
 <td>1 / the limits of RISKDIFF</td>
 <td></td>
 </tr>
 <tr>
 <td><strong>barnard</strong><br>Are two percentages equal, exactly and with more power than Fisher?</td>
-<td><code>ts.stat.barnard([7, 2], out_of=[10, 10])</code></td>
+<td><code>ts.stat.barnard([7, 2], denominator=[10, 10])</code></td>
 <td>PROC FREQ; EXACT BARNARD;</td>
 <td>Exact::exact.test(method = "z-pooled")</td>
 </tr>
 <tr>
 <td><strong>boschloo</strong><br>Are two percentages equal, exactly and with more power than Fisher?</td>
-<td><code>ts.stat.boschloo([7, 2], out_of=[10, 10])</code></td>
+<td><code>ts.stat.boschloo([7, 2], denominator=[10, 10])</code></td>
 <td></td>
 <td>exact2x2::boschloo</td>
 </tr>
 <tr>
 <td><strong>cochran_armitage</strong><br>Does the percentage increase or decrease with the dose?</td>
-<td><code>.add_comparison("p-value", tests="trend")</code><br><code>ts.stat.cochran_armitage([6, 7, 9], out_of=[32, 33, 32], scores=[0, 5, 10])</code></td>
+<td><code>.add_comparison("p-value", tests="trend")</code><br><code>ts.stat.cochran_armitage([6, 7, 9], denominator=[32, 33, 32], scores=[0, 5, 10])</code></td>
 <td>PROC FREQ; TABLES / TREND;</td>
 <td>prop.trend.test</td>
 </tr>
@@ -15719,55 +15719,55 @@ documentation of each function says which option gives the same result.</p>
 <tbody>
 <tr>
 <td><strong>cmh</strong><br>Do the groups differ, when compared within strata?</td>
-<td><code>.add_comparison("p-value", strata=["center"])</code><br><code>ts.stat.cmh([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td><code>.add_comparison("p-value", strata=["center"])</code><br><code>ts.stat.cmh([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])</code></td>
 <td>PROC FREQ; TABLES s<em>g</em>r / CMH;</td>
 <td>mantelhaen.test</td>
 </tr>
 <tr>
 <td><strong>common_odds_ratio</strong><br>What is the odds ratio over all strata?</td>
-<td><code>.add_comparison("odds ratio (ci)", to="Placebo", strata=["center"])</code><br><code>ts.stat.common_odds_ratio([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td><code>.add_comparison("odds ratio (ci)", reference="Placebo", strata=["center"])</code><br><code>ts.stat.common_odds_ratio([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])</code></td>
 <td>PROC FREQ; TABLES s<em>g</em>r / CMH; EXACT COMOR;</td>
 <td>mantelhaen.test</td>
 </tr>
 <tr>
 <td><strong>common_risk_ratio</strong><br>What is the risk ratio over all strata?</td>
-<td><code>.add_comparison("risk ratio (ci)", to="Placebo", strata=["center"])</code><br><code>ts.stat.common_risk_ratio([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td><code>.add_comparison("risk ratio (ci)", reference="Placebo", strata=["center"])</code><br><code>ts.stat.common_risk_ratio([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])</code></td>
 <td>PROC FREQ; TABLES s<em>g</em>r / CMH;</td>
 <td></td>
 </tr>
 <tr>
 <td><strong>common_risk_difference</strong><br>What is the difference between two percentages over all strata?</td>
-<td><code>.add_comparison("difference (ci)", to="Placebo", strata=["center"])</code><br><code>ts.stat.common_risk_difference([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td><code>.add_comparison("difference (ci)", reference="Placebo", strata=["center"])</code><br><code>ts.stat.common_risk_difference([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])</code></td>
 <td>PROC FREQ; TABLES s<em>g</em>r / COMMONRISKDIFF(CL=MH);</td>
 <td>ratesci::scoreci(stratified = TRUE)</td>
 </tr>
 <tr>
 <td><strong>stratified_proportion</strong><br>What is the percentage over all strata?</td>
-<td><code>ts.stat.stratified_proportion([20, 35, 12], out_of=[50, 60, 20])</code></td>
+<td><code>ts.stat.stratified_proportion([20, 35, 12], denominator=[50, 60, 20])</code></td>
 <td></td>
 <td>cardx::proportion_ci_strat_wilson</td>
 </tr>
 <tr>
 <td><strong>breslow_day</strong><br>Is the odds ratio equal in all strata?</td>
-<td><code>ts.stat.breslow_day([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td><code>ts.stat.breslow_day([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])</code></td>
 <td>PROC FREQ; TABLES s<em>g</em>r / CMH(BDT);</td>
 <td>DescTools::BreslowDayTest</td>
 </tr>
 <tr>
 <td><strong>zelen</strong><br>Is the odds ratio equal in all strata, when counts are small?</td>
-<td><code>ts.stat.zelen([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td><code>ts.stat.zelen([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])</code></td>
 <td>PROC FREQ; EXACT EQOR;</td>
 <td></td>
 </tr>
 <tr>
 <td><strong>gail_simon</strong><br>Is a treatment better in some strata and worse in others?</td>
-<td><code>ts.stat.gail_simon([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td><code>ts.stat.gail_simon([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])</code></td>
 <td>PROC FREQ; TABLES s<em>g</em>r / GAILSIMON;</td>
 <td></td>
 </tr>
 <tr>
 <td><strong>mantel_fleiss</strong><br>Are there enough subjects for the CMH test?</td>
-<td><code>ts.stat.mantel_fleiss([[16, 5], [12, 7]], out_of=[[27, 25], [28, 26]])</code></td>
+<td><code>ts.stat.mantel_fleiss([[16, 5], [12, 7]], denominator=[[27, 25], [28, 26]])</code></td>
 <td>PROC FREQ; TABLES s<em>g</em>r / CMH(MANTELFLEISS);</td>
 <td></td>
 </tr>
@@ -15806,13 +15806,13 @@ documentation of each function says which option gives the same result.</p>
 </tr>
 <tr>
 <td><strong>Rate difference</strong><br>What is the difference between two rates per 100 patient-years?</td>
-<td><code>.add_comparison("rate difference (ci)", to="Placebo")</code><br><code>ts.stat.rate_difference([28, 12], [310, 295])</code></td>
+<td><code>.add_comparison("rate difference (ci)", reference="Placebo")</code><br><code>ts.stat.rate_difference([28, 12], [310, 295])</code></td>
 <td>PROC STDRATE, STAT=RATE EFFECT=DIFF</td>
 <td>ratesci::scoreci(distrib = 'poi', skew = FALSE)</td>
 </tr>
 <tr>
 <td><strong>Rate ratio</strong><br>What is the ratio of two rates?</td>
-<td><code>.add_comparison("rate ratio (ci)", to="Placebo")</code><br><code>ts.stat.rate_ratio([28, 12], [310, 295])</code></td>
+<td><code>.add_comparison("rate ratio (ci)", reference="Placebo")</code><br><code>ts.stat.rate_ratio([28, 12], [310, 295])</code></td>
 <td>PROC STDRATE, STAT=RATE EFFECT=RATIO</td>
 <td>poisson.test(c(28, 12), c(310, 295))</td>
 </tr>
@@ -15845,7 +15845,7 @@ documentation of each function says which option gives the same result.</p>
 <tbody>
 <tr>
 <td><strong>Kaplan-Meier curve</strong><br>What percentage of the subjects is event-free at each time?</td>
-<td><code>.add_survival(time="months", time_unit="months", event={"died": 1}, at=[6, 12])</code><br><code>ts.stat.kaplan_meier(time, event).at([6, 12])</code></td>
+<td><code>.add_survival(time="months", time_unit="months", event={"died": 1}, times=[6, 12])</code><br><code>ts.stat.kaplan_meier(time, event).at([6, 12])</code></td>
 <td>PROC LIFETEST TIMELIST=</td>
 <td>survival::survfit(conf.type = 'log-log')</td>
 </tr>
@@ -15881,7 +15881,7 @@ documentation of each function says which option gives the same result.</p>
 </tr>
 <tr>
 <td><strong>Hazard ratio</strong><br>What is the ratio of the hazards in two groups?</td>
-<td><code>.add_comparison("hazard ratio (ci)", to="Placebo")</code><br><code>ts.stat.hazard_ratio(time, event, treated)</code></td>
+<td><code>.add_comparison("hazard ratio (ci)", reference="Placebo")</code><br><code>ts.stat.hazard_ratio(time, event, treated)</code></td>
 <td>PROC PHREG TIES=EFRON</td>
 <td>survival::coxph()</td>
 </tr>
@@ -15893,13 +15893,13 @@ documentation of each function says which option gives the same result.</p>
 </tr>
 <tr>
 <td><strong>Difference of survival at a time</strong><br>How do the event-free percentages of two groups differ at a given time?</td>
-<td><code>.add_comparison("difference at 12 (ci)", to="Placebo")</code><br><code>ts.stat.survival_difference(time, event, treated, at=365)</code></td>
+<td><code>.add_comparison("difference at 12 (ci)", reference="Placebo")</code><br><code>ts.stat.survival_difference(time, event, treated, at=365)</code></td>
 <td></td>
 <td>summary(survival::survfit(), times = 365)</td>
 </tr>
 <tr>
 <td><strong>Difference of median times</strong><br>How do the median times of two groups differ, or their quartiles?</td>
-<td><code>.add_comparison("median difference (ci)", to="Placebo")</code><br><code>ts.stat.survival_quantile_difference(time, event, treated, p=0.5)</code></td>
+<td><code>.add_comparison("median difference (ci)", reference="Placebo")</code><br><code>ts.stat.survival_quantile_difference(time, event, treated, p=0.5)</code></td>
 <td></td>
 <td></td>
 </tr>
@@ -15989,13 +15989,13 @@ documentation of each function says which option gives the same result.</p>
 <tbody>
 <tr>
 <td><strong>Adjusted p-values</strong><br>What are the p-values after adjustment for multiple testing?</td>
-<td><code>.add_comparison("p-value", to="Placebo", correct_for="holm")</code><br><code>ts.stat.adjust_p([0.01, 0.03, 0.2], "holm")</code></td>
+<td><code>.add_comparison("p-value", reference="Placebo", p_adjust="holm")</code><br><code>ts.stat.p_adjust([0.01, 0.03, 0.2], "holm")</code></td>
 <td>PROC MULTTEST INPVALUES=</td>
 <td>p.adjust</td>
 </tr>
 <tr>
 <td><strong>Dunnett test</strong><br>Which doses differ from placebo?</td>
-<td><code>.add_comparison("p-value", to="Placebo", correct_for="dunnett")</code><br><code>ts.stat.dunnett(groups, "Placebo")</code></td>
+<td><code>.add_comparison("p-value", reference="Placebo", p_adjust="dunnett")</code><br><code>ts.stat.dunnett(groups, "Placebo")</code></td>
 <td>PROC GLM MEANS / DUNNETT</td>
 <td>multcomp::glht</td>
 </tr>
@@ -16363,7 +16363,7 @@ the output of SAS or R:</p>
 <span class="n">table</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">ts</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">lung</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">"patient"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
     <span class="o">.</span><span class="n">add_summary</span><span class="p">(</span><span class="s2">"age"</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="s2">"mean (sd)"</span><span class="p">)</span>
-    <span class="o">.</span><span class="n">add_comparison</span><span class="p">(</span><span class="s2">"difference (ci)"</span><span class="p">,</span> <span class="s2">"p-value"</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"Women"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_comparison</span><span class="p">(</span><span class="s2">"difference (ci)"</span><span class="p">,</span> <span class="s2">"p-value"</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="s2">"Women"</span><span class="p">)</span>
 <span class="p">)</span>
 <span class="n">table</span><span class="o">.</span><span class="n">numbers</span><span class="p">[[</span><span class="s2">"row"</span><span class="p">,</span> <span class="s2">"group"</span><span class="p">,</span> <span class="s2">"versus"</span><span class="p">,</span> <span class="s2">"statistic"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">,</span> <span class="s2">"method"</span><span class="p">]]</span>
 </code></pre></div>
@@ -16378,7 +16378,7 @@ the output of SAS or R:</p>
 <tbody>
 <tr>
 <td><code>page</code>, <code>within</code></td>
-<td>The page and the section</td>
+<td>The page and the row group</td>
 </tr>
 <tr>
 <td><code>kind</code></td>
@@ -16405,7 +16405,7 @@ the output of SAS or R:</p>
 <td>The number without rounding, and as it is printed</td>
 </tr>
 <tr>
-<td><code>count</code>, <code>out_of</code></td>
+<td><code>count</code>, <code>denominator</code></td>
 <td>For a percent, the two numbers behind it</td>
 </tr>
 <tr>

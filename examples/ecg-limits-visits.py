@@ -2,7 +2,7 @@
 
 A subject counts if QTcF is above the limit and was not above it at baseline. 100% is the subjects who could
 have a new value: not above this limit at baseline, and with an ECG at the visit. So each row has its own copy
-of the data, and `percent_of` names the variable with the row. The layout follows the table on page 26 of the
+of the data, and `denominator_by` names the variable with the row. The layout follows the table on page 26 of the
 PHUSE paper WP-038 on studies of the QT interval. The data are simulated.
 """
 
@@ -32,8 +32,8 @@ safety = ts.subject_data(
 (
     safety.table(
         data,
-        sections="AVISIT",
-        percent_of="LIMIT",
+        row_groups="AVISIT",
+        denominator_by="LIMIT",
         levels={
             "AVISIT": ["Any visit", "Week 8", "Week 16", "Week 24"],
             "LIMIT": [*rows],
@@ -41,7 +41,7 @@ safety = ts.subject_data(
         labels={"AVISIT": "Visit", "LIMIT": "Limit"},
     )
     .add_count("LIMIT", where={"ABOVE": True}, stats="n/N (%)")
-    .add_comparison("p-value", to="Placebo", tests="fisher")
+    .add_comparison("p-value", reference="Placebo", tests="fisher")
     .add_footnote(
         "QTcF = QT interval corrected for heart rate by Fridericia's formula."
     )

@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../style.css?91db8013">
+      <link rel="stylesheet" href="../style.css?47ffaca7">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -15051,7 +15051,7 @@ decimals, so nobody can check a fifth one against it.</p>
 prints a difference of 0.0779, with the limits -0.0271 and 0.1830:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">tabsummary</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ts</span>
 
-<span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">risk_difference</span><span class="p">([</span><span class="mi">36</span><span class="p">,</span> <span class="mi">12</span><span class="p">],</span> <span class="n">out_of</span><span class="o">=</span><span class="p">[</span><span class="mi">154</span><span class="p">,</span> <span class="mi">77</span><span class="p">],</span> <span class="n">method</span><span class="o">=</span><span class="s2">"wald"</span><span class="p">)</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">stat</span><span class="o">.</span><span class="n">risk_difference</span><span class="p">([</span><span class="mi">36</span><span class="p">,</span> <span class="mi">12</span><span class="p">],</span> <span class="n">denominator</span><span class="o">=</span><span class="p">[</span><span class="mi">154</span><span class="p">,</span> <span class="mi">77</span><span class="p">],</span> <span class="n">method</span><span class="o">=</span><span class="s2">"wald"</span><span class="p">)</span>
 </code></pre></div>
 <pre class="says">Wald test
 ──────────────────────────────

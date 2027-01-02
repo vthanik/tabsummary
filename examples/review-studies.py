@@ -21,7 +21,7 @@ trials["ratio"] = [one.estimate for one in ratios]
 trials["low"] = [one.conf_low for one in ratios]
 trials["high"] = [one.conf_high for one in ratios]
 (
-    ts.table(columns=ts.STATS)
+    ts.table(stats_in_columns=True)
     .add_numbers(
         trials,
         rows="study",

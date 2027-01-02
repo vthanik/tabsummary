@@ -23,7 +23,7 @@ after = advs[advs["AVISITN"] > 1]
 highest = after.groupby(["USUBJID", "PARAMCD"], as_index=False)["AVAL"].max()
 
 (
-    safety.table(highest, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    safety.table(highest, denominator="with_record", count_stats="n/N (%)")
     .add_count(
         label="Highest systolic value (mmHg)",
         where={"PARAMCD": "SYSBP"},
@@ -56,7 +56,7 @@ highest = after.groupby(["USUBJID", "PARAMCD"], as_index=False)["AVAL"].max()
             "Diastolic below 60": {"PARAMCD": "DIABP", "AVAL": "<60"},
         },
     )
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_comparison("difference (ci)", reference="Placebo")
     .title("Table 14.3.5.21", "Blood pressure after baseline", "Safety population")
     .save(
         "vital-blood-pressure.pdf",

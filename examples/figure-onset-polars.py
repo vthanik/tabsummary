@@ -22,9 +22,9 @@ safety = ts.subject_data(
 
 figure = (
     safety.plot.survival(
-        time="DAYS", event={"EVENT": "Y"}, one_minus=True, time_unit="days"
+        time="DAYS", event={"EVENT": "Y"}, curve="events", time_unit="days"
     )
-    .intervals()
+    .error_bars()
     .axis_table("at risk", "events")
     .x_axis(label="Days since the first dose", ticks="every 28", limits=(0, 224))
     .y_axis(label="With pruritus (%)", limits=(0, 80))

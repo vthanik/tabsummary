@@ -5,7 +5,8 @@ describes 1,000 stays in an intensive care unit, with a column for the levels of
 missing values. All numbers are those of the article, which writes IQR for the two quartiles Q1 and Q3
 and pounds for the weight. The data have kilograms.
 
-`.level_labels(own_column=True)` puts the levels into their own column, and `.add_missing()` counts the missing values.
+`layout="tabular"` puts the levels and the statistics into a column of their own, and `.add_missing()` counts the
+missing values. The article prints the statistic behind the name of the variable: "Age (years), median [Q1,Q3]".
 """
 
 import pandas as pd
@@ -16,7 +17,7 @@ patients = pd.read_csv("data/intensive_care.csv")
 (
     ts.table(
         patients,
-        id=ts.ROW,
+        one_row_per_subject=True,
         labels={
             "Age": "Age (years)",
             "SysABP": "SysABP (mmHg)",
@@ -25,6 +26,7 @@ patients = pd.read_csv("data/intensive_care.csv")
             "ICU": "ICU type",
             "death": "In-hospital mortality",
         },
+        layout="tabular",
     )
     .add_count(rows="n", stats="n")
     .add_summary("Age", stats="{median:.0f} ({q1:.0f}-{q3:.0f})")
@@ -32,9 +34,8 @@ patients = pd.read_csv("data/intensive_care.csv")
     .add_count("ICU", "death")
     .add_missing("Is null")
     .precision(mean=".2f", sd=".2f")
-    .column_labels(row_labels="Variables")
-    .level_labels(own_column=True)
-    .column_labels({"level": "Level", "All subjects": "Overall"}, n=False)
+    .row_labels(header=["Variables", "Level or statistic"])
+    .column_headers({"All subjects": "Overall"}, n=False)
     .theme("journal")
     .title("Table 1", "Patients in intensive care")
     .add_footnote(

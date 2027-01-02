@@ -15,7 +15,7 @@ lung = pd.read_csv("data/lung.csv")
 (
     ts.table(
         lung,
-        id=ts.ROW,
+        one_row_per_subject=True,
         columns="sex",
         labels={"age": "Age (years)", "weight_loss": "Weight loss (pounds)"},
     )

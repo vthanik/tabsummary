@@ -25,7 +25,7 @@ order = {"Low": "LOW", "Normal": "NORMAL", "High": "HIGH"}
 (
     safety.table(
         every,
-        sections=["AVISIT", "BNRIND"],
+        row_groups=["AVISIT", "BNRIND"],
         levels={
             "AVISIT": "AVISITN",
             "BNRIND": order,

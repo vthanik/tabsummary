@@ -1,6 +1,6 @@
 """Fonts, colors and borders
 
-`theme` sets the font and `page` its size for the whole table. `column_labels` and `cells` change only the
+`theme` sets the font and `page` its size for the whole table. `column_headers` and `cells` change only the
 labels, rows or columns that you name. `borders` draws the dotted line below the first row.
 """
 
@@ -24,7 +24,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
     )
     .theme(tr.Theme().font("Arial"))
     .page(fontsize=10)
-    .column_labels(color="white", background="navy")
+    .column_headers(color="white", background="navy")
     .cells(rows="Any adverse event", bold=True)
     .cells(rows="Any serious adverse event", columns="Low Dose", color="firebrick")
     .cells(columns="Total", background="#F2F2F2")

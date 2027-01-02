@@ -15,9 +15,9 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(
         adlbhy,
-        sections="PARAM",
+        row_groups="PARAM",
         where={"PARAMCD": ["ALT", "AST", "BILI"]},
-        percent_of=ts.WITH_RECORD,
+        denominator="with_record",
         per_subject={"ATOXGR": "highest"},
         levels={
             "ATOXGR": {

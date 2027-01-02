@@ -23,10 +23,10 @@ safety = ts.subject_data(
 figure = safety.plot.hys_law(
     adlb,
     "AVAL",
-    test="PARAMCD",
+    parameter="PARAMCD",
     liver="ALT",
     bilirubin="BILI",
-    upper="ANRHI",
+    uln="ANRHI",
     time="ADY",
     where={"AVISITN": ">1"},
 )

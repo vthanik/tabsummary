@@ -34,7 +34,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A")
 (
     safety.listing(
         days,
-        sections=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
+        row_groups=[["USUBJID", "TRT01A"], ["AGE", "SEX", "RACE"]],
         columns=["ADY", *([f"{test}_VALUE", f"{test}_TIMES"] for test in tests)],
         labels={
             "USUBJID": "Patient",

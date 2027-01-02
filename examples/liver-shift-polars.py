@@ -37,9 +37,9 @@ safety = ts.subject_data(
     },
 )
 (
-    safety.table(columns="HIGHEST", percent_of=ts.ROW)
+    safety.table(columns="HIGHEST", denominator="row_total")
     .add_count("START", inside="TRT01A", stats="n/N (%)")
-    .column_labels({"Highest value after baseline": [*classes]}, n=False)
+    .column_headers({"Highest value after baseline": [*classes]}, n=False)
     .add_footnote({"ULN": "upper limit of normal"})
     .title("Table 14.3.4.28", "ALT: shift from baseline", "Safety population")
     .save("liver-shift.pdf", "liver-shift.docx", "liver-shift.rtf", "liver-shift.xlsx")

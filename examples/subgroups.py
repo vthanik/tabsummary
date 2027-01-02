@@ -24,8 +24,8 @@ efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"}
         },
     )
     .add_survival(time="AVAL", time_unit="months", event={"CNSR": 0}, stats="events/n")
-    .add_comparison("hazard ratio (ci)", "interaction p-value", to="Chemotherapy")
-    .column_labels(row_labels="Subgroup")
+    .add_comparison("hazard ratio (ci)", "interaction p-value", reference="Chemotherapy")
+    .row_labels(header="Subgroup")
     .title("Table 14.2.3", "Overall survival by subgroup", "Full analysis set")
     .save("subgroups.pdf", "subgroups.docx", "subgroups.rtf", "subgroups.xlsx")
 )

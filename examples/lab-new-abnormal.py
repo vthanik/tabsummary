@@ -34,13 +34,13 @@ safety = ts.subject_data(
 (
     safety.table(
         pd.concat([high, low]),
-        sections=["LBCAT", "PARAM"],
-        percent_of="SHIFT",
+        row_groups=["LBCAT", "PARAM"],
+        denominator_by="SHIFT",
         levels={"SHIFT": ["Low or normal, later high", "Normal or high, later low"]},
         labels={"LBCAT": "Group of tests", "PARAM": "Test", "SHIFT": "Shift"},
     )
     .add_count("SHIFT", where={"BECAME": True}, stats="n/N (%)")
-    .add_comparison("difference (ci)", to="Placebo")
+    .add_comparison("difference (ci)", reference="Placebo")
     .page_breaks(keep_together="PARAM")
     .title(
         "Table 14.3.4.24",

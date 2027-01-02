@@ -1,7 +1,7 @@
 """Vital signs with labels in separate columns
 
 Test, visit and statistic have their own columns on the left, and each label is printed once.
-`.section_labels(own_column=True)` does this for the tests and the visits.
+`layout="tabular"` does this for the tests and the visits.
 """
 
 import pandas as pd
@@ -14,13 +14,13 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(
         advs,
-        sections=["PARAM", "AVISIT"],
+        row_groups=["PARAM", "AVISIT"],
         where={"PARAMCD": ["SYSBP", "DIABP"]},
         labels={"PARAM": "Parameter", "AVISIT": "Visit"},
+        layout="tabular",
     )
     .add_summary("AVAL", stats=["n", "mean (sd)", "median", "min, max"])
-    .section_labels(own_column=True)
-    .column_labels(row_labels="Statistic")
+    .row_labels(header="Statistic")
     .page_breaks(keep_together="AVISIT")
     .title("Table 14.3.5.4", "Vital signs by visit", "Safety population")
     .save(

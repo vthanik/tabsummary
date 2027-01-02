@@ -13,7 +13,7 @@ liver = pd.read_csv("data/liver.csv")
 (
     ts.table(
         liver,
-        id=ts.ROW,
+        one_row_per_subject=True,
         columns="treatment",
         summary_stats="mean (sd)",
         levels={"treatment": ["Placebo", "Drug"]},
@@ -29,7 +29,7 @@ liver = pd.read_csv("data/liver.csv")
     .add_count("sex", "stage")
     .add_summary("albumin", "bilirubin")
     .precision(sd="data+1")
-    .add_comparison("standardized difference", to="Placebo")
+    .add_comparison("standardized difference", reference="Placebo")
     .theme("journal")
     .title("Table 2", "Baseline characteristics in the liver trial")
     .save(

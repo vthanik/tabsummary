@@ -30,10 +30,10 @@ table["SUBJECT"] = table["USUBJID"] + ", " + table["AGE"].astype(str) + table["S
 (
     tr.Report(
         table[["TRT01A", "SUBJECT", "AVISIT", "AVAL", "CHG", "FLAG"]],
-        sections=["TRT01A", "SUBJECT"],
+        row_groups=["TRT01A", "SUBJECT"],
+        layout="tabular",
     )
-    .section_labels(own_column=True)
-    .column_labels(
+    .column_headers(
         {
             "TRT01A": "Treatment",
             "SUBJECT": "Subject, age, sex",

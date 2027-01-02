@@ -22,14 +22,14 @@ figure = safety.plot.profile(
             "where": {"PARAMCD": "ALT"},
             "value": "AVAL",
             "day": "ADY",
-            "high": "ANRHI",
+            "uln": "ANRHI",
         },
         "Bilirubin (umol/L)": {
             "data": adlb,
             "where": {"PARAMCD": "BILI"},
             "value": "AVAL",
             "day": "ADY",
-            "high": "ANRHI",
+            "uln": "ANRHI",
         },
         "Adverse events": {
             "data": adae,

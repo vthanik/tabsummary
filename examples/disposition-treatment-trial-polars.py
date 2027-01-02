@@ -19,10 +19,10 @@ safety = ts.subject_data(
         {
             "Treatment": safety.table(treatment)
             .add_count(rows="Discontinued the treatment")
-            .add_count("REASON", sort=ts.FREQUENCY),
+            .add_count("REASON", sort="frequency"),
             "Trial": safety.table(left)
             .add_count(rows="Discontinued the trial")
-            .add_count("REASON", sort=ts.FREQUENCY),
+            .add_count("REASON", sort="frequency"),
         }
     )
     .title(

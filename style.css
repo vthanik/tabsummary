@@ -19,6 +19,7 @@
 .md-typeset :is(ol, ul) li { margin-bottom: 0; }
 .md-typeset :is(ol, ul) li > p { margin-block: .3em; }
 .md-typeset__table code { text-wrap: nowrap; }
+@media (max-width: 45em) { .md-typeset__table :is(td, td code) { text-wrap: wrap; overflow-wrap: break-word; } }
 /* In a program each sign must look as you type it: no ">=" that is drawn as one sign. */
 .md-typeset :is(code, pre, kbd, .says) { font-variant-ligatures: none; }
 .md-typeset :is(p, li, td, th, dd, dt) code { font-size: .92em; }

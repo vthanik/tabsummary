@@ -3,7 +3,7 @@
 Each point is one patient. A star is a patient whose ALT was not above the normal range at baseline and was
 above it later. The panels have the same scale. Lines for the limits are left out, because the limits differ
 between the patients. The layout follows Figure 6.3 of the PHUSE paper WP-068 on laboratory values. For its
-Figure 6.4, the lowest values, write `take="lowest"`.
+Figure 6.4, the lowest values, write `per_subject="lowest"`.
 """
 
 import pandas as pd
@@ -23,7 +23,7 @@ figure = (
         "AVAL",
         baseline="BASE",
         where={"PARAMCD": "ALT", "AVISITN": ">1"},
-        high="ANRHI",
+        uln="ANRHI",
         panels="TRT01A",
         labels={"AVAL": "ALT (U/L)"},
     )
@@ -35,7 +35,7 @@ figure = (
 # The numbers behind the figure have one row for each patient
 points = figure.numbers
 became = points[
-    (points["baseline"] <= points["high"]) & (points["later"] > points["high"])
+    (points["baseline"] <= points["uln"]) & (points["later"] > points["uln"])
 ]
 for arm in arms:
     figure = figure.add_points(

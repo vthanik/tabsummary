@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../style.css?91db8013">
+      <link rel="stylesheet" href="../style.css?47ffaca7">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -14589,6 +14589,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Words of the package">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#who-a-row-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Who a row is
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -14782,15 +14799,15 @@ its parameters and with examples that you can copy.</p>
 <li><a href="table/look.html">Titles, borders and files</a><ul>
 <li><a href="table/look.html#title"><code>title</code></a></li>
 <li><a href="table/look.html#add_footnote"><code>add_footnote</code></a></li>
-<li><a href="table/look.html#column_labels"><code>column_labels</code></a></li>
+<li><a href="table/look.html#column_headers"><code>column_headers</code></a></li>
 <li><a href="table/look.html#row_labels"><code>row_labels</code></a></li>
-<li><a href="table/look.html#level_labels"><code>level_labels</code></a></li>
-<li><a href="table/look.html#section_labels"><code>section_labels</code></a></li>
+<li><a href="table/look.html#row_groups"><code>row_groups</code></a></li>
 <li><a href="table/look.html#stat_labels"><code>stat_labels</code></a></li>
 <li><a href="table/look.html#cells"><code>cells</code></a></li>
 <li><a href="table/look.html#borders"><code>borders</code></a></li>
 <li><a href="table/look.html#blank_lines"><code>blank_lines</code></a></li>
-<li><a href="table/look.html#texts"><code>texts</code></a></li>
+<li><a href="table/look.html#replace_text"><code>replace_text</code></a></li>
+<li><a href="table/look.html#formats"><code>formats</code></a></li>
 <li><a href="table/look.html#no_data"><code>no_data</code></a></li>
 <li><a href="table/look.html#theme"><code>theme</code></a></li>
 <li><a href="table/look.html#page"><code>page</code></a></li>
@@ -14855,7 +14872,7 @@ end you save the table:</p>
 </tr>
 <tr>
 <td>A column with the number that is 100%</td>
-<td><code>safety.table(adlb, where={"PARAMCD": "ALT", "AVISIT": "Week 24"}, columns="ANRIND", percent_of="BNRIND").add_count("BNRIND").add_denominator()</code></td>
+<td><code>safety.table(adlb, where={"PARAMCD": "ALT", "AVISIT": "Week 24"}, columns="ANRIND", denominator_by="BNRIND").add_count("BNRIND").add_denominator()</code></td>
 </tr>
 <tr>
 <td>Overview of all variables of a data frame</td>
@@ -14895,19 +14912,19 @@ end you save the table:</p>
 </tr>
 <tr>
 <td>Laboratory values and their change from baseline</td>
-<td><code>safety.table(adlb, sections=["PARAM", "AVISIT"]).add_summary("AVAL", "CHG")</code></td>
+<td><code>safety.table(adlb, row_groups=["PARAM", "AVISIT"]).add_summary("AVAL", "CHG")</code></td>
 </tr>
 <tr>
 <td>Laboratory shift table</td>
-<td><code>safety.table(adlb, where={"AVISIT": "Week 24"}, sections="PARAM", columns=["TRT01A", "ANRIND"]).add_count("BNRIND")</code></td>
+<td><code>safety.table(adlb, where={"AVISIT": "Week 24"}, row_groups="PARAM", columns=["TRT01A", "ANRIND"]).add_count("BNRIND")</code></td>
 </tr>
 <tr>
 <td>Difference and p-value</td>
-<td><code>safety.table().add_summary("AGE").add_comparison("difference (ci)", "p-value", to="Placebo")</code></td>
+<td><code>safety.table().add_summary("AGE").add_comparison("difference (ci)", "p-value", reference="Placebo")</code></td>
 </tr>
 <tr>
 <td>Time to an event with the hazard ratio</td>
-<td><code>safety.table(adtte).add_survival(time="AVAL", time_unit="days", event={"CNSR": 0}).add_comparison("hazard ratio (ci)", to="Placebo")</code></td>
+<td><code>safety.table(adtte).add_survival(time="AVAL", time_unit="days", event={"CNSR": 0}).add_comparison("hazard ratio (ci)", reference="Placebo")</code></td>
 </tr>
 <tr>
 <td>Subgroup analysis</td>
@@ -14921,8 +14938,7 @@ end you save the table:</p>
 </table>
 </div>
 <h2 id="words-of-the-package">Words of the package<a class="headerlink" href="#words-of-the-package" title="Permanent link">&para;</a></h2>
-<p>Everything in quotation marks is yours: the name of a variable, a value or a text. A word of the package that stands
-where a variable can stand begins with <code>ts.</code>:</p>
+<p>Everything in quotation marks is a text. Some of these texts are words of the package, and each belongs to one parameter:</p>
 <table>
 <thead>
 <tr>
@@ -14933,73 +14949,101 @@ where a variable can stand begins with <code>ts.</code>:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>ts.STATS</code></td>
-<td><code>columns=</code></td>
-<td>Each statistic has its own column</td>
+<td><code>"column_n"</code></td>
+<td><code>denominator=</code></td>
+<td>100% is the N below the treatment, the default</td>
 </tr>
 <tr>
-<td><code>ts.VARIABLES</code></td>
-<td><code>columns=</code></td>
-<td>Each variable of <code>add_summary</code> has its own column</td>
+<td><code>"with_value"</code></td>
+<td><code>denominator=</code></td>
+<td>100% is the subjects whose value is not missing</td>
 </tr>
 <tr>
-<td><code>ts.FREQUENCY</code></td>
+<td><code>"with_record"</code></td>
+<td><code>denominator=</code></td>
+<td>100% is the subjects with a record there, for example at a visit</td>
+</tr>
+<tr>
+<td><code>"row_total"</code></td>
+<td><code>denominator=</code></td>
+<td>100% is the total of the printed row</td>
+</tr>
+<tr>
+<td><code>"frequency"</code></td>
 <td><code>sort=</code></td>
-<td>The most frequent first</td>
+<td>Most subjects first</td>
 </tr>
 <tr>
-<td><code>ts.EVENTS</code></td>
+<td><code>"events"</code></td>
 <td><code>sort=</code></td>
-<td>The most events first, also several of one subject</td>
+<td>Most events first, also several of one subject</td>
 </tr>
 <tr>
-<td><code>ts.ALPHABET</code></td>
+<td><code>"alphabetical"</code></td>
 <td><code>sort=</code></td>
 <td>From A to Z, or in a figure by the id of the subjects</td>
 </tr>
 <tr>
-<td><code>ts.START</code></td>
+<td><code>"start"</code></td>
 <td><code>sort=</code> of <code>timeline</code></td>
 <td>The earliest first, the default</td>
 </tr>
 <tr>
-<td><code>ts.ROW</code></td>
-<td><code>id=</code></td>
-<td>The data have no id, each row is one subject</td>
+<td><code>"compact"</code></td>
+<td><code>layout=</code></td>
+<td>The names at the left share one column, the default</td>
 </tr>
 <tr>
-<td><code>ts.ROW</code></td>
-<td><code>percent_of=</code></td>
-<td>100% is the total of the printed row</td>
-</tr>
-<tr>
-<td><code>ts.N</code></td>
-<td><code>percent_of=</code></td>
-<td>100% is the N below the treatment, the default</td>
-</tr>
-<tr>
-<td><code>ts.NON_MISSING</code></td>
-<td><code>percent_of=</code></td>
-<td>100% is the subjects whose value is not missing</td>
-</tr>
-<tr>
-<td><code>ts.WITH_RECORD</code></td>
-<td><code>percent_of=</code></td>
-<td>100% is the subjects with a record there, for example at a visit</td>
+<td><code>"tabular"</code></td>
+<td><code>layout=</code></td>
+<td>Each level of the names has a column of its own</td>
 </tr>
 </tbody>
 </table>
-<p><code>ts.FREQUENCY</code> counts subjects, <code>ts.EVENTS</code> counts all events. Only if the cells of a table show nothing but events,
-<code>ts.FREQUENCY</code> counts these events.</p>
-<p>There are two ways to write them. The examples use the first:</p>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">tabsummary</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ts</span>
-
-<span class="n">safety</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">adae</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"TRT01A"</span><span class="p">,</span> <span class="n">ts</span><span class="o">.</span><span class="n">STATS</span><span class="p">])</span><span class="o">.</span><span class="n">add_count</span><span class="p">(</span><span class="s2">"AEDECOD"</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="n">ts</span><span class="o">.</span><span class="n">FREQUENCY</span><span class="p">)</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tabsummary</span><span class="w"> </span><span class="kn">import</span> <span class="n">FREQUENCY</span><span class="p">,</span> <span class="n">STATS</span>
-
-<span class="n">safety</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">adae</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"TRT01A"</span><span class="p">,</span> <span class="n">STATS</span><span class="p">])</span><span class="o">.</span><span class="n">add_count</span><span class="p">(</span><span class="s2">"AEDECOD"</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="n">FREQUENCY</span><span class="p">)</span>
-</code></pre></div>
+<p>Your own names never stand there. A variable is the 100% with <code>denominator_by=</code>, and a treatment or a variable sets the
+order with <code>sort_by=</code>. So a variable called <code>events</code> is no problem:</p>
+<table>
+<thead>
+<tr>
+<th>A word of the package</th>
+<th>A name of yours</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>denominator="with_value"</code></td>
+<td><code>denominator_by="BNRIND"</code></td>
+</tr>
+<tr>
+<td><code>sort="frequency"</code></td>
+<td><code>sort_by="Placebo"</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both together stop with a message. If the cells of a table show nothing but events, <code>"frequency"</code> counts these events.</p>
+<h3 id="who-a-row-is">Who a row is<a class="headerlink" href="#who-a-row-is" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>You write</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id="USUBJID"</code></td>
+<td>This variable identifies the subject. A subject counts once in each cell</td>
+</tr>
+<tr>
+<td><code>one_row_per_subject=True</code></td>
+<td>No variable says who, and each row is another person</td>
+</tr>
+<tr>
+<td><code>count_rows=True</code></td>
+<td>The rows are counted, such as events, and not persons</td>
+</tr>
+</tbody>
+</table>
 <h2 id="python-syntax-in-the-examples">Python syntax in the examples<a class="headerlink" href="#python-syntax-in-the-examples" title="Permanent link">&para;</a></h2>
 <p>If you are new to Python, this is all the syntax that the examples use:</p>
 <table>

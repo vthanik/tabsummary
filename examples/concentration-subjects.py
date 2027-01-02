@@ -31,9 +31,9 @@ values = (
 )
 hours = [name for name in values.columns if name not in ("TRT01A", "USUBJID")]
 listing = (
-    tr.Report(values, row_labels="USUBJID", sections="TRT01A")
-    .column_labels(row_labels="Subject")
-    .column_labels({"Hours after the dose": {hour: hour for hour in hours}})
+    tr.Report(values, row_labels="USUBJID", row_groups="TRT01A")
+    .row_labels(header="Subject")
+    .column_headers({"Hours after the dose": {hour: hour for hour in hours}})
     .add_footnote(
         "Sample taken 25 minutes late", rows={"USUBJID": "01-701-1111"}, columns="4"
     )
@@ -57,7 +57,7 @@ statistics = (
     treated.table(
         some[~vomited],
         columns="HOUR",
-        sections="TRT01A",
+        row_groups="TRT01A",
         labels={"TRT01A": "Treatment", "HOUR": "Hours after the dose", "AVAL": ""},
     )
     .add_summary("AVAL", stats=["n", "mean", "sd", "median", "min", "max"])

@@ -1,6 +1,6 @@
 """Vital signs, change beside the value
 
-With `ts.VARIABLES` in `columns`, the value and the change stand side by side in each treatment. One decimal place
+With `variables_in_columns=True`, the value and the change stand side by side in each treatment. One decimal place
 keeps the six columns on one page.
 """
 
@@ -14,8 +14,9 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(
         advs,
-        columns=["TRT01A", ts.VARIABLES],
-        sections=["PARAM", "AVISIT"],
+        columns="TRT01A",
+        variables_in_columns=True,
+        row_groups=["PARAM", "AVISIT"],
         labels={
             "AVAL": "Value",
             "CHG": "Change",
@@ -23,7 +24,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
     )
     .add_summary("AVAL", "CHG", stats="mean (sd)")
     .precision(mean=".1f", sd=".1f")
-    .column_labels(row_labels="Visit")
+    .row_labels(header="Visit")
     .title(
         "Table 14.3.5.2",
         "Vital signs: value and change from baseline",

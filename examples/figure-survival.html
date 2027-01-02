@@ -63,7 +63,7 @@
       
     
     
-      <link rel="stylesheet" href="../style.css?91db8013">
+      <link rel="stylesheet" href="../style.css?47ffaca7">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -14814,7 +14814,7 @@ are the same as in a table with <code>.add_survival()</code>.</p>
         <span class="n">event</span><span class="o">=</span><span class="p">{</span><span class="s2">"CNSR"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
         <span class="n">where</span><span class="o">=</span><span class="p">{</span><span class="s2">"PARAMCD"</span><span class="p">:</span> <span class="s2">"OS"</span><span class="p">},</span>
     <span class="p">)</span>
-    <span class="o">.</span><span class="n">add_comparison</span><span class="p">(</span><span class="s2">"hazard ratio (ci)"</span><span class="p">,</span> <span class="s2">"p-value"</span><span class="p">,</span> <span class="n">to</span><span class="o">=</span><span class="s2">"Chemotherapy"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">add_comparison</span><span class="p">(</span><span class="s2">"hazard ratio (ci)"</span><span class="p">,</span> <span class="s2">"p-value"</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="s2">"Chemotherapy"</span><span class="p">)</span>
     <span class="o">.</span><span class="n">x_axis</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">"Months"</span><span class="p">,</span> <span class="n">ticks</span><span class="o">=</span><span class="s2">"every 6"</span><span class="p">)</span>
     <span class="o">.</span><span class="n">y_axis</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">"Alive (%)"</span><span class="p">)</span>
 <span class="p">)</span>
