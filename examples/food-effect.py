@@ -10,26 +10,36 @@ import pandas as pd
 import tabsummary as ts
 
 pk = pd.read_csv("data/pk_food.csv")
-# the same model for AUC and Cmax
+# the same model after both meals
 model = {
     "value": ["AUC", "CMAX"],
     "predictors": ["SUBJECT", "STATE"],
-    "classes": ["SUBJECT", "STATE"],
     "reference": {"STATE": "Fasted"},
     "show": ["STATE"],
     "log": True,
     "stats": ["n", "mean (90% ci)", "estimate (90% ci)", "p-value"],
 }
+table = ts.table(
+    pk,
+    id="SUBJECT",
+    labels={
+        "SUBJECT": "Subject",
+        "STATE": "State",
+        "AUC": "AUC (h*ng/mL)",
+        "CMAX": "Cmax (ng/mL)",
+    },
+)
 (
-    ts.table(
-        pk,
-        id="SUBJECT",
-        labels={"SUBJECT": "Subject", "AUC": "AUC (h*ng/mL)", "CMAX": "Cmax (ng/mL)"},
+    ts.concat(
+        {
+            "Standard meal": table.add_model(
+                "linear", where={"MEAL": "Standard"}, **model
+            ),
+            "High-fat meal": table.add_model(
+                "linear", where={"MEAL": "High-fat"}, **model
+            ),
+        }
     )
-    .add_part("Standard meal", where={"MEAL": "Standard"})
-    .add_model("linear", **model)
-    .add_part("High-fat meal", where={"MEAL": "High-fat"})
-    .add_model("linear", **model)
     .title(
         "Table 14.4.6", "Effect of food on the exposure", "Pharmacokinetic population"
     )

@@ -17,8 +17,8 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         where={"TRTEMFL": "Y"},
         labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     )
-    .add_count(label="Any adverse event")
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort="frequency")
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort=ts.FREQUENCY)
     .page_header(left="Study ABC-123", center="Draft", right="Page {page} of {pages}")
     .page_footer(left="Program: page-header.py", right="Data of 15 Jan 2026")
     .title("Table 14.3.1.10", "Frequent adverse events", "Safety population")

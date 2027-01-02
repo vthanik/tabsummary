@@ -13,9 +13,14 @@ adsl = pd.read_csv("data/adsl.csv")
 adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
-    safety.table(adae, where={"TRTEMFL": "Y"}, labels={"AEDECOD": "Preferred term"})
-    .add_count(label="Any adverse event", stats="n (%) [events]")
-    .add_count("AEDECOD", stats="n (%) [events]", at_least="8%", sort="frequency")
+    safety.table(
+        adae,
+        where={"TRTEMFL": "Y"},
+        labels={"AEDECOD": "Preferred term"},
+        count_stats="n (%) [events]",
+    )
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", at_least="8%", sort=ts.FREQUENCY)
     .title("Table 14.3.1.3", "Adverse events: patients and events", "Safety population")
     .save(
         "adverse-events-subjects-events.pdf",

@@ -37,8 +37,8 @@ for number, dose in enumerate(["Dose 1", "Dose 2"], 28):
             labels={"REACTION": "Reaction", "DAY": "Day"},
         )
         .add_count("DAY")
-        .add_count(label="All 7 days", where={"ALLDAYS": True})
-        .section_headings("column")
+        .add_count(rows="All 7 days", where={"ALLDAYS": True})
+        .section_labels(own_column=True)
         .page_breaks(keep_together="REACTION")
         .title(
             f"Table 14.3.1.{number}",

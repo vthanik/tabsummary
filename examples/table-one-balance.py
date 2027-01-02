@@ -13,8 +13,9 @@ liver = pd.read_csv("data/liver.csv")
 (
     ts.table(
         liver,
-        id="row",
+        id=ts.ROW,
         columns="treatment",
+        summary_stats="mean (sd)",
         levels={"treatment": ["Placebo", "Drug"]},
         labels={
             "age": "Age (years)",
@@ -24,11 +25,12 @@ liver = pd.read_csv("data/liver.csv")
             "bilirubin": "Bilirubin (mg/dL)",
         },
     )
-    .add_summary("age", stats="mean (sd)")
+    .add_summary("age")
     .add_count("sex", "stage")
-    .add_summary("albumin", "bilirubin", stats="mean (sd)")
+    .add_summary("albumin", "bilirubin")
     .precision(sd="data+1")
     .add_comparison("standardized difference", to="Placebo")
+    .theme("journal")
     .title("Table 2", "Baseline characteristics in the liver trial")
     .save(
         "table-one-balance.pdf",

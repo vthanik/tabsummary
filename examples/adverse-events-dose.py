@@ -17,26 +17,23 @@ vaccinated = ts.subject_data(
     adsl, id="USUBJID", by="TRT01A", levels={"TRT01A": ["Vaccine", "Placebo"]}
 )
 events = {
-    "rows": {
-        "Any adverse event": {"ANY": "Y"},
-        "Administration site event": {"SITEFL": "Y"},
-        "Systemic event": {"SYSTFL": "Y"},
-    },
-    "stats": ["n (%)", "exact ci"],
+    "Any adverse event": {"ANY": "Y"},
+    "Administration site event": {"SITEFL": "Y"},
+    "Systemic event": {"SYSTFL": "Y"},
 }
 (
     vaccinated.table(
         doses,
-        columns=["TRT01A", "statistics"],
+        columns=["TRT01A", ts.STATS],
         sections="DOSE",
         total=True,
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
+        labels={"DOSE": "Dose"},
+        count_stats=["n/N (%)", "exact ci"],
     )
-    .add_count(**events)
-    .add_part("Per subject", sections=[])
-    .add_count(**events)
-    .add_part("Per dose", id="DOSEID", sections=[])
-    .add_count(**events)
+    .add_count(rows=events)
+    .add_count(label="Per subject", rows=events, sections=[])
+    .add_count(label="Per dose", rows=events, id="DOSEID", sections=[])
     .title(
         "Table 14.3.1.13",
         "Adverse events within 7 days after each dose",

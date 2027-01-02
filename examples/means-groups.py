@@ -12,7 +12,7 @@ penguins = pd.read_csv("data/penguins.csv")
 (
     ts.table(
         penguins,
-        id="row",
+        id=ts.ROW,
         columns="species",
         labels={
             "bill_length": "Bill length (mm)",
@@ -26,6 +26,7 @@ penguins = pd.read_csv("data/penguins.csv")
     )
     .precision(sd="data+1")
     .add_comparison("p-value", tests="anova")
+    .theme("journal")
     .title("Table 4", "Body measurements of three penguin species")
     .save(
         "means-groups.pdf", "means-groups.docx", "means-groups.rtf", "means-groups.xlsx"

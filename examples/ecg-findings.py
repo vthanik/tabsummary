@@ -18,7 +18,7 @@ visits = ["Baseline", "Week 24", "Worst on treatment"]
         adegint,
         sections="AVISIT",
         where={"AVISIT": visits},
-        percent_of="non-missing",
+        percent_of=ts.NON_MISSING,
         levels={
             "AVISIT": visits,
             "AVALC": [
@@ -33,6 +33,7 @@ visits = ["Baseline", "Week 24", "Worst on treatment"]
             "AVALC": "Finding",
             "CHGCAT": "Change from baseline",
         },
+        count_stats="n/N (%)",
     )
     .add_count("AVALC", "CHGCAT")
     .add_footnote("Worst on treatment = the most severe finding after baseline.")

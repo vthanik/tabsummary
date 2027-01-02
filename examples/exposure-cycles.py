@@ -19,7 +19,6 @@ given = adex.groupby("USUBJID", as_index=False).agg(
 given["PER_CYCLE"] = given["DOSE"] / given["CYCLES"]
 given["INTENSITY"] = 100 * given["DOSE"] / given["PLANNED"]
 safety = ts.subject_data(adsl.merge(given), id="USUBJID", by="TRT01P")
-stats = ["n", "mean (sd)", "median", "min, max"]
 (
     safety.table(
         total=True,
@@ -37,11 +36,12 @@ stats = ["n", "mean (sd)", "median", "min, max"]
             "PER_CYCLE": "Dose for each cycle (mg)",
             "INTENSITY": "Relative dose intensity (%)",
         },
+        summary_stats=["n", "mean (sd)", "median", "min, max"],
     )
-    .add_summary("CYCLES", stats=stats)
-    .add_count("CYCLES", label="Cycles given, class")
-    .add_summary("DOSE", "PER_CYCLE", "INTENSITY", stats=stats)
-    .add_count("INTENSITY", label="Relative dose intensity, class")
+    .add_summary("CYCLES")
+    .add_count("CYCLES")
+    .add_summary("DOSE", "PER_CYCLE", "INTENSITY")
+    .add_count("INTENSITY")
     .precision(".0f", rows="Total dose (mg)")
     .precision(".1f", rows="Dose for each cycle (mg)")
     .precision(".1f", rows="Relative dose intensity (%)")

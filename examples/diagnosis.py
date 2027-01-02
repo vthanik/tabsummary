@@ -38,6 +38,7 @@ numbers = pd.DataFrame(rows, columns=["test", "measure", "percent", "low", "high
         stats="{percent:.0f} ({low:.0f}, {high:.0f})",
     )
     .add_footnote("Cirrhosis = histologic stage 4. 95% CI: Wilson interval.")
+    .theme("journal")
     .title("Table 16", "Diagnostic accuracy of blood values for cirrhosis, % (95% CI)")
     .save("diagnosis.pdf", "diagnosis.docx", "diagnosis.rtf", "diagnosis.xlsx")
 )

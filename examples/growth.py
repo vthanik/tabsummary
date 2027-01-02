@@ -19,6 +19,7 @@ chicks = pd.read_csv("data/chicks.csv")
         labels={"day": "Day", "weight": "Weight (g)"},
     )
     .add_summary("weight", stats=["n", "mean (sd)"])
+    .theme("journal")
     .title("Table 8", "Body weight of chicks by diet")
     .save("growth.pdf", "growth.docx", "growth.rtf", "growth.xlsx")
 )

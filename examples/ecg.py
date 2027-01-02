@@ -18,8 +18,9 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         adeg,
         sections="PARAM",
         where={"AVISITN": ">1"},
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
         labels={"PARAM": "Test"},
+        count_stats="n/N (%)",
     )
     .add_count(
         rows={

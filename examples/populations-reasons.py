@@ -1,7 +1,7 @@
 """Why subjects are not in the efficacy population
 
-From the safety population to the efficacy population: first those who remain, then those who left because they
-withdrew and those left out for another reason. 100% is all subjects of the safety population. The reasons
+From the safety population to the efficacy population: first those who left because they withdrew, then those
+left out for another reason, and last those who remain. 100% is all subjects of the safety population. The reasons
 are simulated.
 """
 
@@ -27,7 +27,7 @@ everybody = adsl[["USUBJID"]].merge(adexcl, how="left").fillna({"KIND": "In"})
         },
         labels={"KIND": "Group", "REASON": "Reason"},
     )
-    .add_count("REASON", inside="KIND", sort="frequency")
+    .add_count("REASON", inside="KIND", sort=ts.FREQUENCY)
     .title(
         "Table 14.1.4.1",
         "From the safety population to the efficacy population",

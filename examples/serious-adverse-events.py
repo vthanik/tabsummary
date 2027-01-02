@@ -13,24 +13,32 @@ adsl = pd.read_csv("data/cancer_adsl.csv")
 adae = pd.read_csv("data/cancer_adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01P")
 
-
-def add_rows(table):
-    return table.add_count(label="Number of subjects with serious events").add_count(
-        rows={
-            "Number of serious events": {},
-            "Number of related serious events": {"AEREL": "Y"},
-            "Number of fatal serious events": {"AEOUT": "Fatal"},
-            "Number of related fatal serious events": {"AEREL": "Y", "AEOUT": "Fatal"},
-        },
-        stats="events",
-    )
-
-
-table = safety.table(adae, where={"AESER": "Y"}, total=True)
-table = add_rows(table.add_part("Any serious adverse event"))
-table = add_rows(table.add_part("", sections=["AEBODSYS", "AEDECOD"]))
+# the rows with the number of events
+events = {
+    "Number of serious events": {},
+    "Number of related serious events": {"AEREL": "Y"},
+    "Number of fatal serious events": {"AEOUT": "Fatal"},
+    "Number of related fatal serious events": {"AEREL": "Y", "AEOUT": "Fatal"},
+}
 (
-    table.row_labels(heading="System organ class, preferred term")
+    ts.concat(
+        {
+            "Any serious adverse event": safety.table(
+                adae, where={"AESER": "Y"}, total=True
+            )
+            .add_count(rows="Number of subjects with serious events")
+            .add_count(rows=events, stats="events"),
+            "": safety.table(
+                adae,
+                where={"AESER": "Y"},
+                total=True,
+                sections=["AEBODSYS", "AEDECOD"],
+            )
+            .add_count(rows="Number of subjects with serious events")
+            .add_count(rows=events, stats="events"),
+        }
+    )
+    .column_labels(row_labels="System organ class, preferred term")
     .title(
         "Table 14.3.2.2",
         "Serious adverse events by system organ class and preferred term",

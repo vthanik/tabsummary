@@ -19,23 +19,26 @@ safety = ts.subject_data(
     where={"SAFFL": "Y"},
     labels={"TRTDURD": "time on treatment"},
 )
-rate = {
-    "count": "subjects",
-    "time": "TRTDURD",
-    "time_unit": "days",
-    "until": "ASTDY",
-    "per": "100 years",
-    "stats": ["n", "{rate:.1f}"],
-}
 (
     safety.table(
         adae,
-        columns=["TRT01A", "statistics"],
+        columns=["TRT01A", ts.STATS],
         where={"TRTEMFL": "Y"},
         labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     )
-    .add_rate(label="Any adverse event", **rate)
-    .add_rate("AEDECOD", inside="AEBODSYS", at_least="12%", sort="frequency", **rate)
+    .add_rate(
+        "AEDECOD",
+        inside="AEBODSYS",
+        rows="Any adverse event",
+        count="subjects",
+        time="TRTDURD",
+        time_unit="days",
+        until="ASTDY",
+        per="100 years",
+        stats=["n", "{rate:.1f}"],
+        at_least="12%",
+        sort=ts.FREQUENCY,
+    )
     .title(
         "Table 14.3.1.8", "Adverse events per 100 patient-years", "Safety population"
     )

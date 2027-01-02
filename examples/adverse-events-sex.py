@@ -1,7 +1,7 @@
 """Adverse events by sex
 
 A section for women and a section for men. 100% is the women or the men of each treatment, and their N
-stands beside the heading of the section. `at_least` looks at each section alone, so a term can stand in
+stands beside the label of the section. `at_least` looks at each section alone, so a term can stand in
 one section and not in the other.
 """
 
@@ -20,8 +20,8 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         levels={"SEX": {"Women": "F", "Men": "M"}},
         labels={"SEX": "Sex", "AEDECOD": "Preferred term"},
     )
-    .add_count(label="Any adverse event")
-    .add_count("AEDECOD", at_least="15%", sort="frequency")
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", at_least="15%", sort=ts.FREQUENCY)
     .title("Table 14.3.1.10", "Adverse events by sex", "Safety population")
     .save(
         "adverse-events-sex.pdf",

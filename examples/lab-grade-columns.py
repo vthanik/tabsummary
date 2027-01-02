@@ -36,6 +36,7 @@ adlbgr["LBCAT"] = adlbgr["PARAMCD"].map(group_of)
         labels={"LBCAT": "Panel", "PARAM": "Laboratory test"},
     )
     .add_count("PARAM")
+    .add_denominator()
     .add_footnote("N = patients with a value of this test after baseline.")
     .title(
         "Table 14.3.4.8", "Worst laboratory grade after baseline", "Safety population"

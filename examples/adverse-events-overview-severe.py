@@ -24,10 +24,10 @@ related = {"AEREL": ["PROBABLE", "POSSIBLE", None]}
     .add_count(
         rows={
             "Any adverse event": {},
-            "Related to study drug": related,
-            "Serious": {"AESER": "Y"},
-            "Serious and related": {"AESER": "Y", **related},
-            "Fatal": {"AEOUT": "FATAL"},
+            "Any drug-related adverse event": related,
+            "Any serious adverse event": {"AESER": "Y"},
+            "Any serious drug-related adverse event": {"AESER": "Y", **related},
+            "Any adverse event leading to death": {"AEOUT": "FATAL"},
         }
     )
     .title(

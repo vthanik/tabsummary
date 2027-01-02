@@ -2,7 +2,7 @@
 
 The first block counts injections, each at the highest grade after it, and 100% is all injections. The
 second block counts events, and 100% is all events. `id` says what is counted: `INJID` in `subject_data`, and
-`EVENTID` in the second `add_part`. The data are simulated.
+`EVENTID` in the steps of the second block. The data are simulated.
 """
 
 import pandas as pd
@@ -12,7 +12,7 @@ import tabsummary as ts
 
 injections = pd.read_csv("data/inj_doses.csv")  # one row for each injection
 events = pd.read_csv("data/inj_events.csv")  # one row for each event
-note = "Each subject is counted at the highest level."
+note = "Injections and highest grade: each subject is counted at the highest level."
 each_injection = ts.subject_data(
     injections,
     id="INJID",
@@ -36,45 +36,44 @@ each_injection = ts.subject_data(
     },
 )
 
-
-def table_of(events):
-    return (
-        each_injection.table(events)
-        .add_part("Injections and highest grade", per_subject={"AETOXGR": "highest"})
-        .add_count(label="Any event")
-        .add_count("AETOXGR", label="")
-        # below, each event counts
-        .add_part("Events", id="EVENTID")
-        .add_count(
-            rows={
-                "Related to treatment": {"AEREL": "Y"},
-                "Leading to discontinuation": {"STOPPED": "Y"},
+erythema = events[events["AEDECOD"] == "Injection site erythema"]
+both = {
+    "Table 14.3.1.31": ("Injection site events: injections and events", events),
+    "Table 14.3.1.32": ("Injection site erythema: injections and events", erythema),
+}
+tables = []
+for number, (title, records) in both.items():
+    table = each_injection.table(records)
+    tables.append(
+        ts.concat(
+            {
+                "Injections and highest grade": table.add_count(
+                    rows={
+                        "Any event": {},
+                        "Grade 1": {"AETOXGR": 1},
+                        "Grade 2": {"AETOXGR": 2},
+                        "Grade 3": {"AETOXGR": 3},
+                    },
+                    per_subject={"AETOXGR": "highest"},
+                ),
+                # here each event counts
+                "Events": table.add_count(
+                    id="EVENTID",
+                    rows={
+                        "Related to treatment": {"AEREL": "Y"},
+                        "Leading to discontinuation": {"STOPPED": "Y"},
+                    },
+                )
+                .add_count("AEOUT", "AETOXGR", "ONSET", id="EVENTID")
+                .add_summary("ONSET", id="EVENTID")
+                .add_count("DURATION", id="EVENTID")
+                .add_summary("DURATION", id="EVENTID"),
             }
         )
-        .add_count("AEOUT", "AETOXGR")
-        .add_count("ONSET", label="Start after the injection, class (days)")
-        .add_summary("ONSET")
-        .add_count("DURATION", label="Duration, class (days)")
-        .add_summary("DURATION")
-        .texts({note: note.replace("subject", "injection")})
+        .texts({note: "Each injection is counted at the highest level."})
+        .title(number, title, "Safety population")
     )
-
-
-erythema = events[events["AEDECOD"] == "Injection site erythema"]
-tr.Report(
-    [
-        table_of(events).title(
-            "Table 14.3.1.31",
-            "Injection site events: injections and events",
-            "Safety population",
-        ),
-        table_of(erythema).title(
-            "Table 14.3.1.32",
-            "Injection site erythema: injections and events",
-            "Safety population",
-        ),
-    ]
-).save(
+tr.Report(tables).save(
     "injection-events.pdf",
     "injection-events.docx",
     "injection-events.rtf",

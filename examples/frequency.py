@@ -1,7 +1,7 @@
 """Frequencies with cumulative percentages
 
 The frequency of each category, the most frequent first, with the same four statistics as PROC FREQ in SAS.
-`columns="statistics"` puts them beside each other. 100% is the subjects with a value, and `levels` sets the
+`columns=ts.STATS` puts them beside each other. 100% is the subjects with a value, and `levels` sets the
 order and combines the rare reasons.
 """
 
@@ -14,8 +14,8 @@ safety = ts.subject_data(adsl, id="USUBJID", where={"SAFFL": "Y"})
 stats = ["n", "%", "cumulative n", "cumulative %"]
 (
     safety.table(
-        columns="statistics",
-        percent_of="non-missing",
+        columns=ts.STATS,
+        percent_of=ts.NON_MISSING,
         levels={
             "RACE": {"White": "White", "Black": "Black", "Other": "American Indian"},
             "DCSREAS": {

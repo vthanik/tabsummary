@@ -15,39 +15,41 @@ safety = ts.subject_data(
     adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y", "TRT01A": arms}
 )
 result = ["Normal", "Abnormal"]
+table = safety.table(
+    adliver,
+    percent_of=ts.NON_MISSING,
+    levels={
+        "DIAGNOS": result,
+        "SCANRES": result,
+        "SCAN": ["Ultrasound", "MRI", "Other"],
+    },
+    labels={
+        "BIOPSY": "Days from the event to the biopsy",
+        "DIAGNOS": "Result",
+        "SCAN": "Method",
+        "SCANRES": "Result",
+    },
+    count_stats="n/N (%)",
+)
 (
-    safety.table(
-        adliver,
-        percent_of="non-missing",
-        levels={
-            "DIAGNOS": result,
-            "SCANRES": result,
-            "SCAN": ["Ultrasound", "MRI", "Other"],
-        },
-        labels={
-            "BIOPSY": "Days from the event to the biopsy",
-            "DIAGNOS": "Result",
-            "SCAN": "Method",
-            "SCANRES": "Result",
-        },
+    ts.concat(
+        {
+            "Biopsy": table.add_count(
+                rows="Subjects with a liver biopsy",
+                where={"DIAGNOS": "not missing"},
+                percent_of=ts.N,
+            ),
+            "Of the subjects with a biopsy": table.add_summary("BIOPSY").add_count(
+                "DIAGNOS"
+            ),
+            "Imaging": table.add_count(
+                rows="Subjects with a scan of the liver",
+                where={"SCANRES": "not missing"},
+                percent_of=ts.N,
+            ),
+            "Of the subjects with a scan": table.add_count("SCAN", "SCANRES"),
+        }
     )
-    .add_part("Biopsy")
-    .add_count(
-        label="Subjects with a liver biopsy",
-        where={"DIAGNOS": "not missing"},
-        percent_of="N",
-    )
-    .add_part("Of the subjects with a biopsy", where={"DIAGNOS": "not missing"})
-    .add_summary("BIOPSY")
-    .add_count("DIAGNOS")
-    .add_part("Imaging")
-    .add_count(
-        label="Subjects with a scan of the liver",
-        where={"SCANRES": "not missing"},
-        percent_of="N",
-    )
-    .add_part("Of the subjects with a scan", where={"SCANRES": "not missing"})
-    .add_count("SCAN", "SCANRES")
     .title("Table 14.3.4.21", "Liver biopsy and imaging", "Safety population")
     .save(
         "liver-biopsy.pdf", "liver-biopsy.docx", "liver-biopsy.rtf", "liver-biopsy.xlsx"

@@ -28,8 +28,8 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         },
         labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     )
-    .add_count(label="Total subjects with an event")
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort="frequency")
+    .add_count(rows="Total subjects with an event")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="10%", sort=ts.FREQUENCY)
     .title("Table 14.3.1.4", "Adverse events by grade group", "Safety population")
     .save(
         "adverse-events-grade.pdf",

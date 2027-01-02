@@ -21,7 +21,9 @@ figure = ts.plot.flow(
     stopped={"Liver transplant": {"outcome": "transplant"}},
 )
 
-tr.Report(figure).title("Figure 1", "Participants of the liver trial").save(
+tr.Report(figure.theme("journal")).title(
+    "Figure 1", "Participants of the liver trial"
+).save(
     "figure-flow-article.pdf",
     "figure-flow-article.docx",
     "figure-flow-article.rtf",

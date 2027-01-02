@@ -25,8 +25,9 @@ adlb["LBCAT"] = adlb["PARAMCD"].map(groups)
         sections=["LBCAT", "PARAM"],
         where={"AVISITN": ">1", "ANRIND": "not missing"},
         total=True,
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
         labels={"LBCAT": "Group of tests", "PARAM": "Test"},
+        count_stats="n/N (%)",
     )
     .add_count(rows={"Low": {"ANRIND": "LOW"}, "High": {"ANRIND": "HIGH"}})
     .add_footnote("Only values after baseline are used.")

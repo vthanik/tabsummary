@@ -29,7 +29,7 @@ pk = pd.read_csv("data/pk_dose.csv")
     .add_summary("AUCINF", "CMAX", stats="geometric mean (90% ci)")
     .add_comparison("mean ratio (90% ci)", to="European")
     .precision(".3g")
-    .texts({"Geometric mean (90% CI)": "GM (90% CI)"})
+    .stat_labels({"geometric mean (90% ci)": "GM (90% CI)"})
     .add_footnote({"AUC": "area under the curve to infinity", "GM": "geometric mean"})
     .page(fontsize=8)
     .title(

@@ -30,6 +30,7 @@ weights["change"] = weights["after"] - weights["before"]
     )
     .precision(".1f", p=".3f")
     .page(fontsize=8)
+    .theme("journal")
     .title("Table 6", "Weight (pounds) before and after therapy")
     .save(
         "before-after.pdf", "before-after.docx", "before-after.rtf", "before-after.xlsx"

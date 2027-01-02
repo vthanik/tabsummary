@@ -23,10 +23,10 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
     .add_count(
         rows={
             "Any adverse event": {},
-            "Related to study drug": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
-            "Severe": {"AESEV": "SEVERE"},
-            "Serious": {"AESER": "Y"},
-            "Fatal": {"AEOUT": "FATAL"},
+            "Any drug-related adverse event": {"AEREL": ["PROBABLE", "POSSIBLE", None]},
+            "Any severe adverse event": {"AESEV": "SEVERE"},
+            "Any serious adverse event": {"AESER": "Y"},
+            "Any adverse event leading to death": {"AEOUT": "FATAL"},
         }
     )
     .title("Table 14.3.1.9", "Adverse events by age group", "Safety population")

@@ -1,7 +1,7 @@
 """Enrollment by month, cumulative
 
 The number of patients enrolled in each month, and the cumulative number at the end of the month. A month
-without enrollment has a row too, because `levels` lists every month. `columns="statistics"` puts the
+without enrollment has a row too, because `levels` lists every month. `columns=ts.STATS` puts the
 numbers beside each other.
 """
 
@@ -19,7 +19,7 @@ months = pd.period_range(
     ts.table(
         randomized,
         id="USUBJID",
-        columns="statistics",
+        columns=ts.STATS,
         levels={"MONTH": {month.strftime("%B %Y"): str(month) for month in months}},
         labels={"MONTH": "Month"},
     )

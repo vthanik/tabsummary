@@ -25,7 +25,7 @@ figure = (
     .y_axis(label="Alive (%)")
 )
 (
-    tr.Report(figure)
+    tr.Report(figure.theme("journal"))
     .title("Figure 4", "Survival with advanced lung cancer")
     .save(
         "figure-survival-article.pdf",

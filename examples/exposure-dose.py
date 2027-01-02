@@ -41,7 +41,7 @@ treated = ts.subject_data(
         },
     )
     .add_summary("TRTDURD")
-    .add_count("TRTDURD", label="Duration of treatment")
+    .add_count("TRTDURD")
     .add_summary("TOTALDOSE", "DAILY")
     .add_summary("YEARS", stats="sum")
     .precision(".0f", rows="Total dose (mg)")

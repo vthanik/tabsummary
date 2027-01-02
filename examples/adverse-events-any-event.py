@@ -19,8 +19,8 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         total=True,
         labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     )
-    .add_count(label="Any event")
-    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort="frequency")
+    .add_count(rows="Any event")
+    .add_count("AEDECOD", inside="AEBODSYS", at_least="5%", sort=ts.FREQUENCY)
     .title(
         "Table 14.3.1.2",
         "Adverse events by system organ class and preferred term",

@@ -21,7 +21,7 @@ figure = ts.plot.bland_altman(
     labels={"wrist": "Wrist (mmHg)", "arm": "Arm (mmHg)"},
 )
 
-tr.Report(figure).title(
+tr.Report(figure.theme("journal")).title(
     "Figure 6", "Blood pressure measured at the wrist and at the arm"
 ).save(
     "figure-agreement.pdf",

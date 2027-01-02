@@ -20,9 +20,9 @@ treated = ts.subject_data(
 (
     treated.table(
         adpc,
-        columns="statistics",
+        columns=ts.STATS,
         sections=["TRT01A", "HOUR"],
-        labels={"TRT01A": "Treatment", "AVAL": "Concentration", "HOUR": "Hours"},
+        labels={"AVAL": "Concentration"},
     )
     .add_summary(
         "AVAL",
@@ -38,7 +38,7 @@ treated = ts.subject_data(
         ],
     )
     .precision(".3g")
-    .row_labels(heading="Hours after the dose")
+    .column_labels(row_labels="Hours after the dose")
     .title(
         "Table 14.4.2",
         "Plasma concentration (ug/mL) by time after the dose",

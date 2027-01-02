@@ -1,8 +1,8 @@
 """Laboratory: change to low, normal or high
 
 Compared with the normal range, a value can become low, become high, or stay as it was (or come back to
-normal). N is the number of patients with a value at the visit, and 100% of the row. The column `CHANGE` is
-made from the category at baseline and the category at the visit.
+normal). 100% is the patients of the row, those with a value at the visit. The variable `CHANGE` is made from the
+category at baseline and the category at the visit.
 """
 
 import pandas as pd
@@ -14,7 +14,6 @@ adlb = pd.read_csv("data/adlb.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 same = adlb["ANRIND"] == adlb["BNRIND"]
 adlb["CHANGE"] = adlb["ANRIND"].mask(same | (adlb["ANRIND"] == "NORMAL"), "SAME")
-adlb["CHANGE"] = adlb["CHANGE"].mask(adlb["ANRIND"].isna())
 (
     safety.table(
         adlb,
@@ -25,7 +24,7 @@ adlb["CHANGE"] = adlb["CHANGE"].mask(adlb["ANRIND"].isna())
             "AVISITN": ">1",
             "CHANGE": "not missing",
         },
-        percent_of="TRT01A",
+        percent_of=ts.ROW,
         levels={
             "TRT01A": ["Placebo", "Low Dose", "High Dose"],
             "AVISIT": "AVISITN",
@@ -41,11 +40,11 @@ adlb["CHANGE"] = adlb["CHANGE"].mask(adlb["ANRIND"].isna())
             "AVISIT": "Visit",
             "CHANGE": "Change from baseline",
         },
+        count_stats="n/N (%)",
     )
     .add_count("TRT01A")
-    .section_headings("column")
-    .column_headings(n=False)
-    .blank_lines(after="AVISIT")
+    .section_labels(own_column=True)
+    .column_labels(n=False)
     .page_breaks(keep_together="PARAM")
     .title(
         "Table 14.3.4.10",

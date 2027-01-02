@@ -29,8 +29,8 @@ grades = {f"Grade {grade}": grade for grade in range(1, 6)}
             "AEDECOD": "Preferred term",
         },
     )
-    .add_count(label="Any adverse event")
-    .add_count("AEDECOD", inside="AEBODSYS", sort="frequency")
+    .add_count(rows="Any adverse event")
+    .add_count("AEDECOD", inside="AEBODSYS", sort=ts.FREQUENCY)
     .title(
         "Table 14.3.1.6",
         "Adverse events by class, term and highest grade",

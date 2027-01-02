@@ -16,12 +16,11 @@ safety = ts.subject_data(
     id="USUBJID",
     by="TRT01A",
     where={"SAFFL": "Y", "TRTDURD": ">0"},
-    labels={"TRTDURD": "time on treatment"},
 )
 (
     safety.table(
         adae,
-        columns=["TRT01A", "statistics"],
+        columns=["TRT01A", ts.STATS],
         where={"TRTEMFL": "Y"},
         labels={"AEBODSYS": "System organ class", "AEDECOD": "Preferred term"},
     )
@@ -34,7 +33,7 @@ safety = ts.subject_data(
         per="100 years",
         stats=["events", "years", "{rate:.1f}"],
         at_least="12%",
-        sort="frequency",
+        sort=ts.FREQUENCY,
     )
     .title(
         "Table 14.3.1.11",

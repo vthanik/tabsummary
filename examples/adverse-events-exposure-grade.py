@@ -20,7 +20,6 @@ safety = ts.subject_data(
     adsl,
     id="USUBJID",
     where={"TRT01P": "New drug"},
-    labels={"DAYS": "time on treatment"},
 )
 rate = {
     "count": "subjects",
@@ -32,14 +31,14 @@ rate = {
 (
     safety.table(
         adae,
-        columns=["AETOXGR", "statistics"],
+        columns=["AETOXGR", ts.STATS],
         per_subject={"AETOXGR": "highest"},
         levels={
             "AETOXGR": {"Grade 1": 1, "Grade 2": 2, "Grade 3": 3, "Grade 4-5": ">=4"}
         },
         labels={"AEDECOD": "Preferred term", "AETOXGR": "Highest grade"},
     )
-    .add_rate(label="Any adverse event", **rate)
+    .add_rate(rows="Any adverse event", **rate)
     .add_rate("AEDECOD", **rate)
     .title(
         "Table 14.3.1.15",

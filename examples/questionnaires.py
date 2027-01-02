@@ -37,19 +37,22 @@ def percentage(complete):
         sections="AVISIT",
         per_subject={"COMPLETE": "each"},
         levels={"AVISIT": visits},
-        labels={"COMPLETE": ""},
+        labels={"COMPLETE": "Questionnaires"},
     )
     .add_summary(
         "COMPLETE",
+        label=False,
         stats={"Completed": "{sum}", "Planned": "{n}", "Percentage": percentage},
     )
-    .add_part("Subjects, by percentage completed", data=share, sections=[])
     .add_count(
+        label="Subjects, by percentage completed",
+        data=share,
+        sections=[],
         rows={
             "Less than 50%": {"COMPLETE": "<0.5"},
             "50% to less than 80%": {"COMPLETE": ">=0.5, <0.8"},
             "80% or more": {"COMPLETE": ">=0.8"},
-        }
+        },
     )
     .title(
         "Table 14.2.0.1",

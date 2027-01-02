@@ -20,6 +20,7 @@ chicks = pd.read_csv("data/chicks.csv")
     )
     .add_summary("weight", stats=["n", "mean ± sd"])
     .add_comparison("p-value", tests="anova")
+    .theme("journal")
     .title("Table 9", "Body weight of chicks on four diets")
     .save(
         "means-by-day.pdf",

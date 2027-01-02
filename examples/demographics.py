@@ -10,7 +10,6 @@ import tabsummary as ts
 
 adsl = pd.read_csv("data/adsl.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
-stats = ["n (missing)", "mean (sd)", "median", "min, max"]
 (
     safety.table(
         total=True,
@@ -25,11 +24,12 @@ stats = ["n (missing)", "mean (sd)", "median", "min, max"]
             "RACE": "Race",
             "BMIBL": "Body mass index",
         },
+        summary_stats=["n (missing)", "mean (sd)", "median", "min, max"],
     )
-    .add_summary("AGE", stats=stats)
+    .add_summary("AGE")
     .add_count("AGEGR1", "SEX")
-    .add_count("RACE", sort="frequency")
-    .add_summary("BMIBL", stats=stats)
+    .add_count("RACE", sort=ts.FREQUENCY)
+    .add_summary("BMIBL")
     .title(
         "Table 14.1.5", "Demographics and baseline characteristics", "Safety population"
     )

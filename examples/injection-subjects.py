@@ -1,7 +1,7 @@
 """Injection site events: each subject
 
 The subjects with an event, the kinds of events, the highest grade of each subject, and how many events a
-subject had. 100% is all subjects of the treatment. The last part has its own `data`, with one row for each
+subject had. 100% is all subjects of the treatment. The last block has its own `data`, with one row for each
 subject. The data are simulated.
 """
 
@@ -16,31 +16,35 @@ subjects = injections[["USUBJID", "TRT01A"]].drop_duplicates()
 number = events.groupby("USUBJID").size().rename("EVENTS").reset_index()
 subjects = subjects.merge(number, how="left").fillna({"EVENTS": 0})
 safety = ts.subject_data(subjects, id="USUBJID", by="TRT01A")
-(
+with_event = (
     safety.table(
         events,
         total=True,
-        levels={
-            "AETOXGR": {"Grade 1": 1, "Grade 2": 2, "Grade 3": 3},
-            "EVENTS": {"0": 0, "1": 1, "2": 2, "3": 3, "4 or more": ">=4"},
-        },
-        labels={"EVENTS": "Statistics"},
+        levels={"AETOXGR": {"Grade 1": 1, "Grade 2": 2, "Grade 3": 3}},
     )
     .add_count(
         rows={
             "Any injection site event": {},
-            "Serious": {"AESER": "Y"},
-            "Related to treatment": {"AEREL": "Y"},
-            "Leading to discontinuation of treatment": {"STOPPED": "Y"},
+            "Any serious event": {"AESER": "Y"},
+            "Any event related to treatment": {"AEREL": "Y"},
+            "Any event leading to discontinuation": {"STOPPED": "Y"},
         }
     )
-    .add_part("Kind of event")
-    .add_count("AEDECOD", sort="frequency", label="")
-    .add_part("Highest grade", per_subject={"AETOXGR": "highest"})
-    .add_count("AETOXGR", label="")
-    .add_part("Events for each subject", data=subjects)
-    .add_count("EVENTS", label="Number of events")
+    .add_count("AEDECOD", label="Kind of event", sort=ts.FREQUENCY)
+    .add_count("AETOXGR", label="Highest grade", per_subject={"AETOXGR": "highest"})
+)
+number_of_events = (
+    safety.table(
+        subjects,
+        total=True,
+        levels={"EVENTS": {"0": 0, "1": 1, "2": 2, "3": 3, "4 or more": ">=4"}},
+        labels={"EVENTS": "Number of events"},
+    )
+    .add_count("EVENTS")
     .add_summary("EVENTS")
+)
+(
+    ts.concat({"": with_event, "Events for each subject": number_of_events})
     .title("Table 14.3.1.35", "Injection site events: subjects", "Safety population")
     .save(
         "injection-subjects.pdf",

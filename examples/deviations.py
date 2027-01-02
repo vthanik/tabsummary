@@ -13,12 +13,12 @@ adsl = pd.read_csv("data/adsl.csv")
 addv = pd.read_csv("data/addv.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
-    safety.table(addv, labels={"DVCAT": "Category", "DVTERM": "Deviation"})
+    safety.table(addv)
     .add_count(
-        label="Any deviation",
+        rows="Any deviation",
         stats={"Patients, n (%)": "n (%)", "Number of deviations": "events"},
     )
-    .add_count("DVTERM", inside="DVCAT", label="", sort="frequency")
+    .add_count("DVTERM", inside="DVCAT", label=False, sort=ts.FREQUENCY)
     .title("Table 14.1.3", "Protocol deviations", "Safety population")
     .save("deviations.pdf", "deviations.docx", "deviations.rtf", "deviations.xlsx")
 )

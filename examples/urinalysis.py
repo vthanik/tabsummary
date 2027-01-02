@@ -14,18 +14,33 @@ adur = pd.read_csv("data/adur.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 # The result after baseline if it is higher, otherwise "None"
 adur["INCREASE"] = adur["AVALC"].where(adur["AVALN"] > adur["BASEN"], "None")
-results = {"Occult blood": ["Small", "Moderate"], "Protein": ["Trace", "1+", "2+"]}
-table = safety.table(adur, percent_of="with a record")
-for test, words in results.items():
-    table = table.add_part(test, where={"PARAM": test}).add_count(
+(
+    safety.table(adur, percent_of=ts.WITH_RECORD, count_stats="n/N (%)")
+    .add_count(
+        label="Occult blood",
+        where={"PARAM": "Occult blood"},
         rows={
             "No change or decrease": {"INCREASE": "None"},
-            "Any increase": {"INCREASE": words},
-            **{f"Increase to {word}": {"INCREASE": word} for word in words},
-        }
+            "Any increase": {"INCREASE": ["Small", "Moderate"]},
+            "Increase to Small": {"INCREASE": "Small"},
+            "Increase to Moderate": {"INCREASE": "Moderate"},
+        },
     )
-table.title(
-    "Table 14.3.4.14",
-    "Urinalysis: increase from baseline to the worst result",
-    "Safety population",
-).save("urinalysis.pdf", "urinalysis.docx", "urinalysis.rtf", "urinalysis.xlsx")
+    .add_count(
+        label="Protein",
+        where={"PARAM": "Protein"},
+        rows={
+            "No change or decrease": {"INCREASE": "None"},
+            "Any increase": {"INCREASE": ["Trace", "1+", "2+"]},
+            "Increase to Trace": {"INCREASE": "Trace"},
+            "Increase to 1+": {"INCREASE": "1+"},
+            "Increase to 2+": {"INCREASE": "2+"},
+        },
+    )
+    .title(
+        "Table 14.3.4.14",
+        "Urinalysis: increase from baseline to the worst result",
+        "Safety population",
+    )
+    .save("urinalysis.pdf", "urinalysis.docx", "urinalysis.rtf", "urinalysis.xlsx")
+)

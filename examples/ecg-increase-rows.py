@@ -1,7 +1,7 @@
 """ECG: categories of the increase, treatments below each other
 
-The classes of the increase stand in columns, and each visit has one row for each treatment. N is the number
-of subjects with a change from baseline at this visit, which is 100% of the row. The data are simulated.
+The classes of the increase stand in columns, and each visit has one row for each treatment. 100% is the
+subjects of the row, those with a change from baseline at this visit. The data are simulated.
 """
 
 import pandas as pd
@@ -17,7 +17,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         columns="CHG",
         sections="AVISIT",
         where={"AVISITN": ">1", "CHG": "not missing"},
-        percent_of="TRT01A",
+        percent_of=ts.ROW,
         levels={
             "TRT01A": ["Placebo", "Low Dose", "High Dose"],
             "AVISIT": "AVISITN",
@@ -28,10 +28,11 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
             },
         },
         labels={"TRT01A": "Treatment", "AVISIT": "Visit", "CHG": "Increase in QTcF"},
+        count_stats="n/N (%)",
     )
     .add_count("TRT01A")
-    .section_headings("column")
-    .column_headings(n=False)
+    .section_labels(own_column=True)
+    .column_labels(n=False)
     .add_footnote(
         "QTcF = QT interval corrected for heart rate by Fridericia's formula."
     )

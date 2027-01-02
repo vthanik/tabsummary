@@ -1,6 +1,6 @@
 """Correlation matrix
 
-Each cell is the correlation of two measurements, from -1 to 1. The headings are the numbers of the
+Each cell is the correlation of two measurements, from -1 to 1. The labels are the numbers of the
 rows, so column 1 is bill length. Each pair is shown once.
 """
 
@@ -17,6 +17,7 @@ names = {
 }
 (
     ts.correlations(penguins, [*names], labels=names)
+    .theme("journal")
     .title("Table 7", "Correlation of body measurements in penguins")
     .save(
         "correlations.pdf",

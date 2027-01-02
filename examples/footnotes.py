@@ -23,7 +23,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
     .add_summary(
         "AGE", "BMIBL", "TRTDURD", stats=["n", "mean (sd)", "median", "min, max"]
     )
-    .add_count(label="Age ≥ 75 years", where={"AGE": ">=75"})
+    .add_count(rows="Age ≥ 75 years", where={"AGE": ">=75"})
     .add_footnote("Source: ADSL.")
     .add_footnote(
         tr.markdown("Weight divided by the square of the height, in kg/m^2^."),

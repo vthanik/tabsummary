@@ -18,10 +18,10 @@ vaccinated = ts.subject_data(
 (
     vaccinated.table(
         diary,
-        columns=["TRT01A", "statistics"],
+        columns=["TRT01A", ts.STATS],
         sections="DOSE",
         where={"REACTION": "Fever"},
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
         per_subject={"TEMP": "highest"},
         levels={
             "DOSE": {
@@ -40,10 +40,10 @@ vaccinated = ts.subject_data(
             "39.0 to 40.0 °C": {"TEMP": ">=39, <=40"},
             "Higher than 40.0 °C": {"TEMP": ">40"},
         },
-        stats=["n (%)", "exact ci"],
+        stats=["n/N (%)", "exact ci"],
     )
-    .section_headings("column")
-    .row_labels(heading="Highest temperature")
+    .section_labels(own_column=True)
+    .column_labels(row_labels="Highest temperature")
     .title(
         "Table 14.3.1.23",
         "Fever within 7 days after vaccination",

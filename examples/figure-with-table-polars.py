@@ -1,0 +1,28 @@
+import polars as pl
+import tabreport as tr
+
+import tabsummary as ts
+
+adsl = pl.read_csv("data/adsl.csv")
+adlb = pl.read_csv("data/adlb.csv")
+safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
+alt = adlb.filter(pl.col("PARAMCD") == "ALT")
+visits = {"AVISIT": ["Baseline", "Week 8", "Week 16", "Week 24"]}
+names = {"AVAL": "ALT (U/L)", "AVISIT": "Visit"}
+
+figure = safety.plot.boxplot(alt, "AVAL", x="AVISIT", levels=visits, labels=names)
+figure = figure.axis_table(visible=False)  # the table below has the numbers
+table = safety.table(alt, sections="AVISIT", levels=visits, labels=names).add_summary(
+    "AVAL", stats=["n", "mean (sd)", "median (min, max)"]
+)
+(
+    tr.one_page([figure, table])
+    .page(orientation="portrait")
+    .title("Figure 14.3.4.9", "Alanine aminotransferase by visit", "Safety population")
+    .save(
+        "figure-with-table.pdf",
+        "figure-with-table.docx",
+        "figure-with-table.rtf",
+        "figure-with-table.xlsx",
+    )
+)

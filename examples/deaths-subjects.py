@@ -21,9 +21,9 @@ table = deaths.groupby(["CAUSE", "TRT01P"], as_index=False).agg(
 )
 (
     tr.Report(table, row_labels="TRT01P", sections="CAUSE")
-    .section_headings("column")
-    .row_labels(heading="Treatment")
-    .column_headings({"CAUSE": "Cause of death", "n": "Deaths", "SUBJECTS": "Subjects"})
+    .section_labels(own_column=True)
+    .column_labels(row_labels="Treatment")
+    .column_labels({"CAUSE": "Cause of death", "n": "Deaths", "SUBJECTS": "Subjects"})
     .cells(columns="SUBJECTS", width=5)
     .title("Table 14.3.2.3", "Deaths and their causes", "Safety population")
     .save(

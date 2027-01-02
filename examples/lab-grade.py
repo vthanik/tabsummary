@@ -17,7 +17,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
         adlbhy,
         sections="PARAM",
         where={"PARAMCD": ["ALT", "AST", "BILI"]},
-        percent_of="with a record",
+        percent_of=ts.WITH_RECORD,
         per_subject={"ATOXGR": "highest"},
         levels={
             "ATOXGR": {
@@ -29,6 +29,7 @@ safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
             }
         },
         labels={"PARAM": "Test", "ATOXGR": "Worst grade"},
+        count_stats="n/N (%)",
     )
     .add_count("ATOXGR")
     .title("Table 14.3.4.3", "Laboratory values by worst grade", "Safety population")

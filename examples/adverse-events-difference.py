@@ -15,7 +15,7 @@ adae = pd.read_csv("data/adae.csv")
 safety = ts.subject_data(adsl, id="USUBJID", by="TRT01A", where={"SAFFL": "Y"})
 (
     safety.table(adae, where={"TRTEMFL": "Y"}, labels={"AEDECOD": "Preferred term"})
-    .add_count("AEDECOD", at_least="10%", sort="frequency")
+    .add_count("AEDECOD", at_least="10%", sort=ts.FREQUENCY)
     .add_comparison(
         "difference (ci)", "p-value", to="Placebo", groups="High Dose", tests="fisher"
     )

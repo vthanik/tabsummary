@@ -7,6 +7,9 @@
         <loc>https://vthanik.github.io/tabsummary/data.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-age-columns.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-age.html</loc>
       </url>
       <url>
@@ -19,6 +22,9 @@
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-columns.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-demographics.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-descending.html</loc>
       </url>
       <url>
@@ -26,6 +32,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-dose.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-event-rate-difference.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-event-rate.html</loc>
@@ -43,13 +52,31 @@
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-grade.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-how-often-term.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-how-often.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-interest-difference.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-listing.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-men.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-more-frequent.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-narrow-broad.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-of-interest.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-overview-difference.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-overview-serious.html</loc>
@@ -61,7 +88,22 @@
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-overview.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-pooled-doses.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-query.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-rate-difference.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-rate-periods.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-related.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-risk-difference.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-rows.html</loc>
@@ -79,10 +121,19 @@
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-special-interest.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-strata.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-subjects-events.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-time-blocks.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-time.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/adverse-events-topics.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/ancova-visits.html</loc>
@@ -127,6 +178,12 @@
         <loc>https://vthanik.github.io/tabsummary/examples/crossover.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/deaths-compared.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/deaths-listing.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/deaths-subjects.html</loc>
       </url>
       <url>
@@ -151,10 +208,19 @@
         <loc>https://vthanik.github.io/tabsummary/examples/diary.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/disposition-groups.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/disposition-listing.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/disposition-periods.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/disposition-reasons.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/disposition-treatment-trial.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/disposition.html</loc>
@@ -172,10 +238,19 @@
         <loc>https://vthanik.github.io/tabsummary/examples/ecg-categories.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/ecg-difference.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/ecg-findings.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/ecg-increase-rows.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/ecg-limits-visits.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/ecg-listing.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/ecg.html</loc>
@@ -199,6 +274,9 @@
         <loc>https://vthanik.github.io/tabsummary/examples/exposure-dose.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/exposure-patient-years.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/exposure-vaccine.html</loc>
       </url>
       <url>
@@ -214,6 +292,24 @@
         <loc>https://vthanik.github.io/tabsummary/examples/figure-agreement.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-boxplot-endpoint.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-boxplot-limits.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-boxplot-means.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-boxplot.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-concentration-each.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-concentration-log.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/figure-concentration-subjects.html</loc>
       </url>
       <url>
@@ -227,6 +323,12 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/figure-ecdf.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-ecg-difference.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-event-duration.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/figure-flow-article.html</loc>
@@ -247,6 +349,9 @@
         <loc>https://vthanik.github.io/tabsummary/examples/figure-incidence.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-lab-available.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/figure-liver.html</loc>
       </url>
       <url>
@@ -256,7 +361,13 @@
         <loc>https://vthanik.github.io/tabsummary/examples/figure-odds.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-onset.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/figure-pairs.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-profile-liver.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/figure-profile.html</loc>
@@ -272,6 +383,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/figure-scatter.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/figure-shift-panels.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/figure-shift.html</loc>
@@ -308,6 +422,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/finished-numbers.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/first-rows.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/fonts-borders.html</loc>
@@ -355,6 +472,9 @@
         <loc>https://vthanik.github.io/tabsummary/examples/lab-by-visit.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/lab-change-beside.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/lab-change-range.html</loc>
       </url>
       <url>
@@ -370,6 +490,18 @@
         <loc>https://vthanik.github.io/tabsummary/examples/lab-grade.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/lab-highest-lowest.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/lab-last-value.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/lab-levels.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/lab-listing.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/lab-liver.html</loc>
       </url>
       <url>
@@ -377,6 +509,12 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/lab-marked.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/lab-new-abnormal.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/lab-one-page.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/lab-shift-grade.html</loc>
@@ -403,10 +541,22 @@
         <loc>https://vthanik.github.io/tabsummary/examples/liver-events.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/liver-listing.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/liver-overview.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/liver-quadrants.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/liver-restart-times.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/liver-restart.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/liver-shift.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/means-by-day.html</loc>
@@ -416,6 +566,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/medical-history.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/medications-name.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/medications.html</loc>
@@ -433,7 +586,13 @@
         <loc>https://vthanik.github.io/tabsummary/examples/page-header.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/patient-listing.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/pk-cohorts.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/pk-parameters-subjects.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/pk-parameters.html</loc>
@@ -505,7 +664,13 @@
         <loc>https://vthanik.github.io/tabsummary/examples/survival-trial.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/table-one-article.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/table-one-balance.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/table-one-by-group.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/examples/table-one-journal.html</loc>
@@ -526,6 +691,9 @@
         <loc>https://vthanik.github.io/tabsummary/examples/vital-beside.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/examples/vital-blood-pressure.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/examples/vital-change-rows.html</loc>
       </url>
       <url>
@@ -544,6 +712,9 @@
         <loc>https://vthanik.github.io/tabsummary/guide/adverse-events-adam.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/article.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/guide/cdisc.html</loc>
       </url>
       <url>
@@ -556,10 +727,16 @@
         <loc>https://vthanik.github.io/tabsummary/guide/compare.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/data-cut.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/guide/describe.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/guide/events.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/fda-tables.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/guide/figures.html</loc>
@@ -622,10 +799,19 @@
         <loc>https://vthanik.github.io/tabsummary/guide/over-time.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/parts.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/phuse-displays.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/guide/precision.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/guide/proof.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/guide/python.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/guide/questions.html</loc>
@@ -659,6 +845,9 @@
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/install.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/concat.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/correlations.html</loc>
@@ -889,19 +1078,25 @@
         <loc>https://vthanik.github.io/tabsummary/reference/table.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_all.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/reference/table/add_comparison.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/table/add_count.html</loc>
       </url>
       <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_denominator.html</loc>
+      </url>
+      <url>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/add_missing.html</loc>
+      </url>
+      <url>
         <loc>https://vthanik.github.io/tabsummary/reference/table/add_model.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/table/add_numbers.html</loc>
-      </url>
-      <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/table/add_part.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/table/add_rate.html</loc>
@@ -931,7 +1126,7 @@
         <loc>https://vthanik.github.io/tabsummary/reference/table/rows/index.html</loc>
       </url>
       <url>
-        <loc>https://vthanik.github.io/tabsummary/reference/table/to_great_tables.html</loc>
+        <loc>https://vthanik.github.io/tabsummary/reference/table/to_gt.html</loc>
       </url>
       <url>
         <loc>https://vthanik.github.io/tabsummary/reference/table/using/index.html</loc>

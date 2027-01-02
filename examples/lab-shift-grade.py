@@ -39,6 +39,7 @@ grades = {"Grade 0": 0, "Grade 1": 1, "Grade 2": 2, "Grade 3": 3}
         },
     )
     .add_count("BTOXGR")
+    .add_denominator()
     .page(orientation="portrait")
     .page_header(right="Page {page} of {pages}")
     .title(

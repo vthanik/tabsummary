@@ -1,6 +1,6 @@
 """Response in several subgroups
 
-The response rate of all patients, and then by sex, by stage and by ECOG score. `subgroups` names the columns.
+The response rate of all patients, and then by sex, by stage and by ECOG score. `subgroups` names the variables.
 Each subgroup has its own N, which is 100% in its row.
 """
 
@@ -17,7 +17,7 @@ efficacy = ts.subject_data(adsl, id="USUBJID", by="TRT01P", where={"ITTFL": "Y"}
         labels={"SEX": "Sex", "STAGE": "Stage", "ECOG": "ECOG score"},
     )
     .add_count(
-        label="Objective response", where={"BOR": ["CR", "PR"]}, stats="n (%) (ci)"
+        rows="Objective response", where={"BOR": ["CR", "PR"]}, stats="n (%) (ci)"
     )
     .title("Table 14.2.6", "Objective response by subgroup", "Full analysis set")
     .save(

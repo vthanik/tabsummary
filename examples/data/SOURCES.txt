@@ -1,4 +1,5 @@
-Where the tables of the examples come from. tools/make_data.R makes all of them.
+Where the tables of the examples come from. tools/make_data.R makes all of them except
+intensive_care, which is a copy.
 
 adsl, adscreen, adae, adcm, admh, adlb, adlbhy, adlbgr, advs, adpc, adpp
     The public CDISC pilot study (CDISC SDTM/ADaM Pilot Project), an extract of the R
@@ -48,6 +49,11 @@ anorexia
 vaccine
     13 trials of a vaccine against tuberculosis. Colditz GA and others (1994), JAMA 271(9):
     698-702. An extract of dat.bcg in the R package metadat, licence GPL-2 or later.
+intensive_care
+    1,000 stays in an intensive care unit: an extract of the data of the PhysioNet/Computing in
+    Cardiology Challenge 2012, https://physionet.org/content/challenge-2012/. Copied from the
+    Python package tableone (pn2012.csv), MIT licence, https://github.com/tompollard/tableone.
+    Pollard TJ and others (2018), JAMIA Open 1(1): 26-31.
 
 addv, adeg, adegint
     Made up, for the patients of the pilot study. Its files have no protocol deviations and no

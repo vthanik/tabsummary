@@ -35,7 +35,7 @@ figure = ts.plot.forest(
 )
 
 (
-    tr.Report(figure)
+    tr.Report(figure.theme("journal"))
     .title("Figure 7", "Risk of tuberculosis with and without the vaccine")
     .save(
         "figure-review.pdf",

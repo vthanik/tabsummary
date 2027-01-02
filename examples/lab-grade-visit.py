@@ -1,8 +1,12 @@
 """Laboratory grade at each visit by baseline grade
 
-One page for each treatment. The rows show the grade at baseline and the columns the grade at the visit. N is
-the number of patients with this baseline grade at this visit, and 100% of the row. Patients whose value is
-missing have a column of their own.
+One page for each treatment. The rows show the grade at baseline and the columns the grade at the visit.
+
+The column N is the number of patients with this baseline grade who have a record of the test at this visit. It is the
+100% of the row. It can be smaller than the N beside the treatment, for example if a patient left the study before the
+visit.
+`.add_denominator()` prints this column and takes the number from `percent_of="START"`. Patients whose value is missing
+have a column of their own, and they count in N.
 
 The grades are derived from the value and the upper limit of normal (ULN), with the limits of the CTCAE for
 patients with a normal baseline.
@@ -46,8 +50,8 @@ grades = {f"Grade {i}": i for i in range(5)}
         },
     )
     .add_count("START")
-    .section_headings("column")
-    .blank_lines(after="AVISIT")
+    .add_denominator()
+    .section_labels(own_column=True)
     .add_footnote("ALT = alanine aminotransferase. BILI = total bilirubin.")
     .title("Table 14.3.4.7", "Liver function: grade at each visit", "Safety population")
     .save(

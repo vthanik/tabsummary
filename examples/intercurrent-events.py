@@ -1,7 +1,7 @@
 """Intercurrent events
 
 Events after the start of treatment that change what the endpoint means: the subjects with each event, the
-order of the events, and the time in each state. 100% is all subjects of the treatment. The last part adds up
+order of the events, and the time in each state. 100% is all subjects of the treatment. The last step adds up
 the patient-years with the statistic `sum`. The data are simulated.
 """
 
@@ -24,29 +24,38 @@ order = events.pivot(index="USUBJID", columns="SEQN", values="STATE").reset_inde
 order.columns = ["USUBJID", "FIRST", "SECOND"]
 order["SECOND"] = order["SECOND"].fillna("No other event")
 adice["YEARS"] = (adice["AENDY"] - adice["ASTDY"] + 1) / 365.25
-adice["EVENT"] = adice["STATE"]
 (
     randomized.table(
         adice,
         levels={
-            "EVENT": kinds,
             "FIRST": kinds,
             "STATE": {"All states": states, **{state: state for state in states}},
         },
         labels={"YEARS": ""},
     )
-    .add_part("Subjects with an intercurrent event", where={"SEQN": ">0"})
-    .add_count(label="Any event")
-    .add_count("EVENT", label="")
-    .add_part("First event, and the event after it", data=order)
-    .add_count("SECOND", inside="FIRST", sort="frequency", label="")
-    .add_part(
-        "Patient-years in each state",
-        data=adice,
+    .add_count(
+        label="Subjects with an intercurrent event",
+        rows={
+            "Any event": {"STATE": kinds},
+            "Treatment stopped": {"STATE": "Treatment stopped"},
+            "Rescue medication": {"STATE": "Rescue medication"},
+            "Death": {"STATE": "Death"},
+        },
+    )
+    .add_count(
+        "SECOND",
+        inside="FIRST",
+        label="First event, and the event after it",
+        data=order,
+        sort=ts.FREQUENCY,
+    )
+    .add_summary(
+        "YEARS",
+        label="Patient-years in each state",
         sections="STATE",
         per_subject={"YEARS": "each"},
+        stats={"": "{sum:.1f}"},
     )
-    .add_summary("YEARS", stats={"": "{sum:.1f}"})
     .title(
         "Table 14.2.7.1", "Intercurrent events up to week 24", "All randomized patients"
     )
